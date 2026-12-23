@@ -14,6 +14,7 @@ enum {
 /* `sound_dir` holds the .RAW samples, `list_file` is SFXSBASE.DTR.  Returns
    the number of samples loaded. */
 int  snd_init(const char *sound_dir, const char *list_file);
+int  snd_init_rally(const char *sound_dir);
 void snd_close(void);
 int  snd_add(const char *name, float volume, int loop, int loop_start, int loop_len);
 int  snd_find(const char *name);
@@ -40,6 +41,12 @@ void snd_forget(void);                 /* every sample let go, the device left o
 int  snd_cd(int track, int loop);      /* 0 = no file for it; track 0 stops */
 int  snd_cd_track(void);               /* what is playing, 0 none */
 void snd_cd_volume(float v);           /* the CD's volume, 0..1 (0x4d7c0's 0..255) */
+/* File-backed Rally disc. An empty music directory represents a data-only CD. */
+typedef enum {
+    RALLY_CD_READY, RALLY_CD_DATA_ONLY, RALLY_CD_NOT_READY, RALLY_CD_ABSENT
+} rally_cd_status;
+typedef struct { int enabled, first, last; rally_cd_status status; } rally_cd_toc;
+rally_cd_toc cd_audio_rally_toc(rally_cd_toc previous);
 int  cd_audio_find(int track, char *out, size_t n);
 int  cd_audio_play(int track, int loop, int out_rate);
 void cd_audio_stop(void);

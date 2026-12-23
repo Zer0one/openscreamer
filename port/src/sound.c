@@ -17,6 +17,7 @@
  *   - a pitch is 16.16: 0x10000 plays the sample at its own rate.
  */
 #include "sound.h"
+#include "rally_sb16.h"
 
 #include <SDL.h>
 #include <ctype.h>
@@ -54,6 +55,8 @@ typedef struct {
     int    loops_left;      /* -1 = for ever */
     float  gain;            /* set by the game per voice: distance */
     float  pan;             /* -1 left .. 0 middle .. +1 right */
+    rally_sb16_levels sb16;
+    int    stop_pending;    /* Rally SB16 releases the slot when the mixer runs. */
     int    serial;          /* identifies this start, so a stale handle does nothing */
 } voice;
 
@@ -148,6 +151,15 @@ int snd_find(const char *name)
 static float g_sfx_gain = 192.0f, g_sfx_base = 192.0f, g_music_base = 0.6f;
 /* a CD song's loudness in the mix (its samples are the disc's 16 bits): the port's own, set
    against the game's effects at their full volume (OS_CDVOL=<k>, 1 = as here) */
+static int g_rally_sb16, g_rally_master;
+static void update_sb16_voice(voice *vo)
+{
+    if (!g_rally_sb16) return;
+    int volume = (int)lroundf(vo->gain * 32767.f);
+    int pan = (int)lroundf(vo->pan * 32768.f) + 32768;
+    vo->sb16 = rally_sb16_voice(volume, g_rally_master, pan > 65535 ? 65535 : pan);
+}
+
 static float g_cd_gain = 0.5f;
 static float g_lp_b0 = 1.0f, g_lp_b1, g_lp_b2, g_lp_a1, g_lp_a2;      /* the filter: one stage, as it comes */
 
@@ -169,10 +181,16 @@ static void mix(int16_t *out, int frames, int cd)
     for (int i = 0; i < frames; i++) {
         if (!(phase++ & 1)) {
             float accl = 0.0f, accr = 0.0f;
+            int dma_left = 0, dma_right = 0;
             for (int v = 0; v < VOICES; v++) {
                 voice *vo = &g_voice[v];
                 const sample *s = vo->s;
                 if (!s) continue;
+                if (vo->stop_pending) {
+                    vo->s = NULL;
+                    vo->stop_pending = 0;
+                    continue;
+                }
                 int end = (s->loop && s->loop_len > 0) ? s->loop_start + s->loop_len : s->len;
                 if (end > s->len) end = s->len;
                 if (vo->pos >= (double)end) {
@@ -182,13 +200,19 @@ static void mix(int16_t *out, int frames, int cd)
                     vo->pos = start + (vo->pos - (double)end);
                     if (vo->pos >= (double)end) vo->pos = start;
                 }
-                float x = ((float)s->data[(int)vo->pos] - 128.0f) * s->volume * vo->gain;
-                accl += x * (vo->pan > 0.0f ? 1.0f - vo->pan : 1.0f);
-                accr += x * (vo->pan < 0.0f ? 1.0f + vo->pan : 1.0f);
+                int source = (int)s->data[(int)vo->pos] - 128;
+                if (g_rally_sb16) {
+                    dma_left += rally_sb16_product(source * 256, vo->sb16.left);
+                    dma_right += rally_sb16_product(source * 256, vo->sb16.right);
+                } else {
+                    float x = source * s->volume * vo->gain;
+                    accl += x * (vo->pan > 0.0f ? 1.0f - vo->pan : 1.0f);
+                    accr += x * (vo->pan < 0.0f ? 1.0f + vo->pan : 1.0f);
+                }
                 vo->pos += vo->step * 2.0;       /* step is per output frame; this runs every second one */
             }
-            holdl = accl * g_sfx_gain;
-            holdr = accr * g_sfx_gain;
+            holdl = (g_rally_sb16 ? rally_sb16_output(dma_left) : accl) * g_sfx_gain;
+            holdr = (g_rally_sb16 ? rally_sb16_output(dma_right) : accr) * g_sfx_gain;
         }
         static float zl[2], zr[2];                  /* the output filter's memory, per side */
         float accl = g_lp_b0 * holdl + zl[0], accr = g_lp_b0 * holdr + zr[0];
@@ -233,18 +257,21 @@ static void callback(void *user, Uint8 *stream, int len)
 static void lock(void)   { if (g_open) SDL_LockAudio(); }
 static void unlock(void) { if (g_open) SDL_UnlockAudio(); }
 
-int snd_init(const char *sound_dir, const char *list_file)
+static int sound_init(const char *sound_dir, const char *list_file, int rally_sb16)
 {
     snprintf(g_dir, sizeof g_dir, "%s", sound_dir);
     g_nsample = 0;
-    if (getenv("OS_SFXVOL")) g_sfx_base = 192.0f * (float)atof(getenv("OS_SFXVOL"));
+    g_rally_sb16 = rally_sb16;
+    g_rally_master = 32767;
+    g_sfx_base = rally_sb16 ? 1.0f : 192.0f;
+    if (getenv("OS_SFXVOL")) g_sfx_base *= (float)atof(getenv("OS_SFXVOL"));
     if (getenv("OS_MUSICVOL")) g_music_base = (float)atof(getenv("OS_MUSICVOL"));
     g_sfx_gain = g_sfx_base;
     music_volume(g_music_base);
     memset(g_voice, 0, sizeof g_voice);
-    lowpass_set(getenv("OS_SFXLP") ? (float)atof(getenv("OS_SFXLP")) : 3200.0f);
+    lowpass_set(getenv("OS_SFXLP") ? (float)atof(getenv("OS_SFXLP")) : (rally_sb16 ? 0.f : 3200.f));
 
-    FILE *f = fopen(list_file, "r");
+    FILE *f = list_file ? fopen(list_file, "r") : NULL;
     if (f) {
         char line[256];
         int in = 0;
@@ -265,7 +292,11 @@ int snd_init(const char *sound_dir, const char *list_file)
     if (getenv("OS_NOSOUND")) return g_nsample;
     if (getenv("OS_SNDWAV")) {               /* no device: the mix goes to a file, for testing */
         g_wav = fopen(getenv("OS_SNDWAV"), "wb");
-        if (g_wav) { uint8_t hdr[44] = { 0 }; fwrite(hdr, 1, 44, g_wav); }
+        if (g_wav) {
+            uint8_t hdr[44] = { 0 };
+            g_wav_frames = 0;
+            fwrite(hdr, 1, sizeof hdr, g_wav);
+        }
         return g_nsample;
     }
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
@@ -284,8 +315,19 @@ int snd_init(const char *sound_dir, const char *list_file)
         return g_nsample;
     }
     g_open = 1;
+    fprintf(stderr, "sound: driver=%s, %d Hz, stereo\n", SDL_GetCurrentAudioDriver(), want.freq);
     SDL_PauseAudio(0);
     return g_nsample;
+}
+
+int snd_init(const char *sound_dir, const char *list_file)
+{
+    return sound_init(sound_dir, list_file, 0);
+}
+
+int snd_init_rally(const char *sound_dir)
+{
+    return sound_init(sound_dir, NULL, 1);
 }
 
 /* testing: advance the mix by `seconds` into the WAV file */
@@ -374,6 +416,7 @@ int snd_play(int id)
         vo->loops_left = g_sample[id].loop;
         vo->gain = 1.0f;
         vo->pan = 0.0f;
+        update_sb16_voice(vo);
         vo->serial = handle;
     }
     unlock();
@@ -385,7 +428,10 @@ int snd_stop(int handle)
 {
     lock();
     voice *vo = voice_of(handle);
-    if (vo) vo->s = NULL;
+    if (vo) {
+        if (g_rally_sb16) vo->stop_pending = 1;
+        else vo->s = NULL;
+    }
     unlock();
     return -1;
 }
@@ -423,7 +469,10 @@ void snd_volume(int handle, float gain)
 {
     lock();
     voice *vo = voice_of(handle);
-    if (vo) vo->gain = gain < 0.0f ? 0.0f : gain > 1.0f ? 1.0f : gain;
+    if (vo) {
+        vo->gain = gain < 0.0f ? 0.0f : gain > 1.0f ? 1.0f : gain;
+        update_sb16_voice(vo);
+    }
     unlock();
 }
 
@@ -448,7 +497,10 @@ void snd_pan(int handle, float pan)
 {
     lock();
     voice *vo = voice_of(handle);
-    if (vo) vo->pan = pan < -1.0f ? -1.0f : pan > 1.0f ? 1.0f : pan;
+    if (vo) {
+        vo->pan = pan < -1.0f ? -1.0f : pan > 1.0f ? 1.0f : pan;
+        update_sb16_voice(vo);
+    }
     unlock();
 }
 
@@ -503,7 +555,13 @@ int snd_play_once(int id, int handle)
 void snd_masters(float effects, float music)
 {
     lock();
-    g_sfx_gain = g_sfx_base * effects;
+    if (g_rally_sb16) {
+        g_rally_master = (int)lroundf(effects * 32767.f);
+        for (int i = 0; i < VOICES; i++)
+            if (g_voice[i].s) update_sb16_voice(&g_voice[i]);
+    } else {
+        g_sfx_gain = g_sfx_base * effects;
+    }
     music_volume(g_music_base);
     music_master(music);
     unlock();

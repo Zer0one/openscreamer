@@ -38,7 +38,8 @@
 
 typedef struct { float x, y, z; } vec3;
 
-typedef struct {
+typedef struct mesh {
+    struct mesh *detail; /* two optional race vehicle geometry banks */
     /* the arrays are allocated by mesh_load_at() to the size the object needs (the
        MESH_MAX_* numbers are only the most one object may have) */
     vec3   *vert;
@@ -115,6 +116,8 @@ typedef struct {
     /* the first block is named akk..tap.. or akksper: one of the flat lawn tiles the
        tracks' makers laid under the road (see the depth test in main.c) */
     int     carpet;
+    int32_t rally_scene_radius;
+    int16_t rally_scene_bias; /* signed low word of the Rally model header at 0xc4 */
     /*
      * WHAT THE GAME'S "WHAT AM I STANDING ON" TEST USES (0x11ccc, 0x1bfc4,
      * 0x1c09c), all from the object's FIRST block only:
@@ -162,9 +165,13 @@ typedef struct {
        and that many (float x, y, z) unit vectors.  Only blocks that are drawn
        with reflections have them (a car's body, nose and tail). */
     vec3   *vnormal;
-    struct mesh_block { int vbase, vcount, fbase, fcount, flags, has_vnormal; float ox, oy, oz; }
+    struct mesh_block { int vbase, vcount, fbase, fcount, flags, has_vnormal, painter_offset; int bind_angles[3], visibility_radius; float ox, oy, oz; vec3 center; }
             block[MESH_MAX_PARTS];
     uint8_t *face_block;
+    int32_t *face_radius; /* original face + 0x20, used by the near-block visibility test */
+    /* Rally vehicle faces in the authored order, for each block and view. */
+    uint16_t *ordered_faces;
+    struct mesh_face_rows { unsigned start[17]; } *face_rows;
     int     nframes;
     int     nparts;
     struct mesh_part {
@@ -177,11 +184,22 @@ typedef struct {
 
 /* move every loaded mesh that has moving parts to the clock's frame (0..65535) */
 void mesh_animate_all(int clock16);
-/* how far from its origin a mesh with moving parts ever reaches */
+/* Radius about the origin, including static vertices and moving-part reach. */
 float mesh_reach(const mesh *m);
 
 /* Load every object in a .3DX into one indexed mesh. Returns 0 on success. */
 int mesh_load(mesh *m, const char *path);
+int mesh_load_race_vehicle(mesh *m, const char *path);
+int mesh_load_rally_vehicle(mesh *m, const char *path);
+int mesh_rally_block_offset(const uint8_t name[4]);
+uint32_t mesh_rally_block_distance(const int center[3], const int matrix[12]);
+int mesh_rally_block_weight(const int center[3], const int matrix[12], int offset);
+static inline int mesh_rally_weight_from_distance(uint32_t distance, int offset)
+{
+    return (int16_t)((uint32_t)offset - distance);
+}
+unsigned mesh_rally_body_view(int x, int y, int z);
+int mesh_vehicle_detail(float x, float y, float z, int mirror, int far_distance);
 
 /*
  * The same parse, on a buffer already in memory.
@@ -191,5 +209,7 @@ int mesh_load(mesh *m, const char *path);
  * loader works on a UNR object unchanged, once unr_object() hands it over.
  */
 int mesh_load_at(mesh *m, const uint8_t *buf, long len);
+void mesh_drop(mesh *m);
+int mesh_load_rally_scenery_at(mesh *m, const uint8_t *buf, long len);
 
 #endif /* SCREAMER_MESH_H */

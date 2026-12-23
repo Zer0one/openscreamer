@@ -1,3 +1,4 @@
+#include "vehicle_lean.h"
 /*
  * SCREAMER 2: THE CAR'S ROUTINES, WRITTEN BY HAND (the port's own text, from what docs/NOTES2.md
  * records of each and the order of its sums in the machine code -- not the decompiler's).  Each
@@ -1112,32 +1113,13 @@ static float10 FUN_0002348b(int p1, int p2, int p3, int p4, int p5, int p6)
 static void FUN_0001c4fb(int car)
 {
     if ((U8(car + 0x4c) & 8) || I32(car + 0x150)) { I32(car + 0xc18) = 0; I32(car + 0xc20) = 0; return; }
-    const float pitch = (float)(((long double)(double)0.12 / F32(car + 0x674) * cosl((long double)F32(car + 0x4d4))
-                                 * ((long double)F32(car + 0x75c) - F32(car + 0x500))) / F32(0x133350));
-    const float roll = (float)(-((long double)(double)0.12 / F32(car + 0x674)) * sinl((long double)F32(car + 0x4d4)) * F32(car + 0x500));
-    float w[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    w[2] = (float)((long double)w[2] - pitch); w[0] = w[2];
-    w[3] = (float)((long double)w[3] + pitch); w[1] = w[3];
-    w[0] = (float)((long double)w[0] + roll); w[1] = (float)((long double)w[1] + roll);
-    w[2] = (float)((long double)w[2] - roll); w[3] = (float)((long double)w[3] - roll);
-    for (uint32_t i = 0; i < 4; i++) {
-        const uint32_t sp = (uint32_t)car + 0x574u + i * 0x70u;
-        if (s2_bits(w[i]) == 0x3f800000) continue;
-        const float by = (float)(fabsl(1.0L - w[i]) / (double)0.6 * F32(sp + 0x20));
-        F32(sp + 0x1c) = s2_bits(w[i]) < 0x3f800000 ? (float)((long double)F32(sp + 0x18) - by) : (float)((long double)F32(sp + 0x18) + by);
-    }
-    for (uint32_t i = 0; i < 4; i++) {
-        const uint32_t sp = (uint32_t)car + 0x574u + i * 0x70u;
-        const float d = (float)((long double)F32(sp + 0x1c) - F32(sp + 0x18));
-        if (F32(sp + 0x20) >= fabsf(d)) w[i] = F32(sp + 0x1c);
-        else w[i] = (float)((long double)(0.0f > d ? -1 : 1) * F32(sp + 0x20) + F32(sp + 0x18));
-    }
-    const int rate = (int32_t)truncl((long double)F32(car + 0x30) * 68.0f + 30.0f);
-    float t = (float)((((long double)w[2] - w[3]) + ((long double)w[0] - w[1])) * (double)0.5);
-    FUN_000111d6(car + 0xc18, (float)(atanl((long double)t / I32(car + 0x4d0)) * (double)2.0), rate);
-    const int rate2 = (int32_t)truncl((long double)F32(car + 0x30) * 68.0f + 30.0f);
-    t = (float)((((long double)w[1] - w[3]) + ((long double)w[0] - w[2])) * (double)0.5);
-    FUN_000111d6(car + 0xc20, (float)(atanl((long double)t / I32(car + 0x4c8)) * (double)2.0), rate2);
+    vehicle_lean lean={0};vehicle_lean_spring springs[4];float easing[100];
+    for (int i=0;i<4;i++) { const uint32_t w=(uint32_t)car+0x574u+(uint32_t)i*0x70u;lean.goal[i]=F32(w+0x1c);springs[i]=(vehicle_lean_spring){F32(w+0x18),F32(w+0x20)}; }
+    lean.pitch=F32(car+0xc18);lean.roll=F32(car+0xc20);
+    for (int i=0;i<100;i++)easing[i]=F32(U32(0x1240c0)+(uint32_t)i*4);
+    if (!vehicle_lean_step(&lean,springs,F32(car+0x500),F32(car+0x75c),F32(car+0x4d4),F32(0x133350),F32(car+0x30),I32(car+0x4c8),I32(car+0x4d0),0,easing))return;
+    for (int i=0;i<4;i++)F32((uint32_t)car+0x590u+(uint32_t)i*0x70u)=lean.goal[i];
+    F32(car+0xc18)=lean.pitch;F32(car+0xc20)=lean.roll;
 }
 
 /*
@@ -3507,12 +3489,21 @@ static void FUN_00051532(int b, int cont, int entry)
     const uint32_t sp0 = s2_sp, f = s2_push(0xc0);
     if (FUN_0004eba5(f, (uint32_t)cont, (uint32_t)entry, 0x112334u) != 0) { FUN_0004eb34(f); FUN_000ae662(0); }
     FUN_0004ee3a(f, (uint32_t)b + 8, 0x18);
-    if (I32(b + 8) != 0x32353656) { FUN_0004ed79(f, 0); (void)FUN_000ae88d(); FUN_000ae662(0); }
+    if (I32(b + 8) != (os_highcolor() ? 0x36354b56 : 0x32353656)) { FUN_0004ed79(f, 0); (void)FUN_000ae88d(); FUN_000ae662(0); }
     U32(b) = FUN_0004f0c6(U32(0x1338c8), 0x112353u, U32(b + 0x18));
     if (U32(b) == 0) (void)FUN_0004f033(U32(0x1338c8));
-    U32(b + 4) = FUN_0004f0c6(U32(0x1338c8), 0x112357u, 0x300);
+    U32(b + 4) = FUN_0004f0c6(U32(0x1338c8), 0x112357u, os_highcolor() ? 0x500 : 0x300);
     if (U32(b + 4) == 0) (void)FUN_0004f033(U32(0x1338c8));
-    FUN_0004ee3a(f, U32(b + 4), 0x300);
+    if (os_highcolor()) {
+        uint32_t pal = U32(b + 4);
+        FUN_0004ee3a(f, pal + 0x300, 0x200);
+        for (unsigned i = 0; i < 256; ++i) {
+            uint16_t c = U8(pal + 0x300 + i * 2) | (uint16_t)U8(pal + 0x301 + i * 2) << 8;
+            U8(pal + i * 3) = (uint8_t)((c >> 11) * 63 / 31);
+            U8(pal + i * 3 + 1) = (uint8_t)(c >> 5 & 63);
+            U8(pal + i * 3 + 2) = (uint8_t)((c & 31) * 63 / 31);
+        }
+    } else FUN_0004ee3a(f, U32(b + 4), 0x300);
     FUN_0004ee3a(f, U32(b), I32(b + 0x18));
     FUN_0004ed79(f, 0);
     s2_sp = sp0;
@@ -5232,7 +5223,7 @@ static void FUN_000420c0(void)
     int row = s2m_opt_row;
     s2m_opt_row = 0;
     const uint32_t sp0 = s2_sp, txt = s2_push(64);          /* (the port's line's words, in the game's memory) */
-    strcpy((char *)MP(txt), "RESOLUTION"); strcpy((char *)MP(txt + 16), ":320X200"); strcpy((char *)MP(txt + 32), ":640X400");
+    strcpy((char *)MP(txt), "RESOLUTION"); strcpy((char *)MP(txt + 16), ":320X200"); strcpy((char *)MP(txt + 32), os_renderer() ? ":640X480" : ":640X400");
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x11154eu, S2_SET);

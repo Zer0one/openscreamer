@@ -85,6 +85,7 @@
 #define SCREAMER_SCENE_H
 
 #include "mesh.h"
+#include <stddef.h>
 
 /* 809 / 1330 / 2359 records on tracks 1 / 3 / 5 */
 #define SCENE_MAX_OBJ 4096
@@ -100,6 +101,7 @@ typedef struct {
        suspension is pushed in (wheel 0 front +X, 1 rear +X, 2 front -X, 3 rear -X) */
     int   per_wheel;
     float wheel_spin[4], wheel_in[4];
+    const float (*wheel_anchor)[3]; /* original Rally axle centres, shared by tyre and hub */
     /* ... and what each block of the model is, by its number (the game knows them by name,
        not by where they are): 0 nothing, 1 the body, 0x10 + wheel = the part of a wheel that
        turns with it, 0x20 + wheel = the part that only steers */
@@ -107,12 +109,20 @@ typedef struct {
 } car_pose;
 
 typedef struct {
+    int last[3];
+    float sum[2], rate;
+} rally_reflection_motion;
+
+typedef struct scene_object {
     const mesh *m;
     const car_pose *pose;   /* NULL for everything that is not a car */
+    rally_reflection_motion *rally_reflection;
+    const int *rally_menu_angles; /* Published actor turns, valid for this menu draw. */
     const float *mat;       /* not NULL: the world directions of the object's own x, y (up) and z,
                                three rows of three (Screamer 2's menu: the engine's turn, 0x759b8);
                                yaw, pitch and roll are then not used */
     float zbias;            /* 0, or how much nearer to count it in the depth test (shadows) */
+    const struct scene_object *shadow_owner; /* decal belongs immediately behind this object in painter order */
     int   over;             /* the road it stands in does not hide it, unless well in front of it (the
                                game draws objects whole, back to front: the smoke's middle is at the ground) */
     int   sprite;           /* record +0x04 bit 0x8000 (0x118a4 sets it on the smoke puffs): the
@@ -160,6 +170,10 @@ typedef struct {
     scene_object obj[SCENE_MAX_OBJ];
     int count;
     int nlayer[2];
+    mesh *rally_models;
+    int rally_model_count;
+    uint8_t *rally_map;
+    size_t rally_map_size;
     int vmin, vmax;
     scene_wall wall[SCENE_MAX_WALL];
     int nwall;
@@ -169,5 +183,12 @@ typedef struct {
 
 /* `gfxdir` holds MAPn.MMP and MAPn.UNR.  Returns the number of records. */
 int scene_load(scene *sc, const char *gfxdir, int track);
+static inline uint32_t scene_cell_word(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;
+}
+int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cells);
+void scene_release_rally(scene *sc);
+int scene_load_rally(scene *sc, const char *gfxdir, const char *stem);
 
 #endif /* SCREAMER_SCENE_H */

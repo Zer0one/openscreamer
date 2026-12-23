@@ -28,6 +28,7 @@
 #include "s2_port.h"
 #include "port.h"
 #include "sound.h"
+#include "s2_positional_sound.h"
 
 uint8_t  s2_mem[S2_SIZE];
 static struct { uint32_t page; uint8_t bytes[0x1000]; } s2_code[32];
@@ -37,9 +38,15 @@ static uint32_t s2_heap;
 #define HEAP_AT  0x140000u          /* past the data object (it ends at 0x139c90) and S2_TMP */
 #define STACK_AT (S2_BASE + S2_SIZE - 0x80000u)   /* the routines' stack: the block's last 512 KB */
 
-#define I32(a) (*(int32_t *)MP(a))
-#define U32(a) (*(uint32_t *)MP(a))
-#define F32(a) (*(float *)MP(a))
+/* DOS records allow unaligned words (for example the smoke kind at +0xce).
+ * Packed lvalues preserve those byte accesses on ARM without C alignment UB;
+ * arithmetic and the stored representation remain the original ones. */
+typedef struct __attribute__((packed, may_alias)) { int32_t value; } s2_i32;
+typedef struct __attribute__((packed, may_alias)) { uint32_t value; } s2_u32;
+typedef struct __attribute__((packed, may_alias)) { float value; } s2_f32;
+#define I32(a) (((s2_i32 *)MP(a))->value)
+#define U32(a) (((s2_u32 *)MP(a))->value)
+#define F32(a) (((s2_f32 *)MP(a))->value)
 #define U8(a)  (*(uint8_t *)MP(a))
 
 void s2_bad_address(uint32_t a)
@@ -184,7 +191,7 @@ int s2_dtr(const char *file, const char *section, uint32_t dest, int stride, int
  *   0xaf168(m, record)  a sound somewhere on the track, heard from the listener: record =
  *            slot, source x, y, the listener's heading, listener x, y, how far it carries
  *            (whole numbers), and a pitch (float).  With d the distance: beyond the range
- *            silent; within it  rate = the sample's x pitch^2, + rate x (last d - d) /
+ *            silent; within it  rate = the sample's x 2^pitch, + rate x (last d - d) /
  *            range x 5 (it rises as it comes nearer);  volume = the sample's x ((range -
  *            d) / range)^2;  pan = 32768 - 32767 x cos((1 - across / range) x 1.87), across
  *            = the source's place along the listener's (cos, sin) of its heading.
@@ -299,28 +306,14 @@ static int FUN_000af168(uint32_t m, uint32_t rec)
     const int slot = I32(rec);
     if (!s2_sound_on || !s2_slot_live(slot)) return 0;
     const int sample = s2_slot[slot].sample;
-    const double dx = (double)(I32(rec + 0x10) - I32(rec + 4)), dy = (double)(I32(rec + 0x14) - I32(rec + 8));
-    const float d = (float)sqrt(dx * dx + dy * dy);
     const int range = I32(rec + 0x18);
-    int rate = 11025, volume = 0, pan = 0x8000;
-    if (s2_slot[slot].last == -1.0f) s2_slot[slot].last = d;
-    if ((float)range > d) {
-        const double pitch = (double)F32(rec + 0x1c);
-        const int own = (int)((double)s2_sample[sample].rate * (pitch * pitch));
-        rate = (int)((double)own + (double)own * (double)((s2_slot[slot].last - d) / (float)range) * 5.0);
-        const double near_ = ((double)range - (double)d) / (double)range;
-        volume = (int)((double)s2_sample[sample].volume * (near_ * near_));
-        const float c = (float)cos((double)F32(rec + 0xc)), sn = (float)sin((double)F32(rec + 0xc));
-        const float across = (float)(I32(rec + 8) - I32(rec + 0x14)) * sn + (float)(I32(rec + 4) - I32(rec + 0x10)) * c;
-        pan = (int)(32768.0 - cos((1.0 - (double)across / (double)range) * 1.87) * 32767.0);
-    }
-    if (getenv("OS_SNDLOG")) { static int n_; if (n_++ % 71 == 0) printf("sound: slot %d (sample 0x%x) heard at distance %.0f of %d, pitch %.3f -> rate %d volume %d pan %d\n", slot, sample, (double)d, range, (double)F32(rec + 0x1c), rate, volume, pan); }
-    /* (a pitch of 0 -- the track's ambient sounds -- gives a rate of 0 by this sum; what HMI
-       makes of that is not read: taken as "the sample's own") */
-    s2_slot_rate(slot, rate > 0 ? rate : s2_sample[sample].rate);
-    s2_slot_volume(slot, volume);
-    if (s2_slot_live(slot)) snd_pan(s2_slot[slot].handle, (float)(pan - 32768) / 32768.0f);
-    s2_slot[slot].last = d;
+    const s2_voice_levels mix = s2_positional_sound(&s2_slot[slot].last,
+        I32(rec + 0x10) - I32(rec + 4), I32(rec + 0x14) - I32(rec + 8),
+        F32(rec + 0xc), range, F32(rec + 0x1c), s2_sample[sample].rate, s2_sample[sample].volume);
+    if (getenv("OS_SNDLOG")) { static int n_; if (n_++ % 71 == 0) printf("sound: slot %d (sample 0x%x) heard at distance %.0f of %d, pitch %.3f -> rate %d volume %d pan %d\n", slot, sample, s2_slot[slot].last, range, (double)F32(rec + 0x1c), mix.frequency, mix.volume, mix.pan); }
+    s2_slot_rate(slot, mix.frequency > 0 ? mix.frequency : s2_sample[sample].rate);
+    s2_slot_volume(slot, mix.volume);
+    snd_pan(s2_slot[slot].handle, (float)(mix.pan - 32768) / 32768.0f);
     return 0;
 }
 
@@ -768,6 +761,22 @@ static int s2_menu_left(void)
     return s2_menu_exit_code;
 }
 
+/* Only a normal return from the original loop is a game exit. Window closes,
+   resolution changes and engine errors unwind the loop through s2_menu_out. */
+static int s2_menu_loop(void)
+{
+    S2_FPU_IN;
+    if (setjmp(s2_menu_out)) {
+        S2_FPU_OUT;
+        return s2_menu_left();
+    }
+    FUN_00038540();
+    S2_FPU_OUT;
+    int code = s2_menu_left();
+    os_return_to_launcher();
+    return code;
+}
+
 int s2_menu_run(void)
 {
     char path[512];
@@ -776,10 +785,7 @@ int s2_menu_run(void)
         s2_in_menu = 1; s2_menu_exit_code = 0; s2m_resume = (U32(0x130d10) & 0x80) ? 2 : I32(0x1324dc) < 0 ? 3 : 1;   /* (2: after the attract race, 3: after a replay) */
         s2m_objects_clear();
         s2_master = I32(0x130d58);                       /* (the sounds' volume as the race's end leaves it: 0x31495) */
-        S2_FPU_IN;                                       /* (set before the jump's place: the game's exit, 0xae662, comes back past it) */
-        if (!setjmp(s2_menu_out)) FUN_00038540();
-        S2_FPU_OUT;
-        return s2_menu_left();
+        return s2_menu_loop();
     }
     if (!s2_reset()) return 0;
 #ifdef S2_REFERENCE
@@ -807,10 +813,7 @@ int s2_menu_run(void)
     s2_dtr("build/dec/GAME/MISC.DTR", "DAMAGES", 0x11cce0, 4, 4);
     s2m_heap_start(); s2m_ease_row = 0;
     s2_in_menu = 1; s2_menu_exit_code = 0;
-    S2_FPU_IN;
-    if (!setjmp(s2_menu_out)) FUN_00038540();
-    S2_FPU_OUT;
-    return s2_menu_left();
+    return s2_menu_loop();
 }
 #else
 int s2_menu_run(void) { fprintf(stderr, "screamer 2: the game's own menu needs the converted build\n"); return 0; }

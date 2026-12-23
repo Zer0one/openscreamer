@@ -19,6 +19,7 @@ typedef struct {
     float steer;          /* -1 = full right .. +1 = full left */
     int   steer_analog;   /* the steering comes from a stick: no easing (0x163e0) */
     int   brake_analog;   /* the brake comes from a trigger: no easing (0x16187) */
+    int   steer_switches[2]; /* Keep simultaneous left and right for DOS replay records. */
     int   shift;          /* +1 / -1 on the step a gear control goes down */
     int   up_held, down_held;   /* the two gear controls as they are (Screamer 2 latches a press itself) */
 } controls_state;
@@ -27,6 +28,11 @@ typedef struct {
    gear down) from the port's settings, or "" / NULL = the game's own file */
 void controls_init(const char *const key[6]);
 void controls_read(controls_state *out);
+/* Last six original words for a DOS joystick configuration, or -1 for host bindings. */
+int controls_rally_words(int player, int32_t words[6]);
+void controls_rally_menu_bindings(int on);
+SDL_Keycode controls_rally_menu_key(SDL_Keycode event, int allow_accelerator);
+void controls_rally_second(controls_state *out);
 /* SDL_PollEvent, with the game controller's buttons turned into the keys the
    program already knows (see controls.c) */
 int  controls_poll(SDL_Event *ev);

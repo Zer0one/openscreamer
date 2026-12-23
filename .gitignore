@@ -1,6 +1,8 @@
 # the game itself and everything made from it: never in the repository
 /screamer/
 /screamer2/
+/screamerrally/
+/openscreamer.rally.*
 /build/
 # builds
 /port/build/

@@ -257,7 +257,8 @@ static uint32_t FUN_00051b02(int x, int y, uint32_t head, uint32_t px)
 {
     s2m_base(MP(0x1338cc));
     const int rows = s2_screen_hi() ? 400 : 200;    /* (STARTH: 640 x 400) */
-    s2m_picture(x, y, I32(head + 8), I32(head + 0xc) > rows ? rows : I32(head + 0xc), MP(px));
+    if (os_highcolor()) s2m_picture565(x, y, I32(head + 8), I32(head + 0xc) > rows ? rows : I32(head + 0xc), MP(px), MP(U32(head - 4) + 0x300));
+    else s2m_picture(x, y, I32(head + 8), I32(head + 0xc) > rows ? rows : I32(head + 0xc), MP(px));
     return 0;
 }
 #define HOOK_50f45                     /* text: the record, x, y, the text, font, colour, the space between letters */
@@ -311,6 +312,7 @@ static void FUN_000512f1(float f, int r, int g, int b)
     for (int i = 0; i < 768; i++)
         out[i] = (uint8_t)(int)((float)to[i % 3] + (float)((int)U8(0x1338cc + (uint32_t)i) - to[i % 3]) * k);
     s2m_palette(out);
+    if (os_highcolor()) s2m_high_fade(f, r, g, b);
 }
 #define HOOK_7f504                     /* the far plane: the port's own */
 #define FUN_0007f504(...) 0

@@ -5,6 +5,9 @@
 #define OS_S2_PORT_H
 
 #include <stdint.h>
+void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
+void s2m_high_fade(float f, int r, int g, int b);
+
 
 /* ---- the routines' side (s2_hooks.c) */
 int  s2_reset(void);                         /* an empty block */

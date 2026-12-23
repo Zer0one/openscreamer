@@ -22,7 +22,7 @@
  * scene.h for the layout; this function is deliberately narrow -- it does not
  * try to interpret V, E or T.
  */
-static int read_mmp(scene *sc, const char *path)
+static int read_mmp(scene *sc, const char *path, int rally)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -94,6 +94,11 @@ static int read_mmp(scene *sc, const char *path)
                 so->zbias = 0.0f;
                 so->m     = NULL;
                 so->z     = (float)I32(o + MMP_E);
+                if (rally) {
+                    const float turn = 6.28318530718f / 2048.0f;
+                    so->pitch = -(I32(o + 0x14) & 2047) * turn;
+                    so->roll = (I32(o + 0x1c) & 2047) * turn;
+                }
                 /* T is the heading, 2048 to the turn -- see scene.h */
                 so->yaw   = (float)so->t * (6.28318530718f / 2048.0f);
                 /*
@@ -110,7 +115,7 @@ static int read_mmp(scene *sc, const char *path)
                  * join Danik pointed at the sideways miss goes from 25 to 0.1.
                  * OS_NOSNAP=1 gives the headings as stored.
                  */
-                if (!getenv("OS_NOSNAP")) {
+                if (os_game() != OS_GAME_RALLY && !getenv("OS_NOSNAP")) {
                     const float step = 2048.0f / 72.0f;
                     float snapped = floorf((float)so->t / step + 0.5f) * step;
                     if (fabsf(snapped - (float)so->t) <= 2.5f)
@@ -124,7 +129,8 @@ static int read_mmp(scene *sc, const char *path)
         }
     }
 #undef I32
-    free(b);
+    if (rally) { sc->rally_map = b; sc->rally_map_size = (size_t)len; }
+    else free(b);
     if (ncells == 0) sc->vmin = sc->vmax = 0;
     return n;
 }
@@ -136,50 +142,54 @@ static int read_mmp(scene *sc, const char *path)
  * miniature, so the same parser handles them.  Kept static: 192 meshes are a
  * few MB, which has no business on the stack.
  */
-static int load_unr(mesh **out, const char *gfxdir, int track, int *count)
+static int load_unr(mesh **out, const char *gfxdir, const char *stem, int *count, int rally)
 {
-    static mesh   *unr_mesh;            /* one per object of the file: allocated, a track has what it has */
-    static unr     u;
+    mesh *unr_mesh;
+    unr u;
     char path[512];
 
     *out = NULL;
     *count = 0;
 
-    snprintf(path, sizeof path, "%s/MAP%d.UNR", gfxdir, track);
+    snprintf(path, sizeof path, "%s/%s.UNR", gfxdir, stem);
     if (unr_load(&u, path) != 0) {
         fprintf(stderr, "scene: no UNR at %s\n", path);
         return 0;
     }
 
     unr_mesh = calloc((size_t)u.count, sizeof *unr_mesh);
-    if (!unr_mesh) return 0;
+    if (!unr_mesh) { free(u.file); return 0; }
     *out = unr_mesh;
     int ok = 0;
     for (int k = 0; k < u.count; k++) {
         long len = 0;
         const uint8_t *obj = unr_object(&u, k, &len);
         if (!obj) continue;
-        if (mesh_load_at(&unr_mesh[k], obj, len) == 0)
+        int result=rally ? mesh_load_rally_scenery_at(&unr_mesh[k],obj,len)
+                                            : mesh_load_at(&unr_mesh[k],obj,len);
+        if (result == 0)
             ok++;
         else
             fprintf(stderr, "scene: UNR object %d did not parse\n", k);
     }
     *count = u.count;
+    free(u.file);
     return ok;
 }
 
-int scene_load(scene *sc, const char *gfxdir, int track)
+static int load_scene(scene *sc, const char *gfxdir, const char *stem, int rally)
 {
     char path[512];
     memset(sc, 0, sizeof *sc);
 
     mesh *unr_mesh = NULL;
     int nunr_total = 0;
-    int nunr = load_unr(&unr_mesh, gfxdir, track, &nunr_total);
+    int nunr = load_unr(&unr_mesh, gfxdir, stem, &nunr_total, rally);
+    if (rally || os_game()==OS_GAME_RALLY) { sc->rally_models=unr_mesh; sc->rally_model_count=nunr_total; }
     if (nunr == 0) return 0;
 
-    snprintf(path, sizeof path, "%s/MAP%d.MMP", gfxdir, track);
-    sc->count = read_mmp(sc, path);
+    snprintf(path, sizeof path, "%s/%s.MMP", gfxdir, stem);
+    sc->count = read_mmp(sc, path, rally);
 
     int placed = 0;
     for (int i = 0; i < sc->count; i++) {
@@ -209,4 +219,47 @@ int scene_load(scene *sc, const char *gfxdir, int track)
             nunr, nunr_total, sc->count, sc->nlayer[0], sc->nlayer[1], placed,
             sc->nwall, sc->ndir);
     return sc->count;
+}
+
+int scene_load(scene *sc,const char *gfxdir,int track) {
+    char stem[32];snprintf(stem,sizeof stem,"MAP%d",track);
+    return load_scene(sc,gfxdir,stem,0);
+}
+
+void scene_release_rally(scene *sc)
+{
+    for (int i=0; i<sc->rally_model_count; ++i) mesh_drop(sc->rally_models+i);
+    free(sc->rally_models);
+    free(sc->rally_map);
+    sc->rally_models=NULL;sc->rally_model_count=0;sc->rally_map=NULL;sc->rally_map_size=0;sc->count=0;
+}
+
+int scene_load_rally(scene *sc, const char *gfxdir, const char *stem)
+{
+    scene_release_rally(sc);
+    return load_scene(sc,gfxdir,stem,1);
+}
+
+static uint32_t map_word(const scene *sc, size_t offset)
+{
+    if (offset > sc->rally_map_size || sc->rally_map_size-offset < 4) return UINT32_MAX;
+    return scene_cell_word(sc->rally_map+offset);
+}
+
+/* STRT3FX 0x7a2e4. A camera cell can carry a sorted list of visible
+ * cells at +0x10. The count is zero when the bounding rectangle suffices. */
+int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cells)
+{
+    x = (x + 0x100000) >> 13;
+    z = (z + 0x100000) >> 13;
+    *cells = NULL;
+    if ((unsigned)x >= 256 || (unsigned)z >= 256) return 0;
+    uint32_t row = map_word(sc,4u*z);
+    if (row >= sc->rally_map_size) return 0;
+    uint32_t cell = map_word(sc,(size_t)row+4u*x);
+    if (cell >= sc->rally_map_size) return 0;
+    uint32_t first = map_word(sc,(size_t)cell+16), count = map_word(sc,(size_t)cell+36);
+    if (!count || count > 65536 || first >= sc->rally_map_size || count > (sc->rally_map_size-first)/4) return 0;
+    *cells = sc->rally_map+first;
+    return (int)count;
 }

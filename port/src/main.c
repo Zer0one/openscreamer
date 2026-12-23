@@ -27,10 +27,26 @@
 #include <sys/stat.h>
 #include <ctype.h>
 
+#include "series_shadow.h"
 #include "scene.h"
 #include "drive.h"
 #include "sound.h"
 #include "port.h"
+#include "key_state.h"
+#include "render_format.h"
+#include "render_3dfx.h"
+#ifdef OS_NATIVE_GLIDE
+#include "s2_glide.h"
+#endif
+#include "reflection_uv.h"
+#include "rally_column.h"
+#include "rally_drive.h"
+#include "rally_projection.h"
+#include "rally_screen_clip.h"
+#include "rally_scene_order.h"
+#include "rally_visibility.h"
+#include "rally_backdrop.h"
+#include "rally_indexed.h"
 #include "s2_port.h"
 #include "controls.h"
 #include <setjmp.h>
@@ -54,7 +70,7 @@ static void tall_follow(void);          /* MISTER: once a picture, the core's Re
  * Everything flat keeps its 320 x 200 positions and is multiplied by g_s.
  */
 #define FB_MAXW 640
-#define FB_MAXH 400
+#define FB_MAXH 480
 static int FB_W = 320, FB_H = 200;
 static int g_s = 1;                /* 1 low, 2 high */
 /*
@@ -85,11 +101,20 @@ static int g_yd = 1;
  * (tall_follow).
  */
 static int g_tall, g_oy;
+/* The DOS 3Dfx race mode has square pixels, 640x480. Its flat assets remain
+ * 640x400: keep their size and pin HUD elements to the corresponding edge. */
+static int g_3dfx_rows;
+/* Scoped to the original Rally 3Dfx race HUD. Its services present directly
+ * into 480 rows, with separate placement rules for glyphs and sprites. */
+#include "rally_instruments.h"
+static int g_rally_glide_hud, g_rally_race_text;
+static int g_mirror_pass;
+static float video_y_scale(void) { return 1.0f + (float)g_3dfx_rows / (float)ART_H; }
 static int g_hud_top = 10, g_hud_bot = 10;      /* (the HUD margins: tall_follow) */
 #define TALL_ROWS 40
 #define LAY_TOP() (g_oy = g_tall ? g_hud_top : 0)
-#define LAY_MID() (g_oy = g_tall / 2)
-#define LAY_BOT() (g_oy = g_tall ? g_tall - g_hud_bot : 0)
+#define LAY_MID() (g_oy = (g_tall + g_3dfx_rows) / 2)
+#define LAY_BOT() (g_oy = g_3dfx_rows + (g_tall ? g_tall - g_hud_bot : 0))
 static int g_clip[4] = { 0, 320, 0, 200 };     /* where flat things may be drawn: x0, x1, y0, y1, in pixels */
 
 /*
@@ -107,7 +132,7 @@ static int g_clip[4] = { 0, 320, 0, 200 };     /* where flat things may be drawn
 #define COL_GROUND       0xFF23282Eu
 #define COL_FOG          0xFF2A2434u
 
-typedef struct { int w, h; uint8_t *pix; } sky;   /* palette numbers, w*h (the track's palette: see sky_load) */
+typedef struct { int w, h; uint8_t *pix; int highcolor; } sky;   /* palette numbers, w*h (the track's palette: see sky_load) */
 typedef struct { float x, y, z, yaw, pitch, roll; } camera;   /* roll: + = right side up */
 
 /*
@@ -128,7 +153,7 @@ static float g_cy = 130.0f;   /* the projection's centre row */
 #define EYE_LINE (getenv("OS_EYE") ? (float)atof(getenv("OS_EYE")) : 0.65f)
 static int   g_vh = 200;      /* rows of the screen the 3D view covers */
 
-static uint8_t  *fb;          /* colour: the palette's number (see show_palette) */
+static os_pixel *fb;          /* colour: the palette's number (see show_palette) */
 static float    *zb;          /* 1/depth per pixel; bigger is nearer           */
 static int16_t  *idb;         /* which scene object owns the pixel, -1 = none  */
 static int g_tie_rule = 1;   /* OS_NOTIE=1 switches the same-depth rule off (for comparing) */
@@ -138,6 +163,7 @@ static int g_ground_now, g_obj_sprite;               /* the object being drawn: 
 static unsigned char g_obj_carpet[4096 + MAX_OBJS + 8];   /* this picture: the object is a ground carpet (mesh.carpet) */
 static int   g_tiemark;                           /* OS_TIEMARK, a test (render_frame) */
 static float g_obj_d2[4096 + MAX_OBJS + 8];   /* this picture: camera to each object's own position, squared (by object id) */
+static struct { float distance2; int group, shadow, layered, vehicle; } g_obj_painter[4096 + MAX_OBJS + 8];
 static uint8_t   g_smg[112 * 256];  /* MAPn.SMG, see raster_tri; Screamer 2 makes its own, of 112 rows (s2_blend_make) */
 static int       g_smg_rows = 64;
 static int       g_dbg_quad;        /* OS_S2PUFFQUAD: a test, the dust's square shown whole */
@@ -162,6 +188,25 @@ static float    g_show_to_k;                       /* ... so much of the way: 0 
 #define FB_BYTES ((size_t)(FB_W * FB_H) * sizeof *fb)
 
 /* the palette's (g_pal's) colour nearest to rgb, remembered until the palette changes */
+static os_3dfx *g_glide,*g_rally_dial_gpu;
+static int g_rally_dial_cached[2];
+static int g_rally_paint_world, g_rally_menu_depth, g_rally_track_far;
+static int g_rally_memory_profile;
+enum { RALLY_PROJECT_OFF, RALLY_PROJECT_GLIDE, RALLY_PROJECT_SOFTWARE_MIRROR, RALLY_PROJECT_SOFTWARE };
+static int g_rally_race_projection;
+static int g_rally_projection_rows, g_rally_projection_centre = 260;
+static int g_rally_backdrop_rows=400;
+static const uint8_t *g_rally_backdrop_pixels;
+static int g_rally_backdrop_pending;
+static os_3dfx_backdrop g_rally_backdrop_view;
+static unsigned g_glide_w, g_glide_h;
+static void glide_close(void)
+{
+    os_3dfx_close(g_glide);g_glide=NULL;g_glide_w=g_glide_h=0;
+    os_3dfx_close(g_rally_dial_gpu);g_rally_dial_gpu=NULL;
+    memset(g_rally_dial_cached,0,sizeof g_rally_dial_cached);
+}
+
 static uint8_t pal_near(uint32_t rgb)
 {
     static uint32_t seen[64], sum_was = 1;
@@ -209,6 +254,22 @@ static const uint8_t *pal_darker(float share)
     return t;
 }
 
+static uint32_t show_color(uint32_t c)
+{
+    if (g_show_to_k > 0.0f) {
+        float k = g_show_to_k;
+        c = 0xff000000u | (uint32_t)((c >> 16 & 255) + ((float)(g_show_to >> 16 & 255) - (c >> 16 & 255)) * k) << 16
+          | (uint32_t)((c >> 8 & 255) + ((float)(g_show_to >> 8 & 255) - (c >> 8 & 255)) * k) << 8
+          | (uint32_t)((c & 255) + ((float)(g_show_to & 255) - (c & 255)) * k);
+    }
+    if (g_show_fade < 1.0f)
+        c = 0xff000000u | (uint32_t)((c >> 16 & 255) * g_show_fade) << 16
+          | (uint32_t)((c >> 8 & 255) * g_show_fade) << 8 | (uint32_t)((c & 255) * g_show_fade);
+    return c;
+}
+static uint32_t show_pixel(os_pixel p, const uint32_t *pal)
+{ return p & OS_RGB565 ? show_color(os_rgb565((uint16_t)p)) : pal[p & 255]; }
+
 /* the palette the picture is shown through now: g_show_src with the fades asked for (the same
    sums the 32-bit picture's pixels had) */
 static const uint32_t *show_palette(void)
@@ -248,7 +309,7 @@ static const uint32_t *show_palette(void)
 static int      g_s2_cond;
 static int      g_fade_on;
 static float    g_fade_near, g_fade_far;
-static uint8_t  g_dpt[65536];
+static uint8_t  g_dpt[196608];
 static const uint8_t *g_fade_row;       /* the face being drawn: its row of the table, or NULL */
 static int      g_ground_colour = -1;   /* TRACK_DATA `color`: the palette index the game
                                            fills the screen below the backdrop with (0x1337d) */
@@ -294,7 +355,12 @@ static int sky_load(sky *s, const char *path)
     long n = ftell(f);
     fseek(f, 0, SEEK_SET);
     uint8_t *d = malloc((size_t)(n > 0 ? n : 1));
-    if (n < 128 + 769 || fread(d, 1, (size_t)n, f) != (size_t)n || d[0] != 0x0a) { free(d); fclose(f); return -1; }
+    if (n <= 0 || n > (16 << 20) || !d || fread(d, 1, (size_t)n, f) != (size_t)n) { free(d); fclose(f); return -1; }
+    if (os_highcolor() && n == 512 * 256 * 2) {
+        fclose(f); s->w = 512; s->h = 256; s->pix = d; s->highcolor = 1; return 0;
+    }
+    if (n < 128 + 769 || d[0] != 0x0a) { free(d); fclose(f); return -1; }
+    s->highcolor = 0;
     fclose(f);
     const int w = (d[8] | d[9] << 8) - (d[4] | d[5] << 8) + 1, h = (d[10] | d[11] << 8) - (d[6] | d[7] << 8) + 1;
     const int bpl = d[66] | d[67] << 8;
@@ -403,7 +469,17 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
         SDL_Renderer *r = (SDL_Renderer *)win;
         if (!win) fprintf(stderr, "no picture: %s\n", SDL_GetError());
 #else
-        SDL_Renderer *r = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : NULL;
+        int driver=-1;
+        if(os_gpu_backend_available(os_backend())) {
+            const char *name=os_backend()==OS_BACKEND_OPENGL?"opengl":"metal";
+            driver=-2;
+            for(int i=0;i<SDL_GetNumRenderDrivers();i++) {
+                SDL_RendererInfo candidate;
+                if(!SDL_GetRenderDriverInfo(i,&candidate)&&!strcmp(candidate.name,name)){driver=i;break;}
+            }
+        }
+        if(driver==-2)SDL_SetError("%s display backend unavailable",os_gpu_backend_name(os_backend()));
+        SDL_Renderer *r = win && driver!=-2 ? SDL_CreateRenderer(win,driver,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC) : NULL;
         if (!r) fprintf(stderr, "no %s: %s\n", win ? "renderer" : "window", SDL_GetError());
         SDL_RendererInfo info;
         if (r && SDL_GetRendererInfo(r, &info) == 0)
@@ -431,8 +507,16 @@ static SDL_Texture *sys_texture(int w, int h)
     int tw = 0, th = 0;
     if (tex) SDL_QueryTexture(tex, NULL, NULL, &tw, &th);
     if (tex && (tw != w || th != h)) { SDL_DestroyTexture(tex); tex = NULL; }
-    if (!tex && os_slot(1))
+    if (!tex && os_slot(1)) {
         tex = SDL_CreateTexture(os_slot(1), SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+#if SDL_VERSION_ATLEAST(2, 0, 12) && !defined(MISTER_HYBRID)
+        if (tex && os_renderer()) {
+            if (SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest))
+                fprintf(stderr, "display: nearest presentation unavailable: %s\n", SDL_GetError());
+            else printf("display: 3Dfx framebuffer %dx%d, presentation nearest\n", w, h);
+        }
+#endif
+    }
     os_slot_set(2, tex);
     return tex;
 }
@@ -440,7 +524,7 @@ static SDL_Texture *sys_texture(int w, int h)
 /* the picture (`rows` of fb's width from `pixels`) to the screen, through the palette as shown
    (show_palette); the fades asked for are put back after it.  The PC: through 32 bits into the
    texture.  MISTER: the numbers and the palette to the core (mister_show). */
-static void show_pixels(SDL_Texture *tex, const uint8_t *pixels, int rows)
+static void show_pixels(SDL_Texture *tex, const os_pixel *pixels, int rows)
 {
     const uint32_t *const pal = show_palette();
 #ifdef MISTER_HYBRID
@@ -448,7 +532,7 @@ static void show_pixels(SDL_Texture *tex, const uint8_t *pixels, int rows)
     mister_show(os_slot(0), pixels, pal, FB_W, rows);
 #else
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
-    for (int i = 0; i < FB_W * rows; i++) rgb[i] = pal[pixels[i]];
+    for (int i = 0; i < FB_W * rows; i++) rgb[i] = show_pixel(pixels[i], pal);
     SDL_UpdateTexture(tex, NULL, rgb, FB_W * (int)sizeof(uint32_t));
 #endif
     g_show_fade = 1.0f; g_show_to_k = 0.0f;
@@ -459,11 +543,12 @@ static void show_pixels(SDL_Texture *tex, const uint8_t *pixels, int rows)
    slate; does not come back */
 static void os_go(int argc, const char *a1, const char *a2)
 {
+    glide_close();
     os_next(argc, a1, a2);
     longjmp(*g_next_part, 1);
 }
 
-static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1 };
+static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -484,7 +569,11 @@ static void cfg_load(void)
         if (sscanf(line, "speech=%d", &n) == 1) g_cfg.speech = n != 0;
         if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
-        if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n == 2 ? 2 : 1;
+        if (sscanf(line,"backend=%63s",val)==1) {
+            int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:OS_BACKEND_DEFAULT;
+            if(os_gpu_backend_available(b))g_cfg.backend=b;
+        }
+        if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 8 ? n : 1;
         if (sscanf(line, "detail=%63s", val) == 1)
             for (int k = 0; k < 4; k++) if (!strcmp(val, g_detail_word[k])) g_cfg.detail = k;
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
@@ -509,7 +598,8 @@ static void cfg_save(void)
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
-    if (g_cfg.game == 2) fprintf(f, "game=2\n");
+    if (g_cfg.game >= 2 && g_cfg.game <= 8) fprintf(f, "game=%d\n", g_cfg.game);
+    if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":"metal");
     fclose(f);
 }
 
@@ -554,7 +644,12 @@ static void res_fail(const char *why)
 
 static void res_init(void)
 {
+    /* Rally has both sets. Use its high mode for a fresh standalone profile;
+     * an existing per-game configuration or explicit override still wins. */
+    if(os_game()==OS_GAME_RALLY)g_cfg.res=1;
     cfg_load();
+    os_configure_backend(g_cfg.backend);
+    g_cfg.backend=os_backend();
     {
         const char *key[6];
         for (int k = 0; k < 6; k++) key[k] = g_cfg_key[k];
@@ -585,7 +680,7 @@ static void res_init(void)
             "build/dec/GRAF1/MENUH.FNT", "build/dec/GRAF1/MENUH.SPR",
         };
         const char **list = os_game() == 2 ? need2 : need;
-        const size_t nlist = os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
+        const size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
         for (size_t i = 0; i < nlist; i++)
             if (!os_exists(list[i])) { fprintf(stderr, "a wide picture needs %s: not there\n", list[i]); wide = 0; break; }
     }
@@ -599,8 +694,9 @@ static void res_init(void)
             "build/dec/MAP1H/MAP1.UNR",
         };
         static const char *need2[] = { "build/dec/MAP1H01/MAP1.UNR" };       /* Screamer 2, as far as it goes */
-        const char **list = os_game() == 2 ? need2 : need;
-        size_t nlist = os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
+        static const char *need_rally[] = { "build/dec/MAP11/MAP1H.UNR" };
+        const char **list = os_game() == OS_GAME_RALLY ? need_rally : os_game() == 2 ? need2 : need;
+        size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
         for (size_t i = 0; i < nlist; i++)
             if (!os_exists(list[i]) || getenv("OS_RES_TESTFAIL")) {      /* the second: a test of the fall-back */
                 if (getenv("OS_RES")) unsetenv("OS_RES");
@@ -609,7 +705,8 @@ static void res_init(void)
         g_s = 2; FB_W = 640; FB_H = 400;
         if (!getenv("OS_RES")) { g_cfg.starting = 1; cfg_save(); if (os_once(1)) atexit(res_started); }
     }
-    FB_H += g_tall;
+    g_3dfx_rows = os_renderer() && g_s == 2 && g_argc > 1 ? 80 : 0;
+    FB_H += g_tall + g_3dfx_rows;
     LAY_MID();
     g_vh = FB_H; g_cy = EYE_LINE * (float)FB_H;
     g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H;
@@ -674,7 +771,7 @@ static void pic_put(const uint8_t *pic, int scene)
     if (scene) for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
     for (int y = 0; y < rows; y++) {                 /* (g_yd: every second row of the picture in a wide one) */
         const uint8_t *from = pic + (size_t)(y * g_yd) * ART_W;
-        memcpy(fb + top + y * FB_W, from, (size_t)FB_W);
+        for (int x = 0; x < FB_W; ++x) fb[top + y * FB_W + x] = from[x];
     }
 }
 
@@ -691,13 +788,36 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
 {
     (void)focal_x;
     if (getenv("OS_SKYMARK")) {                 /* a test: no backdrop but magenta, to find holes in the scene */
-        memset(fb, pal_near(0xff00ff), FB_BYTES);
+        os_pixels_fill(fb, pal_near(0xff00ff), (size_t)FB_W * FB_H);
+        return;
+    }
+    if(g_rally_race_projection==RALLY_PROJECT_GLIDE && (!s->pix || (s->w==512 && s->h==256 && s->highcolor))){
+        int heading=(int)lrintf((yaw+1.57079637f)*(1024.f/(float)M_PI));
+        int angle=(int)lrintf(pitch*(1024.f/(float)M_PI));
+        int rows=g_mirror_pass?70:g_rally_backdrop_rows;
+        int centre=g_mirror_pass?45:g_rally_projection_centre;
+        g_rally_backdrop_view=rally_glide_backdrop_view(heading,angle,centre,rows,g_mirror_pass,s->pix!=NULL);
+        g_rally_backdrop_pixels=s->pix;
+        g_rally_backdrop_pending=1;
+        os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);
         return;
     }
     if (!s->pix) {
         /* no backdrop (Screamer 2: indoors, or the condition without one): the clear colour */
-        const uint8_t clear = os_game() == 2 && g_ground_colour >= 0 ? (uint8_t)g_ground_colour : pal_near(COL_SKY_FALLBACK);
-        memset(fb, clear, FB_BYTES);
+        const os_pixel clear = (os_game() == 2 || os_game() == OS_GAME_RALLY) && g_ground_colour >= 0 ? (os_pixel)g_ground_colour : pal_near(COL_SKY_FALLBACK);
+        os_pixels_fill(fb, clear, (size_t)FB_W * FB_H);
+        return;
+    }
+    if((g_rally_race_projection==RALLY_PROJECT_SOFTWARE || g_rally_race_projection==RALLY_PROJECT_SOFTWARE_MIRROR) && s->w==512 && s->h==256){
+        const int heading=(int)lrintf((yaw+1.57079637f)*(1024.f/(float)M_PI));
+        const int angle=(int)lrintf(pitch*(1024.f/(float)M_PI));
+        const os_pixel ground=g_ground_colour>=0?(os_pixel)g_ground_colour:pal_near(COL_GROUND);
+        /* In Battle the projection includes the scanline at the lower limit.
+         * The BCK service uses the limit itself. Its final ground fill also
+         * covers that scanline before the split-screen divider is drawn. */
+        const int rows=g_vh<g_rally_backdrop_rows?g_vh:g_rally_backdrop_rows;
+        rally_software_backdrop(fb,FB_W,rows,(int)g_cy,s->pix,s->highcolor,heading,angle,ground);
+        os_pixels_fill(fb+(size_t)rows*FB_W,ground,(size_t)(g_vh-rows)*FB_W);
         return;
     }
     float cr = cosf(roll), sr = sinf(roll);
@@ -707,7 +827,7 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
     /* the backdrop is the same picture in both sets: doubled in high, and
        in a wide picture doubled across only -- so it is worked out in the
        backdrop's own pixels, sx screen columns and sy screen rows to one */
-    const float sx = (float)g_s, sy = (float)SY;
+    const float sx = (float)g_s, sy = (float)SY * video_y_scale();
     const float top = g_cy / sy + (22.0f - (float)s->h) + focal_y / sy * sinf(pitch);
 
     sky_ready(s);
@@ -720,11 +840,11 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
      * a remainder for every pixel: fifteen milliseconds a picture on the
      * MiSTer.)
      */
-    const uint8_t ground = g_ground_colour >= 0 ? (uint8_t)g_ground_colour : pal_near(COL_GROUND);
+    const os_pixel ground = g_ground_colour >= 0 ? (os_pixel)g_ground_colour : pal_near(COL_GROUND);
     const int w = s->w, h = s->h, pow2 = (w & (w - 1)) == 0;
     const int du = (int)(cr / sx * 65536.0f), dv = (int)(-sr / sx * 65536.0f);
     for (int y = 0; y < g_vh; y++) {
-        uint8_t *row = fb + (size_t)y * FB_W;
+        os_pixel *row = fb + (size_t)y * FB_W;
         const float ax = -FB_W * 0.5f / sx, ay = (g_cy - (float)y) / sy;
         const float ux = ax * cr - ay * sr, uy = ax * sr + ay * cr;
         float fu = off + FB_W * 0.5f / sx + ux;
@@ -734,9 +854,9 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
             /* upright: the whole row is one row of the backdrop, or ground */
             const int v = vi >> 16;
             if (v >= h) { for (int x = 0; x < FB_W; x++) row[x] = ground; continue; }
-            const uint8_t *src = packed + (size_t)(v < 0 ? 0 : v) * w;
-            if (pow2) for (int x = 0; x < FB_W; x++, ui += du) row[x] = src[(ui >> 16) & (w - 1)];
-            else for (int x = 0; x < FB_W; x++, ui += du) { int px = (ui >> 16) % w; if (px < 0) px += w; row[x] = src[px]; }
+            const uint8_t *src = packed + (size_t)(v < 0 ? 0 : v) * w * (s->highcolor ? 2 : 1);
+            if (pow2) for (int x = 0; x < FB_W; x++, ui += du) row[x] = s->highcolor ? os_pixel565(os_read16(src + 2 * ((ui >> 16) & (w - 1)))) : src[(ui >> 16) & (w - 1)];
+            else for (int x = 0; x < FB_W; x++, ui += du) { int px = (ui >> 16) % w; if (px < 0) px += w; row[x] = s->highcolor ? os_pixel565(os_read16(src + 2 * px)) : src[px]; }
             continue;
         }
         for (int x = 0; x < FB_W; x++, ui += du, vi += dv) {
@@ -745,7 +865,7 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
             if (v < 0) v = 0;
             int px = ui >> 16;
             if (pow2) px &= w - 1; else { px %= w; if (px < 0) px += w; }
-            row[x] = packed[(size_t)v * w + px];
+            row[x] = s->highcolor ? os_pixel565(os_read16(packed + 2 * ((size_t)v * w + px))) : packed[(size_t)v * w + px];
         }
     }
 }
@@ -947,12 +1067,19 @@ typedef struct {
     int type;               /* routine selector: 16, 64, 224, ... */
     int su, sv;             /* rectangle size in texels */
     int levels;             /* number of frames */
+    int highcolor;
+    uint16_t palette[256],bank_key;
+    float texture_quality;
     const uint8_t *page;    /* frame 0, 256 bytes per row; NULL = untextured */
     long avail;             /* bytes readable from `page` */
     const uint8_t *frame[MAT_FRAMES];
     long frame_avail[MAT_FRAMES];
 } material;
-#define MAT_MAX 1024
+#define MAT_MAX 4096
+static int material_blends(int type)
+{
+    return type == 208 || type == 224 || type == 256 || type == 288;
+}
 static material g_mat[MAT_MAX];
 static float    g_obj_zbias = 1.0f;
 static int      g_obj_over;     /* the object being drawn is not hidden by the road it stands in (scene_object.over) */
@@ -969,11 +1096,22 @@ static int      g_env_phase;    /* 0..65535: which reflection picture (routine 1
    material (a car's: 8 x 8, a placeholder of blue squares); 0x50165 / 0x50247 let it go.
    The material number of that first material, or -1 (Screamer 1: always -1) */
 static int      g_env_mat = -1;
-static int      g_tex_phase;    /* 0..16383: which frame of each texture is being drawn */
+
+static int reflection_profile(void)
+{
+    if (os_game() == OS_GAME_RALLY)
+        return os_renderer() ? OS_REFLECTION_RALLY : OS_REFLECTION_RALLY_SOFTWARE;
+    if (os_game() == OS_GAME_SCREAMER2 && g_env_mat >= 0)
+        return os_renderer() ? OS_REFLECTION_S2_GLIDE_MAP : OS_REFLECTION_S2_MAP;
+    return OS_REFLECTION_LOCAL;
+}
+
+static int      g_tex_phase;    /* Low 14 bits select the texture frame. Rally also uses bits 17 and 18 in indexed span dispatch. */
 static int      g_anim_clock;   /* 0..65535, once round every 3.33 s (0x21538) */
 static float    g_anim_time;    /* the same as 0..1 (0x18e08) */
 static int      g_nmat;
 static uint8_t *g_mlb;
+static uint64_t g_rally_menu_bank_revision;
 
 static int32_t rd32(const uint8_t *p)
 {
@@ -981,13 +1119,14 @@ static int32_t rd32(const uint8_t *p)
                      ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
 }
 
-static int mlb_read(const char *path, int base);
+static int mlb_read(const char *path, int base, uint8_t **storage);
 static void mlb_load(const char *path)
 {
+    glide_close();
     memset(g_mat, 0, sizeof g_mat);
     g_nmat = 0;
     g_env_mat = -1;
-    mlb_read(path, 0);
+    mlb_read(path, 0, NULL);
 }
 
 /* ANOTHER material library after the ones there are (Screamer 2: each car has its own;
@@ -997,15 +1136,16 @@ static void mlb_load(const char *path)
 static int mlb_add(const char *path)
 {
     const int base = g_nmat;
-    return mlb_read(path, base) ? base : -1;
+    return mlb_read(path, base, NULL) ? base : -1;
 }
 
 static void mesh_rebase(mesh *m, int base)
 {
     for (int f = 0; f < m->nface; f++) m->material[f] += base * 16;
+    if (m->detail) { mesh_rebase(m->detail,base); mesh_rebase(m->detail+1,base); }
 }
 
-static int mlb_read(const char *path, int base)
+static int mlb_read(const char *path, int base, uint8_t **storage)
 {
     FILE *f = fopen(path, "rb");
     if (!f) { fprintf(stderr, "note: no materials at %s\n", path); return 0; }
@@ -1019,23 +1159,53 @@ static int mlb_read(const char *path, int base)
         return 0;
     }
     fclose(f);
+    if (storage) *storage = buf;
     if (base == 0) g_mlb = buf;
 
+    char hic_path[600];
+    snprintf(hic_path, sizeof hic_path, "%s", path);
+    char *dot = strrchr(hic_path, '.');
+    if (dot) strcpy(dot, ".HIC");
+    FILE *hf = os_highcolor() && dot ? fopen(hic_path, "rb") : NULL;
+    uint8_t *hic = NULL; size_t hic_bytes = 0;
+    if (hf) {
+        fseek(hf, 0, SEEK_END); long n = ftell(hf); rewind(hf);
+        if (n >= 8 && n <= (8 << 20)) {
+            hic = malloc((size_t)n); if (hic && fread(hic, 1, (size_t)n, hf) == (size_t)n) hic_bytes = (size_t)n;
+        }
+        fclose(hf);
+    }
+    if (os_highcolor() && !hic_bytes) {
+        fprintf(stderr, "missing or damaged RGB565 palette: %s\n", hic_path);
+        free(hic); free(buf); exit(1);
+    }
+    const int stride = hic_bytes ? 32 : 16;
+    /* Preserve original face byte offsets: every second slot of set 2 is metadata. */
     /* the material table runs up to the first texture record */
+#ifdef OS_NATIVE_GLIDE
+    const material *previous_key_source=NULL;
+    uint16_t bank_key=0;
+#endif
     long table_end = len;
     int ntex = 0;
-    for (int k = 0; base + k < MAT_MAX && (long)(k + 1) * 16 <= table_end; k++) {
+    for (int k = 0; base + k < MAT_MAX && (long)(k + 1) * 16 <= table_end; k += stride / 16) {
         const int i = base + k;
         const uint8_t *p = buf + k * 16;
         int ro = rd32(p + 4);
         g_mat[i].type = rd32(p);
+        if (stride == 32) {
+            if ((long)k * 16 + 32 > len || !os_hic_palette(hic, hic_bytes, (uint32_t)rd32(p + 16), g_mat[i].palette)) {
+                fprintf(stderr, "invalid high-colour material in %s\n", path); free(hic); return 0;
+            }
+            g_mat[i].highcolor = 1;
+        }
         /* SCREAMER 2's routine 208 (the shadow, the smoke: MISC.MLB): drawn as the port's 224,
            texels = strengths looked up through the SMG table -- by the original's picture
            (soft shadow, smoke by degrees), not yet from its code */
-        if (g_mat[i].type == 208) g_mat[i].type = 224;
+        if (g_mat[i].type == 208 && os_game() != OS_GAME_RALLY) g_mat[i].type = 224;
         g_mat[i].su   = rd32(p + 8);
         g_mat[i].sv   = rd32(p + 12);
-        g_nmat = i + 1;
+        g_nmat = i + stride / 16;
         if (ro <= 0 || (long)ro + 12 > len) continue;
         if (ro < table_end) table_end = ro;
         int doff = rd32(buf + ro + 8);
@@ -1050,8 +1220,36 @@ static int mlb_read(const char *path, int base)
             g_mat[i].frame[fr] = buf + fo;
             g_mat[i].frame_avail[fr] = len - fo;
         }
+#ifdef OS_NATIVE_GLIDE
+        if(os_game()==2 && os_renderer()) {
+            material *current=&g_mat[i];
+            if(current->type!=16)previous_key_source=current;
+            else {
+                /* The S2 uploader keeps its last generated RGB565 key across
+                 * records. A repeated frame offset reuses its descriptor. */
+                if(previous_key_source) {
+                    const material *prev=previous_key_source;
+                    int last=prev->levels-1;
+                    while(last>0) {
+                        int j=0;
+                        while(j<last && prev->frame[j]!=prev->frame[last])j++;
+                        if(j==last)break;
+                        last--;
+                    }
+                    if(!s2_glide_bank_key(&bank_key,prev->frame[last],prev->frame_avail[last],
+                                         prev->palette,prev->su,prev->sv)) {
+                        fprintf(stderr,"invalid 3Dfx key source in %s\n",path);
+                        free(hic);return 0;
+                    }
+                    previous_key_source=NULL;
+                }
+                current->bank_key=bank_key;
+            }
+        }
+#endif
         ntex++;
     }
+    free(hic);
     if (base) return 1;
     fprintf(stderr, "materials: %d records, %d with a texture\n", g_nmat, ntex);
     return 1;
@@ -1094,15 +1292,39 @@ static void view_setup(const camera *cam)
  * World (X east, Y north, Z up) -> view.  yaw is measured from +X, so forward
  * is (cos yaw, sin yaw) and RIGHT = forward x up = (sin yaw, -cos yaw).
  */
-static void to_view(const float w[3], vtx *o)
+static void view_direction(float dx, float dy, float dz, vtx *o)
 {
-    float dx = w[0] - g_cam.x, dy = w[1] - g_cam.y, dz = w[2] - g_cam.z;
     float fx = g_vc * dx + g_vs * dy;
     float x = g_vs * dx - g_vc * dy;
     float y = g_vcp * dz - g_vsp * fx;
     o->x = x * g_vcr + y * g_vsr;          /* lean with the camera */
     o->y = y * g_vcr - x * g_vsr;
     o->z = g_vsp * dz + g_vcp * fx;
+}
+
+static void rally_reflection_slide(const scene_object *so,const rally_rotation *view,float *env_u,float *env_v)
+{
+    rally_reflection_motion *motion=so->rally_reflection;
+    const int pos[3]={(int)so->x,(int)so->z,(int)so->y};
+    float *output[2]={env_u,env_v};
+    /* STRT3FX 0xbb3e0 reads the camera's float copy of its Q14
+     * inverse, then stores the rotated delta as float before scaling. */
+    for(int k=0;k<2;k++){
+        double delta=0;
+        for(int i=0;i<3;i++){
+            float coefficient=(float)view->axis[i][2*k]*.000061035f;
+            delta+=(double)(pos[i]-motion->last[i])*coefficient;
+        }
+        double sum=(double)motion->sum[k]+(double)(float)delta*motion->rate;
+        motion->sum[k]=(float)sum;
+        *output[k]=(float)(lrint(sum)&255);
+    }
+    memcpy(motion->last,pos,sizeof pos);
+}
+
+static void to_view(const float w[3], vtx *o)
+{
+    view_direction(w[0] - g_cam.x, w[1] - g_cam.y, w[2] - g_cam.z, o);
 }
 
 /*
@@ -1223,16 +1445,44 @@ typedef uint32_t __attribute__((may_alias)) depth_bits;       /* a depth read as
  * the list's order, so the picture is the same as from one thread.
  */
 typedef struct {
+    int count, min_x, max_x;
+    rally_column_vertex vertex[RALLY_CLIP_CAPACITY];
+} rally_soft_face;
+
+typedef struct {
     float ax, ay, bx, by, cx, cy;       /* the corners on the screen */
     float ia, ib, ic;                   /* 1 / depth at each */
     float au, av, bu, bv, cu, cv;       /* texture coordinates at each */
     const material *m;
     int   id, flat, sprite, tex_phase, env_phase;
+    const rally_soft_face *soft_face;
     const uint8_t *fade;
     float zbias;
     float ground_vy, eye_h;             /* sprite: g_obj_ground_vy, g_obj_eye_h */
 } tri_job;
 
+static os_pixel high_fade(uint16_t c, const uint8_t *fade)
+{
+    if (!fade) return os_pixel565(c);
+    /* START65L e5a13..e5a23: local HIC colour -> 64K quantizer ->
+     * global depth palette, 512 bytes per row. The first 64K of DPT is
+     * the quantizer; the remaining 128K is 256 RGB565 palettes. */
+    size_t row = (size_t)(fade - g_dpt) / 256;
+    return os_pixel565(os_read16(g_dpt + 65536 + row * 512 + g_dpt[c] * 2));
+}
+static uint32_t g_high565_to[80];
+static float g_high565_amount[80];
+static os_pixel high_blend565(os_pixel under, unsigned index, const uint16_t palette[256])
+{
+    /* START65L ed7d4..ed83c: 0 is transparent, 0..79 select 16-level
+     * channel tables, 80..255 are literal HIC colours. Families: shadow,
+     * smoke, dust, brighten, white. These are NOT the indexed SMG rows. */
+    if (!index) return under;
+    if (index >= 80) return os_pixel565(palette[index]);
+    uint16_t c = os_pack565(os_pixel_rgb(under, g_pal));
+    if (index >= 48 && index < 64) return os_pixel565(os_brighten565(c, index & 15));
+    return os_pixel565(os_mix565(c, os_pack565(g_high565_to[index]), index & 15));
+}
 static void raster_job(const tri_job *j, int rows, int counted);
 static void raster_list(const tri_job *j);
 
@@ -1240,6 +1490,7 @@ static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
                        const material *m, int id)
 {
     tri_job j;
+    j.soft_face = NULL;
     j.ia = 1.0f / a->z; j.ib = 1.0f / b->z; j.ic = 1.0f / c->z;
     j.ax = FB_W * 0.5f + a->x * g_focal_x * j.ia;
     j.ay = g_cy - a->y * g_focal_y * j.ia;
@@ -1265,8 +1516,61 @@ static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
     raster_list(&j);
 }
 
+static void rally_raster_columns(const tri_job *j, int rows)
+{
+    const rally_soft_face *face = j->soft_face;
+    const int glass = j->m->type == 256;
+    const material *map = !glass && g_env_mat >= 0 ? &g_mat[g_env_mat] : j->m;
+    int frame = glass ? map->levels * (j->tex_phase & 0x3fff) >> 14 : map->levels * j->env_phase >> 16;
+    if (frame < 0 || frame >= map->levels) frame = 0;
+    const int indexed = !map->highcolor;
+    const uint8_t *page = map->frame[frame];
+    if (!page) return;
+    int start = face->min_x < 0 ? 0 : face->min_x;
+    int end = face->max_x >= FB_W ? FB_W-1 : face->max_x;
+    for (int x = start; x <= end; ++x) {
+        rally_column_span span;
+        if (!rally_reflection_column(face->vertex,face->count,x,face->max_x,glass,&span)) continue;
+        int top = span.top < 0 ? 0 : span.top;
+        /* STARTL cc517 repeats the last texel on the bottom scanline. */
+        int bottom = span.bottom + indexed;
+        if (bottom > g_vh) bottom = g_vh;
+        for (int y = top; y < bottom; ++y) {
+            if (!(rows & (1 << (y & 7)))) continue;
+            int k = (y == span.bottom ? y-1 : y) - span.top;
+            unsigned t = rally_column_texel(&span,k,glass);
+            int pixel = y*FB_W + x;
+            if (t >= map->frame_avail[frame]) continue;
+            unsigned index = page[t];
+            float depth = (span.inv_z + k*span.depth_step) * ((glass ? 1.002f : 0.998f)*j->zbias);
+            if (!g_rally_paint_world && !(j->id >= 0 && g_obj_painter[j->id].vehicle && idb[pixel] == j->id) &&
+                !depth_keep(depth,zb[pixel],idb[pixel],j->id,j->id>=0 && g_obj_carpet[j->id],
+                            j->sprite,g_tie_rule,y+0.5f,j->ground_vy,j->eye_h)) continue;
+            if (indexed) {
+                fb[pixel] = j->fade ? j->fade[index] : index;
+                zb[pixel] = depth;
+                idb[pixel] = (int16_t)j->id;
+                continue;
+            }
+            uint16_t colour = map->palette[index];
+            if (glass) {
+                if (!index) continue;
+                if (index >= 240) {
+                    uint16_t under = os_pack565(os_pixel_rgb(fb[pixel],g_pal));
+                    fb[pixel] = high_fade(os_half565(under,colour),j->fade);
+                    continue;
+                }
+            }
+            fb[pixel] = high_fade(colour,j->fade);
+            zb[pixel] = depth;
+            idb[pixel] = (int16_t)j->id;
+        }
+    }
+}
+
 static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bit (y & 7) set = this caller fills row y */
 {
+    if (j->soft_face) { rally_raster_columns(j,rows); return; }
     const material *const m = j->m;
     const int id = j->id;
     (void)counted;
@@ -1303,10 +1607,10 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
 #endif
     const float ia = j->ia, ib = j->ib, ic = j->ic;
     float inv = 1.0f / area;
-    const int keyed = (m->type == 64);
-    const int glass = (m->type == 224);
+    const int keyed = (m->type == 64 || m->type == 256);
+    const int glass = (m->type == 208 || m->type == 224 || m->type == 288);
     const material *const pm = (m->type == 160 && g_env_mat >= 0) ? &g_mat[g_env_mat] : m;   /* (Screamer 2: the reflections' map) */
-    int fr = (m->type == 160) ? (pm->levels * j->env_phase >> 16) : (m->levels * j->tex_phase >> 14);
+    int fr = (m->type == 160) ? (pm->levels * j->env_phase >> 16) : (m->levels * (j->tex_phase & 0x3fff) >> 14);
     if (fr < 0 || fr >= pm->levels) fr = 0;
     const uint8_t *page = pm->frame[fr];
     const long avail = pm->frame_avail[fr];
@@ -1352,8 +1656,15 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
     const int   cm = id >= 0 ? g_obj_carpet[id] : 0;
     const float fog = g_fog;
     const int   fogged = fog > 0.0f;
-    const int   plain = !glass && !fogged && flat < 0 && !wraps;
+    /* RGB565 routine 256 has half-transparent texels 240..255. They
+     * must reach the blend branch, even on clear daytime tracks. */
+    const int   ordered_vehicle = id >= 0 && g_obj_painter[id].vehicle;
+    const int   layered_glass = m->type == 256 && pm->highcolor && id >= 0 &&
+                                g_obj_painter[id].layered;
+    const int   plain = !glass && !(m->type == 256 && pm->highcolor) &&
+                        !fogged && flat < 0 && !wraps;
     const uint8_t *const fade = j->fade;
+    const int key_zero_208 = rally_indexed_208_key(j->tex_phase, fade != NULL);
     for (int y = ys; y <= ye; y++) {
         if (!(rows >> (y & 7) & 1)) continue;               /* another lane's row */
         const float py = (float)y + 0.5f;
@@ -1392,7 +1703,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
                  as can be: the depths are compared as whole numbers (twice a
                  depth is its bits + 0x00800000), and only a pixel within a
                  factor of two of what is there is put to the rules. */
-              uint8_t *const cp = fb + pi;
+              os_pixel *const cp = fb + pi;
               depth_bits *const zp = (depth_bits *)(zb + pi);
               int16_t *const ip = idb + pi;
               for (int k_ = 0; k_ < n_; k_++, iz += diz, ui += dui, vi += dvi) {
@@ -1401,8 +1712,10 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
                   tz.u = zp[k_];
                   /* (more than twice as far: depth_keep says no but for a sprite -- without reading
                      whose the pixel is, which most hidden pixels are, from memory) */
-                  if (mz.u + 0x00800000u < tz.u && !sprite) continue;
-                  if (mz.u <= tz.u + 0x00800000u && !depth_keep(mz.f, tz.f, ip[k_], id, cm, sprite, tie, py, gvy, eh)) continue;
+                  if (!g_rally_paint_world && (!ordered_vehicle || ip[k_] != id)) {
+                      if (mz.u + 0x00800000u < tz.u && !sprite) continue;
+                      if (mz.u <= tz.u + 0x00800000u && !depth_keep(mz.f, tz.f, ip[k_], id, cm, sprite, tie, py, gvy, eh)) continue;
+                  }
                   int tu = ui >> 16, tv = vi >> 16;
                   if ((tu | tv) & ~255) {
                       tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
@@ -1412,8 +1725,8 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
                   if (o >= avail) continue;
                   unsigned idx = page[o];
                   if (keyed && idx == 0) continue;
-                  if (fade) idx = fade[idx];
-                  cp[k_] = (uint8_t)idx;
+                  if (m->highcolor) cp[k_] = high_fade(m->palette[idx], fade);
+                  else { if (fade) idx = fade[idx]; cp[k_] = (uint8_t)idx; }
                   zp[k_] = mz.u;
                   ip[k_] = (int16_t)id;
               }
@@ -1422,7 +1735,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
           }
           for (int k_ = 0; k_ < n_; k_++, x++, pi++, iz += diz, ui += dui, vi += dvi) {
             int tiewon = 0;
-            {
+            if (!g_rally_paint_world) {
                 /*
                  * TWO OBJECTS IN THE SAME PLACE.  The engine has no depth
                  * buffer: it lists the objects with the distance from the
@@ -1470,7 +1783,19 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
                    those every rule above says the same as the plain test. */
                 const float mine = iz * zbias, there = zb[pi];
                 tiewon = 0;
-                if (mine > there * 2.0f) { }
+                /* The original paints tinted glass over its own reflected
+                 * surface. Intersecting planes must not leave untinted holes.
+                 * Only translucent texels get this rule; opaque body texels
+                 * and pixels belonging to other objects retain depth tests. */
+                int own_glass = 0;
+                if (!ordered_vehicle && layered_glass && idb[pi] == id) {
+                    int u = ui >> 16, v = vi >> 16;
+                    u = u < 0 ? 0 : u > 255 ? 255 : u;
+                    v = v < 0 ? 0 : v > 255 ? 255 : v;
+                    long offset = (long)v * 256 + u;
+                    own_glass = offset < avail && page[offset] >= 240;
+                }
+                if ((ordered_vehicle && idb[pi] == id) || own_glass || mine > there * 2.0f) { }
                 else {
                     const int other = idb[pi];
                     const int co = other >= 0 ? g_obj_carpet[other] : 0;
@@ -1499,7 +1824,22 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
             if (flat < 0 && o >= avail) continue;
             uint8_t idx = flat >= 0 ? (uint8_t)flat : page[o];
             if (keyed && idx == 0) continue;       /* routine 64: 0 = nothing */
-            if (fade && !glass) idx = fade[idx];
+            if (m->type == 256 && idx >= 240 && pm->highcolor) {
+                /* START65H da74c..da7a5 applies the depth palette to the mixed pixel. */
+                uint16_t under = os_pack565(os_pixel_rgb(fb[pi], g_pal));
+                fb[pi] = high_fade(os_half565(under, pm->palette[idx]), fade);
+                continue;
+            }
+            if (fade && !glass && !pm->highcolor) idx = fade[idx];
+            if (m->type == 208) {
+                fb[pi] = rally_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);
+                continue;
+            }
+            if (glass && pm->highcolor) {
+                if (idx) fb[pi] = m->type == 288 ? high_blend565(fb[pi], idx, pm->palette) :
+                    os_pixel565(os_half565(os_pack565(os_pixel_rgb(fb[pi], g_pal)), pm->palette[idx]));
+                continue;
+            }
             if (glass) {
                 /*
                  * ROUTINE 224: the texel is not a colour, it is a STRENGTH,
@@ -1526,7 +1866,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
             }
             if (fogged)                                /* (OS_FOG, a test: the haze's nearest colour) */
                 idx = pal_near(mix(g_pal[idx], COL_FOG, 1.0f - expf(-1.0f / (iz * fog))));
-            fb[pi]  = tiewon ? pal_near(0xff00ff) : (uint8_t)idx;    /* (OS_TIEMARK: won on a tie of depth, by the nearer object) */
+            fb[pi] = pm->highcolor ? high_fade(flat >= 0 ? (uint16_t)flat : pm->palette[idx], fade) : tiewon ? pal_near(0xff00ff) : (uint8_t)idx;    /* (OS_TIEMARK: won on a tie of depth, by the nearer object) */
             /* the depth that is KEPT is the biased one too.  Keeping the raw
                depth let a later face that was really behind (a tyre's black
                outer wall after its hub disc, a window's reflection after the
@@ -1584,6 +1924,14 @@ typedef struct {
 static void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y)
 {
     sky_paint(yaw, pitch, roll, s, focal_x, focal_y);
+    if(g_mirror_pass && g_rally_race_projection==RALLY_PROJECT_GLIDE && !g_rally_backdrop_pending){
+        os_pixel row[320];
+        for(int y=0;y<g_vh;y++){
+            os_pixel *line=fb+y*FB_W;
+            for(int x=0;x<320;x++)row[x]=line[638-2*x];
+            memcpy(line,row,sizeof row);
+        }
+    }
     /* (whose a pixel is, idb, is only ever read where something is drawn already -- a depth is
        there -- so it is not cleared: half the clearing) */
     memset(zb, 0, sizeof(float) * (size_t)(FB_W * FB_H));
@@ -1673,6 +2021,7 @@ static int tri_helper_run(void *arg)
 static tri_helper *tri_helper_get(void)
 {
     static tri_helper *known;                            /* (put back with a part's statics; found again in the slot) */
+    if (os_renderer()) return NULL;
     if (known) return known;
     tri_helper *h = known = os_slot(3);
     if (!h && !getenv("OS_ONETHREAD")) {
@@ -1687,8 +2036,104 @@ static tri_helper *tri_helper_get(void)
     return h;
 }
 
+static int glide_order(const void *left, const void *right)
+{
+    unsigned a = *(const unsigned *)left, b = *(const unsigned *)right;
+    int ia = g_tri[a].id, ib = g_tri[b].id;
+    int ca = ia >= 0 && g_obj_carpet[ia], cb = ib >= 0 && g_obj_carpet[ib];
+    if (ca != cb) return cb - ca;
+    float da = ia >= 0 ? g_obj_painter[ia].distance2 : 0, db = ib >= 0 ? g_obj_painter[ib].distance2 : 0;
+    if (da != db) return da > db ? -1 : 1;
+    int ga = ia >= 0 ? g_obj_painter[ia].group : ia, gb = ib >= 0 ? g_obj_painter[ib].group : ib;
+    if (ga != gb) return ga < gb ? -1 : 1;
+    int sa = ia >= 0 && g_obj_painter[ia].shadow, sb = ib >= 0 && g_obj_painter[ib].shadow;
+    if (sa != sb) return sb - sa;
+    if (ia == ib && !(ia>=0 && g_obj_painter[ia].vehicle)) {
+        int ta = g_tri[a].m->type, tb = g_tri[b].m->type;
+        int pa = ta == 128 ? 0 : ta == 160 ? 1 : material_blends(ta) ? 3 : 2;
+        int pb = tb == 128 ? 0 : tb == 160 ? 1 : material_blends(tb) ? 3 : 2;
+        if (pa != pb) return pa - pb;
+    }
+    return a < b ? -1 : a != b;
+}
+static void glide_fail(const char *why)
+{ fprintf(stderr, "%s (3Dfx): %s\n", os_content_name(os_game()), why); glide_close(); exit(1); }
+static void glide_prepare_target(void)
+{
+    if (g_glide && (g_glide_w != (unsigned)FB_W || g_glide_h != (unsigned)FB_H)) glide_close();
+    if (!g_glide) {
+        char err[512];
+        g_glide = os_3dfx_open_backend(os_backend(), (unsigned)FB_W, (unsigned)FB_H, err, sizeof err);
+        if (!g_glide) glide_fail(err);
+        g_glide_w = (unsigned)FB_W; g_glide_h = (unsigned)FB_H;
+    }
+}
+static void glide_flush(void)
+{
+    static uint32_t pixels[FB_MAXW * (FB_MAXH + TALL_ROWS)];
+    static unsigned order[TRI_LIST];
+    if (!g_tri_n && !g_rally_backdrop_pending) return;
+    glide_prepare_target();
+    for (int i = 0; i < FB_W * FB_H; ++i) pixels[i] = os_pixel_rgb(fb[i], g_pal);
+    size_t bytes = (size_t)FB_W * FB_H * 4;
+    if(os_3dfx_scene_depth(g_glide,g_rally_menu_depth))glide_fail("cannot set scene depth");
+    if(os_3dfx_profile(g_glide,os_game()==OS_GAME_RALLY?OS_3DFX_PROFILE_RALLY:OS_3DFX_PROFILE_S2))glide_fail("cannot set renderer profile");
+    /* S2_3DFX 0x37db8 and Rally STRT3FX 0x38056 set the same Glide
+     * fog register independently of the RGB565 background clear. */
+    const uint32_t fog=g_s2_cond==2?0xffb8b8b8u:0xff000000u;
+    if(os_game()==OS_GAME_RALLY)
+        os_3dfx_rally_fog_target(g_glide,fog);
+    if (os_3dfx_begin(g_glide, pixels, bytes)) glide_fail("cannot begin frame");
+    if(g_rally_backdrop_pending){
+        if(os_3dfx_rally_backdrop(g_glide,&g_rally_backdrop_view,g_rally_backdrop_pixels,(uint16_t)g_ground_colour))
+            glide_fail("cannot draw Rally backdrop");
+        g_rally_backdrop_pending=0;
+        g_rally_backdrop_pixels=NULL;
+    }
+    for (int i = 0; i < g_tri_n; ++i) order[i] = (unsigned)i;
+    unsigned char owners[sizeof g_obj_painter / sizeof *g_obj_painter] = {0};
+    if (g_rally_menu_depth) {
+        unsigned next = 1;
+        for (int i = 0; i < g_tri_n; ++i) {
+            int id = g_tri[i].id;
+            if (id < 0 || id >= (int)sizeof owners || owners[id]) continue;
+            if (g_obj_painter[id].vehicle || (g_tri[i].m->type==160 && g_obj_painter[id].layered)) {
+                if (next > 255) glide_fail("too many layered menu objects");
+                owners[id] = (unsigned char)next++;
+            }
+        }
+    }
+    if (!g_rally_paint_world) qsort(order, (size_t)g_tri_n, sizeof *order, glide_order);
+    for (int i = 0; i < g_tri_n; ++i) {
+        const tri_job *j = &g_tri[order[i]];
+        const material *m = j->m, *pm = m->type == 160 && g_env_mat >= 0 ? &g_mat[g_env_mat] : m;
+        int fr = m->type == 160 ? pm->levels * j->env_phase >> 16 : pm->levels * (j->tex_phase & 0x3fff) >> 14;
+        if (fr < 0 || fr >= pm->levels) fr = 0;
+        os_3dfx_material mat = {0};
+        mat.revision=g_rally_menu_bank_revision;
+        mat.depth_bias=j->zbias;
+        if (g_rally_menu_depth && j->id>=0 && j->id<(int)sizeof owners) mat.surface_owner=owners[j->id];
+        mat.type = (unsigned)m->type; mat.width = mat.height = pm != m ? 128 : 256;
+        mat.extent_u=pm->su;mat.extent_v=pm->sv;mat.bank_key=pm->bank_key;
+        mat.texture_quality=pm->texture_quality;
+        mat.flat_rgb = j->flat >= 0 ? (os_highcolor() ? os_rgb565((uint16_t)j->flat) : g_pal[j->flat & 255]) : 0xff000000;
+        if (j->flat < 0 && pm->frame[fr]) {
+            if (!pm->highcolor) glide_fail("material has no RGB565 palette");
+            mat.indices = pm->frame[fr]; mat.bytes = (size_t)pm->frame_avail[fr]; mat.palette = pm->palette;
+        }
+        mat.blend_to = m->type == 288 ? g_high565_to : NULL;
+        mat.blend_amount = m->type == 288 ? g_high565_amount : NULL;
+        os_3dfx_vertex v[3] = {{j->ax,j->ay,j->ia,j->au,j->av}, {j->bx,j->by,j->ib,j->bu,j->bv}, {j->cx,j->cy,j->ic,j->cu,j->cv}};
+        if (os_3dfx_draw(g_glide, &mat, v, g_fade_on ? g_fade_near : 0, g_fade_on ? g_fade_far : 0, fog)) glide_fail("cannot submit original material/triangle");
+    }
+    if (os_3dfx_end(g_glide, pixels, bytes)) glide_fail("GPU frame failed");
+    for (int i = 0; i < FB_W * FB_H; ++i) fb[i] = os_pixel565(os_pack565(pixels[i]));
+    g_tri_n = 0;
+}
+
 static void raster_flush(void)
 {
+    if (os_renderer()) { glide_flush(); return; }
     tri_helper *h = tri_helper_get();
     if (!h) {
         for (int i = 0; i < g_tri_n; i++) raster_job(&g_tri[i], ROWS_ALL, 1);
@@ -1716,6 +2161,12 @@ static void raster_flush(void)
 
 static void raster_list(const tri_job *j)
 {
+    if (os_renderer()) {
+        if (g_tri_n == TRI_LIST) glide_fail("frame triangle capacity exceeded");
+        g_tri[g_tri_n++] = *j;
+        if (!g_tri_listing) glide_flush();
+        return;
+    }
     if (!g_tri_listing) { raster_job(j, ROWS_ALL, 1); return; }
     if (g_tri_n == TRI_LIST) raster_flush();
     g_tri[g_tri_n++] = *j;
@@ -1756,15 +2207,109 @@ static void draw_poly(float w[][3], float uv[][2], int n,
 static inline void fade_for(const vtx *in, int n)
 {
     g_fade_row = NULL;
-    if (!g_fade_on || n < 3) return;
+    if (!g_fade_on || os_renderer() || n < 3) return;
     const float range = g_fade_far - g_fade_near;
     float d = fabsf(((in[0].z + in[1].z) * 0.5f + in[2].z) * 0.5f - g_fade_near);
     if (d > range - 1.0f) d = range - 1.0f;
     if (range > 0.0f) g_fade_row = g_dpt + (((int)(d * 16384.0f / range) & 0x3f80) >> 6) * 256;
 }
 
+static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any,
+                      const material *m, int id);
+
+/* Clip far first so an inserted near vertex is projected only once. */
+static void rally_project_vertex(float x,float y,float z,int crossing,float out[3])
+{
+    if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE_MIRROR)rally_project_software_mirror(x,y,z,crossing,g_s,os_highcolor(),out);
+    else if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE)
+        rally_project_software(x,y,z,crossing,g_s,g_rally_projection_centre,os_highcolor(),out);
+    else rally_glide_project_logical(x,y,z,crossing,g_mirror_pass,g_mirror_pass?45:g_rally_projection_centre,out);
+}
+
+static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
+{
+    vtx far_cut[12], vertices[14];
+    float projected[14][3];
+    int far_crossing[12] = {0};
+    int far_z = (int)lrintf(g_far_z);
+    int glide = g_rally_race_projection==RALLY_PROJECT_GLIDE;
+    int mirror = g_mirror_pass;
+    int centre = mirror ? (glide ? 45 : (int)g_cy) : g_rally_projection_centre;
+    int scale = glide ? 2 : g_s;
+    int highcolour = glide || os_highcolor();
+    float unit_u = rally_packet_unit(glide,m->su), unit_v = rally_packet_unit(glide,m->sv);
+    if (far_z > 0) {
+        int count = 0;
+        for (int i = 0; i < n; ++i) {
+            const vtx *a = &in[i], *b = &in[(i + 1) % n];
+            int64_t za = llrintf(a->z), zb = llrintf(b->z);
+            int inside = za <= far_z;
+            if (inside) far_cut[count++] = *a;
+            if (inside == (zb <= far_z)) continue;
+            const vtx *p = inside ? a : b, *q = inside ? b : a;
+            int64_t distance = far_z - (inside ? za : zb);
+            int64_t span = inside ? zb-za : za-zb;
+            int64_t x = llrintf(p->x), y = llrintf(p->y);
+            far_crossing[count] = 1;
+            far_cut[count++] = (vtx){
+                (float)rally_plane_coordinate(x,llrintf(q->x)-x,distance,span),
+                (float)rally_plane_coordinate(y,llrintf(q->y)-y,distance,span),
+                (float)far_z, rally_plane_texel(p->u,q->u,unit_u,distance,span),
+                rally_plane_texel(p->v,q->v,unit_v,distance,span)
+            };
+        }
+        n = count;
+        in = far_cut;
+    }
+    int count = 0;
+    for (int i = 0; i < n; ++i) {
+        const vtx *a = &in[i], *b = &in[(i + 1) % n];
+        int64_t za = llrintf(a->z), zb = llrintf(b->z);
+        if (za >= 0) {
+            if (far_crossing[i]) {
+                int x = (int)a->x;
+                rally_material_far(m->type,highcolour,glide && mirror ? -x : x,(int)a->y,
+                                   far_z,scale,mirror,centre,projected[count]);
+            } else rally_project_vertex(a->x,a->y,a->z,0,projected[count]);
+            vertices[count++] = *a;
+        }
+        if ((za >= 0) == (zb >= 0)) continue;
+        const vtx *inside = za >= 0 ? a : b, *outside = za >= 0 ? b : a;
+        int64_t zi = za >= 0 ? za : zb, zo = za >= 0 ? zb : za;
+        vtx cut = {
+            (float)rally_near_coordinate(inside->x, outside->x, zi, zo),
+            (float)rally_near_coordinate(inside->y, outside->y, zi, zo), 0,
+            rally_plane_texel(inside->u,outside->u,unit_u,zi,zi-zo),
+            rally_plane_texel(inside->v,outside->v,unit_v,zi,zi-zo)
+        };
+        int x=(int)cut.x;
+        if(!rally_material_near(m->type,highcolour,glide && mirror?-x:x,
+                                (int)cut.y,scale,mirror,centre,projected[count]))return;
+        vertices[count++] = cut;
+    }
+    if (count >= 3) emit_face(vertices, projected, count, 0, m, id);
+}
+
+/* The DOS lower clipping plane is inclusive. Presentation clips the
+ * extra scanline to the allocated buffer afterwards. */
+static int rally_view_bottom(void)
+{
+    if (g_mirror_pass) return 35*g_s;
+    return g_rally_backdrop_rows<400 ? g_rally_backdrop_rows : 200*g_s;
+}
+
+static unsigned rally_project_cached(float x, float y, float z, float projected[3])
+{
+    if (rintf(z) <= 0.f) return 1;
+    rally_project_vertex(x,y,z,0,projected);
+    return ((g_far_z > 0.f && rintf(z) >= rintf(g_far_z)) << 1) |
+           ((projected[0] > 320*g_s-1) << 2) | ((projected[0] < 0.f) << 3) |
+           ((projected[1] < 0.f) << 4) | ((projected[1] > rally_view_bottom()) << 5);
+}
+
 static void draw_poly_view(const vtx *in, int n, const material *m, int id)
 {
+    if (g_rally_race_projection) { rally_draw_polygon(in, n, m, id); return; }
     vtx out[10];
     int no = 0;
     fade_for(in, n);
@@ -1850,6 +2395,45 @@ static void place(const scene_object *so, float c, float s, const vec3 *l,
 static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id)
 {
     if (any & 3) { draw_poly_view(in, nc, m, id); return; }
+    vtx clipped[RALLY_CLIP_CAPACITY];
+    float screen[RALLY_CLIP_CAPACITY][3];
+    fade_for(in,nc);
+    if (g_rally_race_projection) {
+        int glide = g_rally_race_projection == RALLY_PROJECT_GLIDE;
+        int highcolour = glide || os_highcolor();
+        int flat = m->type == 128;
+        rally_face_bounds bounds;
+        if (!rally_face_extents_visible(prj,nc,m->type,highcolour,g_s==2,&bounds)) return;
+        int right = 320*g_s-1, bottom = rally_view_bottom();
+        int limit = right - (g_s==2 && highcolour);
+        /* The textured writers compare a packed X:Y to X:0. The flat
+         * writer clears the low words before the viewport comparisons. */
+        int on_right = !flat && (uint16_t)bounds.bottom != 0;
+        if (bounds.left==bounds.right || bounds.right<0 || bounds.left>limit ||
+            (bounds.left==limit && on_right) || bounds.bottom<0 || bounds.top>bottom) return;
+        if (bounds.left<0 || bounds.top<0 || bounds.bottom>bottom ||
+            bounds.right>limit || (bounds.right==limit && on_right)) {
+            float unit_u = rally_packet_unit(glide,m->su), unit_v = rally_packet_unit(glide,m->sv);
+            rally_screen_vertex points[RALLY_CLIP_CAPACITY];
+            for (int k = 0; k < nc; k++)
+                points[k] = (rally_screen_vertex){{(int)prj[k][0],(int)prj[k][1]},
+                    (int16_t)(int)(unit_u ? floorf(in[k].u/unit_u) : 0),
+                    (int16_t)(int)(unit_v ? floorf(in[k].v/unit_v) : 0),-rintf(in[k].z)};
+            nc=rally_screen_clip(points,nc,flat?limit:right,bottom,flat);
+            if (nc<3) return;
+            for (int k = 0; k < nc; k++) {
+                float depth = -rintf(points[k].z);
+                clipped[k]=(vtx){.z=depth,.u=rintf(points[k].u)*unit_u,.v=rintf(points[k].v)*unit_v};
+                screen[k][0]=(float)points[k].xy[0];
+                screen[k][1]=(float)points[k].xy[1];
+                screen[k][2]=1.f/(depth+128.f);
+            }
+            prj=screen;
+            in=clipped;
+        }
+        if (glide) for (int k = 0; k < nc; k++)
+            rally_glide_viewport(prj[k],g_mirror_pass,FB_W,g_rally_projection_rows);
+    }
     float x0 = prj[0][0], x1 = x0, y0 = prj[0][1], y1 = y0;
     for (int k = 1; k < nc; k++) {
         if (prj[k][0] < x0) x0 = prj[k][0];
@@ -1860,11 +2444,29 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
     if (!(x1 >= 0 && x0 <= FB_W && y1 >= 0 && y0 <= FB_H)) return;
     if (x1 - x0 < 1.0f && iceil(x0 - 0.5f) > ifloor(x1 - 0.5f)) return;       /* between two columns of centres */
     if (y1 - y0 < 1.0f && iceil(y0 - 0.5f) > ifloor(y1 - 0.5f)) return;       /* between two rows */
-    fade_for(in, nc);
     tri_job j;
+    j.soft_face = NULL;
     j.m = m; j.id = id;
     j.flat = g_flat_colour; j.sprite = g_obj_over; j.zbias = g_obj_zbias; j.fade = g_fade_row; j.ground_vy = g_obj_ground_vy; j.eye_h = g_obj_eye_h;
     j.tex_phase = g_tex_phase; j.env_phase = g_env_phase;
+    if ((m->type == 160 || (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
+        os_game() == OS_GAME_RALLY && !os_renderer() &&
+        nc <= RALLY_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
+        /* Jobs can be read by the row worker until raster_flush returns. */
+        static rally_soft_face faces[128];
+        static size_t next;
+        if (next == sizeof faces / sizeof faces[0]) { raster_flush(); next = 0; }
+        rally_soft_face *face = &faces[next++];
+        face->count = nc;
+        face->min_x = (int)lrintf(x0);
+        face->max_x = (int)lrintf(x1);
+        for (int k = 0; k < nc; ++k)
+            face->vertex[k] = (rally_column_vertex){(int)lrintf(prj[k][0]),(int)lrintf(prj[k][1]),
+                (int)floorf(in[k].u*8),(int)floorf(in[k].v*8),prj[k][2]};
+        j.soft_face = face;
+        raster_list(&j);
+        return;
+    }
     j.ax = prj[0][0]; j.ay = prj[0][1]; j.ia = prj[0][2]; j.au = in[0].u; j.av = in[0].v;
     for (int k = 1; k + 1 < nc; k++) {
         j.bx = prj[k][0]; j.by = prj[k][1]; j.ib = prj[k][2]; j.bu = in[k].u; j.bv = in[k].v;
@@ -1891,24 +2493,108 @@ static scene_object g_car[MAX_CARS];
 static int          g_ncar;
 static const scene_object *g_hide;     /* not drawn: the player's car, seen from inside */
 
+static int32_t *rally_vis_table;
+
+static int rally_load_visibility(void)
+{
+    if(rally_vis_table)return 1;
+    FILE *f=os_visibility_table_open();
+    if(!f)return 1; /* Some installations omit the tabulated 81/128 ramp. */
+    rally_vis_table=malloc(RALLY_VIS_COUNT*sizeof *rally_vis_table);
+    if(!rally_vis_table){fclose(f);return 0;}
+    unsigned char bytes[4];
+    int i=0;
+    while(i<RALLY_VIS_COUNT && fread(bytes,1,4,f)==4){
+        uint32_t word=(uint32_t)os_read16(bytes)|((uint32_t)os_read16(bytes+2)<<16);
+        rally_vis_table[i++]=(int32_t)word;
+    }
+    int ok=i==RALLY_VIS_COUNT && fgetc(f)==EOF && !ferror(f);
+    if(!ok){free(rally_vis_table);rally_vis_table=NULL;}
+    fclose(f);
+    return ok;
+}
+
+static int rally_reject_near_face(const vtx *in,int count,int radius)
+{
+    int32_t point[4][3];
+    for(int i=0;i<4;i++){
+        const vtx *v=&in[i<count?i:0];
+        point[i][0]=-(int32_t)lrintf(v->x);
+        point[i][1]=(int32_t)lrintf(v->y);
+        point[i][2]=-(int32_t)lrintf(v->z);
+    }
+    return rally_visibility_decision(rally_vis_table,radius,point)==0;
+}
+
+static int rally_turn_index(float quantized)
+{
+    return (int)lrintf(quantized*(1024.f/(float)M_PI))&2047;
+}
+
+static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const scene_object *object,const struct mesh_block *block,int role,
+                                 const rally_rotation *actor,const rally_rotation *view,const int32_t relative[3])
+{
+    int angles[3];
+    memcpy(angles,block->bind_angles,sizeof angles);
+    int32_t origin[3]={(int)block->ox,(int)block->oy,(int)block->oz};
+    if(object->pose && (role & 0x30) && role>=0 && object->pose->wheel_anchor){
+        const car_pose *pose=object->pose;
+        int w=role & 3;
+        rally_wheel_block_pose(role,pose->wheel_anchor[w],(int)pose->wheel_in[w],
+                              pose->wheel_spin[w],-pose->steer,angles,origin);
+    }else if(object->pose && role==1){
+        angles[0]=rally_turn_index(object->pose->body_pitch);
+        angles[1]=0;
+        angles[2]=rally_turn_index(object->pose->body_roll);
+        origin[1]-=(int)object->pose->body_drop;
+    }
+    rally_block_eye(actor,relative,origin,angles,eye);
+    rally_body_transform(actor,view,relative,origin,angles,m);
+    for(int k=0;k<3;k++){
+        /* The host uses positive camera depth and opposite transverse X. */
+        int sign=k==1?1:-1;
+        for(int i=0;i<3;i++)out[i][k]=(float)(sign*m[i*3+k])/16384.f;
+        out[3][k]=(float)(sign*m[9+k])-
+            (block->ox*out[0][k]+block->oy*out[1][k]+block->oz*out[2][k]);
+    }
+}
+
+static int place_scene_shadow(scene_object *placed, const scene_object *so, const camera *cam)
+{
+    int anchor[2];
+    if (!series_shadow_anchor(anchor, (int)so->x, (int)so->y, (int)cam->x, (int)cam->y)) return 0;
+    *placed = *so;
+    placed->x = (float)anchor[0];
+    placed->y = (float)anchor[1];
+    placed->z -= 6.f;
+    return 1;
+}
+
 static void draw_object(const scene_object *so, int id, int pass,
                         const camera *cam)
 {
+    scene_object placed;
+    const int piece = g_scene && id >= 0 && id < g_scene->count && so == &g_scene->obj[id];
+    if ((os_renderer() || g_rally_paint_world) && so->shadow_owner) {
+        if (!place_scene_shadow(&placed, so, cam)) return;
+        so = &placed;
+    }
     const mesh *mm = so->m;
-    g_tex_phase = (so->phase < 0) ? (g_anim_clock & 0x3fff) : (so->phase >> 2) & 0x3fff;
+    const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite;
+    const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world);
+    if (authored_vehicle && pass == 1) return;
+    g_tex_phase = (so->phase < 0) ? (g_anim_clock & 0x3fff) : so->phase >> 2;
     g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
     g_obj_sprite = so->sprite;
     g_obj_over = so->over;
     g_env_phase = so->pose ? so->pose->env : 0;
-    /* the camera's right and up, for the reflections */
     float dx = so->x - cam->x, dy = so->y - cam->y, dz = so->z - cam->z;
     float lim = g_drawdist + so->radius;
-    if (dx*dx + dy*dy + dz*dz > lim * lim) return;
+    if (!g_rally_paint_world && dx*dx + dy*dy + dz*dz > lim * lim) return;
     /* nothing of this object in this pass (the see-through faces are few):
        found out once for each object, the first time it is near enough */
     static unsigned char has[4096 + MAX_OBJS + 8];       /* bit 0 known, 1 solid faces, 2 see-through ones */
-    const int piece = g_scene && so >= g_scene->obj && so < g_scene->obj + g_scene->count;
-    const int sorted = piece && id >= 0 && id < (int)sizeof has && mm;     /* (only the track's pieces: a car's number can go to another car) */
+    const int sorted = !g_rally_paint_world && piece && id >= 0 && id < (int)sizeof has && mm;     /* (only the track's pieces: a car's number can go to another car) */
     if (sorted) {
         if (!has[id]) {
             unsigned char h = 1;
@@ -1916,7 +2602,7 @@ static void draw_object(const scene_object *so, int id, int pass,
                 int mi = mm->material[fi] / 16;
                 if (mm->ncorner[fi] < 3 || mi < 0 || mi >= g_nmat) continue;
                 if (!g_mat[mi].page && g_mat[mi].type != 128) continue;
-                h |= g_mat[mi].type == 224 ? 4 : 2;
+                h |= material_blends(g_mat[mi].type) ? 4 : 2;
             }
             has[id] = h;
         }
@@ -1925,19 +2611,34 @@ static void draw_object(const scene_object *so, int id, int pass,
             /* (pass 0 still notes the object's distance, below) */
         }
     }
-    const float crx = g_vs, cry = -g_vc;            /* the camera's right and up: view_setup() has the sines */
-    const float cux = -g_vc * g_vsp, cuy = -g_vs * g_vsp, cuz = g_vcp;
     if (id >= 0 && id < (int)(sizeof g_obj_d2 / sizeof g_obj_d2[0])) {
         g_obj_d2[id] = dx*dx + dy*dy + dz*dz;
         g_obj_carpet[id] = (unsigned char)(mm && mm->carpet);
         g_obj_ground[id] = (unsigned char)g_ground_now;
+        g_obj_painter[id].distance2 = g_obj_d2[id];
+        g_obj_painter[id].vehicle = authored_vehicle;
+        g_obj_painter[id].group = id;
+        g_obj_painter[id].shadow = so->shadow_owner != NULL;
+        g_obj_painter[id].layered = so->pose != NULL || so->mat != NULL;
+        if (so->shadow_owner) {
+            /* Keep the decal adjacent to its owner. Sorting the displaced
+             * origin alone can insert a road piece between shadow and car. */
+            const scene_object *owner = so->shadow_owner;
+            const float ox = owner->x - cam->x, oy = owner->y - cam->y, oz = owner->z - cam->z;
+            g_obj_painter[id].distance2 = ox*ox + oy*oy + oz*oz;
+            g_obj_painter[id].group = g_scene ? g_scene->count + (int)(owner - g_car) : id;
+        }
+        if (os_renderer() && !piece && pass == 0 && getenv("OS_3DFXTRACE"))
+            fprintf(stderr, "3dfx object %d: d2 %.1f, position %.1f %.1f %.1f, car %d, shadow %d\n",
+                id, (double)g_obj_d2[id], (double)so->x, (double)so->y, (double)so->z,
+                so->pose != NULL, so->shadow_owner != NULL);
     }
     /* wholly behind the camera? */
     float centre[3] = { so->x, so->y, so->z };
     vtx vc;
     to_view(centre, &vc);
-    if (vc.z < -so->radius) return;
-    if (g_far_z > 0.0f && vc.z - so->radius > g_far_z) return;      /* all of it beyond the far plane */
+    if (!g_rally_paint_world && vc.z < -so->radius) return;
+    if (!g_rally_paint_world && g_far_z > 0.0f && vc.z - so->radius > g_far_z) return;      /* all of it beyond the far plane */
     g_obj_ground_vy = vc.y;
     if (so->over) {         /* (the smaller of the camera's height over its own road and over this one's foot) */
         g_obj_eye_h = cam->z - so->z < g_eye_h ? cam->z - so->z : g_eye_h;
@@ -1947,20 +2648,21 @@ static void draw_object(const scene_object *so, int id, int pass,
        corner is 1.61 times as far out as it is deep, whichever way it leans */
     {
         const float out = sqrtf(vc.x * vc.x + vc.y * vc.y) - so->radius, deep = vc.z + so->radius;
-        if (out > deep * 1.7f) return;
+        if (!g_rally_paint_world && out > (deep + (g_rally_race_projection ? 128.f : 0.f)) * 1.7f) return;
     }
     if (sorted && pass == 0 && !(has[id] & 2)) return;
 
     /* the pieces of the track do not turn: their sines are worked out once */
     static const scene *known;
     static float *piece_cos, *piece_sin;
-    if (known != g_scene && g_scene) {
+    if (!g_rally_paint_world && known != g_scene && g_scene) {
         known = g_scene;
         piece_cos = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
         piece_sin = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
         for (int o = 0; o < g_scene->count; o++) { piece_cos[o] = cosf(g_scene->obj[o].yaw); piece_sin[o] = sinf(g_scene->obj[o].yaw); }
     }
-    float c = piece ? piece_cos[so - g_scene->obj] : cosf(so->yaw), sn = piece ? piece_sin[so - g_scene->obj] : sinf(so->yaw);
+    float c = piece && !g_rally_paint_world ? piece_cos[id] : cosf(so->yaw);
+    float sn = piece && !g_rally_paint_world ? piece_sin[id] : sinf(so->yaw);
     /*
      * THE TRACK'S PIECES, QUICKLY (2026-10-11, for the MiSTer: a triangle cost
      * four microseconds before it was even filled).  A piece has no wheels,
@@ -1973,7 +2675,7 @@ static void draw_object(const scene_object *so, int id, int pass,
      *    of the picture is dropped before it is cut and set up.
      * Faces are drawn in the same order as below, to the same picture.
      */
-    int plain_piece = !so->pose && !so->sprite && ((so->pitch == 0.0f && so->roll == 0.0f) || so->mat) && mm->nvert <= MESH_MAX_VERT;
+    int plain_piece = !ordered_faces && !so->pose && !so->sprite && ((so->pitch == 0.0f && so->roll == 0.0f) || so->mat) && mm->nvert <= MESH_MAX_VERT;
     for (int i = 0; plain_piece && i < mm->nblock && !so->mat; i++) if (mm->block[i].has_vnormal) plain_piece = 0;
     if (plain_piece) {
         static vtx seen[MESH_MAX_VERT];
@@ -2009,9 +2711,9 @@ static void draw_object(const scene_object *so, int id, int pass,
             g_flat_colour = -1;
             if (!mat->page) {
                 if (mat->type != 128) continue;
-                g_flat_colour = mm->colour[fi] & 255;
+                g_flat_colour = mm->colour[fi] & (os_highcolor() ? 65535 : 255);
             }
-            if ((mat->type == 224) != (pass == 1)) continue;
+            if (!g_rally_paint_world && material_blends(mat->type) != (pass == 1)) continue;
             const int v0 = mm->idx[fi][0];
             if (v0 < 0) continue;
             if (culling) {
@@ -2033,14 +2735,18 @@ static void draw_object(const scene_object *so, int id, int pass,
                     const float y = vc.y + l->x * ax_[0][1] + l->y * ax_[1][1] + l->z * ax_[2][1];
                     const float z = vc.z + l->x * ax_[0][2] + l->y * ax_[1][2] + l->z * ax_[2][2];
                     seen[vi].x = x; seen[vi].y = y; seen[vi].z = z;
-                    seen_out[vi] = (unsigned char)((z < NEAR_Z) | (far_z > 0.0f && z >= far_z) << 1 |
-                                                   (x > z * side) << 2 | (x < -z * side) << 3 |
-                                                   (y > z * top) << 4 | (y < -z * bottom) << 5);
-                    if (z >= NEAR_Z) {
-                        const float iz = 1.0f / z;
-                        seen_prj[vi][0] = half_w + x * g_focal_x * iz;
-                        seen_prj[vi][1] = g_cy - y * g_focal_y * iz;
-                        seen_prj[vi][2] = iz;
+                    if (g_rally_race_projection) {
+                        seen_out[vi] = rally_project_cached(x, y, z, seen_prj[vi]);
+                    } else {
+                        seen_out[vi] = (unsigned char)((z < NEAR_Z) | (far_z > 0.0f && z >= far_z) << 1 |
+                                                       (x > z * side) << 2 | (x < -z * side) << 3 |
+                                                       (y > z * top) << 4 | (y < -z * bottom) << 5);
+                        if (z >= NEAR_Z) {
+                            const float iz = 1.0f / z;
+                            seen_prj[vi][0] = half_w + x * g_focal_x * iz;
+                            seen_prj[vi][1] = g_cy - y * g_focal_y * iz;
+                            seen_prj[vi][2] = iz;
+                        }
                     }
                     seen_at[vi] = stamp;
                 }
@@ -2055,17 +2761,20 @@ static void draw_object(const scene_object *so, int id, int pass,
                     const float nx = nv->x * ax_[0][0] + nv->y * ax_[1][0] + nv->z * ax_[2][0];
                     const float ny = nv->x * ax_[0][1] + nv->y * ax_[1][1] + nv->z * ax_[2][1];
                     const float nz = nv->x * ax_[0][2] + nv->y * ax_[1][2] + nv->z * ax_[2][2];
-                    float el = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
-                    if (el < 1.0f) el = 1.0f;
-                    const float ex = v->x / el, ey = v->y / el, ez = v->z / el;
-                    const float d2 = 2.0f * (ex * nx + ey * ny + ez * nz);
-                    const float rx = d2 * nx - ex, ry = d2 * ny - ey;
-                    const float rk = g_env_mat >= 0 ? 16.0f : 1.0f;
-                    in[k].u = (127.0f + 127.0f * (rx * g_vcr - ry * g_vsr)) * su * rk;
-                    in[k].v = (127.0f + 127.0f * (ry * g_vcr + rx * g_vsr)) * sv * rk;
+                    const int refl_profile = reflection_profile();
+                    float direction[2];
+                    os_reflection_direction(v->x,v->y,v->z,nx,ny,nz,g_vcr,g_vsr,refl_profile,direction);
+                    in[k].u = os_reflection_texel(direction[0],0,mat->su,refl_profile);
+                    in[k].v = os_reflection_texel(direction[1],0,mat->sv,refl_profile);
                 }
                 prj[k][0] = seen_prj[vi][0]; prj[k][1] = seen_prj[vi][1]; prj[k][2] = seen_prj[vi][2];
                 all &= seen_out[vi]; any |= seen_out[vi];
+            }
+            if(ok && g_rally_race_projection && mm->face_radius){
+                const struct mesh_block *block=&mm->block[mm->face_block[fi]];
+                float origin=vc.z+block->ox*ax_[0][2]+block->oy*ax_[1][2]+block->oz*ax_[2][2];
+                if(lrintf(origin)<=block->visibility_radius+8LL &&
+                   rally_reject_near_face(in,nc,mm->face_radius[fi]))continue;
             }
             /* every corner behind the eye, or beyond the far plane; or none behind and all off one side */
             if (!ok || (all & 3) || (!(any & 1) && (all & 0x3c))) { g_flat_colour = -1; continue; }
@@ -2091,7 +2800,7 @@ static void draw_object(const scene_object *so, int id, int pass,
                     fabsf(mm->block[j].oz - mm->block[i].oz) < 8.0f) covered |= 1u << j;
         }
     static vtx q_seen[MESH_MAX_VERT];                 /* the quick way's corners in view space, and each block's turn and shift */
-    static unsigned q_seen_at[MESH_MAX_VERT], q_block_at[32], q_stamp;
+    static unsigned q_seen_at[MESH_MAX_VERT], q_stamp;
     static unsigned char q_out[MESH_MAX_VERT];
     static float q_prj[MESH_MAX_VERT][3];
     static float q_ref[MESH_MAX_VERT][2];             /* a reflecting corner's place in the reflected picture */
@@ -2108,52 +2817,43 @@ static void draw_object(const scene_object *so, int id, int pass,
         pose_wcs = cosf(so->pose->spin);       pose_wsn = sinf(so->pose->spin);
         pose_scs = cosf(so->pose->steer);      pose_ssn = sinf(so->pose->steer);
     }
-    for (int fi = 0; fi < mm->nface; fi++) {
-        int nc = mm->ncorner[fi];
-        if (nc < 3) continue;
-        int mi = mm->material[fi] / 16;
-        if (mi < 0 || mi >= g_nmat) continue;
-        const material *mat = &g_mat[mi];
-        /*
-         * ROUTINE 128 IS A FLAT COLOUR, not a blank (0xd8844): the face is
-         * filled with the palette index in its own record, +0x02.  The cars'
-         * TYRES are made of it -- so is the underside -- and until this was
-         * drawn a wheel was only its hub disc, a cardboard circle (Danik).
-         */
-        g_flat_colour = -1;
-        if (!mat->page) {
-            if (mat->type != 128) continue;
-            g_flat_colour = mm->colour[fi] & 255;
-        }
-        if ((mat->type == 224) != (pass == 1)) continue;
-
+    int fixed_actor=authored_vehicle && os_game()==OS_GAME_RALLY &&
+                    ((so->pose && !so->mat) || so->rally_menu_angles);
+    rally_rotation actor_axes,view_axes;
+    int32_t relative[3];
+    int fixed_scenery=g_rally_paint_world && piece && ordered_faces && !mm->nframes;
+    if(fixed_actor || fixed_scenery){
+        int angles[3]={rally_turn_index(-so->pitch),rally_turn_index(so->yaw),rally_turn_index(so->roll)};
+        int camera_angles[3]={rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
+        actor_axes=rally_rotation_make(so->rally_menu_angles?so->rally_menu_angles:angles);
+        rally_rotation camera_axes=rally_rotation_make(camera_angles);
+        view_axes=rally_rotation_inverse(&camera_axes);
+        relative[0]=(int)so->x-(int)cam->x;
+        relative[1]=(int)so->z-(int)cam->z;
+        relative[2]=(int)so->y-(int)cam->y;
+    }
+    const mesh *primary = mm;
+    struct prepared_block {
+        const mesh *model;
+        int index, first, stop, weight, wheel, body, fixed_transform;
+        float wcs, wsn, scs, ssn, wup, bpc, bps, brc, brs;
+    } blocks[MESH_MAX_PARTS];
+    int order[MESH_MAX_PARTS], block_count = 0;
+    for (int first = 0, next; first < primary->nface; first = next) {
+        const int bi = primary->face_block[first];
+        next = first + 1;
+        while (next < primary->nface && primary->face_block[next] == bi) next++;
+        mm = primary;
         /* a car's wheel block: turned about its own axle, the front ones
            steered as well (0x15c0c writes these angles into the block records) */
-        const struct mesh_block *blk = &mm->block[mm->face_block[fi]];
-        const int role = (so->pose && so->pose->per_wheel && mm->face_block[fi] < 16) ? so->pose->role[mm->face_block[fi]] : -1;
+        const struct mesh_block *blk = &primary->block[bi];
+        const int role = (so->pose && so->pose->per_wheel && bi < 16) ? so->pose->role[bi] : -1;
         const int wheel = role >= 0 ? (role & 0x30) != 0 : (so->pose && blk->ox != 0.0f);
         const int body = (so->pose && !wheel && (role < 0 || role == 1) &&
                           (so->pose->body_pitch != 0.0f || so->pose->body_roll != 0.0f ||
                            so->pose->body_drop != 0.0f));
         const float bpc = body ? pose_bpc : 1.0f, bps = body ? pose_bps : 0.0f;
         const float brc = body ? pose_brc : 1.0f, brs = body ? pose_brs : 0.0f;
-        /*
-         * The game has no depth buffer: it draws an object block by block in
-         * a fixed order, so a wheel is simply painted over the bodywork it
-         * sits in.  Here the body's wheel arch can lie a few units nearer
-         * than the wheel and cut pieces out of it (Danik: "the car body draws
-         * over them"), so the wheel blocks are counted a little nearer -- the
-         * hub disc more than the tyre it sits on.  The far side's wheels are
-         * hundreds of units further off and stay hidden.
-         */
-        g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
-        if (wheel && g_wheel_bias && !(covered & (1u << mm->face_block[fi])))
-            g_obj_zbias = (blk->flags & 0x800) ? 1.045f : 1.03f;
-        /* ...and the other way round for the black panels inside the wheel
-           arches (a car's flat-coloured block that is not a wheel): the game
-           paints them first and the bodywork over them; they lie within a few
-           units of the body's side and must lose to it */
-        if (so->pose && !wheel && mat->type == 128 && g_wheel_bias) g_obj_zbias = 0.96f;
         float wcs = 1.0f, wsn = 0.0f, scs = 1.0f, ssn = 0.0f, wup = 0.0f;
         if (wheel && so->pose->per_wheel) {
             /* SCREAMER 2 (0x16878): every wheel has its own turning and its own spring */
@@ -2172,221 +2872,367 @@ static void draw_object(const scene_object *so, int id, int pass,
             if (blk->oz < 0.0f) { scs = pose_scs; ssn = pose_ssn; }
         }
 
-        /*
-         * QUICKLY, for every face but a reflecting one: all that happens to a
-         * corner on its way to the view -- the wheel's turn, the body's lean,
-         * the object's tilt, heading and place, the camera -- is one turn and
-         * one shift for a whole block, found by sending four points through
-         * it; a corner is then nine multiplications, once however many faces
-         * share it, and the face is tested as the track's pieces' are.
-         */
-        const int bi = mm->face_block[fi];
-        const int mirror = (mat->type == 160 && blk->has_vnormal);
-        if (!so->sprite && bi >= 0 && bi < 32) {
-            if (q_block_at[bi] != q_stamp) {
-                static const float unit[4][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
-                float img[4][3];
-                for (int a = 0; a < 4; a++) {
-                    vec3 lv = { unit[a][0], unit[a][1], unit[a][2] };
-                    if (wheel) {
-                        float x = lv.x - blk->ox, y = lv.y - blk->oy, z = lv.z - blk->oz;
-                        float y2 = y * wcs - z * wsn, z2 = z * wcs + y * wsn;
-                        lv.x = blk->ox + x * scs + z2 * ssn;
-                        lv.y = blk->oy + y2 + wup;
-                        lv.z = blk->oz + z2 * scs - x * ssn;
+        int fixed_block=fixed_scenery || (fixed_actor && (role>=0 || so->rally_menu_angles));
+        int dos_matrix[12], local_eye[3];
+        if(fixed_block){
+            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);
+        }else if (!so->sprite) {
+            static const float unit[4][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+            /* A unit vector translated to a distant world position loses
+             * low bits before subtraction. Rotate the three basis vectors
+             * directly for the two sequels; only the origin is a point. */
+            const int directions = os_game() == OS_GAME_SCREAMER2 || os_game() == OS_GAME_RALLY;
+            float img[4][3];
+            for (int a = 0; a < 4; a++) {
+                const int vector = directions && a != 0;
+                vec3 lv = { unit[a][0], unit[a][1], unit[a][2] };
+                if (wheel) {
+                    float ox = vector ? 0 : blk->ox, oy = vector ? 0 : blk->oy, oz = vector ? 0 : blk->oz;
+                    float x = lv.x - ox, y = lv.y - oy, z = lv.z - oz;
+                    float y2 = y * wcs - z * wsn, z2 = z * wcs + y * wsn;
+                    lv.x = ox + x * scs + z2 * ssn;
+                    lv.y = oy + y2 + (vector ? 0 : wup);
+                    lv.z = oz + z2 * scs - x * ssn;
+                }
+                if (body) {
+                    float y = lv.y * bpc - lv.z * bps, z = lv.z * bpc + lv.y * bps;
+                    float x = lv.x * brc - y * brs;
+                    lv.y = y * brc + lv.x * brs - (vector ? 0 : so->pose->body_drop);
+                    lv.x = x; lv.z = z;
+                }
+                vtx o;
+                if (authored_vehicle && so->mat) {
+                    /* The menu has already built the actor's three world axes.
+                     * Its yaw field stays zero. Apply the axes to points and
+                     * normals before the authored face and block ordering. */
+                    const float *m = so->mat;
+                    float world[3];
+                    for (int k = 0; k < 3; ++k)
+                        world[k] = lv.x*m[k] + lv.y*m[3+k] + lv.z*m[6+k];
+                    if (vector) view_direction(world[0],world[1],world[2],&o);
+                    else {
+                        world[0] += so->x; world[1] += so->y; world[2] += so->z;
+                        to_view(world,&o);
                     }
-                    if (body) {
-                        float y = lv.y * bpc - lv.z * bps, z = lv.z * bpc + lv.y * bps;
-                        float x = lv.x * brc - y * brs;
-                        lv.y = y * brc + lv.x * brs - so->pose->body_drop;
-                        lv.x = x; lv.z = z;
-                    }
+                } else if (vector) {
+                    vec3 t = tilt(so, &lv);
+                    view_direction(t.x*c - t.z*sn, t.x*sn + t.z*c, t.y, &o);
+                } else {
                     float wp[3];
-                    vtx o;
                     place(so, c, sn, &lv, wp);
                     to_view(wp, &o);
-                    img[a][0] = o.x; img[a][1] = o.y; img[a][2] = o.z;
                 }
-                for (int a = 0; a < 3; a++) {
-                    q_m[bi][a][0] = img[a + 1][0] - img[0][0];
-                    q_m[bi][a][1] = img[a + 1][1] - img[0][1];
-                    q_m[bi][a][2] = img[a + 1][2] - img[0][2];
-                    q_m[bi][3][a] = img[0][a];
-                }
-                /* the eye's place in the block's own frame (the turn undone: its rows are at right angles) */
-                for (int a = 0; a < 3; a++)
-                    q_eye[bi][a] = -(q_m[bi][a][0] * q_m[bi][3][0] + q_m[bi][a][1] * q_m[bi][3][1] + q_m[bi][a][2] * q_m[bi][3][2]);
-                q_block_at[bi] = q_stamp;
+                img[a][0] = o.x; img[a][1] = o.y; img[a][2] = o.z;
             }
-            const float (*M)[3] = q_m[bi];
-            if (g_cull) {
-                /* turned away: dropped before anything of it is worked out (half of a car's faces) */
-                const vec3 *nr = &mm->normal[fi];
-                const int v0 = mm->idx[fi][0];
-                if (v0 >= 0 && v0 < MESH_MAX_VERT && (nr->x != 0.0f || nr->y != 0.0f || nr->z != 0.0f)) {
-                    const vec3 *l0 = &mm->vert[v0];
-                    if ((l0->x - q_eye[bi][0]) * nr->x + (l0->y - q_eye[bi][1]) * nr->y + (l0->z - q_eye[bi][2]) * nr->z < 0.0f) {
-                        g_flat_colour = -1;
-                        continue;
-                    }
-                }
+            for (int a = 0; a < 3; a++) {
+                for (int j = 0; j < 3; j++)
+                    q_m[bi][a][j] = directions ? img[a+1][j] : img[a+1][j] - img[0][j];
+                q_m[bi][3][a] = img[0][a];
             }
-            vtx in[4];
-            float prj[4][3];
-            int ok = 1;
-            unsigned all = 0x3f, any = 0;
-            const float su = (float)mat->su * (1.0f / 256.0f), sv = (float)mat->sv * (1.0f / 256.0f);
-            const float rk = (mirror && g_env_mat >= 0) ? 16.0f : 1.0f;     /* (Screamer 2's reflections: see the long way below) */
-            for (int k = 0; k < nc; k++) {
-                const int vi = mm->idx[fi][k];
-                if (vi < 0 || vi >= MESH_MAX_VERT) { ok = 0; break; }
-                if (q_seen_at[vi] != q_stamp) {
-                    const vec3 *l = &mm->vert[vi];
-                    const float x = M[3][0] + l->x * M[0][0] + l->y * M[1][0] + l->z * M[2][0];
-                    const float y = M[3][1] + l->x * M[0][1] + l->y * M[1][1] + l->z * M[2][1];
-                    const float z = M[3][2] + l->x * M[0][2] + l->y * M[1][2] + l->z * M[2][2];
-                    q_seen[vi].x = x; q_seen[vi].y = y; q_seen[vi].z = z;
-                    q_out[vi] = (unsigned char)((z < NEAR_Z) | (g_far_z > 0.0f && z >= g_far_z) << 1 |
-                                                (x > z * q_side) << 2 | (x < -z * q_side) << 3 |
-                                                (y > z * q_top) << 4 | (y < -z * q_bottom) << 5);
-                    if (z >= NEAR_Z) {
-                        const float iz = 1.0f / z;
-                        q_prj[vi][0] = FB_W * 0.5f + x * g_focal_x * iz;
-                        q_prj[vi][1] = g_cy - y * g_focal_y * iz;
-                        q_prj[vi][2] = iz;
-                    }
-                    q_seen_at[vi] = q_stamp;
-                }
-                const vtx *v = &q_seen[vi];
-                in[k].x = v->x; in[k].y = v->y; in[k].z = v->z;
-                in[k].u = (float)mm->uv[vi][0] * su;
-                in[k].v = (float)mm->uv[vi][1] * sv;
-                prj[k][0] = q_prj[vi][0]; prj[k][1] = q_prj[vi][1]; prj[k][2] = q_prj[vi][2];
-                all &= q_out[vi]; any |= q_out[vi];
-                if (mirror) {
-                    /* A reflecting face (routine 160, see the long way below):
-                       the same sum in view space, where the eye is at the
-                       origin -- the corner's normal is turned as its block
-                       is, and the reflected line read along the camera's
-                       right and up before its lean.  Once a corner. */
-                    if (q_ref_at[vi] != q_stamp) {
-                        const vec3 *nv = &mm->vnormal[vi];
-                        const float nx = nv->x * M[0][0] + nv->y * M[1][0] + nv->z * M[2][0];
-                        const float ny = nv->x * M[0][1] + nv->y * M[1][1] + nv->z * M[2][1];
-                        const float nz = nv->x * M[0][2] + nv->y * M[1][2] + nv->z * M[2][2];
-                        float el = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
-                        if (el < 1.0f) el = 1.0f;
-                        const float ex = v->x / el, ey = v->y / el, ez = v->z / el;
-                        const float d2 = 2.0f * (ex * nx + ey * ny + ez * nz);
-                        const float rx = d2 * nx - ex, ry = d2 * ny - ey;
-                        q_ref[vi][0] = rx * g_vcr - ry * g_vsr;
-                        q_ref[vi][1] = ry * g_vcr + rx * g_vsr;
-                        q_ref_at[vi] = q_stamp;
-                    }
-                    in[k].u = (127.0f + 127.0f * q_ref[vi][0] - (so->pose ? so->pose->env_u : 0.0f)) * su * rk;
-                    in[k].v = (127.0f + 127.0f * q_ref[vi][1] - (so->pose ? so->pose->env_scroll : 0.0f)) * sv * rk;
+        }
+        if(fixed_block){
+            q_eye[bi][0]=local_eye[0]+blk->ox;
+            q_eye[bi][1]=local_eye[1]+blk->oy;
+            q_eye[bi][2]=local_eye[2]+blk->oz;
+        }else if(!so->sprite){
+            /* the eye's place in the block's own frame (the turn undone: its rows are at right angles) */
+            for (int a = 0; a < 3; a++)
+                q_eye[bi][a] = -(q_m[bi][a][0] * q_m[bi][3][0] + q_m[bi][a][1] * q_m[bi][3][1] + q_m[bi][a][2] * q_m[bi][3][2]);
+        }
+        int begin = first, stop = next, weight = 0;
+        const vec3 center = primary->block[bi].center;
+        const float (*m)[3] = q_m[bi];
+        uint32_t block_distance=0;
+        if (ordered_faces) {
+            int local[3] = {(int)(center.x-blk->ox), (int)(center.y-blk->oy), (int)(center.z-blk->oz)};
+            if (!fixed_block) {
+                for (int axis=0; axis<3; axis++) {
+                    int sign=axis==1?1:-1;
+                    for (int k=0; k<3; k++) dos_matrix[3*k+axis]=sign*(int)lrintf(m[k][axis]*16384.f);
+                    dos_matrix[9+axis]=sign*(int)lrintf(blk->ox*m[0][axis]+blk->oy*m[1][axis]+blk->oz*m[2][axis]+m[3][axis]);
                 }
             }
-            if (!ok || (all & 3) || (!(any & 1) && (all & 0x3c))) { g_flat_colour = -1; continue; }
-            emit_face(in, prj, nc, any, mat, id);
+            block_distance=mesh_rally_block_distance(local,dos_matrix);
+            weight=mesh_rally_weight_from_distance(block_distance,blk->painter_offset);
+        }
+        if (primary->detail && (so->pose || authored_vehicle) && !so->sprite) {
+            const int far_distance = os_game() == OS_GAME_SCREAMER2 && !os_renderer() ? 6000 : 8000;
+            int bank;
+            if(ordered_faces) {
+                bank = block_distance >= (unsigned)far_distance ? 2 : (g_mirror_pass || block_distance >= 2000);
+            }else{
+                float xyz[3];
+                for (int axis=0; axis<3; axis++)
+                    xyz[axis] = center.x*m[0][axis] + center.y*m[1][axis] + center.z*m[2][axis] + m[3][axis];
+                bank = mesh_vehicle_detail(xyz[0], xyz[1], xyz[2], g_mirror_pass, far_distance);
+            }
+            if (bank) mm = primary->detail + bank - 1;
+            blk = &mm->block[bi];
+            begin = blk->fbase;
+            stop = begin + blk->fcount;
+        }
+        struct prepared_block *out = &blocks[block_count];
+        *out = (struct prepared_block){mm, bi, begin, stop, weight, wheel, body, fixed_block,
+                                       wcs, wsn, scs, ssn, wup, bpc, bps, brc, brs};
+        int slot = block_count;
+        /* Blocks arrive in ascending index order, the original tie-breaker. */
+        while (ordered_faces && slot && blocks[order[slot-1]].weight > weight) {
+            order[slot] = order[slot-1];
+            slot--;
+        }
+        order[slot] = block_count++;
+    }
+    float env_u=so->pose?so->pose->env_u:0, env_v=so->pose?so->pose->env_scroll:0;
+    int reflection_updated=0;
+    for (int n = 0; n < block_count; n++) {
+        const struct prepared_block *part = &blocks[order[n]];
+        const int bi=part->index, wheel=part->wheel, body=part->body;
+        const float wcs=part->wcs, wsn=part->wsn, scs=part->scs, ssn=part->ssn, wup=part->wup;
+        const float bpc=part->bpc, bps=part->bps, brc=part->brc, brs=part->brs;
+        mm = part->model;
+        const struct mesh_block *blk = &mm->block[bi];
+        if (fixed_actor && blk->has_vnormal && so->rally_reflection && !reflection_updated) {
+            /* STRT3FX 0xbb3b3..0xbb59b. The previous position starts at
+             * zero and belongs to the drawn actor across all viewports. */
+            rally_reflection_slide(so,&view_axes,&env_u,&env_v);
+            reflection_updated=1;
+        }
+        int begin=part->first, stop=part->stop;
+        if (primary->detail) q_stamp++; /* Vertex indices are local to the selected mesh. */
+        const uint16_t *face_order = NULL;
+        int face_eye[3]={0};
+        if (ordered_faces) {
+            /* Original block-space eye plus the signed center at block+4.
+             * The mesh coordinates already include the block translation. */
+            face_eye[0]=(int)lrintf(q_eye[bi][0]-blk->ox)+(int)(blk->center.x-blk->ox);
+            face_eye[1]=(int)lrintf(q_eye[bi][1]-blk->oy)+(int)(blk->center.y-blk->oy);
+            face_eye[2]=(int)lrintf(q_eye[bi][2]-blk->oz)+(int)(blk->center.z-blk->oz);
+            unsigned view=mesh_rally_body_view(face_eye[0],face_eye[1],face_eye[2]);
+            face_order = mm->ordered_faces;
+            begin = (int)mm->face_rows[bi].start[view];
+            stop = (int)mm->face_rows[bi].start[view+1];
+        }
+        for (int at = begin; at < stop; at++) {
+            int fi = face_order ? face_order[at] : at;
+            int nc = mm->ncorner[fi];
+            if (nc < 3) continue;
+            int mi = mm->material[fi] / 16;
+            if (mi < 0 || mi >= g_nmat) continue;
+            const material *mat = &g_mat[mi];
+            /*
+             * ROUTINE 128 IS A FLAT COLOUR, not a blank (0xd8844): the face is
+             * filled with the palette index in its own record, +0x02.  The cars'
+             * TYRES are made of it -- so is the underside -- and until this was
+             * drawn a wheel was only its hub disc, a cardboard circle (Danik).
+             */
             g_flat_colour = -1;
-            continue;
-        }
+            if (!mat->page) {
+                if (mat->type != 128) continue;
+                g_flat_colour = mm->colour[fi] & (os_highcolor() ? 65535 : 255);
+            }
+            if (!g_rally_paint_world && !authored_vehicle && material_blends(mat->type) != (pass == 1)) continue;
 
-        float p[4][3], uv[4][2];
-        int ok = 1;
-        for (int k = 0; k < nc; k++) {
-            int vi = mm->idx[fi][k];
-            if (vi < 0) { ok = 0; break; }
-            vec3 lv = mm->vert[vi];
-            if (wheel) {
-                float x = lv.x - blk->ox, y = lv.y - blk->oy, z = lv.z - blk->oz;
-                float y2 = y * wcs - z * wsn, z2 = z * wcs + y * wsn;
-                lv.x = blk->ox + x * scs + z2 * ssn;
-                lv.y = blk->oy + y2 + wup;
-                lv.z = blk->oz + z2 * scs - x * ssn;
-            }
-            if (body) {
-                float y = lv.y * bpc - lv.z * bps, z = lv.z * bpc + lv.y * bps;
-                float x = lv.x * brc - y * brs;
-                lv.y = y * brc + lv.x * brs - so->pose->body_drop;
-                lv.x = x; lv.z = z;
-            }
-            if (so->sprite) {
-                /* flat to the screen: the model's x along the picture's
-                   right, its y along the picture's up */
-                const float rx = g_vs, ry = -g_vc, ux = -g_vsp * g_vc, uy = -g_vsp * g_vs, uz = g_vcp;
-                const float sx = g_vcr * rx + g_vsr * ux, sy = g_vcr * ry + g_vsr * uy, sz = g_vsr * uz;
-                const float tx = -g_vsr * rx + g_vcr * ux, ty = -g_vsr * ry + g_vcr * uy, tz = g_vcr * uz;
-                p[k][0] = so->x + lv.x * sx + lv.y * tx;
-                p[k][1] = so->y + lv.x * sy + lv.y * ty;
-                p[k][2] = so->z + lv.x * sz + lv.y * tz;
-            } else
-            place(so, c, sn, &lv, p[k]);
-            uv[k][0] = (float)mm->uv[vi][0] * (float)mat->su / 256.0f;
-            uv[k][1] = (float)mm->uv[vi][1] * (float)mat->sv / 256.0f;
-            if (mat->type == 160 && blk->has_vnormal) {
-                /*
-                 * ROUTINE 160 IS A REFLECTION (0xc2230 makes its coordinates,
-                 * 0xdb310 uses them in place of the file's).  For each corner:
-                 * e = the direction from the eye to it, n = its own normal,
-                 * r = 2 (e . n) n - e, and the texture is read at
-                 *     127 + 127 x (r to the right, r upwards)  -  how far the car has gone
-                 * so the picture slides over the bodywork as the car turns
-                 * and as it moves (0.002 texels a unit, 0.03 in a tunnel).
-                 */
-                vec3 nv = mm->vnormal[vi];
-                if (body) {
-                    float y = nv.y * bpc - nv.z * bps, z = nv.z * bpc + nv.y * bps;
-                    float x = nv.x * brc - y * brs;
-                    nv.y = y * brc + nv.x * brs; nv.x = x; nv.z = z;
+            /*
+             * The game has no depth buffer: it draws an object block by block in
+             * a fixed order, so a wheel is simply painted over the bodywork it
+             * sits in.  Here the body's wheel arch can lie a few units nearer
+             * than the wheel and cut pieces out of it (Danik: "the car body draws
+             * over them"), so the wheel blocks are counted a little nearer -- the
+             * hub disc more than the tyre it sits on.  The far side's wheels are
+             * hundreds of units further off and stay hidden.
+             */
+            g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
+            if (!authored_vehicle && wheel && g_wheel_bias && !(covered & (1u << bi)))
+                g_obj_zbias = (blk->flags & 0x800) ? 1.045f : 1.03f;
+            /* ...and the other way round for the black panels inside the wheel
+               arches (a car's flat-coloured block that is not a wheel): the game
+               paints them first and the bodywork over them; they lie within a few
+               units of the body's side and must lose to it */
+            if (!authored_vehicle && so->pose && !wheel && mat->type == 128 && g_wheel_bias) g_obj_zbias = 0.96f;
+            const int mirror = (mat->type == 160 && blk->has_vnormal);
+            if (!so->sprite) {
+                const float (*M)[3] = q_m[bi];
+                if (g_cull) {
+                    /* turned away: dropped before anything of it is worked out (half of a car's faces) */
+                    const vec3 *nr = &mm->normal[fi];
+                    const int v0 = mm->idx[fi][0];
+                    if (v0 >= 0 && v0 < MESH_MAX_VERT && (nr->x != 0.0f || nr->y != 0.0f || nr->z != 0.0f)) {
+                        const vec3 *l0 = &mm->vert[v0];
+                        int facing;
+                        if(part->fixed_transform){
+                            int vertex[3]={(int)(l0->x-blk->ox),(int)(l0->y-blk->oy),(int)(l0->z-blk->oz)};
+                            int normal[3]={(int)(nr->x*16384),(int)(nr->y*16384),(int)(nr->z*16384)};
+                            facing=rally_face_front(vertex,face_eye,normal);
+                        }else{
+                            facing=(l0->x-q_eye[bi][0])*nr->x+(l0->y-q_eye[bi][1])*nr->y+
+                                   (l0->z-q_eye[bi][2])*nr->z>=0;
+                        }
+                        if (!facing) {
+                            g_flat_colour = -1;
+                            continue;
+                        }
+                    }
                 }
-                vec3 nt = tilt(so, &nv);
-                float nx = nt.x * c - nt.z * sn, ny = nt.x * sn + nt.z * c, nz = nt.y;
-                float ex = p[k][0] - cam->x, ey = p[k][1] - cam->y, ez = p[k][2] - cam->z;
-                float el = sqrtf(ex * ex + ey * ey + ez * ez);
-                if (el < 1.0f) el = 1.0f;
-                ex /= el; ey /= el; ez /= el;
-                float d2 = 2.0f * (ex * nx + ey * ny + ez * nz);
-                float rx = d2 * nx - ex, ry = d2 * ny - ey, rz = d2 * nz - ez;
-                float ru = rx * crx + ry * cry, rv = rx * cux + ry * cuy + rz * cuz;
-                /* SCREAMER 2 (g_env_mat): the reflections' map wraps at 128 (0xcd5a1 masks the texel's
-                   address with 0x7f7f) and a face's size reads 16 times as far: a car's glass is 8 x 8,
-                   so the whole of r's range spans the map's 128 once -- as the original's windscreens
-                   show the map's streaks from side to side (DOSBox, the arcade page) */
-                const float rk = g_env_mat >= 0 ? 16.0f : 1.0f;
-                uv[k][0] = (127.0f + 127.0f * ru - (so->pose ? so->pose->env_u : 0.0f)) * (float)mat->su * rk / 256.0f;
-                uv[k][1] = (127.0f + 127.0f * rv - (so->pose ? so->pose->env_scroll : 0.0f)) * (float)mat->sv * rk / 256.0f;
+                vtx in[4];
+                float prj[4][3];
+                int ok = 1;
+                unsigned all = 0x3f, any = 0;
+                const float su = (float)mat->su * (1.0f / 256.0f), sv = (float)mat->sv * (1.0f / 256.0f);
+                const int refl_profile = reflection_profile();
+                for (int k = 0; k < nc; k++) {
+                    const int vi = mm->idx[fi][k];
+                    if (vi < 0 || vi >= MESH_MAX_VERT) { ok = 0; break; }
+                    if (q_seen_at[vi] != q_stamp) {
+                        const vec3 *l = &mm->vert[vi];
+                        const float x = M[3][0] + l->x * M[0][0] + l->y * M[1][0] + l->z * M[2][0];
+                        const float y = M[3][1] + l->x * M[0][1] + l->y * M[1][1] + l->z * M[2][1];
+                        const float z = M[3][2] + l->x * M[0][2] + l->y * M[1][2] + l->z * M[2][2];
+                        q_seen[vi].x = x; q_seen[vi].y = y; q_seen[vi].z = z;
+                        if (g_rally_race_projection) {
+                            q_out[vi] = rally_project_cached(x, y, z, q_prj[vi]);
+                        } else {
+                            q_out[vi] = (unsigned char)((z < NEAR_Z) | (g_far_z > 0.0f && z >= g_far_z) << 1 |
+                                                        (x > z * q_side) << 2 | (x < -z * q_side) << 3 |
+                                                        (y > z * q_top) << 4 | (y < -z * q_bottom) << 5);
+                            if (z >= NEAR_Z) {
+                                const float iz = 1.0f / z;
+                                q_prj[vi][0] = FB_W * 0.5f + x * g_focal_x * iz;
+                                q_prj[vi][1] = g_cy - y * g_focal_y * iz;
+                                q_prj[vi][2] = iz;
+                            }
+                        }
+                        q_seen_at[vi] = q_stamp;
+                    }
+                    const vtx *v = &q_seen[vi];
+                    in[k].x = v->x; in[k].y = v->y; in[k].z = v->z;
+                    in[k].u = (float)mm->uv[vi][0] * su;
+                    in[k].v = (float)mm->uv[vi][1] * sv;
+                    prj[k][0] = q_prj[vi][0]; prj[k][1] = q_prj[vi][1]; prj[k][2] = q_prj[vi][2];
+                    all &= q_out[vi]; any |= q_out[vi];
+                    if (mirror) {
+                        /* A reflecting face (routine 160, see the long way below):
+                           the same sum in view space, where the eye is at the
+                           origin -- the corner's normal is turned as its block
+                           is, and the reflected line read along the camera's
+                           selected reflection axes. Once a corner. */
+                        if (q_ref_at[vi] != q_stamp) {
+                            const vec3 *nv = &mm->vnormal[vi];
+                            if(part->fixed_transform){
+                                const float normal[3]={nv->x,nv->y,nv->z};
+                                rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);
+                            }else{
+                                const float nx = nv->x * M[0][0] + nv->y * M[1][0] + nv->z * M[2][0];
+                                const float ny = nv->x * M[0][1] + nv->y * M[1][1] + nv->z * M[2][1];
+                                const float nz = nv->x * M[0][2] + nv->y * M[1][2] + nv->z * M[2][2];
+                                os_reflection_direction(v->x,v->y,v->z,nx,ny,nz,g_vcr,g_vsr,refl_profile,q_ref[vi]);
+                            }
+                            q_ref_at[vi] = q_stamp;
+                        }
+                        in[k].u = os_reflection_texel(q_ref[vi][0],env_u,mat->su,refl_profile);
+                        in[k].v = os_reflection_texel(q_ref[vi][1],env_v,mat->sv,refl_profile);
+                    }
+                }
+                if(ok && g_rally_race_projection && mm->face_radius){
+                    float origin=M[3][2]+blk->ox*M[0][2]+blk->oy*M[1][2]+blk->oz*M[2][2];
+                    if(lrintf(origin)<=blk->visibility_radius+8LL &&
+                       rally_reject_near_face(in,nc,mm->face_radius[fi]))continue;
+                }
+                if (!ok || (all & 3) || (!(any & 1) && (all & 0x3c))) { g_flat_colour = -1; continue; }
+                emit_face(in, prj, nc, any, mat, id);
+                g_flat_colour = -1;
+                continue;
             }
-        }
-        if (!ok) continue;
 
-        /*
-         * Back-face culling with the face's STORED normal, the way the
-         * engine does it (FUN_00083468): a face is drawn when
-         * (corner - eye) . normal >= 0, i.e. the stored normal points
-         * AWAY from the side you can see -- a road tile's reads
-         * straight down.
-         */
-        if (g_cull && !so->sprite) {
-            vec3 raw = mm->normal[fi];
-            if (wheel) {
-                float y2 = raw.y * wcs - raw.z * wsn, z2 = raw.z * wcs + raw.y * wsn;
-                float x2 = raw.x * scs + z2 * ssn;
-                raw.z = z2 * scs - raw.x * ssn; raw.x = x2; raw.y = y2;
+            float p[4][3], uv[4][2];
+            int ok = 1;
+            for (int k = 0; k < nc; k++) {
+                int vi = mm->idx[fi][k];
+                if (vi < 0) { ok = 0; break; }
+                vec3 lv = mm->vert[vi];
+                if (wheel) {
+                    float x = lv.x - blk->ox, y = lv.y - blk->oy, z = lv.z - blk->oz;
+                    float y2 = y * wcs - z * wsn, z2 = z * wcs + y * wsn;
+                    lv.x = blk->ox + x * scs + z2 * ssn;
+                    lv.y = blk->oy + y2 + wup;
+                    lv.z = blk->oz + z2 * scs - x * ssn;
+                }
+                if (body) {
+                    float y = lv.y * bpc - lv.z * bps, z = lv.z * bpc + lv.y * bps;
+                    float x = lv.x * brc - y * brs;
+                    lv.y = y * brc + lv.x * brs - so->pose->body_drop;
+                    lv.x = x; lv.z = z;
+                }
+                if (so->sprite) {
+                    /* flat to the screen: the model's x along the picture's
+                       right, its y along the picture's up */
+                    const float rx = g_vs, ry = -g_vc, ux = -g_vsp * g_vc, uy = -g_vsp * g_vs, uz = g_vcp;
+                    const float sx = g_vcr * rx + g_vsr * ux, sy = g_vcr * ry + g_vsr * uy, sz = g_vsr * uz;
+                    const float tx = -g_vsr * rx + g_vcr * ux, ty = -g_vsr * ry + g_vcr * uy, tz = g_vcr * uz;
+                    p[k][0] = so->x + lv.x * sx + lv.y * tx;
+                    p[k][1] = so->y + lv.x * sy + lv.y * ty;
+                    p[k][2] = so->z + lv.x * sz + lv.y * tz;
+                } else
+                place(so, c, sn, &lv, p[k]);
+                uv[k][0] = (float)mm->uv[vi][0] * (float)mat->su / 256.0f;
+                uv[k][1] = (float)mm->uv[vi][1] * (float)mat->sv / 256.0f;
+                if (mat->type == 160 && blk->has_vnormal) {
+                    /*
+                     * ROUTINE 160 IS A REFLECTION (0xc2230 makes its coordinates,
+                     * 0xdb310 uses them in place of the file's).  For each corner:
+                     * e = the direction from the eye to it, n = its own normal,
+                     * r = 2 (e . n) n - e, and the texture is read at
+                     *     127 + round(127 * reflected component) - accumulated slide
+                     * so the picture slides over the bodywork as the car turns
+                     * and as it moves (0.002 texels a unit, 0.03 in a tunnel).
+                     */
+                    vec3 nv = mm->vnormal[vi];
+                    if (body) {
+                        float y = nv.y * bpc - nv.z * bps, z = nv.z * bpc + nv.y * bps;
+                        float x = nv.x * brc - y * brs;
+                        nv.y = y * brc + nv.x * brs; nv.x = x; nv.z = z;
+                    }
+                    vec3 nt = tilt(so, &nv);
+                    float nx = nt.x * c - nt.z * sn, ny = nt.x * sn + nt.z * c, nz = nt.y;
+                    vtx point, normal;
+                    to_view(p[k], &point);
+                    view_direction(nx, ny, nz, &normal);
+                    const int refl_profile = reflection_profile();
+                    float direction[2];
+                    os_reflection_direction(point.x,point.y,point.z,normal.x,normal.y,normal.z,
+                                            g_vcr,g_vsr,refl_profile,direction);
+                    uv[k][0] = os_reflection_texel(direction[0],so->pose?so->pose->env_u:0,mat->su,refl_profile);
+                    uv[k][1] = os_reflection_texel(direction[1],so->pose?so->pose->env_scroll:0,mat->sv,refl_profile);
+                }
             }
-            const vec3 tl = tilt(so, &raw), *nl = &tl;
-            if (raw.x != 0.0f || raw.y != 0.0f || raw.z != 0.0f) {
-                float nx = nl->x * c - nl->z * sn;
-                float ny = nl->x * sn + nl->z * c;
-                float nz = nl->y;
-                float d = (p[0][0] - cam->x) * nx + (p[0][1] - cam->y) * ny
-                        + (p[0][2] - cam->z) * nz;
-                if (d < 0.0f) continue;
+            if (!ok) continue;
+
+            /*
+             * Back-face culling with the face's STORED normal, the way the
+             * engine does it (FUN_00083468): a face is drawn when
+             * (corner - eye) . normal >= 0, i.e. the stored normal points
+             * AWAY from the side you can see -- a road tile's reads
+             * straight down.
+             */
+            if (g_cull && !so->sprite) {
+                vec3 raw = mm->normal[fi];
+                if (wheel) {
+                    float y2 = raw.y * wcs - raw.z * wsn, z2 = raw.z * wcs + raw.y * wsn;
+                    float x2 = raw.x * scs + z2 * ssn;
+                    raw.z = z2 * scs - raw.x * ssn; raw.x = x2; raw.y = y2;
+                }
+                const vec3 tl = tilt(so, &raw), *nl = &tl;
+                if (raw.x != 0.0f || raw.y != 0.0f || raw.z != 0.0f) {
+                    float nx = nl->x * c - nl->z * sn;
+                    float ny = nl->x * sn + nl->z * c;
+                    float nz = nl->y;
+                    float d = (p[0][0] - cam->x) * nx + (p[0][1] - cam->y) * ny
+                            + (p[0][2] - cam->z) * nz;
+                    if (d < 0.0f) continue;
+                }
             }
+            draw_poly(p, uv, nc, mat, id);
+            g_flat_colour = -1;
         }
-        draw_poly(p, uv, nc, mat, id);
-        g_flat_colour = -1;
     }
 }
 
@@ -2413,6 +3259,116 @@ static void draw_guides(void)
 }
 
 static int track_under(float x, float y, int want_height, float *out);
+typedef struct {
+    int id;
+    int tie;
+    int16_t weight;
+} rally_draw_entry;
+
+static int rally_draw_order(const void *left, const void *right)
+{
+    const rally_draw_entry *a = left, *b = right;
+    return a->weight == b->weight ? a->tie - b->tie : a->weight - b->weight;
+}
+
+static void rally_draw_world(const camera *cam)
+{
+    static rally_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
+    int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
+    rally_rotation camera_axes = rally_rotation_make(angles), view = rally_rotation_inverse(&camera_axes);
+    const int16_t *turn = rally_turn_table[2047-angles[1]];
+    int far_z = g_rally_track_far, end = -far_z-4096;
+    rally_scene_axis xbounds=rally_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
+    rally_scene_axis zbounds=rally_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
+    const uint8_t *cells;
+    int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
+    uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
+    int extent = rally_view_bottom();
+    int center = g_mirror_pass ? (int)(extent*.65) : g_rally_projection_centre;
+    int count = 0;
+    for (int id = 0; id < g_scene->count + g_ncar; id++) {
+        int dynamic = id >= g_scene->count;
+        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+        if (!so->m || (dynamic ? so == g_hide || (g_hide && so->shadow_owner == g_hide) : !layer_wanted(so))) continue;
+        if (!dynamic) {
+            int x = so->cell & 255, z = so->cell >> 8;
+            if (x<xbounds.first_cell || x>xbounds.last_cell || z<zbounds.first_cell || z>zbounds.last_cell) continue;
+            uint32_t code = (uint32_t)z<<16 | (unsigned)x;
+            if (cell_count) {
+                while (cell_index<cell_count && scene_cell_word(cells+4*cell_index)<code) cell_index++;
+                if (cell_index==cell_count || scene_cell_word(cells+4*cell_index)!=code) continue;
+            }
+        }
+        scene_object shadow;
+        if (so->shadow_owner) {
+            if (!place_scene_shadow(&shadow,so,cam)) continue;
+            so = &shadow;
+        }
+        int dx = (int)so->x - (int)cam->x, dy = (int)so->y - (int)cam->y, dz = (int)so->z - (int)cam->z;
+        if (dynamic && !rally_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
+        uint32_t units=rally_scene_distance(dx,dy,dz);
+        const int delta[3] = {dx,dz,dy};
+        if (units>=range || !rally_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
+        /* The low word of the DOS sort key is the insertion offset. Within
+         * each cell layer 1 precedes layer 0. Dynamic effects follow scenery,
+         * then each driver's shadow is inserted just before its body. */
+        int tie;
+        if (dynamic) {
+            const scene_object *owner = so->shadow_owner;
+            int slot = id-g_scene->count;
+            if (owner || so->pose)
+                slot = MAX_CARS + 2*(owner ? (int)(owner-g_car) : slot) + (owner == NULL);
+            tie = INT32_MAX-3*MAX_CARS + slot;
+        } else {
+            tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
+        }
+        entries[count++] = (rally_draw_entry){id,tie,rally_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
+    }
+    qsort(entries, (size_t)count, sizeof *entries, rally_draw_order);
+    for (int i = 0; i < count; ++i) {
+        int id = entries[i].id;
+        int dynamic = id >= g_scene->count;
+        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+        g_ground_now = !dynamic && so->layer == 0;
+        draw_object(so,id,0,cam);
+    }
+    g_ground_now = 0;
+}
+
+static void draw_legacy_scene(const camera *cam)
+{
+    /* the pieces' places and sizes side by side (they do not move: made once a scene), so that the
+       two thousand far ones are passed over without reading their records -- draw_object's own
+       test of the distance, a little wider (it decides the borderline ones itself) */
+    static const scene *near_of;
+    static float (*near_at)[4];
+    if (near_of != g_scene) {
+        near_of = g_scene;
+        near_at = malloc(sizeof *near_at * (size_t)(g_scene->count + 1));
+        for (int o = 0; near_at && o < g_scene->count; o++) {
+            const scene_object *so = &g_scene->obj[o];
+            near_at[o][0] = so->x; near_at[o][1] = so->y; near_at[o][2] = so->z; near_at[o][3] = so->radius;
+        }
+    }
+    /* pass 0: everything solid; pass 1: the see-through materials on top */
+    for (int pass = 0; pass < 2; pass++) {
+        for (int o = 0; o < g_scene->count; o++) {
+            if (near_at) {
+                const float dx = near_at[o][0] - cam->x, dy = near_at[o][1] - cam->y, dz = near_at[o][2] - cam->z;
+                const float lim = g_drawdist + near_at[o][3];
+                if (dx * dx + dy * dy + dz * dz > lim * lim * 1.001f) continue;
+            }
+            const scene_object *so = &g_scene->obj[o];
+            g_ground_now = (so->layer == 0);
+            if (so->m && layer_wanted(so)) draw_object(so, o, pass, cam);
+            g_ground_now = 0;
+        }
+        for (int k = 0; k < g_ncar; k++)
+            if (&g_car[k] != g_hide && (!g_hide || g_car[k].shadow_owner != g_hide))
+                draw_object(&g_car[k], g_scene->count + k, pass, cam);
+    }
+}
+
 static void render_scene(const camera *cam, const sky *s)
 {
     {   /* the camera's height over the road (for the smoke: over_ground) */
@@ -2451,39 +3407,13 @@ static void render_scene(const camera *cam, const sky *s)
     if (!g_scene) { raster_flush(); return; }
     g_tri_listing = 1;
 
-    /* the pieces' places and sizes side by side (they do not move: made once a scene), so that the
-       two thousand far ones are passed over without reading their records -- draw_object's own
-       test of the distance, a little wider (it decides the borderline ones itself) */
-    static const scene *near_of;
-    static float (*near_at)[4];
-    if (near_of != g_scene) {
-        near_of = g_scene;
-        near_at = malloc(sizeof *near_at * (size_t)(g_scene->count + 1));
-        for (int o = 0; near_at && o < g_scene->count; o++) {
-            const scene_object *so = &g_scene->obj[o];
-            near_at[o][0] = so->x; near_at[o][1] = so->y; near_at[o][2] = so->z; near_at[o][3] = so->radius;
-        }
-    }
-    /* pass 0: everything solid; pass 1: the see-through materials on top */
-    for (int pass = 0; pass < 2; pass++) {
-        for (int o = 0; o < g_scene->count; o++) {
-            if (near_at) {
-                const float dx = near_at[o][0] - cam->x, dy = near_at[o][1] - cam->y, dz = near_at[o][2] - cam->z;
-                const float lim = g_drawdist + near_at[o][3];
-                if (dx * dx + dy * dy + dz * dz > lim * lim * 1.001f) continue;
-            }
-            const scene_object *so = &g_scene->obj[o];
-            g_ground_now = (so->layer == 0);
-            if (so->m && layer_wanted(so)) draw_object(so, o, pass, cam);
-            g_ground_now = 0;
-        }
-        for (int k = 0; k < g_ncar; k++)
-            if (&g_car[k] != g_hide)
-                draw_object(&g_car[k], g_scene->count + k, pass, cam);
-    }
+    g_rally_paint_world = os_game()==OS_GAME_RALLY && g_rally_race_projection!=RALLY_PROJECT_OFF;
+    if (g_rally_paint_world) rally_draw_world(cam);
+    else draw_legacy_scene(cam);
     MISTER_MARK(2);
     raster_flush();
     g_tri_listing = 0;
+    g_rally_paint_world = 0;
     if (g_show_edges) draw_guides();
     MISTER_MARK(5);
 }
@@ -2667,21 +3597,21 @@ static void describe_under_crosshair(void)
                mi, g_mat[mi].type,
                g_mat[mi].type == 16 ? "solid" :
                g_mat[mi].type == 64 ? "cut-out" :
-               g_mat[mi].type == 224 ? "see-through" : "other",
+               material_blends(g_mat[mi].type) ? "see-through" : "other",
                g_mat[mi].su, g_mat[mi].sv);
     }
     fflush(stdout);
 }
 
 /* `rows` of fb's width from `pixels`, through the palette as shown */
-static void write_ppm_of(const char *path, const uint8_t *pixels, int rows)
+static void write_ppm_of(const char *path, const os_pixel *pixels, int rows)
 {
     FILE *f = fopen(path, "wb");
     if (!f) { fprintf(stderr, "cannot write %s\n", path); return; }
     fprintf(f, "P6\n%d %d\n255\n", FB_W, rows);
     const uint32_t *const pal = show_palette();
     for (int i = 0; i < FB_W * rows; i++) {
-        uint32_t c = pal[pixels[i]];
+        uint32_t c = show_pixel(pixels[i], pal);
         unsigned char rgb[3] = { (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF };
         fwrite(rgb, 1, 3, f);
     }
@@ -3173,32 +4103,38 @@ static int      g_s2_on;                 /* the game's own race routines are run
 /*
  * HOW FAR A CAR'S REFLECTIONS HAVE SLID (0xb0040, every time the engine draws the object): its
  * move since it was last drawn, turned into the camera's axes, times 0xb04a8 (s2_env_rate) is
- * added to two sums kept with the object (+0x30, +0x38: the camera's right and up); each sum
+ * added to two sums kept with the object (+0x30, +0x38: the original camera's X and Z); each sum
  * to the nearest whole number, of 256, is taken from that axis's coordinate of the reflection
  * (127 + 127 r - it).  Screamer 1's engine does the same; the port's Screamer 1 slides by the
  * distance driven alone (env_scroll), as before.
  */
-static struct { float sum[2], last[3]; int have; } g_s2_slide[S2_CARS];
+typedef struct { float sum[2], last[3]; int have; } reflection_slide;
+static reflection_slide g_s2_slide[S2_CARS];
+
+static void car_reflection_slide(reflection_slide *slide, const scene_object *object,
+                                 car_pose *pose, const camera *cam, float rate)
+{
+    const float at[3] = { object->x, object->y, object->z };
+    if (slide->have) {
+        const float dx = at[0] - slide->last[0], dy = at[1] - slide->last[1], dz = at[2] - slide->last[2];
+        const float cy = cosf(cam->yaw), sy = sinf(cam->yaw);
+        const float cp = cosf(cam->pitch), sp = sinf(cam->pitch);
+        const float horizontal = cy*dx + sy*dy;
+        const float right = sy*dx - cy*dy, up = cp*dz - sp*horizontal;
+        slide->sum[0] -= (right*cosf(cam->roll) + up*sinf(cam->roll)) * rate;
+        slide->sum[1] -= (horizontal*cp + dz*sp) * rate;
+    }
+    memcpy(slide->last, at, sizeof at);
+    slide->have = 1;
+    pose->env_u = (float)((int)lrintf(slide->sum[0]) & 255);
+    pose->env_scroll = (float)((int)lrintf(slide->sum[1]) & 255);
+}
+
 static void s2_env_slide(const camera *cam)
 {
-    const float k = s2_env_rate();
-    const float cyw = cosf(cam->yaw), syw = sinf(cam->yaw), cp = cosf(cam->pitch), sp = sinf(cam->pitch);
-    const float rx = syw, ry = -cyw;                            /* the camera's right and up, as draw_object's */
-    const float ux = -cyw * sp, uy = -syw * sp, uz = cp;
-    for (int i = 0; i < g_s2_on && i < S2_CARS; i++) {
-        const scene_object *o = g_s2_obj[i];
-        if (!o) continue;
-        const float at[3] = { o->x, o->y, o->z };
-        if (g_s2_slide[i].have) {
-            const float dx = at[0] - g_s2_slide[i].last[0], dy = at[1] - g_s2_slide[i].last[1], dz = at[2] - g_s2_slide[i].last[2];
-            g_s2_slide[i].sum[0] += (dx * rx + dy * ry) * k;
-            g_s2_slide[i].sum[1] += (dx * ux + dy * uy + dz * uz) * k;
-        }
-        memcpy(g_s2_slide[i].last, at, sizeof at);
-        g_s2_slide[i].have = 1;
-        g_s2_pose[i].env_u = (float)((int)lrintf(g_s2_slide[i].sum[0]) & 255);
-        g_s2_pose[i].env_scroll = (float)((int)lrintf(g_s2_slide[i].sum[1]) & 255);
-    }
+    const float rate = s2_env_rate();
+    for (int i = 0; i < g_s2_on && i < S2_CARS; i++)
+        if (g_s2_obj[i]) car_reflection_slide(&g_s2_slide[i], g_s2_obj[i], &g_s2_pose[i], cam, rate);
 }
 
 static void s2_race_read(void);
@@ -3206,7 +4142,7 @@ static void s2_race_read(void);
 /* the race: four cars, one of each team, the player's (car 0; OS_CAR=0..4 its model) last
    on the grid as the game puts it; the others drive themselves */
 static scene_object *g_s2_shadow[S2_CARS];
-static scene_object *shadow_new(void);
+static scene_object *shadow_new(const scene_object *owner);
 static int g_s2_mirror_on, g_s2_mirror_frame_ok = -1;      /* the mirror: on (R, OS_S2MIRROR); its frame's picture read */
 /* (the mirror's camera after the game's last two frames, and how far between them the
    picture is: it is drawn in between like everything else, or what it shows would move
@@ -3214,8 +4150,8 @@ static int g_s2_mirror_on, g_s2_mirror_frame_ok = -1;      /* the mirror: on (R,
 static s2_camera_state g_s2_mir_was, g_s2_mir_is;
 static int g_s2_mir_was_ok, g_s2_mir_is_ok;
 static float g_s2_show_t = 1.0f;
-static int pkc_load(const char *file, int16_t *out);
-static void pkc_draw(const int16_t *pic);
+static int pkc_load(const char *file, int32_t *out);
+static void pkc_draw(const int32_t *pic);
 static int g_pkc_loads;
 #define S2_PUFFS 48
 #define S2_SPARKS 60
@@ -3414,7 +4350,7 @@ static void s2_race_begin(int track, const char *gfxdir)
         snprintf(file, sizeof file, "build/dec/CARS%d%d1/AUTO%d.MLB", team[t] + 1, g_s2_cond & 1, model[t] + 1);
         const int base = mlb_add(file);
         snprintf(file, sizeof file, "build/dec/CARS%d%d1/AUTO%d.3DX", team[t] + 1, g_s2_cond & 1, model[t] + 1);
-        if (base < 0 || mesh_load(&g_s2_car[t], file) != 0) { fprintf(stderr, "note: no car at %s\n", file); return; }
+        if (base < 0 || mesh_load_race_vehicle(&g_s2_car[t], file) != 0) { fprintf(stderr, "note: no car at %s\n", file); return; }
         mesh_rebase(&g_s2_car[t], base);
         if (getenv("OS_S2WHEELS")) printf("s2 model %d: wheelbase %.0f (front %.0f, rear %.0f), half track %.0f\n", t, g_s2_car[t].wheelbase, g_s2_car[t].axle_front, g_s2_car[t].axle_rear, g_s2_car[t].track_half);
         scene_object *o = &g_car[g_ncar++];
@@ -3442,7 +4378,7 @@ static void s2_race_begin(int track, const char *gfxdir)
         snprintf(file, sizeof file, "%s/ASHADOW.3DX", gfxdir);
         g_shadow_ok = (base >= 0 && mesh_load(&g_shadow_mesh, file) == 0);
         if (g_shadow_ok) mesh_rebase(&g_shadow_mesh, base);
-        for (int t = 0; t < n; t++) g_s2_shadow[t] = shadow_new();
+        for (int t = 0; t < n; t++) g_s2_shadow[t] = shadow_new(g_s2_obj[t]);
         /* the smoke (0x204af, 0x2073c): ASMOKE.3DX and A2SMOKE.3DX, a square that always
            faces the screen, eight of each a car in the game; here a pool the puffs that
            are on take turns with */
@@ -3759,7 +4695,12 @@ static void s2_camera_show(camera *cam, float t)
     /* (STARTH's rows are the screen's own: 400 is all of it, a wide picture has half of them) */
     const int rows = s2_screen_hi() ? b->rows / 2 : b->rows;
     if (rows > 0 && rows <= 200) {
-        if (rows == 200 || !g_tall) { g_vh = rows * SY + (rows == 200 ? g_tall : 0); g_cy = EYE_LINE * (float)g_vh; }
+        if (g_3dfx_rows) {
+            /* The fixed-size dashboard moves down by the extra video rows.
+             * Extend the scene to it rather than scaling its old cutoff. */
+            g_vh = rows * SY + g_3dfx_rows; g_cy = EYE_LINE * (float)g_vh;
+        }
+        else if (rows == 200 || !g_tall) { g_vh = rows * SY + (rows == 200 ? g_tall : 0); g_cy = EYE_LINE * (float)g_vh; }
         else {
             /* a TALLER PICTURE with view 6's dashboard, which is put down by the bottom's HUD margin
                (LAY_BOT): the eye line is the rows above it, and the scene goes on behind it and under
@@ -3777,8 +4718,8 @@ static void s2_camera_show(camera *cam, float t)
  * off (OS_S2MIRROR=1 starts with it on); the game has it as an option of its menu.
  */
 static int g_s2_mirror_have, g_s2_mirror_w, g_s2_mirror_h;
-static uint8_t  g_s2_mirror_px[(FB_MAXW / 2) * 100];
-static int16_t g_s2_mirror_frame[FB_MAXW * FB_MAXH];
+static os_pixel g_s2_mirror_px[(FB_MAXW / 2) * 100];
+static int32_t g_s2_mirror_frame[FB_MAXW * FB_MAXH];
 
 static void s2_render(const camera *cam, const sky *sk)
 {
@@ -3788,7 +4729,7 @@ static void s2_render(const camera *cam, const sky *sk)
         const float t = g_s2_show_t;
         camera mc = *cam;
         const scene_object *hid = g_hide;
-        const int vh = g_vh; const float cy = g_cy;
+        const int vh = g_vh, extra_rows = g_3dfx_rows; const float cy = g_cy, fy = g_focal_y;
         float shadow_z = 0.0f;
         const float h = s2_angle_between(a->angle[1], b->angle[1], t);
         mc.x = s2_between((float)a->x, (float)b->x, t); mc.y = s2_between((float)a->y, (float)b->y, t);
@@ -3796,17 +4737,20 @@ static void s2_render(const camera *cam, const sky *sk)
         mc.yaw = atan2f(-cosf(h), sinf(h));
         mc.pitch = s2_half_turn(s2_angle_between(a->angle[0], b->angle[0], t));
         mc.roll = -s2_half_turn(s2_angle_between(a->angle[2], b->angle[2], t));
+        g_focal_y /= video_y_scale(); g_3dfx_rows = 0; /* the mirror's own fixed artwork viewport */
         g_vh = s2_screen_hi() ? m.rows / g_yd : m.rows * SY; g_cy = EYE_LINE * (float)g_vh;
         g_hide = g_s2_obj[s2_player()];                       /* (0x2b6b4: the car and its shadow are not in it) */
         if (g_s2_shadow[0]) { shadow_z = g_s2_shadow[0]->z; g_s2_shadow[0]->z = -1.0e6f; }
+        g_mirror_pass = 1;
         render_frame(&mc, sk);
+        g_mirror_pass = 0;
         g_s2_mirror_w = FB_W / 2; g_s2_mirror_h = g_vh;
         for (int y = 0; y < g_s2_mirror_h && y < 100; y++)
             for (int x = 0; x < g_s2_mirror_w; x++)
                 g_s2_mirror_px[y * (FB_MAXW / 2) + x] = fb[y * FB_W + (FB_W - 2 - 2 * x)];
         g_s2_mirror_have = 1;
         if (g_s2_shadow[0]) g_s2_shadow[0]->z = shadow_z;
-        g_hide = hid; g_vh = vh; g_cy = cy;
+        g_hide = hid; g_vh = vh; g_cy = cy; g_focal_y = fy; g_3dfx_rows = extra_rows;
     }
     render_frame(cam, sk);
     if (g_s2_mirror_have) {
@@ -4309,7 +5253,7 @@ static int path_track(const path *r, float x, float y, int from)
 static car_pose      g_ppose;
 static scene_object *g_pshadow;
 
-static scene_object *shadow_new(void)
+static scene_object *shadow_new(const scene_object *owner)
 {
     if (!g_shadow_ok || g_ncar >= MAX_CARS || getenv("OS_NOSHADOWS")) return NULL;
     scene_object *s = &g_car[g_ncar++];
@@ -4318,6 +5262,7 @@ static scene_object *shadow_new(void)
     s->radius = 1200.0f;
     s->phase = -1;
     s->zbias = 1.01f;
+    s->shadow_owner = owner;
     return s;
 }
 
@@ -4777,7 +5722,7 @@ static void player_car(const path *r, int which)
     if (!g_pobj) {
         g_pobj = &g_car[g_ncar++];
         memset(g_pobj, 0, sizeof *g_pobj);
-        g_pshadow = shadow_new();
+        g_pshadow = shadow_new(g_pobj);
     }
     g_pobj->m = mm;
     g_pobj->v = model;
@@ -4974,15 +5919,21 @@ static struct { int on; float x, y, z, yaw, pitch, roll; } g_swoop;
  * positive one is followed by that many pixels to copy.  Pixels are palette
  * indices, in the track's palette.
  */
-static int16_t g_cockpit[FB_MAXW * FB_MAXH];
+static int32_t g_cockpit[FB_MAXW * FB_MAXH];
 static int     g_have_cockpit;
 
-static int pkc_load(const char *file, int16_t *out)
+static int pkc_load(const char *file, int32_t *out)
 {
     for (int i = 0; i < ART_W * ART_H; i++) out[i] = -1;
     file = res_name(file);
     FILE *f = fopen(file, "rb");
     if (!f) { fprintf(stderr, "note: no picture at %s\n", file); return 0; }
+    uint8_t palette[512];
+    const int high = os_highcolor();
+    if (high) {
+        uint8_t length[4];
+        if (fread(palette, 1, 512, f) != 512 || fread(length, 1, 4, f) != 4) { fclose(f); return 0; }
+    }
     long at = 0;
     int32_t n;
     while (at < ART_W * ART_H && fread(&n, 4, 1, f) == 1) {
@@ -4990,7 +5941,7 @@ static int pkc_load(const char *file, int16_t *out)
         for (int k = 0; k < n; k++) {
             int ch = fgetc(f);
             if (ch == EOF) break;
-            if (at < ART_W * ART_H) out[at] = (int16_t)ch;
+            if (at < ART_W * ART_H) out[at] = high ? (int32_t)os_pixel565(os_read16(palette + 2 * ch)) : ch;
             at++;
         }
     }
@@ -5000,14 +5951,14 @@ static int pkc_load(const char *file, int16_t *out)
 
 static int g_pkc_loads;                 /* goes up whenever the pictures are read again: what pkc_draw remembers is stale */
 
-static void pkc_draw(const int16_t *pic)
+static void pkc_draw(const int32_t *pic)
 {
     /* where a picture has pixels at all is found once (most of it is
        see-through): runs of them, a row at a time, with where on the screen
        each goes -- in a wide picture only the even rows have a place */
-    static struct { const int16_t *pic; int n, loads; int *run; } known[6];
+    static struct { const int32_t *pic; int n, loads; int *run; } known[6];
     int k = 0;
-    uint8_t *const to = fb + g_oy * FB_W;                  /* (a picture is 200 rows of the layout: see g_tall) */
+    os_pixel *const to = fb + g_oy * FB_W;                  /* (a picture is 200 rows of the layout: see g_tall) */
     while (k < 6 && known[k].pic && known[k].pic != pic) k++;
     if (k == 6) k = 0;
     if (known[k].pic != pic || known[k].loads != g_pkc_loads) {
@@ -5030,10 +5981,10 @@ static void pkc_draw(const int16_t *pic)
         known[k].n = n; known[k].pic = pic; known[k].loads = g_pkc_loads;
     }
     for (int r = 0; r < known[k].n; r++) {
-        const int16_t *from = pic + known[k].run[3 * r];
-        uint8_t *at = to + known[k].run[3 * r + 1];
+        const int32_t *from = pic + known[k].run[3 * r];
+        os_pixel *at = to + known[k].run[3 * r + 1];
         const int len = known[k].run[3 * r + 2];
-        for (int i = 0; i < len; i++) at[i] = (uint8_t)from[i];
+        for (int i = 0; i < len; i++) at[i] = (os_pixel)from[i];
     }
 }
 
@@ -5200,18 +6151,25 @@ static void view_pose(camera *cam)
 static void s2_blend_rows(int first, int n, float r, float g, float b, int brighten)
 {
     for (int row = 0; row < n; row++) {
-        const float t = brighten ? (float)row / 15.0f + 1.0f : (float)row / (float)(n - 1);
+        /* STARTL 0x443e4 and Italian S2 0x50850 round once, after adding 1. */
+        const float t = brighten ? (float)(1.0 + (double)row / 15.0) : (float)row / (float)(n - 1);
         for (int i = 0; i < 256; i++) {
             float c[3] = { (float)(g_pal[i] >> 18 & 63), (float)(g_pal[i] >> 10 & 63), (float)(g_pal[i] >> 2 & 63) };
             const float to[3] = { r, g, b };
             for (int k = 0; k < 3; k++) {
                 if (brighten) { c[k] = c[k] * t; if (c[k] > 63.0f) c[k] = 63.0f; }
-                else c[k] = (to[k] - c[k]) * t + c[k];
+                else c[k] = (float)(((double)to[k] - c[k]) * t + c[k]);
             }
             float least = 5e6f; int best = 0;
             for (int q = 0; q < 256; q++) {
-                const float dr = (float)(g_pal[q] >> 18 & 63) - c[0], dg = (float)(g_pal[q] >> 10 & 63) - c[1], db = (float)(g_pal[q] >> 2 & 63) - c[2];
-                const float d = db * db + (dg * dg + dr * dr);
+                /* The x87 loop stores a float after accumulating each colour
+                 * channel. Differences and squares are evaluated before that store. */
+                const double dr = (double)(g_pal[q] >> 18 & 63) - c[0];
+                const double dg = (double)(g_pal[q] >> 10 & 63) - c[1];
+                const double db = (double)(g_pal[q] >> 2 & 63) - c[2];
+                float d = (float)(dr * dr);
+                d = (float)(dg * dg + d);
+                d = (float)(db * db + d);
                 if (d < least) { least = d; best = q; }
             }
             g_smg[(first + row) * 256 + i] = (uint8_t)best;
@@ -5229,6 +6187,13 @@ static void s2_blend_make(const int smoke[3], const int dust[3])
         s2_blend_rows(48, 32, (float)(dust[0] >> 2), (float)(dust[1] >> 2), (float)(dust[2] >> 2), 0);
         s2_blend_rows(80, 16, 0.0f, 0.0f, 0.0f, 1);
         s2_blend_rows(96, 16, 63.0f, 63.0f, 63.0f, 0);
+    }
+    for (int i = 0; i < 80; ++i) {
+        unsigned family = (unsigned)i >> 4;
+        const int *rgb = family == 1 ? smoke : dust;
+        g_high565_to[i] = family == 0 || family == 3 ? 0xff000000u : family == 4 ? 0xffffffffu :
+            0xff000000u | (unsigned)(rgb[0] & 255) << 16 | (unsigned)(rgb[1] & 255) << 8 | (unsigned)(rgb[2] & 255);
+        g_high565_amount[i] = all || family == 0 ? (float)(i & 15) / 15.0f : 0;
     }
     g_smg_rows = 112;
 }
@@ -5688,7 +6653,7 @@ static void opponents_init(const path *r, const char *data, int track)
         c->radius = 1200.0f;
         g_opp[k].obj = c;
         c->pose = &g_opp_pose[k];
-        g_opp_shadow[k] = shadow_new();
+        g_opp_shadow[k] = shadow_new(c);
     }
     opp_assign_cars();
     race_restart(r);
@@ -6029,7 +6994,7 @@ static void dash_load(int model)
     g_have_dash = (n == 29);
 }
 
-static void dash_line(int x0, int y0, int x1, int y1, uint8_t col)
+static void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
 {
     int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
     for (int i = 0; i <= n; i++) {
@@ -6095,15 +7060,19 @@ static void dash_step(void)
  *   7-54   gear lamps N 1..6 in the sizes the dashboards use
  */
 #define FONTS_MAX 12                 /* (Screamer 2's GAMEL.FNT has ten) */
-typedef struct { int height, rows, first, count; int32_t (*glyph)[2]; int widest; } hud_font;
+typedef struct { int height, rows, first, count; int32_t (*glyph)[2]; int widest, fixed_width; } hud_font;
 static hud_font g_font[FONTS_MAX];
 static int      g_nfont;
 static uint8_t *g_font_px;
+static uint16_t g_font_palette[256];
+static uint16_t *g_sprite_palettes;
+static int *g_sprite_palette_index;
+static int g_sprite_palette_count, g_hud_highcolor;
 typedef struct { int32_t ox, oy, w, h, at; } hud_sprite;
 static hud_sprite *g_spr;
 static int         g_nspr;
 static uint8_t    *g_spr_px;
-static int16_t     g_implet[FB_MAXW * FB_MAXH], g_impres[FB_MAXW * FB_MAXH], g_cdfront[FB_MAXW * FB_MAXH];
+static int32_t     g_implet[FB_MAXW * FB_MAXH], g_impres[FB_MAXW * FB_MAXH], g_cdfront[FB_MAXW * FB_MAXH];
 static int         g_have_cdfront;
 static int         g_have_implet, g_have_impres;
 /* GAME.TXT of LOCAL.DAT, one line each: 0 POSITION, 1-10 1ST..10TH, 11 GREAT!,
@@ -6116,21 +7085,34 @@ static int g_window_closed;
 static const char *g_fnt_file = "build/dec/GAME/GAMEL.FNT";
 static const char *g_spr_file = "build/dec/GAME/GAMEL.SPR";
 
-static void hud_load(void)
+static void hud_load_format(int highcolor)
 {
     g_pkc_loads++;
     g_nfont = g_nspr = 0;
-    FILE *f = fopen(res_name(g_fnt_file), "rb");
+    g_hud_highcolor = highcolor;
+    char font_path[600], sprite_path[600];
+    snprintf(font_path, sizeof font_path, "%s", res_name(g_fnt_file));
+    snprintf(sprite_path, sizeof sprite_path, "%s", res_name(g_spr_file));
+    if (g_hud_highcolor) {
+        char *a = strchr(font_path + 10, '/'), *b = strchr(sprite_path + 10, '/');
+        if (a && a[-1] == '1') a[-1] = '2';
+        if (b && b[-1] == '1') b[-1] = '2';
+    }
+    FILE *f = fopen(font_path, "rb");
     if (f) {
         int n = fgetc(f) + 1;
-        if (os_game() == 2) n--;                        /* (Screamer 2's first byte is the number itself: nine) */
+        if (os_game() != 1) n--;                        /* (Screamer 2's first byte is the number itself: nine) */
         if (n > 0 && n <= FONTS_MAX) {
             for (int i = 0; i < n; i++) {
                 int32_t h[3];
                 if (fread(h, 4, 3, f) != 3) { n = 0; break; }
-                /* SCREAMER 2: a fourth number (19 for a font 18 rows high: unread) and the
-                   picture's name, 16 letters, after the three */
-                if (os_game() == 2) { char more[20]; if (fread(more, 1, 20, f) != 20) { n = 0; break; } }
+                /* The fourth field supplies the fixed glyph cell. A 16-byte name follows. */
+                if (os_game() != 1) {
+                    uint8_t more[20];
+                    if (fread(more, 1, sizeof more, f) != sizeof more) { n = 0; break; }
+                    int width=rd32(more);
+                    g_font[i].fixed_width=width>=2?width-2:0;
+                }
                 g_font[i].rows = h[0]; g_font[i].height = h[0] / g_s; g_font[i].first = h[1]; g_font[i].count = h[2];
             }
             for (int i = 0; i < n; i++) {
@@ -6143,20 +7125,44 @@ static void hud_load(void)
             }
             int32_t size = 0;
             if (n && fread(&size, 4, 1, f) == 1 && size > 0) {
+                if (g_hud_highcolor) {
+                    uint8_t raw[512];
+                    if (fread(raw, 1, 512, f) != 512) { fclose(f); return; }
+                    for (int i = 0; i < 256; ++i) g_font_palette[i] = os_read16(raw + i * 2);
+                }
                 g_font_px = malloc((size_t)size);
                 if (fread(g_font_px, 1, (size_t)size, f) == (size_t)size) g_nfont = n;
             }
         }
         fclose(f);
     }
-    f = fopen(res_name(g_spr_file), "rb");
+    f = fopen(sprite_path, "rb");
     if (f) {
-        int32_t h[2];
-        if (fread(h, 4, 2, f) == 2 && h[0] > 0 && h[0] < 1024 && h[1] > 0) {
-            g_spr = malloc(sizeof *g_spr * (size_t)h[0]);
-            g_spr_px = malloc((size_t)h[1]);
-            if (fread(g_spr, 20, (size_t)h[0], f) == (size_t)h[0] &&
-                fread(g_spr_px, 1, (size_t)h[1], f) == (size_t)h[1]) g_nspr = h[0];
+        int32_t count = 0, bytes = 0, palettes = 0;
+        if (fread(&count, 4, 1, f) == 1 && (!g_hud_highcolor || fread(&palettes, 4, 1, f) == 1) &&
+            fread(&bytes, 4, 1, f) == 1 && count > 0 && count < 1024 && bytes > 0 && bytes < (16 << 20) &&
+            palettes >= 0 && palettes <= 1024) {
+            g_spr = malloc(sizeof *g_spr * (size_t)count);
+            g_spr_px = malloc((size_t)bytes);
+            g_sprite_palette_index = calloc((size_t)count, sizeof(int));
+            int ok = g_spr && g_spr_px && g_sprite_palette_index;
+            for (int i = 0; ok && i < count; ++i) {
+                ok = fread(g_spr + i, 20, 1, f) == 1;
+                if (g_hud_highcolor) ok = ok && fread(g_sprite_palette_index + i, 4, 1, f) == 1;
+                const hud_sprite *sp = &g_spr[i];
+                if (sp->w < 0 || sp->h < 0 || sp->at < 0 || (int64_t)sp->at + (int64_t)sp->w * sp->h > bytes ||
+                    (g_hud_highcolor && (g_sprite_palette_index[i] < 0 || g_sprite_palette_index[i] >= palettes))) ok = 0;
+            }
+            g_sprite_palette_count = palettes;
+            g_sprite_palettes = g_hud_highcolor ? malloc((size_t)palettes * 512) : NULL;
+            if (g_hud_highcolor) {
+                uint8_t raw[512];
+                for (int p = 0; ok && p < palettes; ++p) {
+                    ok = g_sprite_palettes && fread(raw, 1, 512, f) == 512;
+                    if (ok) for (int j = 0; j < 256; ++j) g_sprite_palettes[p * 256 + j] = os_read16(raw + j * 2);
+                }
+            }
+            if (ok && fread(g_spr_px, 1, (size_t)bytes, f) == (size_t)bytes) g_nspr = count;
         }
         fclose(f);
     }
@@ -6166,7 +7172,7 @@ static void hud_load(void)
             g_text[i][strcspn(g_text[i], "\r\n")] = 0;
         fclose(f);
     }
-    if (os_game() != 2) {                    /* (Screamer's race screen's pictures: Screamer 2 has none of them) */
+    if (os_game() == 1) {                    /* (Screamer's race screen's pictures: Screamer 2 has none of them) */
         g_have_implet = pkc_load("build/dec/GAME/IMPLET_L.PKC", g_implet);
         g_have_cdfront = pkc_load("build/dec/GAME/CDFRONTL.PKC", g_cdfront);
         g_have_impres = pkc_load("build/dec/GAME/IMPRES_L.PKC", g_impres);
@@ -6174,12 +7180,17 @@ static void hud_load(void)
     if (!g_nfont || !g_nspr) fprintf(stderr, "note: no HUD font / sprites in build/dec/GAME\n");
 }
 
+static void hud_load(void)
+{
+    hud_load_format(os_highcolor());
+}
+
 static void hud_put(int x, int y, int idx)
 {
     if (g_yd == 2) y >>= 1;                          /* (a wide picture: two rows of the high set to one of the screen) */
     y += g_oy;
     if (x < g_clip[0] || x >= g_clip[1] || y < g_clip[2] || y >= g_clip[3]) return;
-    fb[y * FB_W + x] = (uint8_t)idx;
+    fb[y * FB_W + x] = g_hud_highcolor ? os_pixel565(g_font_palette[idx & 255]) : (os_pixel)(idx & 255);
 }
 
 /* 0x24fc0 with draw = 1, 0x25448 with draw = 0.  Positions and the width
@@ -6198,12 +7209,18 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
 {
     if (font < 0 || font >= g_nfont) return 0;
     const hud_font *ft = &g_font[font];
+    /* The Rally RGB565 text dispatcher passes the font index to both the
+     * glyph selector and the sixteen-shade palette lookup. */
+    if (g_hud_highcolor && os_game()==OS_GAME_RALLY) colour=font;
     const int s_ = g_hud_native ? 1 : g_s;
     x *= s_; y *= s_;
+    if(g_rally_glide_hud)y=rally_glide_hud_y(y);
     /* (figures in a column, after a byte 1: every one takes the widest letter's room and
        what is left between two -- in Screamer 2 the routine's own argument, which makes
        the clocks' figures 5 apart in the small font, as the original's picture has them) */
     int cell = ft->widest + (g_hud_space != NO_SPACE ? g_hud_space * s_ : 2 * s_), fixed = 0, gap = s_, x0 = x;
+    int first_glyph=1, rally_cell=ft->fixed_width;
+    int rally_gap=g_hud_space!=NO_SPACE?g_hud_space*s_:2*s_;
     for (const unsigned char *p = (const unsigned char *)str; *p; p++) {
         int ch = *p;
         if (ch < ft->first || ch >= ft->first + ft->count) {
@@ -6213,6 +7230,12 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
         }
         int w = ft->glyph[ch - ft->first][0];
         int gx = x + (g_hud_space != NO_SPACE ? 0 : gap) + (fixed ? (cell - (w + s_)) / 2 : 0);
+        if(g_rally_race_text){
+            /* STARTL 0xc5040 and STRT3FX 0xdb8c0 start with the unspaced cell. Their spacing
+             * argument takes effect only after the first printable glyph. */
+            if(!fixed && !first_glyph)x+=rally_gap;
+            gx=fixed?x+((rally_cell-w)>>1):x;
+        }
         if (draw) {
             const uint8_t *px = g_font_px + ft->glyph[ch - ft->first][1];
             int bw = (w + 1) / 2;
@@ -6232,7 +7255,11 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
                     hud_put(gx + c, y + r, colour * 16 + shade);
                 }
         }
-        x += fixed ? cell : g_hud_space != NO_SPACE ? w + g_hud_space * s_ : w + s_ + gap;
+        if(g_rally_race_text){
+            x+=fixed?rally_cell:w;
+            if(first_glyph && fixed)rally_cell+=rally_gap;
+            first_glyph=0;
+        }else x += fixed ? cell : g_hud_space != NO_SPACE ? w + g_hud_space * s_ : w + s_ + gap;
     }
     return (x - x0 + s_ - 1) / s_;
 }
@@ -6252,15 +7279,22 @@ static void hud_sprite_px(int x, int y, int n)
     const int x0 = x + sp->ox;
     const int c0 = x0 < g_clip[0] ? g_clip[0] - x0 : 0, c1 = x0 + sp->w > g_clip[1] ? g_clip[1] - x0 : sp->w;
     if (c0 >= c1) return;
-    for (int r = 0; r < sp->h; r++) {
-        const int yy = y + sp->oy + r, sy = (g_yd == 2 ? yy >> 1 : yy) + g_oy;
+    int height=sp->h;
+    int top=y+sp->oy;
+    if(g_rally_glide_hud){
+        top=rally_glide_hud_y(y)+rally_glide_hud_y(sp->oy);
+        height=rally_glide_hud_y(height);
+    }
+    for (int r = 0; r < height; r++) {
+        const int yy = top + r, sy = (g_yd == 2 ? yy >> 1 : yy) + g_oy;
         if (sy < g_clip[2] || sy >= g_clip[3]) continue;
-        const uint8_t *const from = g_spr_px + sp->at + r * sp->w, *const above = from - sp->w;
-        uint8_t *const to = fb + sy * FB_W + x0;
+        int source_row=g_rally_glide_hud?rally_glide_sprite_row(r,sp->h,height):r;
+        const uint8_t *const from = g_spr_px + sp->at + source_row * sp->w, *const above = from - sp->w;
+        os_pixel *const to = fb + sy * FB_W + x0;
         const int odd = g_yd == 2 && (yy & 1) && r > 0;        /* (as in hud_text) */
         for (int c = c0; c < c1; c++) {
             const uint8_t v = from[c];
-            if (v && !(odd && above[c])) to[c] = v;
+            if (v && !(odd && above[c])) to[c] = g_hud_highcolor ? os_pixel565(g_sprite_palettes[g_sprite_palette_index[n] * 256 + v]) : v;
         }
     }
 }
@@ -6307,7 +7341,7 @@ static void hud_radar(void)
        table, built once a palette (0x25870) */
     const uint8_t *const dark = pal_darker(0.75f);
     for (int y = g_clip[2]; y < g_clip[3]; y++)
-        for (int x = g_clip[0]; x < g_clip[1]; x++) fb[y * FB_W + x] = dark[fb[y * FB_W + x]];
+        for (int x = g_clip[0]; x < g_clip[1]; x++) fb[y * FB_W + x] = os_pixel_darken(fb[y * FB_W + x], 0.75f, dark);
     float s = (float)(g_radar_zoom * g_s) / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
     for (int i = 0; g_scene && i < g_scene->nwall; i++) {
         const scene_wall *w = &g_scene->wall[i];
@@ -6586,7 +7620,7 @@ static void s2_dark_box(int x, int y, int w, int h)
     x &= ~3; w &= ~3;
     for (int yy = y * SY + g_oy; yy < (y + h) * SY + g_oy && yy < FB_H; yy++)
         for (int xx = x * g_s; xx < (x + w) * g_s && xx < FB_W; xx++) {
-            fb[yy * FB_W + xx] = dark[fb[yy * FB_W + xx]];
+            fb[yy * FB_W + xx] = os_pixel_darken(fb[yy * FB_W + xx], 0.67f, dark);
         }
 }
 
@@ -6638,7 +7672,7 @@ static void s2_race_again(void)
  * sprite 0x46 + 5 * dashboard + gear at that gear's place.  The first number is not used
  * by this routine.
  */
-static int16_t g_s2_cock[FB_MAXW * FB_MAXH];
+static int32_t g_s2_cock[FB_MAXW * FB_MAXH];
 static int g_s2_cock_n = -1, g_s2_cock_ok;
 
 static void s2_dash_needle(const int32_t *r, float part)
@@ -6678,7 +7712,7 @@ static void s2_dash_draw(const s2_hud_state *h)
     }
     /* (the scene stops at the view's rows; where the picture is open below them -- a few
        pixels at its upper edge -- the port leaves black: its own) */
-    if (g_vh < FB_H) memset(fb + g_vh * FB_W, pal_near(0), (size_t)((FB_H - g_vh) * FB_W));
+    if (g_vh < FB_H) os_pixels_fill(fb + g_vh * FB_W, pal_near(0), (size_t)((FB_H - g_vh) * FB_W));
     if (g_s2_cock_ok) pkc_draw(g_s2_cock);
     const int gear = h->gear < 0 ? 0 : h->gear > 4 ? 4 : h->gear;
     if (s2_screen_hi()) hud_sprite_px(r[12 + gear * 2], r[13 + gear * 2], h->dash * 5 + 0x46 + gear);
@@ -6723,10 +7757,10 @@ static void s2_attract_draw(float dt)
 {
     LAY_TOP();
     if (g_s2_att.stage == 0) {
-        memset(fb, 0, FB_BYTES);
+        os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
         g_s2_att.group = 2; g_s2_att.stage = 1; g_s2_att.x = s2_screen_hi() ? 2000.0f : 1000.0f; g_s2_att.pause = 0.0f;
     } else if (g_s2_att.stage < 3) {
-        memset(fb, 0, FB_BYTES);
+        os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
         LAY_MID();                                       /* (a taller picture: the title cards in the middle) */
         const int n = g_s2_att.stage + 0x6d;
         if (n < g_nspr) {
@@ -6805,17 +7839,18 @@ static void s2_attract_draw(float dt)
  * name at (0x40, 0x45) (font 5 colour 2) and a stroke of colour 66 / 33 / 12 every 1024, 3
  * apart from x 0x55, y 0x45..0x4a.  ESC leaves it.
  */
-static struct { int on, sel, n, item[4], cd, cd_sel, chan, first, last, track; float clock, pressed; } g_s2_pz;
+static struct { int on, sel, n, item[4], cd, cd_sel, chan, first, last, track; float clock, pressed;
+ } g_s2_pz;
 
 static void s2_pause_open(void)
 {
-    char f[600];
-    memset(&g_s2_pz, 0, sizeof g_s2_pz);
-    g_s2_pz.first = 2; g_s2_pz.last = 0;
-    for (int t = 2; t < 100 && cd_audio_find(t, f, sizeof f); t++) g_s2_pz.last = t;      /* (the disc's audio tracks: the files there are) */
-    const int has[4] = { 1, !(s2_mode & 2), g_s2_pz.last >= 2, 1 };
-    for (int i = 0; i < 4; i++) if (has[i]) g_s2_pz.item[g_s2_pz.n++] = i;
-    g_s2_pz.on = 1;
+    char file[600];
+    memset(&g_s2_pz,0,sizeof g_s2_pz);
+    g_s2_pz.first=2;
+    for (int t=2;t<100 && cd_audio_find(t,file,sizeof file);t++) g_s2_pz.last=t;
+    const int has[4]={1,!(s2_mode & 2),g_s2_pz.last>=2,1};
+    for (int i=0;i<4;i++) if(has[i]) g_s2_pz.item[g_s2_pz.n++]=i;
+    g_s2_pz.on=1;
 }
 
 static void s2_pause_line(int x0, int y0, int y1, int colour)
@@ -6835,14 +7870,18 @@ static void s2_pause_draw(float dt)
     const int blink = ((int)g_s2_pz.clock & 0x20) != 0, n = g_s2_pz.n;
     g_oy = 0;
     s2_dark_box(0, 0, 320, FB_H / SY);
-    for (int i = 0; i < n; i++)
-        if (i != g_s2_pz.sel || blink) s2_text_centred(i * 0x16 - n * 0xb + 0x66, g_s2_gt[34 + g_s2_pz.item[i]], 0, 1, 2);
-    s2_dark_box(0x50, 0x5e - n * 0xb, 0xa0, n * 0x16 + 0xc);
-    if (!blink) s2_text_centred(g_s2_pz.sel * 0x16 - n * 0xb + 0x66, g_s2_gt[34 + g_s2_pz.item[g_s2_pz.sel]], 0, 1, 2);
+    {
+        const int label=34;
+        for(int i=0;i<n;i++)
+            if(i!=g_s2_pz.sel || blink)s2_text_centred(i*22-n*11+102,g_s2_gt[label+g_s2_pz.item[i]],0,1,2);
+        s2_dark_box(80,94-n*11,160,n*22+12);
+        if(!blink)s2_text_centred(g_s2_pz.sel*22-n*11+102,g_s2_gt[label+g_s2_pz.item[g_s2_pz.sel]],0,1,2);
+    }
     if (!g_s2_pz.cd) return;
-    /* the CD player */
-    s2_dark_box(0, 0, 320, FB_H / SY);
-    s2_dark_box(0, 0, 320, FB_H / SY);
+    {
+        s2_dark_box(0,0,320,FB_H/SY);
+        s2_dark_box(0,0,320,FB_H/SY);
+    }
     hud_sprite_draw(0x1c, 0x28, 10);
     const int now = snd_cd_track() ? snd_cd_track() : g_s2_pz.track;
     if (now) g_s2_pz.track = now;
@@ -6853,7 +7892,7 @@ static void s2_pause_draw(float dt)
         s2_text(x + 0x40, y + 0x4e, buf, 5, 4, 2);
     }
     const int sel = g_s2_pz.cd_sel;
-    hud_sprite_draw(button[sel][0], 0x61, g_s2_pz.pressed > g_s2_pz.clock ? button[sel][1] : button[sel][2]);
+    hud_sprite_draw(button[sel][0], 0x61, (g_s2_pz.pressed > g_s2_pz.clock ? button[sel][1] : button[sel][2]));
     if (sel == 4 || sel == 5) {                        /* (ENTER held: 480 a hundredth) */
         const Uint8 *ks = SDL_GetKeyboardState(NULL);
         if (ks[SDL_SCANCODE_RETURN] || ks[SDL_SCANCODE_KP_ENTER]) {
@@ -7239,7 +8278,7 @@ static void dialog_draw(int tick)
 {
     {   /* (three times the game's table of three quarters) */
         const uint8_t *const d = pal_darker(0.75f);
-        for (int i = 0; i < FB_W * FB_H; i++) fb[i] = d[d[d[fb[i]]]];
+        for (int i = 0; i < FB_W * FB_H; i++) fb[i] = os_pixel_darken(os_pixel_darken(os_pixel_darken(fb[i], 0.75f, d), 0.75f, d), 0.75f, d);
     }
     int blink = tick & 0x10;
     hud_text_centred(0x34, g_text[19], 0, 2);
@@ -8419,7 +9458,7 @@ typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
 static menu_car g_menu_car[MENU_CARS];
 static int      g_nmenu_car;
 static char     g_menu_track[12][24];             /* 7..12: the same six, driven the other way */
-static char     g_menu_text[68][40];
+static char     g_menu_text[81][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
@@ -8519,8 +9558,80 @@ static int g_opt_detail = 2, g_opt_res = 0, g_opt_diff = 1, g_opt_laps = 0, g_op
 /* THE PORT'S OWN: with both games found and no -game, the menu starts on a page of two lines that
    chooses the game -- SCREAMER goes on to its intro and menu, SCREAMER 2 to its own (os_select_game);
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
-static const menu_item g_page_game[] = { { 66, 1, NULL, 0 }, { 67, 1, NULL, 0 } };
+#include "launcher_profile.h"
+#include "s4x4_launcher.h"
 #define PAGE_GAME 9
+#define PAGE_LAUNCH_OPTIONS 10
+static menu_item g_page_game[5];
+static menu_item g_page_launch_options[] = {
+ {74,1,NULL,0},{75,1,NULL,0},{76,1,NULL,0},{77,1,NULL,0},{78,1,NULL,0}
+};
+static struct { int res, colors, renderer, backend, loaded; } g_launch;
+static void launcher_settings_load(void)
+{
+ if(g_launch.loaded)return;
+ g_launch.res=g_cfg.res; g_launch.colors=os_highcolor();
+ g_launch.renderer=os_renderer();g_launch.backend=os_backend();
+ /* Migrate the old saved variant only when no global preference file exists. */
+ for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game) {
+  g_launch.colors=os_launch_profiles[i].highcolor;g_launch.renderer=os_launch_profiles[i].renderer;
+ }
+ char path[1024],word[40];int value;
+ snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
+ FILE*f=fopen(path,"r");
+ if(f) {
+  while(fscanf(f,"%39[^=]=%d\n",word,&value)==2) {
+   if(!strcmp(word,"resolution"))g_launch.res=value!=0;
+   if(!strcmp(word,"colors"))g_launch.colors=value!=0;
+   if(!strcmp(word,"renderer"))g_launch.renderer=value!=0;
+   if(!strcmp(word,"backend") && os_gpu_backend_available(value))g_launch.backend=value;
+  }
+  fclose(f);
+ }
+ g_launch.loaded=1;
+}
+static void launcher_settings_save(void)
+{
+ char path[1024],temporary[1060];
+ snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
+ snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
+ FILE*f=fopen(temporary,"w");
+ if(!f){perror("launcher preferences");return;}
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\n",g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend);
+ int failed=fflush(f);
+ if(!failed)failed=fsync(fileno(f));
+ if(fclose(f))failed=1;
+ if(!failed && rename(temporary,path))perror("launcher preferences");
+}
+static void launcher_options_text(void)
+{
+ snprintf(g_menu_text[74],40,"RESOLUTION: %8s",g_launch.res?"640X400":"320X200");
+ snprintf(g_menu_text[75],40,"COLORS:     %8s",g_launch.colors?"65K":"256");
+ snprintf(g_menu_text[76],40,"RENDER:     %8s",g_launch.renderer?"3DFX":"SOFTWARE");
+ snprintf(g_menu_text[77],40,"BACKEND:    %8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+ strcpy(g_menu_text[78],"BACK");
+}
+static int launcher_entries(void)
+{
+ int n=0;
+ for(int game=1;game<=3;game++) {
+#ifdef MISTER_HYBRID
+  if(game==3)continue;
+#endif
+  if(os_game_available(game))g_page_game[n++]=(menu_item){game==1?66:game==2?67:71,1,NULL,0};
+ }
+ if(os_s4x4_available())g_page_game[n++]=(menu_item){80,1,NULL,0};
+ g_page_game[n++]=(menu_item){79,1,NULL,0};
+ return n;
+}
+static int launcher_selection(int saved)
+{
+ int game=1,n=launcher_entries();
+ for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==saved)game=os_launch_profiles[i].game;
+ int label=saved==8?80:game==1?66:game==2?67:71;
+ for(int row=0;row<n;row++)if(g_page_game[row].line==label)return row;
+ return 0;
+}
 static const menu_item g_page_main[] = {
     { 0, 1, NULL, 0 }, { 1, 1, NULL, 0 }, { 2, 1, NULL, 0 }, { 3, 0, NULL, 0 }, { 4, 1, NULL, 0 },
 };
@@ -8723,7 +9834,7 @@ static void champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 
     x0 *= g_s; y0 = y0 * SY + g_oy; w *= g_s; h *= SY;
     for (int y = y0; y < y0 + h && y < FB_H; y++)
         for (int x = x0; x < x0 + w && x < FB_W; x++) {
-            fb[y * FB_W + x] = pal_darker(0.75f)[fb[y * FB_W + x]];
+            fb[y * FB_W + x] = os_pixel_darken(fb[y * FB_W + x], 0.75f, pal_darker(0.75f));
         }
 }
 
@@ -8817,12 +9928,13 @@ typedef struct {
 } ms_cam;
 typedef struct {
     int   used, line, code, unsel, ring, bounce;
+    int next_code, flipping; float flip_time;
     float a4, head, s[3], t[3], ax, ay, p, rate, delay, top;
-    float pos[3];
+    float pos[3], fit_width;
 } ms_letter;
 
 static ms_cam    g_mc;
-#define MS_LETTERS 96      /* the game has 80 (0x1db74); the port's seven-line OPTIONS page needs more */
+#define MS_LETTERS 192     /* includes all seven game variants and the backend row */
 static ms_letter g_ml[MS_LETTERS];
 static mesh      g_ms_cube, g_ms_car[7], g_ms_map[6];
 static int       g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
@@ -8919,7 +10031,7 @@ static void ms_page_build(const menu_item *items, int n, int sel, int fly)      
     memset(g_ml, 0, sizeof g_ml);
     const int *st = g_ms_fly[g_ms_style];
     float sx = (float)st[0], sy = (float)st[1];
-    int row = 8 - n, at = 0;
+    int row = items == g_page_game ? (n==6?3:4) : 8 - n, at = 0;
     for (int i = 0; i < n; i++, row += 2) {
         const char *text = g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)];
         int len = (int)strlen(text);
@@ -8927,12 +10039,14 @@ static void ms_page_build(const menu_item *items, int n, int sel, int fly)      
         /* the game's pages have six lines at most (rows 2..12); the port's
            OPTIONS page has seven, which are set a little closer to fill the
            same height */
-        if (n > 6) y = (int)((2.0f + (float)i * 10.0f / (float)(n - 1)) * -384.0f) + 0x820;
+        if(items==g_page_game && n>6)y=600-i*520;
+        else if (n > 6) y = (int)((2.0f + (float)i * 10.0f / (float)(n - 1)) * -384.0f) + 0x820;
         for (int k = 0; k < len && at < MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;
             ms_letter *l = &g_ml[at++];
-            l->used = 1; l->line = i; l->code = ch - 0x20; l->unsel = (i != sel);
+            l->fit_width = 1.0f;
+            l->next_code=ch-0x20; l->used = 1; l->line = i; l->code = ch - 0x20; l->unsel = (i != sel);
             l->t[0] = (float)x; l->t[1] = (float)y; l->t[2] = 0.0f;
             l->s[0] = sx != 0.0f ? (float)(int)sx : (float)x;
             l->s[1] = sy != 0.0f ? (float)(int)sy : (float)y;
@@ -8955,6 +10069,30 @@ static void ms_page_build(const menu_item *items, int n, int sel, int fly)      
 
 /* 0x2b8b8: one frame of the page's letters.  Returns 1 when a page that is
    being left has turned far enough for the next one to take its place. */
+static void ms_options_update(void)
+{
+    int first=0;
+    for(int row=0;row<5;row++) {
+        const char *text=g_menu_text[74+row];
+        int length=(int)strlen(text),changed=0;
+        for(int k=12;k<length;k++)
+            if(g_ml[first+k].next_code!=(unsigned char)text[k]-0x20)changed=1;
+        if(changed) {
+            int order=0;
+            for(int k=12;k<length;k++) {
+                ms_letter *letter=&g_ml[first+k];
+                int code=(unsigned char)text[k]-0x20;
+                if(code || letter->next_code) {
+                    letter->next_code=code;
+                    letter->flipping=1;
+                    letter->flip_time=-0.045f*order++;
+                }
+            }
+            if(getenv("OS_MENU_TRACE"))fprintf(stderr,"launcher value animation: row=%d cubes=%d delay=0.045\n",row,order);
+        }
+        first+=length;
+    }
+}
 static int ms_page_step(float dt, int sel)
 {
     int turned = 0;
@@ -8963,6 +10101,11 @@ static int ms_page_step(float dt, int sel)
     for (int i = 0; i < MS_LETTERS; i++) {
         ms_letter *l = &g_ml[i];
         if (!l->used) continue;
+        if(l->flipping) {
+            l->flip_time+=dt;
+            if(l->flip_time>=0.14f)l->code=l->next_code;
+            if(l->flip_time>=0.28f)l->flipping=0;
+        }
         l->unsel = (l->line != sel);                                      /* 0x2b1f4 */
         float e = 1.0f - cosf(l->p * 1.5707964f), w = l->p * 6.2831855f;
         l->pos[0] = cosf(w) * l->ax * l->p + l->t[0] + e * (l->s[0] - l->t[0]);
@@ -9035,8 +10178,11 @@ static void ms_letters_draw(const camera *cam)
     for (int i = 0; i < MS_LETTERS; i++) {
         const ms_letter *l = &g_ml[i];
         if (!l->used || (l->ring && l->delay > 0.0f)) continue;
-        ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4, l->head, 0.0f,
+        float lens = g_focal_x;
+        if (l->fit_width > 0) g_focal_x *= l->fit_width;
+        ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4 + (l->flipping && l->flip_time>0 ? l->flip_time/0.28f*6.2831853f : 0), l->head, 0.0f,
                 0x35e * l->code + 0x226, NULL, cam);
+        g_focal_x = lens;
     }
 }
 
@@ -9175,8 +10321,11 @@ static int menu_run(int *track, int *car)
     strcpy(g_menu_text[61], "HIGH RESOLUTION");
     for (int k = 0; k < 3; k++) strcpy(g_menu_text[62 + k], g_menu_text[5 + k]);     /* LOW / MID / HI DETAIL */
     strcpy(g_menu_text[65], "ULTRA DETAIL");
-    strcpy(g_menu_text[66], "SCREAMER");         /* (the port's: the page that chooses the game, both being there) */
-    strcpy(g_menu_text[67], "SCREAMER 2");
+    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
+    snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+    strcpy(g_menu_text[79],"OPTIONS");
+    strcpy(g_menu_text[80],"SCREAMER 4X4");
+    launcher_settings_load();launcher_options_text();
     car_spec specs[CAR_SPECS_MAX];
     int nspec = cars_dtr_load(specs, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
     if (g_nmenu_car > nspec) g_nmenu_car = nspec;
@@ -9200,18 +10349,22 @@ static int menu_run(int *track, int *car)
 
     static uint8_t bg_main[FB_MAXW * FB_MAXH], bg_cars[FB_MAXW * FB_MAXH];
     static uint32_t pal_main[256], pal_cars[256];
-    static uint8_t frozen[FB_MAXW * (FB_MAXH + 40)];
+    static os_pixel frozen[FB_MAXW * (FB_MAXH + 40)];
     pcx_load("build/dec/GRAF/MENU1L.PCX", bg_main, pal_main);
     pcx_load("build/dec/GRAF/MENU4L.PCX", bg_cars, pal_cars);     /* 0x1110: the cars' picture */
     ms_load(specs, nspec);
     int scr_shown = -1, leaving_set = 0;
     float fade = 0.0f, fade_in = 0.6f;
     char page_sig[512] = "";
+    int traced_launcher = 0;
     Uint32 last_t = 0;
     int screen = 0, pick[2] = { 0, 0 }, loaded_screen = -1, loaded_pick = -1;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
-    int page = 0, sel[10] = { 0 }, mode = 1, resume = 0, tick = 0;
-    if (os_both_games() && !getenv("OS_GAME_CHOSEN")) { page = PAGE_GAME; sel[PAGE_GAME] = g_cfg.game == 2; }
+    int page = 0, sel[11] = { 0 }, mode = 1, resume = 0, tick = 0;
+    if (os_both_games() && !getenv("OS_GAME_CHOSEN")) {
+        page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?3:0;
+        unsetenv("OS_BACKEND_FOCUS");
+    }
     static uint8_t bg_champ[FB_MAXW * FB_MAXH];
     static uint32_t pal_champ[256];
     int champ_pic = -1;
@@ -9366,6 +10519,14 @@ static int menu_run(int *track, int *car)
                         e.key.keysym.sym = k == 'U' ? SDLK_UP : k == 'D' ? SDLK_DOWN : k == 'L' ? SDLK_LEFT
                                          : k == 'R' ? SDLK_RIGHT : k == 'E' ? SDLK_RETURN : k == 'X' ? SDLK_ESCAPE
                                          : (SDL_Keycode)k;
+                        if(k=='C' && getenv("OS_MENU_CLICK")) {
+                            int x,y;
+                            if(sscanf(getenv("OS_MENU_CLICK"),"%d,%d",&x,&y)==2) {
+                                e.type=SDL_MOUSEBUTTONDOWN;
+                                e.button.button=SDL_BUTTON_LEFT;
+                                e.button.x=x;e.button.y=y;
+                            }
+                        }
                         SDL_PushEvent(&e);
                     }
                 }
@@ -9402,7 +10563,7 @@ static int menu_run(int *track, int *car)
         /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records */
         int want = page == 6 ? 5 : page == 8 ? 6 : page == -2 ? 4 : page == -1 ? (screen == 0 ? 3 : 2) : 0;
         /* 0x27f9c: the pages left alone for 30 s (0xedc) give way to the intro again */
-        idle = (want == 0 && !shotfile[0]) ? idle + dt : 0.0f;
+        idle = (want == 0 && page != PAGE_GAME && page != PAGE_LAUNCH_OPTIONS && !shotfile[0]) ? idle + dt : 0.0f;
         if (idle > 30.0f && result < 0 && !getenv("OS_NOINTRO") && !getenv("OS_MENU_KEYS")) { idle = 0.0f; result = 2; }
         if (!shotfile[0] && scr_shown >= 0 && (want != scr_shown || result >= 0)) {
             /* 0x29738: the screen that is left goes dark, standing still.  The
@@ -9555,8 +10716,8 @@ static int menu_run(int *track, int *car)
         }
         if (page >= 0) {
             const menu_item *items = page == 0 ? g_page_main : page == 1 ? g_page_options
-                                   : page == 2 ? g_page_special : page == 7 ? g_page_records : page == PAGE_GAME ? g_page_game : g_page_attack;
-            int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+                                   : page == 2 ? g_page_special : page == 7 ? g_page_records : page == PAGE_GAME ? g_page_game : page == PAGE_LAUNCH_OPTIONS ? g_page_launch_options : g_page_attack;
+            int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : page == PAGE_GAME ? launcher_entries() : page == PAGE_LAUNCH_OPTIONS ? 5 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
             memcpy(g_pal, pal_main, sizeof g_pal);
             {
                 /* a page, or a line of it, that is not what the cubes spell: they
@@ -9566,6 +10727,7 @@ static int menu_run(int *track, int *car)
                     strncat(sig, g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)], 40);
                     strcat(sig, "|");
                 }
+                if(page==PAGE_LAUNCH_OPTIONS && g_ms_shown==page && strcmp(sig,page_sig)) {ms_options_update();strcpy(page_sig,sig);}
                 if (strcmp(sig, page_sig)) {
                     if (g_ms_shown == -1 || shotfile[0]) {
                         ms_page_build(items, n, sel[page], 1);
@@ -9581,6 +10743,9 @@ static int menu_run(int *track, int *car)
                 }
                 ms_begin(bg_main);
                 camera c = ms_cam_port();
+                /* Centre the launcher below the original logos without shrinking its rows. */
+                if(page==PAGE_GAME)c.z=0.0f;
+                if(page==PAGE_LAUNCH_OPTIONS){c.y=6500.0f;c.z=0.0f;}
                 view_setup(&c);
                 ms_letters_draw(&c);
                 for (int k = 0; k < steps; k++) ms_logos(dt);
@@ -9593,9 +10758,29 @@ static int menu_run(int *track, int *car)
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, tex, NULL, NULL);
             SDL_RenderPresent(ren); res_started();
+            if (page == PAGE_GAME && !traced_launcher && getenv("OS_MENU_TRACE")) {
+                fprintf(stderr, "launcher displayed: selected=%d rows=%d\n", sel[page], n);
+                traced_launcher = 1;
+            }
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) result = 0;
+                if(ev.type==SDL_MOUSEBUTTONDOWN && ev.button.button==SDL_BUTTON_LEFT &&
+                   (page==PAGE_GAME || page==PAGE_LAUNCH_OPTIONS)) {
+                    /* SDL_RenderSetLogicalSize already converts mouse coordinates. */
+                    float my=(float)ev.button.y;
+                    float best=32.0f;int row=-1;
+                    for(int k=0;k<MS_LETTERS;k++)if(g_ml[k].used) {
+                        const ms_letter *letter=&g_ml[k];
+                        float depth=(page==PAGE_LAUNCH_OPTIONS?6500.0f:4100.0f)-letter->pos[2];
+                        if(depth<=0)continue;
+                        float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*720.0f;
+                        float distance=fabsf(my-y);
+                        if(distance<best){best=distance;row=g_ml[k].line;}
+                    }
+                    if(row<0 || row>=n)continue;
+                    sel[page]=row;ev.type=SDL_KEYDOWN;ev.key.keysym.sym=SDLK_RETURN;
+                }
                 if (ev.type != SDL_KEYDOWN) continue;
                 const menu_item *it = &items[sel[page]];
                 idle = 0.0f;
@@ -9615,12 +10800,52 @@ static int menu_run(int *track, int *car)
                     snd_play(it->value ? 2 : (page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || page == 1
                                              || (page == 2 && it->line == 28) || page == 7 ? 0 : 3);
                     if (it->value) *it->value = (*it->value + 1) % (it->max + 1);   /* 0x297d4 */
+                    else if(page==PAGE_LAUNCH_OPTIONS) {
+                        if(sel[page]==4){page=PAGE_GAME;break;}
+                        if(sel[page]==0)g_launch.res=!g_launch.res;
+                        if(sel[page]==1)g_launch.colors=!g_launch.colors;
+                        if(sel[page]==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
+                        if(sel[page]==3) {
+                            int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
+                            if(!os_gpu_backend_available(next))break;
+                            g_launch.backend=next;
+                        }
+                        launcher_settings_save();launcher_options_text();
+                    }
+                    else if(page==PAGE_GAME && it->line==80) {
+                        g_cfg.game=8;cfg_save();
+                        SDL_Window *window=os_slot(0);
+                        Uint32 flags=SDL_GetWindowFlags(window);
+                        setenv("S4X4_FULLSCREEN",flags&SDL_WINDOW_FULLSCREEN_DESKTOP?"1":"0",1);
+                        SDL_HideWindow(window);
+                        SDL_PauseAudio(1);
+                        int status=os_s4x4_launch();
+                        SDL_PauseAudio(0);
+                        SDL_FlushEvents(SDL_KEYDOWN,SDL_KEYUP);
+                        SDL_ShowWindow(window);SDL_RaiseWindow(window);
+                        if(status)SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Screamer 4x4",
+                            "Screamer 4x4 could not complete its run. Check the runtime log.",window);
+                    }
+                    else if(page==PAGE_GAME && it->line==79)page=PAGE_LAUNCH_OPTIONS;
                     else if (page == PAGE_GAME) {                     /* the port's: the game chosen, kept, and begun */
-                        g_cfg.game = it->line == 67 ? 2 : 1;
+                        const os_launch_profile*profile=NULL;
+                        for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].label==it->line){profile=os_launch_profiles+i;break;}
+                        if(!profile)break;
+                        g_cfg.game = profile->saved_id;
                         cfg_save();
                         setenv("OS_GAME_CHOSEN", "1", 1);
                         unsetenv("OS_INTRO_DONE");
-                        os_select_game(g_cfg.game);
+                        launcher_settings_save();
+                        setenv("OS_RES",g_launch.res?"high":"low",1);
+                        os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
+                                           profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
+                        if(g_launch.backend!=os_backend()) {
+                            SDL_DestroyTexture(os_slot(2));SDL_DestroyRenderer(os_slot(1));SDL_DestroyWindow(os_slot(0));
+                            os_slot_set(2,NULL);os_slot_set(1,NULL);os_slot_set(0,NULL);
+                        }
+                        os_select_backend(g_launch.backend);
+                        os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
+                        os_select_game(profile->game);
                         res_started();
                         os_go(1, NULL, NULL);
                     }
@@ -9641,8 +10866,10 @@ static int menu_run(int *track, int *car)
                     else if (page == 2) { mode = it->line == 29 ? MODE_CONES : MODE_SLALOM; page = -2; next_page = -1; next_screen = 0; }
                     else if (page == 3) { mode = MODE_ATTACK; resume = it->line == 25; page = -2; next_page = -1; next_screen = 0; }
                     break;
-                case SDLK_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if (page == PAGE_GAME) result = 0;
-                                  else if (page != 0) page = 0; else if (os_both_games()) page = PAGE_GAME; else result = 0; break;
+                case SDLK_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if(page==PAGE_LAUNCH_OPTIONS)page=PAGE_GAME; else if (page == PAGE_GAME) result = 0;
+                                  else if (page != 0) page = 0;
+                                  else { result = 0; os_return_to_launcher(); }
+                                  break;
                 case SDLK_F11:
                     SDL_SetWindowFullscreen(win, (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP)
                                                  ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -10056,6 +11283,7 @@ int main(int argc, char **argv)
             char **av = os_argv();
             os_next_done();
             int r = session(ac, av);
+            glide_close();
 #ifdef MISTER_HYBRID
             if (!os_has_next()) return r ? r : mister_exit_code();
 #else
@@ -10100,13 +11328,13 @@ static int loading_show(int track)
     if (cheat & 0x10)
         for (int y = 0; y < FB_H; y++)
             for (int x = 0; x < FB_W / 2; x++) {
-                uint8_t t = fb[y * FB_W + x];
+                os_pixel t = fb[y * FB_W + x];
                 fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
             }
     if (cheat & 0x20)
         for (int y = 0; y < FB_H / 2; y++)
             for (int x = 0; x < FB_W; x++) {
-                uint8_t t = fb[y * FB_W + x];
+                os_pixel t = fb[y * FB_W + x];
                 fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
             }
     hud_text_centred(0x50, g_menu_text[47], 3, 0);
@@ -10227,6 +11455,7 @@ static uint32_t g_s2m_hw[256];                 /* the palette as last set (0x516
 static uint8_t  g_s2m_base[768];               /* the game's palette as g_pal has it now */
 static SDL_Renderer *g_s2m_ren;
 static int g_s2m_closed;
+static os_key_state g_s2m_keys;
 static uint8_t g_s2m_key[128];                 /* the keys down, by the PC's scancode (0x4cc25's table) */
 static uint32_t g_s2m_ticks;
 static float g_s2m_hundredths;                 /* (0x4ce0a: the clock the blinking goes by) */
@@ -10242,6 +11471,7 @@ void s2m_base(const uint8_t *six)              /* the game's palette, 0x1338cc (
 }
 void s2m_palette(const uint8_t *six)           /* 0x51664: the palette shown */
 {
+    g_show_to_k = 0;
     for (int i = 0; i < 256; i++) g_s2m_hw[i] = s2m_rgb(six + 3 * i);
 }
 /* HIGH RESOLUTION (STARTH, docs/NOTES2.md S2-9): the menu at 640 x 400 with the H set; the game's
@@ -10276,6 +11506,23 @@ void s2m_picture(int x, int y, int w, int h, const uint8_t *px)    /* 0x51b02 */
             fb[yy / g_yd * FB_W + xx] = px[r * w + c];
         }
     }
+}
+void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette)
+{
+    const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
+    for (int r = 0; r < h; ++r) {
+        int yy = y + r;
+        if (yy < 0 || yy >= sh || yy % g_yd) continue;
+        for (int c = 0; c < w; ++c) {
+            int xx = x + c;
+            if (xx >= 0 && xx < sw) fb[yy / g_yd * FB_W + xx] = os_pixel565(os_read16(palette + px[r * w + c] * 2));
+        }
+    }
+}
+void s2m_high_fade(float f, int r, int g, int b)
+{
+    g_show_to = 0xff000000u | (unsigned)(r & 255) << 16 | (unsigned)(g & 255) << 8 | (unsigned)(b & 255);
+    g_show_to_k = f < 0 ? 0 : f > 1 ? 1 : f;
 }
 /* the menu's two clip boxes (0x50d6c sprites, 0x50fb9 text; the game keeps them in its screen's
    record and the drawers copy them in): x0 <= x < x1, y0 <= y < y1, in the 320 x 200 screen */
@@ -10325,10 +11572,10 @@ void s2m_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbe
         for (int xx = x; xx < x + w && xx < sw; xx++) {
             if (yy < 0 || xx < 0 || (yy % g_yd)) continue;
             const int i = yy / g_yd * FB_W + xx;
-            fb[i] = g_s2_dark[0][fb[i]];
+            fb[i] = os_pixel_darken(fb[i], 0.67f, g_s2_dark[0]);
         }
 }
-void s2m_clear(uint8_t idx) { memset(fb, idx, FB_BYTES); }
+void s2m_clear(uint8_t idx) { os_pixels_fill(fb, idx, (size_t)FB_W * FB_H); }
 
 /* the engine's objects in its draw list (0x753a0), as s2_menu_hooks.h finds them, drawn by the
    port's renderer over what is on the screen.  Meshes by container and name, loaded once;
@@ -10338,7 +11585,7 @@ static struct { char key[64]; mesh m; int ok; } g_s2m_mesh[S2M_MESHES];
 static int g_s2m_nmesh;
 /* the material libraries, by "CONTAINER/NAME" (a car's container has one for every car:
    AUTO1.MLB .. AUTO5.MLB); an object's is the one that was current when it was loaded */
-static struct { char lib[32]; int base; } g_s2m_mlb[48];
+static struct { char lib[32]; int base,count; uint8_t *storage; } g_s2m_mlb[48];
 static int g_s2m_nmlb;
 static char g_s2m_env[32];          /* "CONTAINER/NAME" of the reflections' map (0xae4e8), "" none */
 void s2m_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 */
@@ -10366,13 +11613,19 @@ static const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
 {
     char key[64], file[160];
     snprintf(key, sizeof key, "%s/%s@%s", cont, name, lib);
-    for (int i = 0; i < g_s2m_nmesh; i++) if (!strcmp(g_s2m_mesh[i].key, key)) return g_s2m_mesh[i].ok ? &g_s2m_mesh[i].m : NULL;
-    if (g_s2m_nmesh >= S2M_MESHES) return NULL;
-    const int k = g_s2m_nmesh++;
+    int k=g_s2m_nmesh;
+    for (int i=0;i<g_s2m_nmesh;i++) {
+        if (!strcmp(g_s2m_mesh[i].key,key)) return g_s2m_mesh[i].ok ? &g_s2m_mesh[i].m : NULL;
+        if (!g_s2m_mesh[i].key[0] && k==g_s2m_nmesh) k=i;
+    }
+    if (k==S2M_MESHES) return NULL;
+    if (k==g_s2m_nmesh) g_s2m_nmesh++;
     snprintf(g_s2m_mesh[k].key, sizeof g_s2m_mesh[k].key, "%s", key);
     snprintf(file, sizeof file, "build/dec/%s/%s.3DX", cont, name);
     for (char *c = file + 10; *c; c++) *c = (char)toupper((unsigned char)*c);
-    g_s2m_mesh[k].ok = mesh_load(&g_s2m_mesh[k].m, file) == 0;
+    int rally_car=os_game()==OS_GAME_RALLY && !strncmp(cont,"CARS",4) && !strncmp(name,"AUTO",4);
+    g_s2m_mesh[k].ok = (rally_car ? mesh_load_rally_vehicle(&g_s2m_mesh[k].m,file)
+                                  : mesh_load(&g_s2m_mesh[k].m,file)) == 0;
     if (!g_s2m_mesh[k].ok) { fprintf(stderr, "menu: no %s\n", file); return NULL; }
     for (int i = 0; i < g_s2m_nmlb; i++) if (!strcmp(g_s2m_mlb[i].lib, lib) && g_s2m_mlb[i].base >= 0) { mesh_rebase(&g_s2m_mesh[k].m, g_s2m_mlb[i].base); break; }
     return &g_s2m_mesh[k].m;
@@ -10456,11 +11709,13 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
             mat[m][ax * 3 + 0] = e[0]; mat[m][ax * 3 + 1] = e[2]; mat[m][ax * 3 + 2] = e[1];
         }
         o->mat = mat[m];
+        if(os_game()==OS_GAME_RALLY && me->face_rows)o->rally_menu_angles=it[i].a;
         m++;
     }
     /* drawn over the picture as it is: the depth cleared, the colours kept */
     const float keep_cy = g_cy; const int keep_vh = g_vh;
-    g_vh = 200 * SY; g_cy = 0.5f * (float)g_vh;     /* (the eye line in the middle; 400 rows in the H set, half of them in a wide picture) */
+    g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE ? FB_H : 200 * SY;
+    g_cy = 0.5f * (float)g_vh;
     for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
     g_lanes = 4; g_tie_rule = 1;
     /* with the room (0x753e8): its backdrop, then it, then the objects */
@@ -10470,6 +11725,7 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
     }
     view_setup(&cam);
     g_tri_listing = 1;
+    g_rally_menu_depth = os_game()==OS_GAME_RALLY;
     if (room && g_s2m_have_scene) {
         g_scene = &g_s2m_scene;
         for (int pass = 0; pass < 2; pass++)
@@ -10484,6 +11740,7 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
         for (int i = 0; i < m; i++) draw_object(&obj[i], (room && g_s2m_have_scene ? g_s2m_scene.count : 0) + i, pass, &cam);
     g_scene = keep_scene;
     raster_flush();
+    g_rally_menu_depth = 0;
     g_cy = keep_cy; g_vh = keep_vh;
 }
 
@@ -10491,7 +11748,7 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
 int g_s2m_frames;                                    /* the menu's pictures shown (tests: OS_S2MPAD) */
 int s2m_show(void)
 {
-    static uint8_t all[FB_MAXW * (FB_MAXH + TALL_ROWS)];
+    static os_pixel all[FB_MAXW * (FB_MAXH + TALL_ROWS)];
     g_s2m_frames++;
     if (getenv("OS_SNDWAV")) snd_render(1.0f / 30.0f);  /* (a test: the menu's sound into the file, a frame's worth a frame) */
     fps_draw();                                         /* (the frames a second, F5: the game draws its whole screen again each frame) */
@@ -10505,9 +11762,9 @@ int s2m_show(void)
             const long d = (long)(was[i] >> 16 & 255) * (was[i] >> 16 & 255) + (long)(was[i] >> 8 & 255) * (was[i] >> 8 & 255) + (long)(was[i] & 255) * (was[i] & 255);
             if (d < least) { least = d; black = (uint8_t)i; }
         }
-        memset(all, black, (size_t)(g_s2m_band * FB_W));
+        os_pixels_fill(all, black, (size_t)(g_s2m_band * FB_W));
         memcpy(all + g_s2m_band * FB_W, fb, FB_BYTES);
-        memset(all + g_s2m_band * FB_W + FB_W * FB_H, black, (size_t)(g_s2m_band * FB_W));
+        os_pixels_fill(all + g_s2m_band * FB_W + FB_W * FB_H, black, (size_t)(g_s2m_band * FB_W));
     }
     if (g_s2m_tex) {
         show_pixels(g_s2m_tex, all, FB_H + 2 * g_s2m_band);
@@ -10534,8 +11791,12 @@ int s2m_show(void)
     };
     static const char rows[3][11] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
     static const uint8_t row_at[3] = { 0x10, 0x1e, 0x2c };
+    /* Preserve a tap even when SDL queues down and up before this poll. */
+    os_keys_begin(&g_s2m_keys);
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
+        if (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            memset(&g_s2m_keys, 0, sizeof g_s2m_keys);
         if (ev.type == SDL_QUIT) { g_s2m_closed = 1; g_window_closed = 1; }
         /* (the controller's START / BACK, and on the MiSTer the OSD's Menu OK / Menu Back, come as
            ENTER and ESC, down and up: controls_poll) */
@@ -10543,13 +11804,14 @@ int s2m_show(void)
         const int down = ev.type == SDL_KEYDOWN;
         const SDL_Scancode sc = ev.key.keysym.scancode;
         if (down && sc == SDL_SCANCODE_F12) { write_ppm("menu_shot.ppm"); printf("saved menu_shot.ppm\n"); }
-        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].sdl == sc) g_s2m_key[map[k].pc] = (uint8_t)down;
+        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].sdl == sc) os_keys_event(&g_s2m_keys, map[k].pc, down);
         if (sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_Z) {
             const char c = (char)('A' + (sc - SDL_SCANCODE_A));
-            for (int r = 0; r < 3; r++) { const char *p = strchr(rows[r], c); if (p) g_s2m_key[row_at[r] + (p - rows[r])] = (uint8_t)down; }
+            for (int r = 0; r < 3; r++) { const char *p = strchr(rows[r], c); if (p) os_keys_event(&g_s2m_keys, row_at[r] + (p - rows[r]), down); }
         }
-        if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_0) g_s2m_key[2 + (sc - SDL_SCANCODE_1)] = (uint8_t)down;
+        if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_0) os_keys_event(&g_s2m_keys, 2 + (sc - SDL_SCANCODE_1), down);
     }
+    os_keys_read(&g_s2m_keys, g_s2m_key);
     if (getenv("OS_S2MKEYS")) {                       /* a test: OS_S2MKEYS="frame:key,frame:key..." -- a scancode pressed for a frame */
         static int f; f++;
         const char *p = getenv("OS_S2MKEYS");
@@ -10609,7 +11871,7 @@ static int s2_menu3d(void)
     if (getenv("OS_CULL")) g_cull = atoi(getenv("OS_CULL"));     /* (a test, as in a race) */
     memset(g_s2m_base, 0xff, sizeof g_s2m_base);
     s2m_clip_start();
-    memset(fb, 0, FB_BYTES);
+    os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
     const int r = s2_menu_run();
     const int res = s2_menu_res_change();
     if (res) {                               /* the options page's RESOLUTION line: kept, and the menu again in it, on that page */
@@ -10651,7 +11913,7 @@ static int s2_champ_report(s2_champ_t *c, SDL_Renderer *ren, SDL_Texture *tex, c
     pal_load("build/dec/MAP1H01/MAP1.COL");
     for (;;) {
         char line[80];
-        memset(fb, pal_near(0x101418), FB_BYTES);
+        os_pixels_fill(fb, pal_near(0x101418), (size_t)FB_W * FB_H);
         LAY_MID();                                   /* (a taller picture: in the middle) */
         if (phase == 0) {
             s2_text_centred(14, t_report, 0, 1, 2);
@@ -10763,7 +12025,7 @@ static int s2_customize(SDL_Renderer *ren, SDL_Texture *tex, char (*str)[40], in
     memcpy(six, g_s2_setup[team][car][which], sizeof six);
     for (;;) {
         char line[64];
-        memset(fb, pal_near(0x101418), FB_BYTES);
+        os_pixels_fill(fb, pal_near(0x101418), (size_t)FB_W * FB_H);
         LAY_MID();                                   /* (a taller picture: in the middle) */
         s2_text_centred(10, title, 0, 1, 2);
         snprintf(line, sizeof line, "CAR %d   CUSTOM %d", car + 1, which + 1);
@@ -10904,7 +12166,7 @@ static int s2_menu(void)
             snprintf(line[L_COND], sizeof line[0], "-");
             snprintf(line[L_SKILL], sizeof line[0], "OPPONENTS   %s", level[2 - s2_league[league][4]]);
         }
-        memset(fb, pal_near(0x101418), FB_BYTES);
+        os_pixels_fill(fb, pal_near(0x101418), (size_t)FB_W * FB_H);
         LAY_MID();                                   /* (a taller picture: in the middle) */
         s2_text_centred(10, "SCREAMER 2", 0, 1, 2);
         for (int k = 0; k < NLINE; k++) s2_text_centred(40 + k * 18, line[show[k]], 3, k == sel ? 1 : 3, -1);
@@ -10917,7 +12179,7 @@ static int s2_menu(void)
             if (ev.type != SDL_KEYDOWN) continue;
             const SDL_Keycode k = ev.key.keysym.sym;
             const int at = show[sel], step = k == SDLK_LEFT ? -1 : k == SDLK_RIGHT ? 1 : 0;
-            if (k == SDLK_ESCAPE) return 0;
+            if (k == SDLK_ESCAPE) { os_return_to_launcher(); return 0; }
             if (k == SDLK_UP) sel = (sel + NLINE - 1) % NLINE;
             if (k == SDLK_DOWN) sel = (sel + 1) % NLINE;
             if (step) {
@@ -10967,11 +12229,34 @@ static int s2_menu(void)
     }
 }
 
+#include "rally_viewer.h"
+#include "rally_menu.h"
+
 static int session(int argc, char **argv)
 {
+    if(os_game()==OS_GAME_RALLY){
+        while(argc>1 && (!strcasecmp(argv[1],"/NOCHECKMEM") || !strcasecmp(argv[1],"/8MEGS"))){
+            argc--;argv++;
+        }
+    }
     g_argv = argv; g_argc = argc;
     g_dev = os_dev();
     res_init();
+    if(os_game()==OS_GAME_RALLY){
+        int megabytes=SDL_GetSystemRAM();
+        uint64_t memory_bytes=megabytes>0 ? (uint64_t)megabytes*1048576 : UINT64_MAX;
+        g_rally_memory_profile=os_rally_memory_profile(memory_bytes,g_s==1 && !os_highcolor() && !os_renderer(),os_startup_argument());
+        if(g_rally_memory_profile==RALLY_MEMORY_INSUFFICIENT){
+            fprintf(stderr,"Screamer Rally requires 10000000 bytes of game memory.\n");
+            return 1;
+        }
+        if(!rally_load_race_tables()){
+            fprintf(stderr,"Rally: unable to load GAME race tables\n");
+            return 1;
+        }
+        if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return rally_menu();
+        return rally_viewer(argc,argv);
+    }
     /*
      * With no arguments: the menu.  It hands over to the race by starting the
      * program again with the track on the command line and the car in OS_CAR
@@ -11112,7 +12397,7 @@ static int session(int argc, char **argv)
     path *r = calloc(1, sizeof(path));
     if (path_build(r, path_) != 0) return 1;
 
-    sky sk = { 0, 0, NULL };
+    sky sk = { 0 };
     snprintf(path_, sizeof path_, "build/dec/MAP%dL/MAP%d.BCK", track, track);
     if (os_game() == 2) snprintf(path_, sizeof path_, "%s/MAP%d.BCK", gfxdir, track);
     if (os_game() == 2 && (g_s2_cond == 2 || track == 7)) { }           /* no backdrop there */
@@ -11165,15 +12450,28 @@ static int session(int argc, char **argv)
                 printf("Screamer 2 track %d: drawn to a depth of %.0f\n", track, g_far_z);
             }
             g_ground_colour = g_s2_cond == 0 ? td[4] & 255 : g_s2_cond == 1 ? 0 : 0x13;
+            if (os_highcolor()) {
+                /* START65H 0x30476/0x30484: night clears to black, fog to
+                 * RGB565 0xbdf7. TRACK_DATA's RGB triplet is the day clear. */
+                const uint16_t clear = g_s2_cond == 1 ? 0 : g_s2_cond == 2 ? 0xbdf7 :
+                    os_pack565(0xff000000u | (unsigned)(td[1] & 255) << 16 |
+                        (unsigned)(td[2] & 255) << 8 | (unsigned)(td[3] & 255));
+                g_ground_colour = (int)os_pixel565(clear);
+            }
             if (!getenv("OS_S2SMGFILE")) { s2_blend_make(td + 5, td + 8); g_have_smg = 1; }   /* (the test switch: the file's table, as before) */
         }
         g_fade_on = 0;
         if (track != 7 && (g_s2_cond == 2 || (g_s2_cond == 1 && track != 4))) {
-            snprintf(path_, sizeof path_, "%s/DEPTH%d.DPT", gfxdir, g_s2_cond == 2 ? 2 : 1);
-            FILE *f = fopen(path_, "rb");
-            g_fade_on = f && fread(g_dpt, 1, sizeof g_dpt, f) == sizeof g_dpt && !getenv("OS_NOFADE");
-            if (f) fclose(f);
-            if (!g_fade_on) fprintf(stderr, "note: no distance table at %s\n", path_);
+            g_fade_on = !getenv("OS_NOFADE");
+            if (!os_renderer()) {
+                snprintf(path_, sizeof path_, "%s/DEPTH%d.DPT", gfxdir, g_s2_cond == 2 ? 2 : 1);
+                FILE *f = fopen(path_, "rb");
+                size_t wanted = os_highcolor() ? sizeof g_dpt : 65536;
+                int loaded = f && fread(g_dpt, 1, wanted, f) == wanted;
+                if (f) fclose(f);
+                if (!loaded) fprintf(stderr, "note: no distance table at %s\n", path_);
+                g_fade_on &= loaded;
+            }
             g_fade_near = g_s2_cond == 2 ? 0.0f : 6000.0f;
             g_fade_far  = g_s2_cond == 2 ? 25000.0f : 35000.0f;
         }
@@ -11346,7 +12644,7 @@ static int session(int argc, char **argv)
        picture of the very state of one of the original's (tools/s2replay.py's script, the same
        camera to the unit) was 1 / 0.871 the size about the same eye line (NOTES2 S2-5y) */
     g_focal_x = (getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : os_game() == 2 ? 112.0f : GAME_FOCAL) * (float)g_s;
-    g_focal_y = g_focal_x / (float)g_yd;
+    g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
 #ifdef MISTER_HYBRID
     g_in_race = 1;
 #endif
@@ -12268,7 +13566,11 @@ static int session(int argc, char **argv)
             if ((tick++ % 6) == 0) {
                 int at = (mode == RIDE) ? (int)t : path_nearest(r, cam.x, cam.y);
                 char title[160];
-                if (mode == DRIVE)
+                if (g_s2_on && !g_dev)
+                    snprintf(title, sizeof title, "OpenScreamer - Screamer 2%s%s",
+                        os_renderer() ? " (3DFX)" : os_highcolor() ? " (65K)" : "",
+                        (s2_mode & 0x80) ? " - DEMO" : "");
+                else if (mode == DRIVE)
                     snprintf(title, sizeof title,
                              "OpenScreamer   %s   %3.0f km/h   gear %d   %4.0f rpm   POS %d/%d"
                              "   lap %d  %.1f s  (last %.2f, best %.2f)   %s%s   t=%d",
@@ -12301,13 +13603,13 @@ static int session(int argc, char **argv)
         if (g_cheat & 0x10)
             for (int y = 0; y < FB_H; y++)
                 for (int x = 0; x < FB_W / 2; x++) {
-                    uint8_t t = fb[y * FB_W + x];
+                    os_pixel t = fb[y * FB_W + x];
                     fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
                 }
         if (g_cheat & 0x20)
             for (int y = 0; y < FB_H / 2; y++)
                 for (int x = 0; x < FB_W; x++) {
-                    uint8_t t = fb[y * FB_W + x];
+                    os_pixel t = fb[y * FB_W + x];
                     fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
                 }
         if (g_intro) {

@@ -2,12 +2,20 @@
 #define _GNU_SOURCE
 #include "os_version.h"
 #include "port.h"
+#include "render_3dfx.h"
 #include <string.h>
 #include <stdint.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <dirent.h>
 #include <strings.h>
+#include <errno.h>
+#include <limits.h>
+#ifdef __APPLE__
+#include <mach-o/getsect.h>
+#include <mach-o/dyld.h>
+extern const struct mach_header_64 __dso_handle;
+#endif
 #ifdef MISTER_HYBRID
 #include "mister.h"
 #endif
@@ -50,15 +58,22 @@ typedef struct {
     char   next_store[3][768];
     char  *next_argv[4];
     block *blocks;
+#ifdef __APPLE__
+    /* Only this image's game state; never dyld bindings or another library. */
+    struct { unsigned char *at, *copy; size_t len; } sections[3];
+#else
     unsigned char *data_copy;           /* the program's initialised statics as they were */
     size_t data_len;
     size_t *bss_at; uintptr_t *bss_val; size_t bss_n;   /* the few non-zero words of the rest */
+#endif
     unsigned once[4];
     void  *slot[16];
     /* the game's own containers, read as they are (see packed_open) */
     int    packed;                      /* the data directory is a copy of the GAME, with its DATA and GFX folders */
     int    game;                        /* 1 = Screamer, 2 = Screamer 2 */
+    int colors, renderer, backend, backend_cli, backend_selected;               /* persistent selection; no frontend types */
     int    both;                        /* both games were found and none was asked for */
+    char   found[4][800];
     char   other[800];                  /* (then the other game's folder: os_select_game) */
     char   dir_data[800], dir_gfx[800], dir_anims[800];
     struct pack { char name[16]; unsigned char *bytes; long len, dir; int nent; unsigned stamp; } pack[PACKS];
@@ -82,7 +97,7 @@ extern char __data_start__[], __data_end__[], __bss_start__[], __bss_end__[];
 #define _edata       __data_end__
 #define __bss_start  __bss_start__
 #define _end         __bss_end__
-#else
+#elif !defined(__APPLE__)
 extern char __data_start[], _edata[], __bss_start[], _end[];
 #endif
 
@@ -114,7 +129,7 @@ static int is_file(const char *dir, const char *name)
  * first.  A container (see tools/dat_container.py, and CLAUDE.md):
  *     [ file data ][ directory: 32-byte records ][ uint32 directory size ]
  *     record: 16-byte name XOR 0x3A (0x3A ends it), offset, stored size,
- *             real size, method (0 = as it is, else LZW)
+ *             real size, flags (bit 1 selects LZW, bit 0 selects text handling in DOS)
  * and the LZW is the game's own (0x4d120...): codes of 9 to 12 bits, lowest
  * bit first, 256 = start again, 257 = end, first free code 258, one more bit
  * when the next free code reaches 512 / 1024 / 2048.
@@ -206,25 +221,51 @@ static struct pack *pack_get(const char *name)
 #ifndef _WIN32
 typedef struct { unsigned char *bytes; long len, at; } membuf;
 
+#ifdef __APPLE__
+static int mem_read(void *c, char *out, int n)
+#else
 static ssize_t mem_read(void *c, char *out, size_t n)
+#endif
 {
     membuf *m = c;
     long left = m->len - m->at;
     if (left <= 0) return 0;
-    if ((long)n > left) n = (size_t)left;
-    memcpy(out, m->bytes + m->at, n);
-    m->at += (long)n;
-    return (ssize_t)n;
+    size_t count = (size_t)n;
+    if (count > (size_t)left) count = (size_t)left;
+    memcpy(out, m->bytes + m->at, count);
+    m->at += (long)count;
+    return count;
 }
 
+#ifdef __APPLE__
+static fpos_t mem_seek(void *c, fpos_t pos, int whence)
+#else
 static int mem_seek(void *c, off64_t *pos, int whence)
+#endif
 {
     membuf *m = c;
-    long to = whence == SEEK_SET ? (long)*pos : whence == SEEK_CUR ? m->at + (long)*pos : m->len + (long)*pos;
-    if (to < 0) return -1;
+#ifdef __APPLE__
+    long offset = (long)pos;
+#else
+    long offset = (long)*pos;
+#endif
+    long base;
+    switch (whence) {
+    case SEEK_SET: base = 0; break;
+    case SEEK_CUR: base = m->at; break;
+    case SEEK_END: base = m->len; break;
+    default: errno = EINVAL; return -1;
+    }
+    if ((offset > 0 && base > LONG_MAX - offset) ||
+        (offset < 0 && offset < -base)) { errno = EINVAL; return -1; }
+    long to = base + offset;
     m->at = to;
+#ifdef __APPLE__
+    return (fpos_t)to;
+#else
     *pos = to;
     return 0;
+#endif
 }
 
 static int mem_close(void *c)
@@ -253,13 +294,14 @@ static FILE *packed_open(const char *rel)
         int k = 0;
         while (k < 16 && r[k] != 0x3a) { nm[k] = (char)(r[k] ^ 0x3a); k++; }
         nm[k] = 0;
-        if (!k || strcasecmp(nm, slash + 1)) continue;
+        if (!k) break;
+        if (strcasecmp(nm, slash + 1)) continue;
         long off = (long)le32(r + 16), stored = (long)le32(r + 20), real = (long)le32(r + 24);
         uint32_t method = le32(r + 28);
         if (off < 0 || stored < 0 || off + stored > p->dir || real < 0 || real > (64L << 20)) return NULL;
         unsigned char *buf = malloc((size_t)real + 1);
         if (!buf) return NULL;
-        long got = method ? lzw_decode(p->bytes + off, stored, buf, real)
+        long got = (method & 2) ? lzw_decode(p->bytes + off, stored, buf, real)
                           : (memcpy(buf, p->bytes + off, (size_t)(stored < real ? stored : real)), stored < real ? stored : real);
         if (got != real) {
             fprintf(stderr, "openscreamer: %s is damaged in the game's files (%ld of %ld bytes)\n", rel, got, real);
@@ -291,8 +333,12 @@ static FILE *packed_open(const char *rel)
         membuf *m = malloc(sizeof *m);
         if (!m) { free(buf); return NULL; }
         m->bytes = buf; m->len = real; m->at = 0;
+#ifdef __APPLE__
+        FILE *f = funopen(m, mem_read, NULL, mem_seek, mem_close);
+#else
         static const cookie_io_functions_t io = { mem_read, NULL, mem_seek, mem_close };
         FILE *f = fopencookie(m, "rb", io);
+#endif
         if (!f) { free(buf); free(m); }
         return f;
 #endif
@@ -385,11 +431,24 @@ static const char *const there2[] = { "CARS111", "CARS211", "CARS311", "CARS411"
                                       "ENVP101", "ENVP111", "ENVP201", "ENVP211", "ENVP301", "ENVP311", "ENVP401", "ENVP411",
                                       "ENVP501", "ENVP601", "ENVP611", "ENVP701", "LOGO1", "MAPS1", "PLATES1", NULL };
 static const char *const anims2[] = { "SCENE011", "SCENE021", "SCENE031", "SCENE041", "SCCAR11", "SCCAR21", "SCCAR31", "SCCAR41", NULL };
+static const char *const gfx_rally[] = {
+    "CARS101", "CARS102", "CARS111", "CARS112", "ENVM11", "ENVM12",
+    "ENVP101", "ENVP102", "ENVP111", "ENVP112", "ENVP201", "ENVP202",
+    "ENVP211", "ENVP212", "ENVP301", "ENVP302", "ENVP311", "ENVP312",
+    "ENVP401", "ENVP402", "ENVP411", "ENVP412", "ENVP501", "ENVP502",
+    "ENVP511", "ENVP512", "ENVP601", "ENVP602", "ENVP611", "ENVP612",
+    "ENVP701", "ENVP702", "ENVP711", "ENVP712", "GAME1", "GAME2",
+    "GRAF2", "LOGO1", "LOGO2", "MAP11", "MAP12", "MAP21",
+    "MAP22", "MAP31", "MAP32", "MAP41", "MAP42", "MAP51",
+    "MAP52", "MAP61", "MAP62", "MAP71", "MAP72", "MAPS1",
+    "MAPS2", "MENU11", "MENU12",
+    NULL };
 static const char *const high2[] = { "MAP1H01", "MAP2H01", "MAP3H01", "MAP4H01", "MAP5H01", "MAP6H01", "MAP7H01", NULL };
 /* the sets: their folder; read through (1) or only looked for (0); 4 the optional one */
 static const char *const folder[] = { "DATA", "GFX", "GFX", "ANIMS", "GFX" };
 static const int whole[] = { 1, 1, 0, 0, 1 };
-static const char *const *const sets1[] = { data1, gfx1, none, none, high1 }, *const *const sets2[] = { data2, gfx2, there2, anims2, high2 };
+static const char *const *const sets1[] = { data1, gfx1, none, none, high1 }, *const *const sets2[] = { data2, gfx2, there2, anims2, high2 },
+    *const *const sets_rally[] = { data2, gfx_rally, none, none, none };
 
 #ifdef MISTER_HYBRID
 /* MISTER: is every container game_check asks for there, in `dir` (game 1 or 2)?  Looked for
@@ -437,10 +496,10 @@ static void game_check(void)
 #endif
     int files = 0, nbad = 0, hi = 1, packs = 0;
     printf("OpenScreamer %s\n", OS_VERSION);
-    printf("Checking %s data in %s ... ", K->game == 2 ? "Screamer 2" : "Screamer", K->data);
+    printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
     fflush(stdout);
     for (int set = 0; set < 5; set++) {             /* DATA, GFX, more GFX, ANIMS, the optional high-resolution files */
-        const char *const *list = (K->game == 2 ? sets2 : sets1)[set];
+        const char *const *list = (K->game == OS_GAME_RALLY ? sets_rally : K->game == 2 ? sets2 : sets1)[set];
         const char *dir = set == 0 ? K->dir_data : set == 3 ? K->dir_anims : K->dir_gfx;
         if (K->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
             size_t at = strlen(bad);
@@ -475,6 +534,29 @@ static void game_check(void)
             nbad++;
         }
     }
+    if (K->game == 2 && K->colors) {
+        for (int set = 1; set < 5; ++set) {
+            const char *const *list = sets2[set];
+            const char *dir = set == 3 ? K->dir_anims : K->dir_gfx;
+            for (int i = 0; list[i]; ++i) {
+                char name2[32]; snprintf(name2, sizeof name2, "%s", list[i]);
+                size_t len = strlen(name2); if (!len || name2[len - 1] != '1') continue;
+                name2[len - 1] = '2'; int ok;
+                if (K->packed) {
+                    snprintf(file, sizeof file, "%s.DAT", name2);
+                    ok = ci_find(dir, file, path, sizeof path);
+                    if (ok && whole[set]) ok = pack_whole(path, &files);
+                } else {
+                    snprintf(path, sizeof path, "%s/%s", K->data, name2); ok = is_dir(path);
+                }
+                if (ok) { ++packs; continue; }
+                if (set == 4) { hi = 0; continue; }
+                size_t at = strlen(bad);
+                snprintf(bad + at, sizeof bad - at, "\n  %s/%s  missing or damaged (65K colours)", folder[set], name2);
+                ++nbad;
+            }
+        }
+    }
     if (nbad) {
         printf("FAILED\n");
         fflush(stdout);
@@ -484,14 +566,14 @@ static void game_check(void)
             char text[400], rest[24] = "";
             if (more) snprintf(rest, sizeof rest, " and %d more", more);
             snprintf(text, sizeof text, "%s's files in %s/ are missing or damaged: %s%s. Copy the game's whole folder again.",
-                     K->game == 2 ? "Screamer 2" : "Screamer", mister_game_path(K->data), names, rest);
+                     os_content_name(K->game), mister_game_path(K->data), names, rest);
             mister_fatal(text);
         }
 #endif
         fprintf(stderr, "openscreamer: %d of the game's files cannot be used:%s\n"
                         "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
                         "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad,
-                        K->game == 2 ? "screamer2" : "screamer");
+                        os_content_slug(K->game));
 #ifdef _WIN32
         {
             char text[2600];
@@ -532,15 +614,22 @@ static void os_help(const char *me)
 "  -data DIR      your copy of the game: the folder that holds its DATA and GFX folders\n"
 "                 default: $OPENSCREAMER_DATA, ./screamer, <program>/screamer\n"
 "                 (a folder of files already unpacked with tools/extract.sh works too)\n"
-"  -game N        1 = Screamer, 2 = Screamer 2.  Default: the one whose files are found\n"
+"  -game N        1 = Screamer, 2 = Screamer 2, 3 = Rally content viewer.  Default: the one whose files are found\n"
 "                 (./screamer, ./screamer2); both found: a first page chooses (the last\n"
 "                 choice lit); -data DIR names either game's folder\n"
-"  -res low|high  320 x 200 or 640 x 400 for this run (Screamer 2's high is STARTH.EXE's);\n"
+"  -colors 256|65k  Screamer 2 / Rally software colour depth (default: 256)\n"
+"  -renderer software|3dfx  Screamer 2 / Rally rendering mode\n"
+"  -backend metal|opengl    Native GPU and display backend (saved by launcher)\n"
+"  -res low|high  320 x 200 or 640 x 400 (3DFX races: 640 x 480) for this run;\n"
 "                 the one kept is RESOLUTION in Screamer's OPTIONS or Screamer 2's GAME\n"
 "                 SETTINGS, in openscreamer.cfg\n"
 "  -home DIR      where settings and saves are kept\n"
 "                 default: $OPENSCREAMER_HOME, this directory if it already holds them,\n"
+#ifdef __APPLE__
+"                 else ~/Library/Application Support/openscreamer (existing ~/.config kept)\n"
+#else
 "                 else ~/.config/openscreamer\n"
+#endif
 "  -d             developer mode: walk / fly round the track, inspection keys\n"
 "\n"
 "\"build/dec/MAPn\" is only a name for track n: it is found in the game's folder, wherever that is.\n"
@@ -554,7 +643,7 @@ static void os_help(const char *me)
 #else
 "  OPTIONS has: DETAIL (LOW, MID, HI as the original; ULTRA draws much further),\n"
 #endif
-"  RESOLUTION (320x200 or 640x400), difficulty, laps, speech, music, records.\n"
+"  RESOLUTION (320x200, 640x400; 3DFX races 640x480), difficulty, laps, speech, music, records.\n"
 "\n"
 "IN A RACE\n"
 "  UP / DOWN      accelerate / brake      LEFT / RIGHT  steer\n"
@@ -632,9 +721,11 @@ static int which_game(const char *dir)
     char gfx[800], path[1024];
     if (!is_dir(dir)) return 0;
     if (ci_find(dir, "GFX", gfx, sizeof gfx) && is_dir(gfx)) {
+        if (ci_find(gfx,"MAP11.DAT",path,sizeof path) && ci_find(gfx,"GRAF2.DAT",path,sizeof path)) return OS_GAME_RALLY;
         if (ci_find(gfx, "MAP1L01.DAT", path, sizeof path)) return 2;
         if (ci_find(gfx, "MAP1L.DAT", path, sizeof path)) return 1;
     }
+    if (ci_find(dir,"MAP11",path,sizeof path) && is_dir(path) && ci_find(dir,"GRAF2",path,sizeof path) && is_dir(path))return OS_GAME_RALLY;
     if (ci_find(dir, "MAP1L01", path, sizeof path) && is_dir(path)) return 2;
     if (ci_find(dir, "MAP1L", path, sizeof path) && is_dir(path)) return 1;
     return 0;
@@ -660,26 +751,53 @@ void os_init(int argc, char **argv)
     if (!K) exit(1);
     const char *data = getenv("OPENSCREAMER_DATA"), *home = getenv("OPENSCREAMER_HOME");
     int game = getenv("OPENSCREAMER_GAME") ? atoi(getenv("OPENSCREAMER_GAME")) : 0;    /* 0: whichever is found */
+    K->backend = os_gpu_backend_available(OS_BACKEND_METAL) ? OS_BACKEND_METAL : OS_BACKEND_DEFAULT;
     K->argv[K->argc++] = argv[0];
     for (int i = 1; i < argc && K->argc < 15; i++) {
         if (!strcmp(argv[i], "-d")) K->dev = 1;
         else if (!strcmp(argv[i], "-data") && i + 1 < argc) data = argv[++i];
         else if (!strcmp(argv[i], "-home") && i + 1 < argc) home = argv[++i];
+        else if (!strcmp(argv[i], "-colors") && i + 1 < argc) {
+            const char *v = argv[++i];
+            if (strcmp(v, "256") && strcmp(v, "65k")) { fprintf(stderr, "-colors needs 256 or 65k\n"); exit(1); }
+            K->colors = !strcmp(v, "65k");
+        }
+        else if (!strcmp(argv[i], "-backend") && i + 1 < argc) {
+            const char *v=argv[++i];
+            int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:-1;
+            if(!os_gpu_backend_available(b)) { fprintf(stderr,"-backend needs an available metal or opengl backend\n");exit(1); }
+            K->backend=b;K->backend_cli=1;
+        }
+        else if (!strcmp(argv[i], "-renderer") && i + 1 < argc) {
+            const char *v = argv[++i];
+            if (strcmp(v, "software") && strcmp(v, "3dfx")) { fprintf(stderr, "-renderer needs software or 3dfx\n"); exit(1); }
+            K->renderer = !strcmp(v, "3dfx");
+            if (K->renderer) K->colors = 1;
+        }
         else if (!strcmp(argv[i], "-game") && i + 1 < argc) game = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-res") && i + 1 < argc) { i++; if (!strcmp(argv[i], "high") || !strcmp(argv[i], "low")) setenv("OS_RES", argv[i], 1); }
         else K->argv[K->argc++] = argv[i];
     }
-    char exe[600] = "";
+    char exe[PATH_MAX] = "";
 #ifdef _WIN32
     DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe - 1);
     exe[n < sizeof exe ? n : 0] = 0;
     for (char *c = exe; *c; c++) if (*c == '\\') *c = '/';
     { char *s = strrchr(exe, '/'); if (n > 0 && s) *s = 0; else strcpy(exe, "."); }
+#elif defined(__APPLE__)
+    uint32_t exe_size = sizeof exe;
+    if (_NSGetExecutablePath(exe, &exe_size) == 0) {
+        char resolved[PATH_MAX];
+        if (realpath(exe, resolved) && strlen(resolved) < sizeof exe)
+            strcpy(exe, resolved);
+        char *slash = strrchr(exe, '/');
+        if (slash) *slash = 0; else strcpy(exe, ".");
+    } else strcpy(exe, ".");
 #else
     ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
     if (n > 0) { exe[n] = 0; char *s = strrchr(exe, '/'); if (s) *s = 0; } else strcpy(exe, ".");
 #endif
-    if (game != 1 && game != 2) game = 0;
+    if (game < 1 || game > OS_GAME_RALLY) game = 0;
 #ifdef MISTER_HYBRID
     /* MISTER: the game is the core's menu entry's, or the one picked from the core's list of
        those found (mister.c); there is no first page choosing it */
@@ -696,22 +814,28 @@ void os_init(int argc, char **argv)
     } else {
         /* a copy of the game first, then files already unpacked; Screamer 2's are
            the same places with a 2 at the end of the name */
-        static const char *const where[7] = { "screamer%s", "%s/screamer%s", "%s/../../screamer%s", "build/dec%s",
-                                              "%s/data%s", "%s/../../build/dec%s", "data%s" };
-        char found[3][700] = { "", "", "" };
-        for (int g = 1; g <= 2; g++)
-            for (int i = 0; i < 7 && !found[g][0]; i++) {
+        static const char *const where[] = { "screamer%s", "%s/screamer%s", "%s/../../screamer%s", "build/dec%s",
+                                              "%s/data%s", "%s/../../build/dec%s", "data%s",
+#ifdef __APPLE__
+                                              "%s/../Resources/screamer%s", "%s/../../../screamer%s",
+#endif
+                                            };
+        char found[4][700] = { "", "", "" };
+        for (int g = 1; g <= OS_GAME_RALLY; g++)
+            for (size_t i = 0; i < sizeof where / sizeof where[0] && !found[g][0]; i++) {
                 char cand[700];
-                if (where[i][0] == '%' && where[i][1] == 's' && where[i][2] == '/') snprintf(cand, sizeof cand, where[i], exe, g == 2 ? "2" : "");
-                else snprintf(cand, sizeof cand, where[i], g == 2 ? "2" : "");
+                if (where[i][0] == '%' && where[i][1] == 's' && where[i][2] == '/') snprintf(cand, sizeof cand, where[i], exe, g == OS_GAME_RALLY ? "rally" : g == 2 ? "2" : "");
+                else snprintf(cand, sizeof cand, where[i], g == OS_GAME_RALLY ? "rally" : g == 2 ? "2" : "");
                 if (is_dir(cand) && which_game(cand) == g) snprintf(found[g], 700, "%s", cand);
             }
         /* no -game: the one that is there; both there: Screamer (the choice between them is the menu's) */
-        if (!game) { K->both = found[1][0] && found[2][0]; game = found[1][0] || !found[2][0] ? 1 : 2; }
-        snprintf(K->data, sizeof K->data, "%.700s", found[game][0] ? found[game] : game == 2 ? "screamer2" : "screamer");
-        if (K->both) snprintf(K->other, sizeof K->other, "%.700s", found[3 - game]);
+        if (!game) { K->both = (found[1][0]!=0)+(found[2][0]!=0)+(found[3][0]!=0)>1; game = found[1][0] ? 1 : found[2][0] ? 2 : found[3][0] ? 3 : 1; }
+        for(int g=1;g<=3;g++)snprintf(K->found[g],sizeof K->found[g],"%s",found[g]);
+        snprintf(K->data, sizeof K->data, "%.700s", found[game][0] ? found[game] : os_content_slug(game));
+        if (K->both && game<3) snprintf(K->other, sizeof K->other, "%.700s", found[3 - game]);
     }
     K->game = game ? game : 1;
+    snprintf(K->found[K->game],sizeof K->found[0],"%s",K->data);
     game_dirs();
     if (home) snprintf(K->home, sizeof K->home, "%s", home);
     else if (is_file(".", "openscreamer.cfg") || is_file(".", "openscreamer.records") || is_file(".", "openscreamer.champ"))
@@ -729,7 +853,17 @@ void os_init(int argc, char **argv)
         h = NULL;
 #endif
         if (xdg && *xdg) snprintf(K->home, sizeof K->home, "%s/openscreamer", xdg);
+#ifdef __APPLE__
+        else if (h && *h) {
+            char legacy[768];
+            snprintf(legacy, sizeof legacy, "%s/.config/openscreamer", h);
+            /* Preserve an existing pre-port installation without copying saves. */
+            if (is_dir(legacy)) snprintf(K->home, sizeof K->home, "%s", legacy);
+            else snprintf(K->home, sizeof K->home, "%s/Library/Application Support/openscreamer", h);
+        }
+#else
         else if (h && *h) snprintf(K->home, sizeof K->home, "%s/.config/openscreamer", h);
+#endif
         else strcpy(K->home, ".");
     }
     if (strcmp(K->home, ".")) {
@@ -754,26 +888,71 @@ void os_init(int argc, char **argv)
 #endif
         exit(1);
     }
+    if (K->renderer) K->colors = 1;
+#ifdef MISTER_HYBRID
+    if (K->game==OS_GAME_RALLY) { fprintf(stderr,"Rally content viewer is a standalone feature\n");exit(1); }
+    if (K->colors) { fprintf(stderr, "65K colours are a standalone feature\n"); exit(1); }
+#endif
+    if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY))) {
+        fprintf(stderr, "3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n"); exit(1);
+    }
     game_check();
 }
 
+int os_backend(void) { return K ? K->backend : OS_BACKEND_DEFAULT; }
+void os_select_backend(int backend)
+{ if(K && os_gpu_backend_available(backend)){K->backend=backend;K->backend_selected=1;} }
+void os_configure_backend(int backend)
+{ if(K && !K->backend_cli && !K->backend_selected && os_gpu_backend_available(backend))K->backend=backend; }
+int os_highcolor(void) { return K && (K->game == 2 || K->game == OS_GAME_RALLY) && K->colors; }
+int os_renderer(void) { return K && (K->game == 2 || K->game == OS_GAME_RALLY) ? K->renderer : 0; }
+void os_select_renderer(int renderer, int highcolor)
+{
+#ifdef MISTER_HYBRID
+    (void)renderer; (void)highcolor;
+#else
+    if (K) { K->renderer = renderer != 0; K->colors = renderer || highcolor;
+        printf("renderer: %s, colours: %s\n", K->renderer ? os_gpu_backend_name(K->backend) : "software", K->colors ? "65K" : "256"); fflush(stdout); }
+#endif
+}
+/* Logical paths remain stable in the game's logic. Graphics dialect selection
+ * belongs to the content service; callers may also explicitly request set 2. */
+const char *os_graphics_path(const char *path, char *out, size_t cap)
+{
+    if (!os_highcolor() || strncmp(path, "build/dec/", 10)) return path;
+    const char *slash = strchr(path + 10, '/'), *ext = strrchr(path, '.');
+    if (!slash || !ext || slash == path + 10 || slash[-1] != '1') return path;
+    const char *name = path + 10;
+    size_t clen = (size_t)(slash - name);
+    if (!((clen == 7 && !strncasecmp(name, "MAP", 3) && (name[4] == 'L' || name[4] == 'H')) ||
+        !strncasecmp(name, "CARS", 4) || !strncasecmp(name, "ENVM", 4) || !strncasecmp(name, "ENVP", 4) ||
+        !strncasecmp(name, "MENU", 4) || !strncasecmp(name, "GAME", 4) || !strncasecmp(name, "GRAF", 4) ||
+        !strncasecmp(name, "LOGO", 4) || !strncasecmp(name, "MAPS", 4) || !strncasecmp(name, "PLATES", 6) ||
+        !strncasecmp(name, "SCENE", 5) || !strncasecmp(name, "SCCAR", 5))) return path;
+    /* The logic's own font/sprite loaders retain their indexed ABI. The host
+     * requests their 65K counterparts explicitly. COL/SMG are only indexed. */
+    if (!strcasecmp(ext, ".COL") || !strcasecmp(ext, ".SMG") ||
+        !strcasecmp(ext, ".FNT") || !strcasecmp(ext, ".SPR")) return path;
+    size_t n = strlen(path);
+    if (n >= cap) return path;
+    memcpy(out, path, n + 1); out[slash - path - 1] = '2';
+    return out;
+}
 int   os_dev(void)  { return K && K->dev; }
 int   os_game(void) { return K ? K->game : 1; }
 int   os_both_games(void) { return K && K->both; }
 /* BOTH GAMES FOUND (the chooser, main.c): from now on the other one -- its folders, its check,
    and none of the first one's containers kept */
-void  os_select_game(int g)
+int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
+void os_select_game(int g)
 {
-    if (!K || !K->both || (g != 1 && g != 2) || g == K->game) return;
-    char was[800];
-    snprintf(was, sizeof was, "%s", K->data);
-    snprintf(K->data, sizeof K->data, "%s", K->other);
-    snprintf(K->other, sizeof K->other, "%s", was);
-    K->game = g;
-    game_dirs();
-    for (int i = 0; i < PACKS; i++) { free(K->pack[i].bytes); memset(&K->pack[i], 0, sizeof K->pack[i]); }
+    if(!os_game_available(g))return;
+    if(g==K->game){game_check();return;}
+    snprintf(K->data,sizeof K->data,"%s",K->found[g]);K->game=g;game_dirs();
+    for(int i=0;i<PACKS;i++){free(K->pack[i].bytes);memset(&K->pack[i],0,sizeof K->pack[i]);}
     game_check();
 }
+const char *os_startup_argument(void) { return K->argc>1 ? K->argv[1] : NULL; }
 int   os_argc(void) { return K->has_next ? K->next_argc : K->argc; }
 char **os_argv(void) { return K->has_next ? K->next_argv : K->argv; }
 const char *os_data_dir(void) { return K ? K->data : "build/dec"; }
@@ -801,6 +980,19 @@ void os_next(int argc, const char *a1, const char *a2)
     K->has_next = argc > 0;
 }
 
+void os_return_to_launcher(void)
+{
+    if (!os_both_games() || !os_getenv("OS_GAME_CHOSEN")) return;
+    os_unsetenv("OS_GAME_CHOSEN");
+    os_unsetenv("OS_FROM_MENU");
+    os_unsetenv("OS_FROM_RACE");
+    os_unsetenv("OS_INTRO");
+    os_unsetenv("OS_INTRO_DONE");
+    os_select_game(OS_GAME_SCREAMER);
+    os_select_renderer(0, 0);
+    os_next(1, NULL, NULL);
+}
+
 const char *os_path(const char *path)
 {
     static char buf[8][1024];
@@ -809,6 +1001,8 @@ const char *os_path(const char *path)
     char *out = buf[at++ & 7];
     if (!strncmp(path, "build/dec/", 10)) snprintf(out, 1024, "%s/%s", K->data, path + 10);
     else if (!strcmp(path, "build/dec")) snprintf(out, 1024, "%s", K->data);
+    else if (!strncmp(path,"openscreamer.",13) && K->game==OS_GAME_RALLY && strncmp(path,"openscreamer.rally.",19))
+        snprintf(out,1024,"%s/openscreamer.rally.%s",K->home,path+13);
     else if (!strncmp(path, "openscreamer.", 13)) snprintf(out, 1024, "%s/%s", K->home, path);
     else if (!strncmp(path, "S2REPLAYS/", 10)) {          /* Screamer 2's replays (the game's REPLAYS folder, its files as they are) */
         snprintf(out, 1024, "%s/openscreamer.s2replays", K->home);
@@ -826,15 +1020,21 @@ const char *os_path(const char *path)
 
 /* a file of the game's CONFIG folder (CONTROLS.CFG), any letter case; NULL when
    the data directory is not a copy of the game or has no such file */
-FILE *os_config_open(const char *name)
+static FILE *open_game_subfile(const char *folder,const char *name)
 {
     char dir[1024], file[1300];
-    if (!K || !ci_find(K->data, "CONFIG", dir, sizeof dir) || !ci_find(dir, name, file, sizeof file)) return NULL;
+    if (!K || !ci_find(K->data, folder, dir, sizeof dir) || !ci_find(dir, name, file, sizeof file)) return NULL;
     return fopen(file, "rb");
 }
 
+FILE *os_config_open(const char *name) { return open_game_subfile("CONFIG",name); }
+FILE *os_visibility_table_open(void) { return open_game_subfile("TABS","VIS.TAB"); }
+FILE *os_replay_open(const char *name) { return open_game_subfile("REPLAYS",name); }
+
 FILE *os_fopen(const char *path, const char *mode)
 {
+    char selected[1024];
+    if (path && mode && mode[0] == 'r') path = os_graphics_path(path, selected, sizeof selected);
     if (K && K->packed && path && mode && mode[0] == 'r' && !strncmp(path, "build/dec/", 10))
         return packed_open(path + 10);
     return fopen(os_path(path), mode);
@@ -893,9 +1093,46 @@ void *os_realloc(void *p, size_t n)
     return q;
 }
 
+/* ASan poisons padding between globals. A section snapshot deliberately
+ * includes that padding, but must not unpoison it for the rest of the game.
+ * Only this byte copy bypasses instrumentation; ordinary asset/frame accesses
+ * remain checked. Volatile prevents folding it into intercepted memcpy. */
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+__attribute__((no_sanitize("address")))
+static void state_copy(void *to, const void *from, size_t bytes)
+{
+    volatile unsigned char *d = to;
+    const volatile unsigned char *s = from;
+    for (size_t i = 0; i < bytes; ++i) d[i] = s[i];
+}
+#else
+#define state_copy memcpy
+#endif
+#else
+#define state_copy memcpy
+#endif
+
 void os_state_save(void)
 {
     keep *k = K;
+#ifdef __APPLE__
+    /* Mach-O keeps zero-fill globals in two sections. Do not snapshot __got,
+       __DATA_CONST, or SDL's statics. __dso_handle identifies this image. */
+    const char *names[] = { "__data", "__bss", "__common" };
+    for (size_t i = 0; i < 3; ++i) {
+        unsigned long len = 0;
+        unsigned char *at = getsectiondata(&__dso_handle, "__DATA", names[i], &len);
+        k->sections[i].at = at;
+        k->sections[i].len = len;
+        k->sections[i].copy = len ? malloc(len) : NULL;
+        if (len && (!at || !k->sections[i].copy)) {
+            fprintf(stderr, "openscreamer: cannot save initial game state (%s)\n", names[i]);
+            exit(1);
+        }
+        if (len) state_copy(k->sections[i].copy, at, len);
+    }
+#else
     k->data_len = (size_t)(_edata - __data_start);
     k->data_copy = malloc(k->data_len ? k->data_len : 1);
     memcpy(k->data_copy, __data_start, k->data_len);
@@ -916,6 +1153,7 @@ void os_state_save(void)
         k->bss_at[n] = (size_t)(p - w); k->bss_val[n] = *p; n++;
     }
     k->bss_n = n;
+#endif
 }
 
 void os_state_restore(void)
@@ -927,10 +1165,16 @@ void os_state_restore(void)
         b->magic = 0;
         free(b);
     }
+#ifdef __APPLE__
+    for (size_t i = 0; i < 3; ++i)
+        if (k->sections[i].len)
+            state_copy(k->sections[i].at, k->sections[i].copy, k->sections[i].len);
+#else
     memcpy(__data_start, k->data_copy, k->data_len);
     memset(__bss_start, 0, (size_t)(_end - __bss_start));
     uintptr_t *w = (uintptr_t *)(((uintptr_t)__bss_start + sizeof(uintptr_t) - 1) & ~(sizeof(uintptr_t) - 1));
     for (size_t i = 0; i < k->bss_n; i++) w[k->bss_at[i]] = k->bss_val[i];
+#endif
 }
 
 /* ---- the environment, remembered (port.h) ---- */
