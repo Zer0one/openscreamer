@@ -1,0 +1,1221 @@
+{
+  "version": 3,
+  "date": "2026-11-24",
+  "kind": "original_native_reconciliation",
+  "canonical": true,
+  "overall_completion_percent": null,
+  "denominator_frozen": false,
+  "all_simplifications_identified": false,
+  "scope": "Recomp fedele di Screamer Rally; preservare il confine host per Libretro senza implementare il core. S4x4 resta separato.",
+  "evidence_limits": "Per l'inventario e le modifiche native consultare SCREAMER_RALLY_F0.md. Le prove di routine, di guida e di selezione della pausa hanno perimetri distinti.",
+  "historical_checklist": {
+    "gates_recorded": 32,
+    "gates_total": 32,
+    "meaning": "Solo checklist v1; non misura fedeltà o completamento della recomp."
+  },
+  "active_steps": {
+    "R1": "riesame del perimetro e delle varianti",
+    "R2": "prove locali conservate; riesame integrazione e casi limite",
+    "R3": "riaperto: gara e presentazione non complete",
+    "R4": "riaperto: avvio/frontend/persistenza non completi",
+    "R5": "ricertificazione finale necessaria; prove di installazione pregresse conservate"
+  },
+  "groups": {
+    "G1": {
+      "status": "revalidation_required",
+      "completion_percent": null
+    },
+    "G2": {
+      "status": "revalidation_required",
+      "completion_percent": null
+    },
+    "G3": {
+      "status": "revalidation_required",
+      "completion_percent": null
+    },
+    "G4": {
+      "status": "reopened",
+      "completion_percent": null
+    },
+    "G5": {
+      "status": "reopened",
+      "completion_percent": null
+    },
+    "G6": {
+      "status": "reopened",
+      "completion_percent": null
+    },
+    "G7": {
+      "status": "reopened",
+      "completion_percent": null
+    },
+    "G8": {
+      "status": "reopened",
+      "completion_percent": null
+    }
+  },
+  "inventory": {
+    "rally": {
+      "reference_build": "rally_italian_software",
+      "image": "/Users/andrea/dev/open-screamer/build/assessment/rally-re/rally-fixed.bin",
+      "image_sha256": "87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67",
+      "layout_sha256": "dac32c1a5656e61eafb2f960587ee2dbf7a734087622c3545f80098101009bec",
+      "export_sha256": "bde31519076256814ff088188ec03ae9c330d08e020d0e5c3a7afda8851f3ed7",
+      "facts_sha256": "abdac636d7ba229fad332dfed140db8c019754c33a3d211cd5e8d42ead9ffcab",
+      "crt_entry": "0xade00",
+      "functions": 928,
+      "functions_in_32bit_code": 927,
+      "curated_role_owners": 80,
+      "code32_bytes": 865807,
+      "decoded_instruction_bytes": 323717,
+      "function_owned_instruction_bytes": 305566,
+      "unowned_instruction_bytes": 18151,
+      "undecoded_bytes": 542090,
+      "undecoded_nonzero_bytes": 295447,
+      "indirect_sites": 215,
+      "indirect_without_analysis_targets": 175,
+      "outside32_entries": [
+        "0x23b"
+      ],
+      "indirect_categories": {
+        "jump_table_with_analysis_targets": 24,
+        "callback_or_function_pointer": 52,
+        "unresolved_jump": 3,
+        "platform_interrupt": 114,
+        "far_call_service_boundary": 22
+      },
+      "direct_reachable_from_crt": 772
+    },
+    "STARTH": {
+      "reference_build": "rally_italian_software_high",
+      "image": "/Users/andrea/dev/open-screamer/build/verification/scope-reconciliation/STARTH.bin",
+      "image_sha256": "1a6934a28b5071ca8c1d47656bd1235bf9ebf7f62fec6082b696c27ddeb29152",
+      "layout_sha256": "a377ebfbbb0a8a2856d4172892d78749744e854af499cde33589f1ac9b1b11ce",
+      "export_sha256": "bd9f4717a3be372a8b738bf4e92f2c6a669f9885fda604ea328beb1a449979e0",
+      "facts_sha256": "ccb43d94ac97cbc2b0f97814cdfb1bada1c4502dbe4a2d4d3f955b200e2fa918",
+      "crt_entry": "0xae330",
+      "functions": 881,
+      "functions_in_32bit_code": 880,
+      "curated_role_owners": 17,
+      "code32_bytes": 863039,
+      "decoded_instruction_bytes": 289634,
+      "function_owned_instruction_bytes": 258769,
+      "unowned_instruction_bytes": 30865,
+      "undecoded_bytes": 573405,
+      "undecoded_nonzero_bytes": 320440,
+      "indirect_sites": 215,
+      "indirect_without_analysis_targets": 177,
+      "outside32_entries": [
+        "0x23b"
+      ],
+      "indirect_categories": {
+        "jump_table_with_analysis_targets": 22,
+        "callback_or_function_pointer": 52,
+        "platform_interrupt": 117,
+        "far_call_service_boundary": 22,
+        "unresolved_jump": 2
+      },
+      "direct_reachable_from_crt": 764
+    },
+    "START65L": {
+      "reference_build": "rally_italian_65k_low",
+      "image": "/Users/andrea/dev/open-screamer/build/verification/scope-reconciliation/START65L.bin",
+      "image_sha256": "1159d916e25ee25fbac2ce9373ed258e5a64e59a45adc016aac906cd615744d0",
+      "layout_sha256": "86869f17f9c9f97e4bd35f20bb94fbd03e649281ca387e928f786ee0c778f710",
+      "export_sha256": "fe2510774764d8416aa24d4d67cdaf827d412559e81b5efb7a9c6186dcab22f8",
+      "facts_sha256": "ae2b5df6f37fe189c10eaf4b79e68b7812d13ef03e2ed41da2d24769bdc8fc38",
+      "crt_entry": "0xc6574",
+      "functions": 861,
+      "functions_in_32bit_code": 860,
+      "curated_role_owners": 17,
+      "code32_bytes": 963217,
+      "decoded_instruction_bytes": 285785,
+      "function_owned_instruction_bytes": 256575,
+      "unowned_instruction_bytes": 29210,
+      "undecoded_bytes": 677432,
+      "undecoded_nonzero_bytes": 359287,
+      "indirect_sites": 208,
+      "indirect_without_analysis_targets": 170,
+      "outside32_entries": [
+        "0x23b"
+      ],
+      "indirect_categories": {
+        "jump_table_with_analysis_targets": 22,
+        "callback_or_function_pointer": 52,
+        "platform_interrupt": 110,
+        "far_call_service_boundary": 22,
+        "unresolved_jump": 2
+      },
+      "direct_reachable_from_crt": 746
+    },
+    "START65H": {
+      "reference_build": "rally_italian_65k_high",
+      "image": "/Users/andrea/dev/open-screamer/build/verification/scope-reconciliation/START65H.bin",
+      "image_sha256": "bf6d09b13dc16cd2e01154a22df3325d759637f4e84deada3e76301abf987b80",
+      "layout_sha256": "ea280a6ec17a7db3c1a53b2b91e87f29c057b2123bbfb30c8a178964ef194959",
+      "export_sha256": "14ca9157087a58145c9d836fa14a136d9bde7a06e914df25685b6e157d180955",
+      "facts_sha256": "1f17c6031764a3f719631129586a7fdd4dcbfffdd05117ee896d78e417ec2ee1",
+      "crt_entry": "0xc69f4",
+      "functions": 868,
+      "functions_in_32bit_code": 867,
+      "curated_role_owners": 17,
+      "code32_bytes": 960385,
+      "decoded_instruction_bytes": 288692,
+      "function_owned_instruction_bytes": 255609,
+      "unowned_instruction_bytes": 33083,
+      "undecoded_bytes": 671693,
+      "undecoded_nonzero_bytes": 354488,
+      "indirect_sites": 209,
+      "indirect_without_analysis_targets": 171,
+      "outside32_entries": [
+        "0x23b"
+      ],
+      "indirect_categories": {
+        "jump_table_with_analysis_targets": 22,
+        "callback_or_function_pointer": 52,
+        "platform_interrupt": 111,
+        "far_call_service_boundary": 22,
+        "unresolved_jump": 2
+      },
+      "direct_reachable_from_crt": 743
+    },
+    "rally-3dfx": {
+      "reference_build": "rally_italian_3dfx",
+      "image": "/Users/andrea/dev/open-screamer/build/assessment/rally-re/rally-3dfx-fixed.bin",
+      "image_sha256": "a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154",
+      "layout_sha256": "590060a6103ead97dca09fabc2c21d0f889557dab1f9a6cb7acffe5c6c5c7f4e",
+      "export_sha256": "dd949fa0f733694deb5b15aa12d81bc2da8a9489b94c9ab322c0820e7378e12f",
+      "facts_sha256": "a49b57ac04ba3aa7a1b10da9896b5153275b301ce30ed5229c856da14b29c096",
+      "crt_entry": "0xbf194",
+      "functions": 933,
+      "functions_in_32bit_code": 931,
+      "curated_role_owners": 20,
+      "code32_bytes": 847312,
+      "decoded_instruction_bytes": 279389,
+      "function_owned_instruction_bytes": 256288,
+      "unowned_instruction_bytes": 23101,
+      "undecoded_bytes": 567923,
+      "undecoded_nonzero_bytes": 280828,
+      "indirect_sites": 216,
+      "indirect_without_analysis_targets": 178,
+      "outside32_entries": [
+        "0x4",
+        "0x23b"
+      ],
+      "indirect_categories": {
+        "jump_table_with_analysis_targets": 22,
+        "callback_or_function_pointer": 54,
+        "platform_interrupt": 115,
+        "far_call_service_boundary": 22,
+        "unresolved_jump": 3
+      },
+      "direct_reachable_from_crt": 780
+    }
+  },
+  "curated_roles": 241,
+  "bounded_metrics": {
+    "camera_original_role_mapping": {
+      "numerator": 50,
+      "denominator": 50,
+      "percent": 100
+    },
+    "camera_native_output_evidence": {
+      "numerator": 10,
+      "denominator": 10,
+      "percent": 100
+    },
+    "camera_integrated_player_views": {
+      "numerator": 4,
+      "denominator": 10,
+      "percent": 40
+    },
+    "attract_original_controller_scenarios": {
+      "numerator": 25,
+      "denominator": 25,
+      "percent": 100
+    },
+    "attract_installed_launcher_profiles": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    },
+    "attract_original_exit_emblem_profiles": {
+      "numerator": 5,
+      "denominator": 5,
+      "percent": 100
+    },
+    "attract_indexed_display_exit_paths": {
+      "numerator": 4,
+      "denominator": 4,
+      "percent": 100
+    },
+    "battle_name_original_cases": {
+      "numerator": 25,
+      "denominator": 25,
+      "percent": 100
+    },
+    "battle_name_installed_profiles_with_restart": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    },
+    "battle_name_cocoa_backends": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100
+    },
+    "battle_second_name_idle_return_startl_native": {
+      "numerator": 1,
+      "denominator": 1,
+      "percent": 100
+    },
+    "solo_quit_rendered_launcher": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    },
+    "battle_selector_motion_original_native": {
+      "numerator": 750,
+      "denominator": 750,
+      "percent": 100
+    },
+    "options_original_native_draw_lists": {
+      "numerator": 360,
+      "denominator": 360,
+      "percent": 100
+    },
+    "battle_original_native_race_configurations": {
+      "numerator": 1400,
+      "denominator": 1400,
+      "percent": 100
+    },
+    "battle_selector_installed_routes": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    },
+    "battle_original_frame_dispatch": {
+      "numerator": 280,
+      "denominator": 280,
+      "percent": 100
+    },
+    "battle_original_native_standings": {
+      "numerator": 640,
+      "denominator": 640,
+      "percent": 100
+    },
+    "battle_installed_race_entries": {
+      "numerator": 12,
+      "denominator": 12,
+      "percent": 100
+    },
+    "battle_installed_cocoa_picture_4_3": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    },
+    "battle_finish_input_and_draw_lists": {
+      "numerator": 800,
+      "denominator": 800,
+      "percent": 100
+    },
+    "direction_sign_states_and_draws": {
+      "numerator": 30600,
+      "denominator": 30600,
+      "percent": 100
+    },
+    "battle_installed_finish_and_rematch": {
+      "numerator": 6,
+      "denominator": 6,
+      "percent": 100
+    }
+  },
+  "findings": [
+    {
+      "id": "SR01",
+      "classification": "omissione",
+      "steps": [
+        "R4"
+      ],
+      "title": "Presentazioni Virgin / Milestone",
+      "assessment": "Il launcher avvia i marchi Virgin e Milestone con sprite, testo e timer di Rally. Verificati i due marchi nelle cinque varianti DOSBox-X e nelle sei configurazioni native.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "docs/assessment/SCREAMER_RALLY_F1.md"
+      ],
+      "status": "partially_verified",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Restore the presentation state machine, sprite indices, timing and skip branches.",
+        "startl_anchors": [
+          "0x31e44",
+          "0x26c1c",
+          "0x3a4b0",
+          "0x2f5bc"
+        ]
+      }
+    },
+    {
+      "id": "SR02",
+      "classification": "omissione",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Attract mode",
+      "assessment": "La demo usa sei auto AI, camere a bordo pista, crediti localizzati e ritorno al nome. Verificati cinque scenari per eseguibile e il ciclo naturale China → Canada → Italy → China in STARTL nativo. La parità della traiettoria e della cadenza di gara dipende da F3.",
+      "evidence": [
+        "docs/assessment/rally_routine_manifest.json",
+        "docs/assessment/SCREAMER_RALLY_F1.md"
+      ],
+      "status": "partially_verified",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Start the original six-actor demonstration via the dispatched callback. Restore the cycling demo selector and its exit state.",
+        "startl_anchors": [
+          "0x2fcd4",
+          "0x31e44",
+          "0x23670",
+          "0x2f5bc"
+        ]
+      }
+    },
+    {
+      "id": "SR03",
+      "classification": "sostituzione",
+      "steps": [
+        "R4"
+      ],
+      "title": "Logo e ordine delle schermate",
+      "assessment": "L’emblema è visibile nei cinque eseguibili originali. Nelle due versioni indicizzate il ciclo gara lo presenta dopo il ripristino della palette. Quattro confronti documentano il percorso verso la pagina del nome.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "docs/assessment/SCREAMER_RALLY_F1.md",
+        "tools/verify_rally_indexed_handoff.py"
+      ],
+      "status": "verified_for_attract_to_name",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Restore the post-demo presentation and transition to player name. Keep the original logo and bank resources.",
+        "startl_anchors": [
+          "0x2f5bc",
+          "0x31e44",
+          "0x34d60"
+        ]
+      }
+    },
+    {
+      "id": "SR04",
+      "classification": "sostituzione",
+      "steps": [
+        "R4"
+      ],
+      "title": "Conferma di uscita",
+      "assessment": "La conferma singola usa il titolo 5 e le stringhe 163/52/53. Il C conserva No alla riapertura. Dieci transizioni coincidono con ciascuno dei cinque originali. Ripristinata la camera del nome, verificata in tutte le build. Il Sì termina la sessione Rally e richiama il launcher. Esc nei due nomi Battle torna a Multigiocatore. Verificati 25 casi originali e sei percorsi del bundle. Uscita singola verificata dal launcher alla gara dimostrativa e ritorno al launcher dopo No e Sì, in 6/6 profili.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "tools/verify_rally_battle_name.py",
+        "tools/verify_rally_battle_routes.py",
+        "docs/assessment/SCREAMER_RALLY_F1.md",
+        "tools/verify_rally_quit_launcher.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Use the localized original question and answer selection over the name scene. Keep the launcher as the confirmed host exit destination.",
+        "startl_anchors": [
+          "0x34d60",
+          "0x2fcd4"
+        ]
+      }
+    },
+    {
+      "id": "SR05",
+      "classification": "sostituzione",
+      "steps": [
+        "R3"
+      ],
+      "title": "HUD e tachimetro",
+      "assessment": "Ripristinati in gara singola quadrante 22, lancetta, velocità, marcia e tempi. I quattro sprite originali di partenza sono selezionati in base a clock, modalità e flag veicolo. Il risultato, gli altri modi e le condizioni di tutti i messaggi restano aperti.",
+      "evidence": [
+        "port/src/rally_effects.h",
+        "tools/rally_f0_instruments.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Replace the compact race overlay with the selected original timing and instrument routines. Keep validated pixel and font access services.",
+        "startl_anchors": [
+          "0x25ddc",
+          "0x26c1c",
+          "0x3a4b0",
+          "0x3af88"
+        ]
+      }
+    },
+    {
+      "id": "SR06",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R4"
+      ],
+      "title": "Profili colore dei menu",
+      "assessment": "GRAF2 is the original menu artwork bank. The native forced high-colour mesh bank was incorrect for STARTL and STARTH. The five original archive selectors and both indexed palette converters have been checked.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "build/verification/rally-f0/owners.log",
+        "build/verification/rally-f0/selected-owners.json",
+        "tools/verify_rally_menu_banks.py",
+        "tools/capture_rally_menu_colour.py",
+        "build/verification/rally-f0/menu-bank-palettes.json"
+      ],
+      "status": "mesh_banks_and_palette_conversion_restored_composition_and_lifetime_open",
+      "f0_decision": {
+        "action": "retain_and_review",
+        "scope": "Retain GRAF2 acquisition. Select original mesh banks and apply the indexed page palette. Continue the compositor and resource lifetime review.",
+        "startl_anchors": [
+          "0x39650",
+          "0x39e7c"
+        ]
+      }
+    },
+    {
+      "id": "SR07",
+      "classification": "sostituzione",
+      "steps": [
+        "R4"
+      ],
+      "title": "Pagine e navigazione",
+      "assessment": "La quarta icona apre Multigiocatore e la prima riga Battle avvia i due nomi originali. Le vecchie utilities rimangono accessibili da una fixture di regressione. Altre pagine e transizioni devono ancora essere qualificate.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_FRONTEND.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Replace the native page switch and synthetic page rows with the original page calls. Keep platform preferences in the launcher.",
+        "startl_anchors": [
+          "0x2fcd4",
+          "0x30610",
+          "0x37528",
+          "0x37944"
+        ]
+      }
+    },
+    {
+      "id": "SR08",
+      "classification": "copertura_aperta",
+      "steps": [
+        "R4"
+      ],
+      "title": "Callback e ciclo delle pagine",
+      "assessment": "Le 84 scritture dirette note di STARTL sono risolte nel contratto di ritorno normale. Il confronto F0.2 registra i siti per tutte le varianti. Alias e condizioni di esecuzione richiedono evidenza distinta.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_COVERAGE.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "correct",
+        "scope": "Recover the original page dispatch, registration and return paths, including writes by routines external to the pages.",
+        "startl_anchors": [
+          "0x2fcd4",
+          "0x31190",
+          "0x314f8",
+          "0x31e44"
+        ]
+      }
+    },
+    {
+      "id": "SR09",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R4"
+      ],
+      "title": "Tempi, garage, report e premi",
+      "assessment": "Movimenti numerici e tabelle hanno prove parziali; ciclo degli asset, dissolvenze, input, ordine degli effetti e percorsi di rientro non hanno certificazione completa.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_FRONTEND.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Retain verified rotation, interpolation and token arithmetic. Correct page ownership, resource release, timing and input sequencing.",
+        "startl_anchors": [
+          "0x10280",
+          "0x2add8",
+          "0x31ff4",
+          "0x333dc",
+          "0x33f4c",
+          "0x38a44"
+        ]
+      }
+    },
+    {
+      "id": "SR10",
+      "classification": "integrazione_incompleta",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Telecamere e specchio",
+      "assessment": "Le dieci pose hanno un confronto numerico. Lo specchio è integrato nella gara singola e provato su sei profili. In Italia restano differenze nella scena riflessa rispetto alle due catture originali. I chiamanti di replay e fine gara richiedono ulteriore verifica.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_CAMERA_AUDIT.md",
+        "docs/assessment/SCREAMER_RALLY_F1.md"
+      ],
+      "status": "partially_verified",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Retain the verified player pose calculations. Restore trackside selection, target selection and mirror composition.",
+        "startl_anchors": [
+          "0x12874",
+          "0x12c40",
+          "0x140e4",
+          "0x13928"
+        ]
+      }
+    },
+    {
+      "id": "SR11",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R3"
+      ],
+      "title": "Proiezione e composizione",
+      "assessment": "original_projection è abilitato per drive_mode con render 3Dfx; software usa un altro focale. Verificare la differenza contro ciascun originale, non presumere che debbano essere identici.",
+      "evidence": [
+        "port/src/rally_viewer.h"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "review",
+        "scope": "Measure the software and accelerator projection and clip boundaries at their owning routines before choosing a shared implementation.",
+        "startl_anchors": [
+          "0x12874"
+        ]
+      }
+    },
+    {
+      "id": "SR12",
+      "classification": "copertura_aperta",
+      "steps": [
+        "R3"
+      ],
+      "title": "Riflessi e pipeline grafica",
+      "assessment": "Segnalazioni aperte su lunotto e copertura dei riflessi; fix puntuali non certificano materiali, ordinamento, trasparenza, ombre, nebbia, filtraggio e dithering. Estendere il confronto a S2 per i servizi condivisi.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_COVERAGE.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Retain the fixture-tested boundaries of texture conversion and fog generation. Restore or correct material submission and rasterization only against original state and pixels.",
+        "startl_anchors": [
+          "0x1575c"
+        ],
+        "rally_3dfx_anchors": [
+          "0xccae2",
+          "0xcc388",
+          "0x5527a"
+        ]
+      }
+    },
+    {
+      "id": "SR13",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R3"
+      ],
+      "title": "Clock e interpolazione",
+      "assessment": "Simulazione nativa a 25 Hz, parametri di easing e interpolazione host richiedono verifica del contratto temporale e dei side effect nei diversi modi. La frequenza fissa non è, da sola, prova di errore. Confrontate sei sequenze per ciascuno dei due clock nelle sei immagini. Le cinque SR attendono almeno un tick contro due in S2 italiano. Verificati filtro, clamp, azzeramento e selettore easing menu. Il passo fisso del port diverge sugli input temporali variabili. Il menu nativo ora usa il suo filtro originale, con 105 passi verificati; la gara resta aperta. Verificati i 5.000 coefficienti ordinari in ciascuna edizione e il selettore della riga su 155 passi.",
+      "evidence": [
+        "port/src/rally_viewer.h",
+        "tools/rally_f0_clocks.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "correct",
+        "scope": "Drive frame and interpolation from the original elapsed and simulation time sources. Retain arithmetic verified for an explicit time step.",
+        "startl_anchors": [
+          "0x3e5b3",
+          "0x3e64c",
+          "0x23d34"
+        ]
+      }
+    },
+    {
+      "id": "SR14",
+      "classification": "sostituzione",
+      "steps": [
+        "R4"
+      ],
+      "title": "Profilo e record",
+      "assessment": "CHOICE.DAT e replay hanno ora owner originali in G7. Restano diversi formato, inizializzazione, classifiche e politiche del profilo nativo.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_FRONTEND.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Restore original profile field semantics, initialization and update policy. Preserve the existing host format as a migration input.",
+        "startl_anchors": [
+          "0x2a51c",
+          "0x2a8e4"
+        ]
+      }
+    },
+    {
+      "id": "SR15",
+      "classification": "sostituzione",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Ghost e replay",
+      "assessment": "Record nativi fissi da 40 ms sostituiscono record DOS temporizzati; file OSR e un ultimo replay per pista. Confrontare 0x3dd28/0x3dc60, clock, fine record, selezione, sostituzione e riproduzione. Verificati i due clock, sei controlli, arresto, scrittura e lettura originali in cinque SR e S2 italiano. Header 724/636 byte, record 32 byte. Integrazione aperta.",
+      "evidence": [
+        "port/src/rally_attack_host.h",
+        "tools/rally_f0_replays.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Restore the two original clock values, six controls, termination and replay selection, writing and reading compatible semantics.",
+        "startl_anchors": [
+          "0x3dd28",
+          "0x3dc60",
+          "0x29f14",
+          "0x2a024",
+          "0x2ce80"
+        ]
+      }
+    },
+    {
+      "id": "SR16",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Audio e musica",
+      "assessment": "Mixer e servizi host hanno evidenza numerica/PCM parziale, non una verifica completa di chiamate, guadagni, pan, priorità, pause e transizioni. L’ascolto resta distinto dalle misure.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_RACE.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "review",
+        "scope": "Keep the host audio output boundary. Match event order, sample choice, pause/resume, priorities and music transitions at SR callers.",
+        "startl_anchors": [
+          "0x28ce4",
+          "0x24e38"
+        ]
+      }
+    },
+    {
+      "id": "SR17",
+      "classification": "copertura_aperta",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Gara, pausa e risultato",
+      "assessment": "Il menu pausa ha 120 confronti nei cinque eseguibili. F2.14 e F3.11 accettati dopo il confronto dei 360 attraversamenti del DOS e le prove da traguardo a risultati nel bundle. La telecamera e la registrazione finale ora partono dal medesimo aggiornamento. Restano i dettagli di posa, il formato replay DOS e gli stati audio e temporali della pausa.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_RACE.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Keep the tested signed sector crossings and the sector timer. Restore the result, pause, replay and re-entry branches from the original game loop.",
+        "startl_anchors": [
+          "0x1cb64",
+          "0x1c97c",
+          "0x23c44",
+          "0x3b394",
+          "0x3b434"
+        ]
+      }
+    },
+    {
+      "id": "SR18",
+      "classification": "copertura_aperta",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Modalità e progressione",
+      "assessment": "120 partenze verificate con 606 piazzamenti e una cattura DOSBox-X del primo Time Attack. Per F3.12 sono confrontate 5.280 scelte di pista, meteo e difficoltà nei cinque eseguibili. Le quote iniziali sono corrette e le quattro leghe si concludono nei sei profili. F3.12 e F3.24 accettati. Verificati 80 controlli di accesso, 7.200 selezioni di vetture, 3.600 assegnazioni punti dopo abbandono e ripresa con riavvio nei sei profili.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_FRONTEND.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Keep verified league and prize table values. Restore the conditions, update order and replay interactions of the original modes.",
+        "startl_anchors": [
+          "0x2b0b1",
+          "0x33f4c",
+          "0x382d8",
+          "0x38a44"
+        ]
+      }
+    },
+    {
+      "id": "SR19",
+      "classification": "copertura_aperta",
+      "steps": [
+        "R2",
+        "R3"
+      ],
+      "title": "Fisica, traffico e collisioni",
+      "assessment": "Conservare oracoli e tracce già validi. Alcuni test prescrivono risposte del mondo: verificare caller, query reali, ordine e side effect per chiudere l’integrazione. F3.04, F3.09, F3.18, F3.19 e F3.20 sono verificati nelle gare e nei rispettivi eseguibili originali.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_METHOD.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "retain_and_correct",
+        "scope": "Retain fixture-tested vehicle motion, contact, spline and AI fields. Reconcile actual world queries, call order and actor state.",
+        "startl_anchors": [
+          "0x14388",
+          "0x10880",
+          "0x146f8",
+          "0x16434",
+          "0x19630",
+          "0x19b68",
+          "0x1d1bc",
+          "0x1e5d8",
+          "0x1e9f4",
+          "0x1f484",
+          "0x23d34"
+        ]
+      }
+    },
+    {
+      "id": "SR20",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "title": "Input e selettori",
+      "assessment": "Esistono mapping SDL e selezione F1-F4. Inventariare maschere originali, priorità, repeat, blocchi nei modi speciali e dispositivi; distinguere eventi sintetici da gamepad fisico.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_CAMERA_AUDIT.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "correct",
+        "scope": "Keep the SDL device boundary. Feed original event masks, key repeat, selection priority and restrictions for the current mode.",
+        "startl_anchors": [
+          "0x12c40",
+          "0x34d60",
+          "0x37528"
+        ]
+      }
+    },
+    {
+      "id": "SR21",
+      "classification": "perimetro_da_classificare",
+      "steps": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "title": "Rami esclusi dal vecchio conteggio",
+      "assessment": "Original network and serial initialization paths, including distinct failure and success branches, verified in all five Rally images and Italian S2. Native routes share a placeholder. Recorded in F2.17, F2.18, F3.14 and F3.15.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_SCOPE.json"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "restore_and_review",
+        "scope": "Local two-player Battle selection and results remain required. LAN and serial service selection and peer play are optional future work.",
+        "startl_anchors": [
+          "0x314f8",
+          "0x3af88",
+          "0x3b434"
+        ],
+        "optional_requirements": [
+          "F2.17",
+          "F2.18",
+          "F3.14",
+          "F3.15"
+        ]
+      }
+    },
+    {
+      "id": "SR22",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "title": "Servizi e gestione errori",
+      "assessment": "Classificare filesystem, video, audio, input, caricamento, CD e fallimenti: separare sostituzione di piattaforma da logica di gioco. Verificare reset e lifetime delle risorse.",
+      "evidence": [
+        "port/src/rally_host.h"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "review",
+        "scope": "Retain host I/O and presentation boundaries. Preserve original allocation, release, retry and game-visible error paths.",
+        "startl_anchors": [
+          "0x26c1c",
+          "0x39650",
+          "0x39e7c",
+          "0x3db40",
+          "0x3dbbc"
+        ]
+      }
+    },
+    {
+      "id": "SR23",
+      "classification": "deviazione_esplicita",
+      "steps": [
+        "R2",
+        "R3"
+      ],
+      "title": "Casi limite e parser",
+      "assessment": "The original PTH name selector was executed on 60 supplied headers in each Rally image and S2. The native loader now matches the original slots on all seven tracks. The installed game and the MAP5 live DOS captures confirm the resulting anchors. Six track-specific grip coefficients beyond the last easing row match 630 spring fixtures. Seven races reached the exceptional index 114 five times. In a passive STARTL Arcade capture on MAP7 the affected wheel reached INT_MIN and recovered to height 12 two updates later. The native finite-coefficient substitution remains an open difference.",
+      "evidence": [
+        "port/src/rally_drive.c",
+        "docs/assessment/SCREAMER_RALLY_RACE.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "correct",
+        "scope": "Match easing-table tail and model-role decoding where reachable, using bounded original input/output evidence.",
+        "startl_anchors": [
+          "0x3e64c",
+          "0x28b1c"
+        ]
+      }
+    },
+    {
+      "id": "SR24",
+      "classification": "sostituzione",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Classifiche ridotte a un record",
+      "assessment": "I cinque originali inizializzano 105 classifiche da 15 posti. Il profilo standalone v7 conserva il blocco CHOICE originale e legge i profili precedenti. Arcade, Campionato e Time Attack inseriscono il totale e il giro migliore nelle rispettive tabelle. La pagina Record usa la routine di riferimento 0x37944 per filtri, scorrimento e disegno. Restano aperti il replay DOS associato al singolo record e gli altri chiamanti.",
+      "evidence": [
+        "port/src/rally_frontend.h",
+        "docs/assessment/SCREAMER_RALLY_F0.md",
+        "tools/rally_f0_choice.py",
+        "tools/rally_f0_replays.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "replace",
+        "scope": "Replace the single-best record per combination with original ranking, insert, tie and replay association rules.",
+        "startl_anchors": [
+          "0x2a51c",
+          "0x2a8e4",
+          "0x2ce80",
+          "0x37944"
+        ]
+      }
+    },
+    {
+      "id": "SR25",
+      "classification": "omissione",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Presentazione e risultati per due giocatori",
+      "assessment": "Due piloti, due strumenti e due visuali sono attivi dal launcher. Griglie da due e sei verificate nei sei profili. Lo schermo intero è 4:3 in sei finestre Cocoa. Verificati anche posizione, tempo e scelta dopo il traguardo con 800 casi contro i cinque originali. Restano il confronto visivo a fine gara e i contratti audio.",
+      "evidence": [
+        "port/src/rally_effects.h",
+        "docs/assessment/SCREAMER_RALLY_F0.md",
+        "docs/assessment/SCREAMER_RALLY_F2.md",
+        "tools/verify_rally_battle_results.py",
+        "tools/verify_rally_battle_screen.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "restore",
+        "scope": "Restore bit 0x40 instrument selection and local two-player result/continue behavior with both actors.",
+        "startl_anchors": [
+          "0x3a4b0",
+          "0x3af88",
+          "0x3b434"
+        ]
+      }
+    },
+    {
+      "id": "SR26",
+      "classification": "adattamento_da_validare",
+      "steps": [
+        "R3",
+        "R4"
+      ],
+      "title": "Guadagni ed eventi audio host",
+      "assessment": "rally_audio_position applica fattore .5, lo skid segue una curva locale, gli impatti hanno guadagni locali. Rimosso il campione di pubblico aggiunto al traguardo. F5.16 verificato su 54 arrivi. Occorre confronto originale per certificare la resa; PCM non basta.",
+      "evidence": [
+        "port/src/rally_audio.h",
+        "docs/assessment/SCREAMER_RALLY_F0.md"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "review",
+        "scope": "Retain the host mixer. Resolve source gain, pan, skid and impact event parameters prior to accepting final PCM.",
+        "startl_anchors": [
+          "0x28ce4",
+          "0x24e38",
+          "0x1f484"
+        ]
+      }
+    },
+    {
+      "id": "SR27",
+      "classification": "contratto originale da riconciliare",
+      "steps": [
+        "R3"
+      ],
+      "title": "Tabella di visibilità e selezione delle routine di disegno",
+      "assessment": "In ciascuna build il caricatore legge VIS.TAB su 0x27500 byte nel segmento codice. Il percorso originale consulta la tabella prima della selezione indiretta del disegno. La sorgente nativa non nomina il file. Resta da stabilire quali risultati siano già riprodotti per calcolo e quali richiedano il ripristino della tabella. Verificate le otto decisioni di soglia negli originali. Ripristinati il percorso 208 indicizzato e l’ordine fra miscela e palette di profondità del materiale 256 in RGB565. Ripristinata la scelta delle 16 liste direzionali della carrozzeria principale in gara. L’ordine delle ruote, degli altri blocchi e delle superfici fra passaggi rimane aperto.",
+      "evidence": [
+        "tools/rally_f0_render_tables.py",
+        "build/verification/rally-f0/original-render-tables.json",
+        "port/src/main.c",
+        "port/src/scene.c",
+        "tools/verify_rally_visibility.py",
+        "tools/verify_rally_indexed_208.py",
+        "tools/verify_s2_redump_shading.py",
+        "tools/verify_65k_depth_glass.py",
+        "tools/verify_65k_effect_tables.py",
+        "tools/verify_65k_race_frames.py",
+        "tools/verify_s2_redump_video.py",
+        "tools/verify_rally_face_rows.py",
+        "tools/capture_rally_face_rows.py"
+      ],
+      "status": "open",
+      "f0_decision": {
+        "action": "review",
+        "scope": "Resolve the file-backed visibility thresholds and material-dependent call targets against the native scene path. Preserve S2 callers. Remove an approximate visibility decision if the original produces a different result.",
+        "startl_anchors": [
+          "0x432f1",
+          "0x438a4",
+          "0x6f524"
+        ]
+      }
+    }
+  ],
+  "roadmap": "docs/assessment/SCREAMER_RALLY_RECOMP_ROADMAP.md",
+  "f0": {
+    "status": "open",
+    "report": "docs/assessment/SCREAMER_RALLY_F0.md",
+    "mechanical_census": "build/verification/rally-f0/census-summary.json",
+    "semantic_perimeter_complete": false,
+    "reason": "All exported entries and all 15 profile pairs are censused; undecoded regions, callback aliases, semantic roles and native correspondence still have explicit open obligations.",
+    "metrics": {
+      "images_pinned": {
+        "done": 6,
+        "total": 6,
+        "percent": 100
+      },
+      "structural_pairs": {
+        "done": 15,
+        "total": 15,
+        "percent": 100
+      },
+      "known_literal_callback_stores": {
+        "done": 420,
+        "total": 420,
+        "percent": 100,
+        "limits": "84 machine write sites per SR image, including the zero sentinel. Not alias or path feasibility proof."
+      },
+      "semantic_completion_percent": null,
+      "asset_archives_indexed": {
+        "done": 68,
+        "total": 68,
+        "percent": 100,
+        "limits": "Pinned installed GFX and DATA archives. Stored entries and extents checked."
+      },
+      "known_findings_with_decision": {
+        "done": 27,
+        "total": 27,
+        "percent": 100,
+        "limits": "Known findings. No claim of census completeness."
+      },
+      "compiled_sr_definitions_with_disposition": {
+        "done": 324,
+        "total": 324,
+        "percent": 100,
+        "limits": "Dedicated Rally C functions only, including private helpers. Disposition applies to the named owner group and is not proof of equivalence."
+      },
+      "lap_split_state_profiles": {
+        "done": 5,
+        "total": 5,
+        "percent": 100,
+        "limits": "Per profile, 4000 lap, 4000 split fixtures and 192 sequenced transitions. Selected car and record fields, excluding prescribed clock and intercepted services."
+      },
+      "baseline_near_callback_sites_with_contract": {
+        "done": 262,
+        "total": 262,
+        "percent": 100,
+        "limits": "Includes mutable slots and caller-supplied records. A contract identifies the source family, not every runtime target."
+      },
+      "shared_compiled_definitions_with_review_owner": {
+        "done": 581,
+        "total": 581,
+        "percent": 100,
+        "limits": "26 shared source files, including platform services, optional paths and codec infrastructure. Classification by caller responsibility."
+      },
+      "registered_callback_export_profiles_without_unassigned_direct_destinations": {
+        "done": 6,
+        "total": 6,
+        "percent": 100,
+        "limits": "After adding concrete registered callbacks and recovering the remaining local jump blocks."
+      }
+    },
+    "decision_scope": "27 versioned findings. Each decision applies to its named behavior and is not proof of native acceptance.",
+    "native_decisions": "docs/assessment/SCREAMER_RALLY_NATIVE_DECISIONS.json",
+    "requirements": {
+      "revision": 3,
+      "register": "docs/assessment/SCREAMER_RALLY_REQUIREMENTS.md",
+      "coverage_tool": "tools/rally_f0_requirements.py",
+      "scope": "Progress counts required features. The original-address inventory includes optional features. Global discovery remains open.",
+      "identified": 92,
+      "compared_or_accepted": 27,
+      "accepted": 11,
+      "applicable_rally_profile_cells": 435,
+      "cells_with_original_address": 435,
+      "cells_supported_by_rebased_body": 96,
+      "required": 88,
+      "optional": 4,
+      "required_rally_profile_cells": 415,
+      "optional_rally_profile_cells": 20
+    },
+    "original_owner_review": {
+      "rally": {
+        "entries": 975,
+        "outside named requirement paths": 69,
+        "unattributed direct dependency": 295,
+        "unattributed transitive dependency": 390,
+        "documented role or disposition": 221
+      },
+      "STARTH": {
+        "entries": 969,
+        "outside named requirement paths": 70,
+        "unattributed direct dependency": 255,
+        "unattributed transitive dependency": 483,
+        "documented role or disposition": 161
+      },
+      "START65L": {
+        "entries": 959,
+        "outside named requirement paths": 69,
+        "unattributed direct dependency": 266,
+        "unattributed transitive dependency": 462,
+        "documented role or disposition": 162
+      },
+      "START65H": {
+        "entries": 956,
+        "outside named requirement paths": 78,
+        "unattributed direct dependency": 256,
+        "unattributed transitive dependency": 460,
+        "documented role or disposition": 162
+      },
+      "rally-3dfx": {
+        "entries": 1012,
+        "unattributed direct dependency": 272,
+        "outside named requirement paths": 84,
+        "unattributed transitive dependency": 489,
+        "documented role or disposition": 167
+      },
+      "s2": {
+        "entries": 980,
+        "outside named requirement paths": 81,
+        "unattributed direct dependency": 265,
+        "unattributed transitive dependency": 483,
+        "documented role or disposition": 151
+      }
+    }
+  },
+  "historical_inventory": {
+    "rally": {
+      "exported_functions": 867,
+      "roles": 61,
+      "entries_with_roles": 60,
+      "entries_without_roles": 807,
+      "indirect_sites": 204,
+      "indirect_without_analysis_targets": 164,
+      "roles_without_export": []
+    },
+    "rally-3dfx": {
+      "exported_functions": 880,
+      "roles": 13,
+      "entries_with_roles": 13,
+      "entries_without_roles": 867,
+      "indirect_sites": 202,
+      "indirect_without_analysis_targets": 165,
+      "roles_without_export": []
+    },
+    "STARTH": {
+      "exported_functions": 880,
+      "roles": 10,
+      "entries_with_roles": 10,
+      "entries_without_roles": 870,
+      "indirect_sites": 215,
+      "indirect_without_analysis_targets": 177,
+      "roles_without_export": []
+    },
+    "START65L": {
+      "exported_functions": 860,
+      "roles": 10,
+      "entries_with_roles": 10,
+      "entries_without_roles": 850,
+      "indirect_sites": 208,
+      "indirect_without_analysis_targets": 170,
+      "roles_without_export": []
+    },
+    "START65H": {
+      "exported_functions": 867,
+      "roles": 10,
+      "entries_with_roles": 10,
+      "entries_without_roles": 857,
+      "indirect_sites": 209,
+      "indirect_without_analysis_targets": 171,
+      "roles_without_export": []
+    }
+  },
+  "verified_native_groups": {
+    "original_variants": 5,
+    "world_queries": 33950,
+    "native_drives": 36,
+    "pause_cases": 120,
+    "needle_geometry": 555,
+    "dial_filter": 30,
+    "dial_scene_captures": 6,
+    "name_transitions": 50,
+    "name_camera_records": 5,
+    "menu_filtered_steps": 105,
+    "start_sprite_decisions": 600,
+    "start_scene_captures": 5,
+    "local_app_sha256": "5601f70e9fa382c692be1de7935a715b3e3f305591928c3bd57765b6e3728b98",
+    "camera_pose_startl": 3000,
+    "positional_voice_rally": 20480,
+    "positional_voice_s2_italian": 4096,
+    "glide_texture_cases_per_title": 247,
+    "glide_material_cases_per_title": 7,
+    "glide_fog_tables_per_title": 16,
+    "scene_pairs_before_after_engine_split": 8,
+    "race_time_strings": 1035,
+    "original_attract_setup_cases": 30,
+    "trackside_pose_cases_startl": 640,
+    "trackside_selector_cases_startl": 321,
+    "original_attract_filtered_clock_cases": 45,
+    "attract_full_native_track_cycle_profiles": [
+      "STARTL"
+    ],
+    "battle_keyboard_pairs": 1920,
+    "battle_and_solo_dial_readings_cases": 180
+  }
+}

@@ -299,3 +299,60 @@ use `SDL_RENDER_DRIVER=software`); GitHub release `v<version>`, pre-release whil
 its own CLAUDE.md), taking this source as a submodule. Branch `mister` is kept equal to
 `main`: work on either, fast-forward the other. The FM chip is in the framework
 (`~/Hybrid_MiSTer`, host version 10, jtopl); there only `fmchip.c` is replaced.
+
+
+## macOS fork follow-up (2026-11-15)
+
+Metal/OpenGL runtime selection, regression evidence and the opaque C GPU boundary:
+`docs/SCREAMER2_RENDERERS.md`. Rally/4x4 asset and executable assessment with staged
+integration gates: `docs/assessment/SCREAMER_SERIES_ROADMAP.md`. Research binaries,
+extracted assets and captures remain private under ignored `build/`.
+
+Rally R0–R2 are implemented; R3/R4 remain partial (see
+`docs/assessment/SCREAMER_RALLY_CLOSURE.md`); see `docs/SCREAMER_RALLY.md`
+and `docs/assessment/SCREAMER_RALLY_RACE.md` for launch, evidence and limits.
+`rally_car`, `rally_drive`, `rally_path`, `rally_ai`, `rally_race` and
+`rally_session` are caller-owned frontend-neutral C services. Keep world queries
+injected, borrowed path bytes immutable, and UI/audio/files in standalone adapters
+(`rally_host.h`, `rally_viewer.h`, `rally_effects.h`, `rally_audio.h`). Never alias
+S2 raw records or link original x86. All race entrants track OPP, not the DIR
+bend-arrow catalogue. Use reciprocal scene depth only for Rally driving; preserve
+S1/S2 rendering defaults. Test foreground car/background road occlusion on both
+GPU backends when changing this boundary.
+
+Developer-only original-code oracles are `tools/verify_rally_*.py`; content,
+original executables, derived research and captures remain private in `build/`.
+Numerical rule/path/AI checks are scoped comparisons, not full race equivalence.
+Six-car Arcade/Championship races use integrated original traffic, contact,
+roster/grid/AI setup and spark services. Full-frame ordering, initial settling,
+camera, HUD, smoke and audio mixing retain open comparisons/adaptations. Never claim complete
+original AI/collision timing, original pixels/sound, subjective listening or
+physical controller validation from automated results. Restart/replay must keep
+same-backend state and capture exact; cross-backend image rounding tolerance is
+explicit in `tools/rally_image_compare.py`. Session fingerprints are private
+fixtures, not a public save-state format.
+
+R4 adds `rally_frontend.c/.h` (caller-owned choices/profile/championship/codecs)
+and standalone `rally_frontend_host.h`/`rally_menu.h`. See
+`docs/assessment/SCREAMER_RALLY_FRONTEND.md`. Native menus use Rally text/fonts/BKK
+art plus original room/car/map meshes and checked camera arithmetic. Five main
+choices and separate mode paths are integrated; native garage controls, setup
+slots, name keyboard and choreography still prevent R4 closure. Profile/replay formats
+are versioned little-endian native contracts, not DOS formats or save states.
+Protect malformed profiles from overwrite and replace completed files atomically.
+Watching a replay must never award progression/records. Backend choices made in
+the launcher must survive per-game defaults (persistent keep.backend_selected).
+Original Rally data uses 4/5/6/7 league races, six entrants and 10/6/3/1/0/0 points; do not reuse
+S2's different tables. CD music maps through Rally MISC.DTR; media stays private.
+No Libretro core is implemented; retain caller ownership and opaque boundaries.
+
+
+Rally's 3DFX profile is separate from S2: `rally_glide.c` reconstructs original
+texture resampling/conversion, material state and fog tables (private original
+oracle: `verify_rally_glide.py`). Preserve explicit native scene visibility depth
+until original painter subdivision is integrated; do not claim Voodoo pixel
+parity. Launcher stable saved IDs 5/6/7 mean Rally indexed/65K/3DFX; Backend stays
+last and letter height must not shrink. Menu GRAF2 RGB565 must restore the chosen
+race variant. See `docs/assessment/SCREAMER_RALLY_3DFX.md`.
+
+macOS fork, 2026-11-17: shared 65K glass fast-path and same-object translucent-layer fixes; targeted S2/Rally menu/race coverage and remaining limits in `docs/assessment/SERIES_65K_WINDOW_SEAMS.md` (NOTES2 follow-up).

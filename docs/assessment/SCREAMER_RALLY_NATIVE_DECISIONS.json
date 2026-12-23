@@ -1,0 +1,2268 @@
+{
+  "revision": "F0.9",
+  "scope": "Compiled dedicated Rally functions in the current standalone target. Rows group helpers by their owner and disposition. Runtime equivalence and unknown shared callers require separate evidence.",
+  "dedicated_functions": 483,
+  "groups": [
+    {
+      "source": "port/src/rally_battle.c",
+      "names": [
+        "rally_battle_prepare"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x2af24"
+      ],
+      "reason": "Prepare both local drivers and optional CPU entrants for the split-screen race.",
+      "evidence": [
+        "tools/verify_rally_battle_grid.py",
+        "tools/capture_rally_battle_name.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_ai.c",
+      "names": [
+        "ai",
+        "heading",
+        "mix",
+        "mix_wide",
+        "norm",
+        "projection",
+        "rally_ai_lookahead",
+        "rally_ai_step",
+        "rally_ai_traffic_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x16434",
+        "0x15628"
+      ],
+      "reason": "Retain AI arithmetic and traffic fixtures. Reconcile full update order, opponent state and the world query results.",
+      "evidence": [
+        "tools/verify_rally_live_ai.py",
+        "tools/verify_rally_traffic.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_ambient.c",
+      "names": [
+        "number",
+        "rally_ambient_read",
+        "rally_ambient_step",
+        "word"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x28ce4",
+        "0x24e38"
+      ],
+      "reason": "Preserve decoded ambient rows and activation comparisons. Reconcile movement, lap filters and mixer-side gain.",
+      "evidence": [
+        "tools/verify_rally_ambient.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attack_host.h",
+      "names": [
+        "rally_attack_path",
+        "rally_attack_keep",
+        "rally_attack_validate"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x3dd28",
+        "0x3dc60",
+        "0x29f14",
+        "0x2a024",
+        "0x2ce80"
+      ],
+      "reason": "Private ghost filenames, winner sidecar and checksum validation preserve existing standalone recordings. DOS ghosts take their timing and controls from ATTACKn.RPL.",
+      "evidence": [
+        "port/src/rally_attack_host.h",
+        "tools/verify_rally_attack_recording.py",
+        "tools/verify_rally_ghost_clock.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attack_host.h",
+      "names": [
+        "rally_attack_plan",
+        "rally_attack_tick",
+        "rally_attack_result"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x3dd28",
+        "0x3dc60",
+        "0x29f14",
+        "0x2a024",
+        "0x2ce80"
+      ],
+      "reason": "Both original player slots and DOS ghost handoff are exercised through a complete Time Attack. The private recording compatibility branch keeps its own finish validation.",
+      "evidence": [
+        "port/src/rally_attack_host.h",
+        "tools/verify_rally_time_attack_finish.py",
+        "tools/verify_rally_attack_board.py",
+        "tools/verify_rally_ghost_clock.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_audio.h",
+      "names": [
+        "rally_audio_pause",
+        "rally_audio_play",
+        "rally_audio_position",
+        "rally_audio_start",
+        "rally_audio_table",
+        "rally_audio_tick",
+        "rally_contact_play",
+        "rally_engine_id"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x28ce4",
+        "0x24e38",
+        "0x1f484"
+      ],
+      "reason": "Keep the audio device boundary. Compare event, channel, parameter and timing fields, especially locally chosen gains.",
+      "evidence": [
+        "tools/verify_rally_audio.py",
+        "port/src/rally_audio.h",
+        "tools/verify_rally_compound_contacts.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_car.c",
+      "names": [
+        "body_angles_kernel",
+        "body_corners_kernel",
+        "body_motion_kernel",
+        "body_valid",
+        "change_gear",
+        "float_bits",
+        "float_zero",
+        "ground_angle",
+        "hold_body_angle",
+        "input_valid",
+        "rally_body_angles",
+        "rally_body_corners",
+        "rally_body_motion",
+        "rally_car_pedals",
+        "rally_car_specs_read",
+        "rally_car_tune",
+        "rally_car_tune_ai",
+        "rally_damage_apply",
+        "rally_decimal_read",
+        "rally_engine_step",
+        "rally_steering_step",
+        "rally_suspension_step",
+        "rally_tyre_step",
+        "rally_wall_step",
+        "rally_wheel_contacts",
+        "rotate_integer",
+        "spec_valid",
+        "specs_read",
+        "turn_vector",
+        "tyre_math",
+        "wall_step_kernel"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x14388",
+        "0x15628",
+        "0x19630",
+        "0x19b68",
+        "0x15748",
+        "0x1b094",
+        "0x1a624",
+        "0x1b6c0"
+      ],
+      "reason": "Keep tested vehicle calculations and data decoding. Preserve SR tuning, arithmetic precision and original stage order. Local checks require separate failure-path review. Current STARTL tyre comparison has 174 non-bit-identical position cases out of 8000. Skid and slip were equal in this fixture.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_PHYSICS.md",
+        "docs/assessment/SCREAMER_RALLY_REUSE.md",
+        "build/verification/rally-f0/fixtures-car/results.json",
+        "build/verification/rally-f0/fixtures-tyre/results.json"
+      ]
+    },
+    {
+      "source": "port/src/rally_collision.c",
+      "names": [
+        "angle",
+        "expanded",
+        "length",
+        "mean",
+        "rally_collision_gate",
+        "rally_collision_separate",
+        "rally_collision_sweep",
+        "separate_pair",
+        "separation",
+        "zero"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x1d1bc",
+        "0x1e5d8",
+        "0x1e9f4",
+        "0x1f484"
+      ],
+      "reason": "Keep original-fixture gate, sweep and separation kernels. Reconcile pairs, side effects and retries against live geometry.",
+      "evidence": [
+        "tools/verify_rally_collision_gate.py",
+        "tools/verify_rally_collision_sweep.py",
+        "tools/verify_rally_collision_separate.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_competition.c",
+      "names": [
+        "config_valid",
+        "rally_competition_read",
+        "rally_competition_step",
+        "section"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x25764"
+      ],
+      "reason": "Keep tested rank and handicap field updates. Restore complete timing and mode-dependent invocation.",
+      "evidence": [
+        "tools/verify_rally_competition.py",
+        "tools/verify_rally_live_competition.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_drive.c",
+      "names": [
+        "le32",
+        "rally_chase_step",
+        "rally_damage_factors_read",
+        "rally_drive_init",
+        "rally_drive_stage",
+        "rally_drive_step",
+        "rally_lean_step",
+        "rally_smoke_emit",
+        "rally_smoke_position",
+        "rally_smoke_step",
+        "rally_track_read",
+        "read_contacts"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x14388",
+        "0x19b68",
+        "0x23d34",
+        "0x1a394"
+      ],
+      "reason": "Keep verified stage kernels. Reconcile original data and side effects in the full frame.",
+      "evidence": [
+        "tools/verify_rally_driving.py",
+        "docs/assessment/SCREAMER_RALLY_PHYSICS.md"
+      ]
+    },
+    {
+      "source": "port/src/rally_drive.c",
+      "names": [
+        "rally_easing_coefficients",
+        "rally_easing_row",
+        "rally_model_read",
+        "suspension_easing_tail"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x3e64c"
+      ],
+      "reason": "Ordinary rows and their selector match the five original images. Preserve the verified track-specific suspension coefficients and investigate the downstream state of the non-finite word at index 114.",
+      "evidence": [
+        "port/src/rally_drive.c",
+        "docs/assessment/SCREAMER_RALLY_RECOMP_ROADMAP.md",
+        "tools/verify_rally_easing.py",
+        "tools/verify_rally_spring_tail.py",
+        "tools/verify_rally_spring_reach.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_effects_init",
+        "rally_effects_show"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x1575c",
+        "0x157c4",
+        "0x23378",
+        "0x24c5c"
+      ],
+      "reason": "Retain tested wheel, smoke and spark states. Reconcile their attachment, order, shadows and reflections in the original scene.",
+      "evidence": [
+        "tools/verify_rally_effects.py",
+        "tools/verify_rally_reflections.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_race_hud"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x25ddc",
+        "0x26c1c",
+        "0x3a4b0",
+        "0x3af88",
+        "0x3b434"
+      ],
+      "reason": "Compose instruments, results, direction, position and gaps for the selected race mode and viewport.",
+      "evidence": [
+        "tools/verify_rally_instrument_scenes.py",
+        "tools/verify_rally_battle_standings.py",
+        "tools/verify_rally_clock_pixels.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frame.c",
+      "names": [
+        "rally_frame_step",
+        "wall_event"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x23d34",
+        "0x1e5d8",
+        "0x1f484"
+      ],
+      "reason": "Preserve tested frame/contact dispatcher order. Validate with original timing and uninterrupted world queries.",
+      "evidence": [
+        "tools/verify_rally_frame.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "get",
+        "name_valid",
+        "put",
+        "rally_choice_valid",
+        "rally_crc32",
+        "setup_init",
+        "setup_valid"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x2a51c",
+        "0x2a8e4"
+      ],
+      "reason": "Review general serialization helpers. Keep helpers needed for safe migration of existing profiles or for an equivalent host boundary.",
+      "evidence": [
+        "port/src/rally_frontend.c",
+        "build/verification/rally-f0/persistence.log"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_profile_encode",
+        "rally_profile_decode",
+        "choice_put",
+        "choice_get"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x2a51c",
+        "0x2a8e4",
+        "0x2ce80",
+        "0x37944"
+      ],
+      "reason": "Read and write versioned standalone saves and input headers, including the original CHOICE score table and older standalone records.",
+      "evidence": [
+        "port/src/rally_frontend.c",
+        "port/tests/rally_frontend.c",
+        "tools/verify_rally_dos_profile_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_profile_init",
+        "rally_profile_valid",
+        "rally_profile_setup_select",
+        "rally_profile_setup_store"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x2a51c",
+        "0x2a8e4",
+        "0x2ce80",
+        "0x37944"
+      ],
+      "reason": "Validate native profile data and apply per-car setup choice. DOS defaults, setup persistence and rankings have independent checks and owners.",
+      "evidence": [
+        "port/src/rally_frontend.c",
+        "tools/verify_rally_choice_disk.py",
+        "tools/verify_rally_setup_routes.py",
+        "tools/verify_rally_setup_inheritance.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_replay_header_encode",
+        "rally_replay_header_decode",
+        "rally_replay_frame_encode",
+        "rally_replay_frame_decode",
+        "frame_valid"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x29f14",
+        "0x2a024",
+        "0x3dd28",
+        "0x3dc60"
+      ],
+      "reason": "Read and write versioned standalone recordings. Ranked score files and DOS Attack recordings use their own original formats.",
+      "evidence": [
+        "tools/verify_rally_weather_replay.py",
+        "tools/verify_rally_ranked_replay.py",
+        "tools/verify_rally_attack_recording.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_garage_event",
+        "rally_setup_editor_init",
+        "rally_setup_editor_event",
+        "rally_name_init",
+        "rally_name_event"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x31ff4",
+        "0x333dc",
+        "0x34d60"
+      ],
+      "reason": "Retain proven local choices and token state. Replace substitute exit, page dispatch and event sequences with original logic.",
+      "evidence": [
+        "tools/verify_rally_garage.py",
+        "tools/verify_rally_setup_editor.py",
+        "port/src/rally_menu.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_championship_start",
+        "rally_championship_next",
+        "rally_championship_result"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x382d8",
+        "0x33f4c",
+        "0x38a44"
+      ],
+      "reason": "Retain verified league, weather and prize tables. Reconcile RNG, award order, persistence and all original branches.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_REUSE.md"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_content_crc",
+        "rally_ui_env",
+        "rally_ui_finish",
+        "rally_ui_get32",
+        "rally_ui_launch",
+        "rally_ui_music_start",
+        "rally_ui_put32",
+        "rally_ui_save",
+        "rally_ui_state_get"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x2fcd4",
+        "0x23c44",
+        "0x3b394"
+      ],
+      "reason": "Keep host services for I/O, input and launch only when the original caller contract is preserved. Audit finish, music and re-entry.",
+      "evidence": [
+        "port/src/rally_frontend_host.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_replay_path",
+        "rally_ui_replay_read",
+        "rally_ui_replay_inspect",
+        "rally_ui_session_crc"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x29f14",
+        "0x2a024",
+        "0x2ce80",
+        "0x3dd28",
+        "0x3dc60"
+      ],
+      "reason": "Standalone replay storage and compatibility checks. Ranked DOS file selection has a separate owner.",
+      "evidence": [
+        "port/src/rally_frontend_host.h",
+        "tools/verify_rally_recorded_race.py",
+        "tools/verify_rally_ranked_replay.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_replay_begin",
+        "rally_ui_input",
+        "rally_ui_replay_complete"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x29f14",
+        "0x2a024",
+        "0x2ce80",
+        "0x3dd28",
+        "0x3dc60"
+      ],
+      "reason": "Dispatch the ranked DOS stream before the private path. Record locally driven races and consume imported DOS input through the game, with timing and restart checks.",
+      "evidence": [
+        "port/src/rally_frontend_host.h",
+        "tools/verify_rally_ranked_replay.py",
+        "tools/verify_rally_recorded_race.py",
+        "tools/verify_rally_attack_recording.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_glide.c",
+      "names": [
+        "dimension",
+        "pack444",
+        "palette_rgb",
+        "rally_glide_dimensions",
+        "rally_glide_fog_table",
+        "rally_glide_material_state",
+        "rally_glide_resample",
+        "rally_glide_texture",
+        "rgb444",
+        "sample_axis"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Keep verified texture, material and fog calculations including SR differences. Reconcile calling material, UVs, blend, depth and final rasterization separately; preserve S2 users.",
+      "evidence": [
+        "docs/assessment/SCREAMER_RALLY_3DFX.md",
+        "docs/assessment/SCREAMER_RALLY_REUSE.md"
+      ],
+      "rally_3dfx_anchors": [
+        "0xccae2",
+        "0xcc388",
+        "0x5527a"
+      ]
+    },
+    {
+      "source": "port/src/rally_grid.c",
+      "names": [
+        "rally_attack_position",
+        "rally_grid_position",
+        "rally_roster_models"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x272a8",
+        "0x28196",
+        "0x2b0b1"
+      ],
+      "reason": "Retain fixture-tested placement and roster rules. Link the owning constructor and mode-selected initialization.",
+      "evidence": [
+        "tools/verify_rally_grid.py",
+        "tools/verify_rally_initializer.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_host.h",
+      "names": [
+        "rally_host_ai_observe",
+        "rally_host_camera_update",
+        "rally_host_close",
+        "rally_host_report",
+        "rally_host_session",
+        "rally_host_tick",
+        "rally_host_track_observe",
+        "rally_load_world",
+        "rally_prepare_drive",
+        "rally_prepare_vehicle",
+        "rally_read_bytes",
+        "rally_read_content",
+        "rally_world_ground",
+        "rally_world_nearest"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x23d34",
+        "0x12874",
+        "0x146f8"
+      ],
+      "reason": "Keep the host-facing world, lifecycle and device interfaces. Validate actual queries, camera ownership and original frame ordering.",
+      "evidence": [
+        "port/src/rally_host.h",
+        "tools/verify_rally_drive_scenes.py",
+        "tools/verify_rally_world.py",
+        "tools/verify_rally_tracking_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu.h",
+      "names": [
+        "rally_menu",
+        "rally_menu_row",
+        "rally_menu_scene_id",
+        "rally_menu_clock"
+      ],
+      "action": "replace_original_path",
+      "startl_anchors": [
+        "0x2fcd4",
+        "0x34d60",
+        "0x31ff4",
+        "0x38a44"
+      ],
+      "reason": "Remove synthetic dispatch, rows, fixed presentation times and formatting from the game path as original page owners take over.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "build/verification/rally-f0/page-write-evidence.json"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu.h",
+      "names": [
+        "rally_menu_background",
+        "rally_label"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x39650",
+        "0x39e7c",
+        "0x34d60"
+      ],
+      "reason": "Keep proven asset access. Restore original caller, resource lifetime, string table and compositing policy.",
+      "evidence": [
+        "port/src/rally_menu.h",
+        "build/verification/rally-f0/owners.log"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu.h",
+      "names": [
+        "rally_menu_option_text",
+        "rally_present_menu",
+        "rally_menu_launcher"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x2fcd4",
+        "0x34d60"
+      ],
+      "reason": "Keep host frame presentation and return to launcher. Enter launcher only after the original confirmed exit.",
+      "evidence": [
+        "port/src/rally_menu.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene.c",
+      "names": [
+        "rally_car_selector_step",
+        "rally_options_draw",
+        "rally_menu_eye_ease",
+        "rally_menu_keyboard_init",
+        "rally_menu_keyboard_release",
+        "rally_menu_layout_read",
+        "rally_menu_lerp",
+        "rally_menu_letter_replace",
+        "rally_menu_look",
+        "rally_menu_rotate",
+        "rally_menu_token_step",
+        "word"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x10280",
+        "0x2add8",
+        "0x2dc44",
+        "0x34d60",
+        "0x35b14",
+        "0x37528"
+      ],
+      "reason": "Retain verified rotation, interpolation and keyboard/token movement within tested contracts. Restore original page-driven sequencing.",
+      "evidence": [
+        "tools/verify_rally_menu_motion.py",
+        "tools/verify_rally_menu_tokens.py",
+        "tools/verify_rally_car_motion.py",
+        "tools/verify_rally_options_draw.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene_host.h",
+      "names": [
+        "rally_award_cup",
+        "rally_room_draw",
+        "rally_room_init",
+        "rally_room_layout_load",
+        "rally_room_name_draw",
+        "rally_room_name_release"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x31ff4",
+        "0x34d60",
+        "0x38a44",
+        "0x39650",
+        "0x39e7c"
+      ],
+      "reason": "Keep proven model/scene asset decoding. Restore original resource ownership, room composition and transitions.",
+      "evidence": [
+        "port/src/rally_menu_scene_host.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_particles.c",
+      "names": [
+        "rally_spark_pose",
+        "rally_sparks_emit",
+        "rally_sparks_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x23378",
+        "0x24c5c"
+      ],
+      "reason": "Keep proven spark motion and emission. Verify shared RNG/state order and scene registration with real callers.",
+      "evidence": [
+        "tools/verify_rally_particles.py",
+        "tools/verify_rally_contact_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_path.c",
+      "names": [
+        "at",
+        "curve_length",
+        "distance",
+        "projection",
+        "rally_path_control_hint",
+        "rally_path_distance",
+        "rally_path_forward",
+        "rally_path_heading",
+        "rally_path_measure",
+        "rally_path_read",
+        "rally_path_sample",
+        "rally_path_track",
+        "word"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x10880",
+        "0x146f8",
+        "0x25380"
+      ],
+      "reason": "Track progress using the original per-car cursor. The installed game and original demo agree on the tested course updates. Retain separate evidence for AI lookahead and distance tables.",
+      "evidence": [
+        "tools/verify_rally_path.py",
+        "docs/assessment/SCREAMER_RALLY_REUSE.md",
+        "tools/verify_rally_tracking_routes.py",
+        "tools/capture_rally_tracking_reference.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_projection.h",
+      "names": [
+        "rally_near_coordinate",
+        "rally_project_software_mirror"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x12874"
+      ],
+      "reason": "Measure the actual software and Glide focal/clip contract at equivalent poses before choosing a common operation.",
+      "evidence": [
+        "port/src/rally_projection.h",
+        "tools/verify_rally_projection.py",
+        "tools/verify_rally_mirror_software.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_race.c",
+      "names": [
+        "rally_race_init",
+        "rally_race_lap",
+        "rally_race_split",
+        "valid",
+        "valid_time"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x1cb64",
+        "0x1c97c"
+      ],
+      "reason": "Keep matched lap/split state updates for tested fields. Reconcile hooked time-format, camera and event dependencies with the real clock and persistence.",
+      "evidence": [
+        "tools/verify_rally_race.py",
+        "build/verification/rally-f0/fixtures-race/results.json",
+        "build/verification/rally-f0/fixtures-race-STARTH/results.json",
+        "build/verification/rally-f0/fixtures-race-START65L/results.json",
+        "build/verification/rally-f0/fixtures-race-START65H/results.json",
+        "build/verification/rally-f0/fixtures-race-rally-3dfx/results.json",
+        "tools/verify_rally_sector_clock.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_session.c",
+      "names": [
+        "competition",
+        "control",
+        "local_slots",
+        "rally_session_competition",
+        "rally_session_init",
+        "rally_session_init_mode",
+        "rally_session_pair_sample",
+        "rally_session_step",
+        "rally_session_step_players",
+        "reject",
+        "track_car"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x23d34",
+        "0x23c44",
+        "0x3e5b3",
+        "0x25764",
+        "0x23868",
+        "0x29290"
+      ],
+      "reason": "Keep tested inner kernels. Replace fixed native clock assumptions and reconcile dispatcher ordering including two-player and replay paths.",
+      "evidence": [
+        "port/src/rally_session.c",
+        "tools/verify_rally_session.py",
+        "tools/verify_rally_battle_keys.py",
+        "port/tests/rally_session.c",
+        "tools/verify_rally_compound_contacts.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_viewer.h",
+      "names": [
+        "rally_viewer"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x23c44",
+        "0x23d34",
+        "0x3a4b0",
+        "0x3af88"
+      ],
+      "reason": "Separate diagnostic viewer from game dispatch. Restore original race/attract/overlay/pause/result selection and remove substitute game paths.",
+      "evidence": [
+        "port/src/rally_viewer.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_world.c",
+      "names": [
+        "cell_at",
+        "cell_index",
+        "dword",
+        "face_hit",
+        "inside_edge",
+        "piece_hit",
+        "rally_map_ground",
+        "rally_map_nearest",
+        "rally_world_map_init",
+        "real",
+        "rotate",
+        "span",
+        "word"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x21b00",
+        "0x21b98",
+        "0x3f520",
+        "0x3f748",
+        "0x22bfc"
+      ],
+      "reason": "Original Rally cell traversal, terrain triangle queries, direction and wall records. Compare actual track records on all five profiles. Race-configuration propagation is a separate caller obligation.",
+      "evidence": [
+        "tools/verify_rally_world.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_pause.h",
+      "names": [
+        "rally_pause_list",
+        "rally_pause_select"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x3d838",
+        "0x25518"
+      ],
+      "reason": "Original pause row selection, input and return actions. Compare all row combinations and each selection against all five profiles.",
+      "evidence": [
+        "tools/verify_rally_pause.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_pause_host.h",
+      "names": [
+        "rally_pause_begin",
+        "rally_pause_input",
+        "rally_pause_paint"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x3d838",
+        "0x3d37c",
+        "0x3d2c0"
+      ],
+      "reason": "Dedicated Rally adapter for race pause, CD and framebuffer services. Review CD transport, fade, input timing and profile-specific drawing.",
+      "evidence": [
+        "port/src/rally_pause_host.h"
+      ]
+    },
+    {
+      "source": "port/src/rally_instruments.h",
+      "names": [
+        "rally_instruments_update",
+        "rally_needle_points",
+        "rally_start_sprite",
+        "rally_format_race_time",
+        "rally_dial_frame"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x110b8",
+        "0x3af88",
+        "0x3cc44",
+        "0x3ae10",
+        "0x2f538"
+      ],
+      "reason": "Compare both dashboard filters, sprite/digit/needle positions and view gating against the original HUD call. Verify the presentation clock and the integrated split-screen output.",
+      "evidence": [
+        "tools/verify_rally_instrument_geometry.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_hud_instruments",
+        "rally_hud_times"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3a4b0",
+        "0x3af88",
+        "0x3cc44"
+      ],
+      "reason": "Original single-player dial, numbers and localized timing labels have dedicated composition. Record inputs, remaining overlays, profile presentation offsets and multiplayer still need integration evidence.",
+      "evidence": [
+        "tools/verify_rally_instrument_geometry.py",
+        "tools/verify_rally_instrument_scenes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene.c",
+      "names": [
+        "rally_menu_clock_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x3e42e"
+      ],
+      "reason": "The menu samples the original hundredths clock once per frame and passes the filtered value to its scene and sprite updates.",
+      "evidence": [
+        "tools/rally_f0_clocks.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_camera.h",
+      "names": [
+        "rally_camera_in_car",
+        "rally_camera_attached",
+        "rally_camera_turn",
+        "rally_camera_key_view"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x13690",
+        "0x13928",
+        "0x13bcc",
+        "0x12c40"
+      ],
+      "reason": "Rally owns camera pose arithmetic and reads its own car, lean and view state.",
+      "evidence": [
+        "tools/verify_series_camera_modes.py",
+        "tools/verify_rally_battle_camera_keys.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_positional_sound.h",
+      "names": [
+        "rally_positional_sound"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0xa9278"
+      ],
+      "reason": "Rally owns the original positional voice parameter calculation before submission to the host mixer.",
+      "evidence": [
+        "tools/verify_series_positional_sound.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attract.h",
+      "names": [
+        "rally_attract_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x2f5bc",
+        "0x3e4d0"
+      ],
+      "reason": "State, timers, credit groups and returned sprite are compared against five original overlays.",
+      "evidence": [
+        "tools/verify_rally_attract.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attract_draw.h",
+      "names": [
+        "rally_attract_draw",
+        "rally_attract_blank"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x2f5bc",
+        "0x2393f"
+      ],
+      "reason": "The standalone submits the race presentation with the original game sprite and font resources.",
+      "evidence": [
+        "tools/verify_rally_attract_routes.py",
+        "tools/verify_rally_indexed_handoff.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_trackside.h",
+      "names": [
+        "rally_trackside_nearest",
+        "rally_trackside_pose"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x140e4",
+        "0x131ec",
+        "0x13248",
+        "0x1337c",
+        "0x13474",
+        "0x135ac"
+      ],
+      "reason": "Row selection and all five pose helpers are compared with STARTL.",
+      "evidence": [
+        "tools/verify_rally_trackside.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_host.h",
+      "names": [
+        "rally_host_load_cameras"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x14270"
+      ],
+      "reason": "Read the original MCM count and 32-byte camera records for the three demo tracks.",
+      "evidence": [
+        "tools/verify_rally_trackside.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_attract_launch"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x31e44"
+      ],
+      "reason": "Start the original six-entrant sequence from cold entry or name-page inactivity.",
+      "evidence": [
+        "tools/verify_rally_attract_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_battle_result.h",
+      "names": [
+        "rally_battle_result_event",
+        "rally_battle_results"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x3b434",
+        "0x30207"
+      ],
+      "reason": "Per-driver position and time, both-finisher choice, and original restart or Multiplayer exit. The mixer fade needs separate qualification.",
+      "evidence": [
+        "tools/verify_rally_battle_results.py",
+        "tools/verify_rally_battle_finish_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_present_hud",
+        "rally_hud_positions",
+        "rally_hud_shade"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3a4b0",
+        "0x3a350",
+        "0x44e21"
+      ],
+      "reason": "Split HUD and relative position bar in the software and Voodoo output coordinate systems. Complete raster and shading equivalence remains open.",
+      "evidence": [
+        "tools/verify_rally_battle_standings.py",
+        "tools/verify_rally_battle_screen.py",
+        "tools/verify_rally_dial_aspect.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_hud_direction"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3a1e0",
+        "0x3a4b0"
+      ],
+      "reason": "Direct the original course signs to the corresponding driver and HUD coordinates. Frame-clock reconciliation remains in F3.",
+      "evidence": [
+        "tools/verify_rally_directions.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_battle_launch"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [
+        "0x2af24",
+        "0x23670"
+      ],
+      "reason": "Start the prepared local roster from the circuit selector using the standalone host. Preserve independent cars and transmissions.",
+      "evidence": [
+        "tools/verify_rally_car_selector.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_path.c",
+      "names": [
+        "rally_direction_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x3a1e0",
+        "0x26c1c"
+      ],
+      "reason": "Read sequential DIR markers, detect each position threshold and update the per-driver sprite timer.",
+      "evidence": [
+        "tools/verify_rally_directions.py",
+        "tools/verify_rally_direction_scenes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_split_hud.h",
+      "names": [
+        "rally_battle_marker_x",
+        "rally_battle_standing"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3a350",
+        "0x3a4b0"
+      ],
+      "reason": "Place the rival position marker, leading icon, lap and rank for both halves.",
+      "evidence": [
+        "tools/verify_rally_battle_standings.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_viewer.h",
+      "names": [
+        "rally_battle_render_views",
+        "rally_render_mirror",
+        "rally_scene_camera"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x23b50",
+        "0x23a14"
+      ],
+      "reason": "Use one camera and depth pass for each half, restore the full display for HUD. The solo rear view uses the original pose, transfer window and trim. Whole-scene parity remains open.",
+      "evidence": [
+        "tools/verify_rally_battle_views.py",
+        "tools/verify_rally_battle_screen.py",
+        "tools/verify_rally_mirror_scenes.py",
+        "tools/capture_rally_mirror_reference.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_instruments.h",
+      "names": [
+        "rally_glide_hud_y",
+        "rally_glide_sprite_row"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3af88"
+      ],
+      "reason": "STRT3FX 0x551f1, 0xbf4b9, 0xbfcae and 0xdb470 map anchors and resize sprites before drawing them into the locked physical buffer.",
+      "evidence": [
+        "tools/verify_rally_glide_sprite_rows.py",
+        "tools/verify_rally_dial_aspect.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_timing_hud.h",
+      "names": [
+        "rally_timing_event",
+        "rally_draw_gap",
+        "rally_draw_best_lap",
+        "rally_wrong_way"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x1c97c",
+        "0x1cb64",
+        "0x3a4b0"
+      ],
+      "reason": "Restore the shared split gap, its display conditions and the best lap indicator. Match the per-driver wrong-way timer and suppression gates.",
+      "evidence": [
+        "tools/verify_rally_race.py",
+        "tools/verify_rally_hud_notices.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_timing_hud.h",
+      "names": [
+        "rally_sector_reset",
+        "rally_sector_event",
+        "rally_sector_frame"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x261ac",
+        "0x1c97c",
+        "0x3a4b0"
+      ],
+      "reason": "Restore the five Free Driving sector times and comparison column, including presentation-clock writes.",
+      "evidence": [
+        "tools/verify_rally_free_sectors.py",
+        "tools/verify_rally_free_scenes.py",
+        "tools/verify_rally_clock_pixels.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_choice_disk.c",
+      "names": [
+        "load32",
+        "store32",
+        "rally_choice_disk_decode",
+        "rally_choice_disk_encode",
+        "rally_choice_disk_init",
+        "rally_score_group",
+        "rally_score_read",
+        "rally_score_insert"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x2a51c",
+        "0x2a8e4",
+        "0x2ce80"
+      ],
+      "reason": "The native profile contains the complete original data block. The Time Attack caller inserts total and lap results. Other competition and DOS import paths remain open.",
+      "evidence": [
+        "tools/verify_rally_choice_disk.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_solo_result.h",
+      "names": [
+        "rally_solo_finish_opening"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3b6c4",
+        "0x3be90",
+        "0x3c6c4"
+      ],
+      "reason": "Draw the opening stage of the three original single-player results.",
+      "evidence": [
+        "tools/verify_rally_solo_finish.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_score_board.h",
+      "names": [
+        "rally_solo_score_board"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3b6c4",
+        "0x3c6c4"
+      ],
+      "reason": "Draw and scroll the Arcade and Time Attack table with the native score data and original controls.",
+      "evidence": [
+        "tools/verify_rally_attack_board.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_result_clip"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3c6c4"
+      ],
+      "reason": "Apply the original text and sprite clipping bounds for the results table.",
+      "evidence": [
+        "tools/verify_rally_attack_board.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_race_score"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x3b6c4",
+        "0x3c6c4",
+        "0x2ce80"
+      ],
+      "reason": "Insert the finished local player once as the Arcade, Championship or Time Attack table appears.",
+      "evidence": [
+        "tools/verify_rally_choice_disk.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_score_board.h",
+      "names": [
+        "rally_champ_score_board"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x3be90"
+      ],
+      "reason": "Render live finishers and saved standings using the original Championship layout.",
+      "evidence": [
+        "tools/verify_rally_champ_board.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_league_report.h",
+      "names": [
+        "rally_league_report"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x38a44"
+      ],
+      "reason": "Restore the sorted overall standings, round counts and continuation prompt.",
+      "evidence": [
+        "tools/verify_rally_league_report.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_record_page.h",
+      "names": [
+        "rally_records_load",
+        "rally_records_event",
+        "rally_records_draw"
+      ],
+      "action": "correct_original_edges",
+      "startl_anchors": [
+        "0x37944"
+      ],
+      "reason": "Read original filters, navigate the fifteen-place table and draw the score rows for the selected mode and course.",
+      "evidence": [
+        "tools/verify_rally_record_page.py",
+        "tools/verify_rally_record_menu.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene.c",
+      "names": [
+        "rally_menu_palette565"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x43836"
+      ],
+      "reason": "The indexed menu palette produces each RGB565 entry of the original lookup.",
+      "evidence": [
+        "tools/verify_rally_menu_banks.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene_host.h",
+      "names": [
+        "rally_room_palette"
+      ],
+      "action": "correct_composition",
+      "startl_anchors": [
+        "0x30695",
+        "0x32080",
+        "0x35bbe",
+        "0x39c09"
+      ],
+      "reason": "Install each 3D page palette independently of the BKK, font and sprite palettes.",
+      "evidence": [
+        "tools/verify_rally_menu_banks.py",
+        "tools/capture_rally_menu_colour.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_indexed.h",
+      "names": [
+        "rally_indexed_208"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0xbda22",
+        "0xbdb72"
+      ],
+      "reason": "Both render spans distinguish 112 lookup rows from direct colours. The keyed span also skips zero.",
+      "evidence": [
+        "tools/verify_rally_indexed_208.py",
+        "tools/capture_rally_blend_table.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_angles.h",
+      "names": [
+        "rally_angle_difference",
+        "rally_angle_ease",
+        "rally_look_angles",
+        "rally_physics_difference",
+        "rally_wrap_difference"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x10110",
+        "0x14310",
+        "0x2ae40"
+      ],
+      "reason": "Preserve the two rounding points of the signed turn and the wrapped integer distance in the look-at calculation. Decode private replay versions independently.",
+      "evidence": [
+        "tools/verify_rally_angle_helpers.py",
+        "tools/verify_rally_attract_look.py",
+        "tools/verify_rally_weather_replay.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attack_host.h",
+      "names": [
+        "rally_attack_native_winner",
+        "rally_attack_prefer_native"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [],
+      "reason": "Keep the standalone winner link coherent with its DOS ghost and both file checksums.",
+      "evidence": [
+        "tools/verify_rally_weather_replay.py",
+        "tools/verify_rally_attack_recording.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_attack_host.h",
+      "names": [
+        "rally_attack_advance",
+        "rally_attack_rank",
+        "rally_attack_select",
+        "rally_attack_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Select the recorded descriptor, rebuild the ghost grid and consume its independent control clock. Reconcile ordering on score and ghost return.",
+      "evidence": [
+        "tools/verify_rally_ghost_clock.py",
+        "tools/verify_rally_attack_board.py",
+        "tools/verify_rally_attack_recording.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_audio.h",
+      "names": [
+        "rally_audio_reset_distances",
+        "rally_menu_audio_play",
+        "rally_road_voice",
+        "rally_set_fx_master"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain the menu cue, road voice, listener reset and effects master under the measured menu and race call ordering.",
+      "evidence": [
+        "tools/verify_rally_garage_audio.py",
+        "tools/verify_rally_race_sound.py",
+        "tools/verify_rally_road_mix.py",
+        "tools/verify_rally_result_gain.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_backdrop.h",
+      "names": [
+        "rally_backdrop_projection",
+        "rally_glide_backdrop_view",
+        "rally_software_backdrop"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain edition-specific background projection and sampling in front, mirror and split viewports.",
+      "evidence": [
+        "tools/verify_rally_backdrop_frame.py",
+        "tools/verify_rally_glide_backdrop.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_camera.h",
+      "names": [
+        "rally_camera_initial_view",
+        "rally_camera_replay_target"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Validate the saved view, Battle restrictions and reattachment of the replay camera before pose calculation.",
+      "evidence": [
+        "tools/verify_rally_initial_camera.py",
+        "tools/verify_rally_battle_camera_keys.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_car.c",
+      "names": [
+        "rally_body_angles_versioned",
+        "rally_body_motion_physics",
+        "rally_body_motion_versioned",
+        "rally_track_depth_nan",
+        "rally_tyre_step_versioned",
+        "rally_wall_step_versioned",
+        "wall_distance"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Keep original motion and tyre response in ordinary races. Select the historical arithmetic for saved private inputs.",
+      "evidence": [
+        "tools/verify_rally_angle_helpers.py",
+        "tools/verify_rally_body_routes.py",
+        "tools/verify_rally_tyre_routes.py",
+        "tools/verify_rally_weather_replay.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_car.h",
+      "names": [
+        "rally_add_i32",
+        "rally_physics_before_v10",
+        "rally_sub_i32",
+        "rally_trunc_i32"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Use explicit x86 conversion and addition widths. Route older standalone file versions through their corresponding arithmetic.",
+      "evidence": [
+        "tools/verify_rally_angle_helpers.py",
+        "tools/verify_rally_body_routes.py",
+        "tools/verify_rally_weather_replay.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_choice_disk.c",
+      "names": [
+        "rally_score_free_replay",
+        "rally_score_length_group"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Select the original lap-length group and first free replay slot in the score table.",
+      "evidence": [
+        "tools/verify_rally_dos_profile_routes.py",
+        "tools/verify_rally_rank_archives.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_clock.h",
+      "names": [
+        "rally_mesh_phase",
+        "rally_race_clock",
+        "rally_replay_fraction"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain separate simulation step, presentation fraction and mesh phase.",
+      "evidence": [
+        "tools/verify_rally_race_clock.py",
+        "tools/verify_rally_replay_timing.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_collision.c",
+      "names": [
+        "collision_gate"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Apply the original pair gate before the full sweep and separation.",
+      "evidence": [
+        "tools/verify_rally_collision_gate.py",
+        "tools/verify_rally_collision_sweep.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_column.h",
+      "names": [
+        "rally_column_texel",
+        "rally_edge_at",
+        "rally_edge_reciprocal",
+        "rally_reflection_column"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Convert projected edge coordinates and sample the reflection column in the edition-specific material path.",
+      "evidence": [
+        "tools/verify_rally_reflection_columns.py",
+        "tools/verify_rally_textured_clip.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_competition.c",
+      "names": [
+        "rally_competition_rank"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Order competitors from the live race fields.",
+      "evidence": [
+        "tools/verify_rally_live_competition.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_control_sampler.h",
+      "names": [
+        "rally_navigation_mask",
+        "rally_sample_bank"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Read configured input banks and latch navigation commands in the original order.",
+      "evidence": [
+        "tools/verify_rally_dos_controls.py",
+        "tools/verify_rally_navigation_mask.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_dos_replay.h",
+      "names": [
+        "rally_dos_advance",
+        "rally_dos_append",
+        "rally_dos_attack_header",
+        "rally_dos_begin",
+        "rally_dos_controls",
+        "rally_dos_encode_controls",
+        "rally_dos_entrant_setup",
+        "rally_dos_float",
+        "rally_dos_header",
+        "rally_dos_magnitude",
+        "rally_dos_ranked_header",
+        "rally_dos_ranked_setup",
+        "rally_dos_sample_valid",
+        "rally_dos_slots",
+        "rally_dos_store",
+        "rally_dos_store_float",
+        "rally_dos_unpack",
+        "rally_dos_unrecorded_rows",
+        "rally_dos_word"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Read, validate and encode the original 724-byte header and input rows. Keep ranked and Attack descriptors and capacity rules distinct.",
+      "evidence": [
+        "tools/verify_rally_ranked_replay.py",
+        "tools/verify_rally_attack_recording.py",
+        "tools/verify_rally_race_record_inputs.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_drive.c",
+      "names": [
+        "rally_drive_publish_pose",
+        "rally_drive_stage_sampled",
+        "rally_model_angle",
+        "rally_model_angle_index",
+        "rally_spinning_wheel",
+        "rally_wheel_block_pose",
+        "update_body_corners"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Publish the original interpolated vehicle pose and wheel transforms. Keep simulation updates in the sampled control order.",
+      "evidence": [
+        "tools/verify_rally_wheel_pose.py",
+        "tools/verify_rally_live_driver.py",
+        "tools/verify_rally_body_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_drive.h",
+      "names": [
+        "rally_tyre_cue"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Select tyre sound from the tyre-contact state passed to the audio stage.",
+      "evidence": [
+        "tools/verify_rally_road_mix.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_glide_dial",
+        "rally_needle_put"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Project the dial according to the renderer and viewport; preserve the original needle endpoints and pixel writer.",
+      "evidence": [
+        "tools/verify_rally_dial_aspect.py",
+        "tools/verify_rally_instrument_scenes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_effects.h",
+      "names": [
+        "rally_champ_live_table",
+        "rally_scene_actor",
+        "rally_scene_car_pose"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Publish the interpolated vehicle, per-wheel pose and championship standings from the live race state.",
+      "evidence": [
+        "tools/verify_rally_object_order.py",
+        "tools/verify_rally_wheel_pose.py",
+        "tools/verify_rally_champ_board_race.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_championship_abandon",
+        "rally_championship_collect_prize",
+        "rally_championship_weather",
+        "rally_championship_won"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Apply original championship weather, retirement, award and victory decisions.",
+      "evidence": [
+        "tools/verify_rally_champ_abort_routes.py",
+        "tools/verify_rally_champ_weather.py",
+        "tools/verify_rally_champ_finish.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_lap_slot",
+        "rally_profile_from_dos",
+        "rally_profile_sync_dos"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Import, synchronize and index the original CHOICE record independently of local file I/O.",
+      "evidence": [
+        "tools/verify_rally_dos_profile_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.c",
+      "names": [
+        "rally_garage_input",
+        "rally_name_input",
+        "rally_setup_editor_draw",
+        "rally_setup_editor_tick"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain original name keyboard, garage transitions and setup editor response.",
+      "evidence": [
+        "tools/verify_rally_garage.py",
+        "tools/verify_rally_name_reentry.py",
+        "tools/verify_rally_setup_editor.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend.h",
+      "names": [
+        "rally_private_physics"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [],
+      "reason": "Select the physics contract encoded by each private replay revision.",
+      "evidence": [
+        "tools/verify_rally_angle_helpers.py",
+        "tools/verify_rally_weather_replay.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_cd_poll",
+        "rally_cd_request",
+        "rally_cd_volume"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x408f4",
+        "0x40970",
+        "0x40b00"
+      ],
+      "reason": "Adapt the game’s media requests to file playback. Preserve volume, invalid-track selection and status poll semantics.",
+      "evidence": [
+        "tools/verify_rally_cd_packets.py",
+        "tools/verify_rally_cd_repeat_pcm.py",
+        "tools/verify_rally_cd_player.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_ui_launch_private",
+        "rally_ui_leave_championship"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Reconcile private playback and championship exit with the original progression routes.",
+      "evidence": [
+        "tools/verify_rally_weather_replay.py",
+        "tools/verify_rally_champ_abort_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_frontend_host.h",
+      "names": [
+        "rally_read_dos_records",
+        "rally_read_next_input",
+        "rally_score_open",
+        "rally_score_paths",
+        "rally_score_still_referenced",
+        "rally_score_write",
+        "rally_ui_launch_ranked",
+        "rally_ui_open_ranked",
+        "rally_ui_record_controls",
+        "rally_ui_record_race",
+        "rally_ui_reserve_replay",
+        "rally_ui_save_attack"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [],
+      "reason": "Keep original ranked names, control stream, Attack and score publication behind the standalone I/O boundary. Preserve other scores referencing a file.",
+      "evidence": [
+        "tools/verify_rally_dos_profile_routes.py",
+        "tools/verify_rally_rank_archives.py",
+        "tools/verify_rally_ranked_replay.py",
+        "tools/verify_rally_attack_recording.py",
+        "tools/verify_rally_race_record_inputs.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_host.h",
+      "names": [
+        "rally_load_race_tables"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Supply race tables decoded from the current content to the independent simulation.",
+      "evidence": [
+        "tools/verify_rally_race_tables.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_indexed.h",
+      "names": [
+        "rally_indexed_208_key"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Preserve the indexed raster key for material 208.",
+      "evidence": [
+        "tools/verify_rally_indexed_208.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_instruments.h",
+      "names": [
+        "rally_software_needle_line"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Restore the software needle’s original line rasterization in its logical viewport.",
+      "evidence": [
+        "tools/verify_rally_instrument_geometry.py",
+        "tools/verify_rally_instrument_scenes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_loading.h",
+      "names": [
+        "rally_loading_records"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Determine the loading records selected for the route.",
+      "evidence": [
+        "tools/verify_rally_loading_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu.h",
+      "names": [
+        "rally_faded_menu",
+        "rally_league_preview_shade",
+        "rally_menu_clear_pages",
+        "rally_menu_label_centred",
+        "rally_menu_setup_draw"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain page clears and channel fades, league shading, centred labels and the setup editor overlay.",
+      "evidence": [
+        "tools/verify_rally_menu_fades_live.py",
+        "tools/verify_rally_setup_editor.py",
+        "tools/verify_rally_menu_motion.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_banks.h",
+      "names": [
+        "rally_menu_geometry_bank",
+        "rally_menu_geometry_list",
+        "rally_menu_materials",
+        "rally_menu_mesh"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain page-specific geometry, mesh lookup and material banks.",
+      "evidence": [
+        "tools/verify_rally_menu_banks.py",
+        "tools/verify_rally_menu_assets_live.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_fade.h",
+      "names": [
+        "rally_menu_fade_channels",
+        "rally_menu_fade_level",
+        "rally_menu_fade_step"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Use the current effect clock and the original channel and terminal fade sequence.",
+      "evidence": [
+        "tools/verify_rally_menu_fades.py",
+        "tools/verify_rally_menu_fades_live.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene.c",
+      "names": [
+        "rally_league_preview_event"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Advance the league preview on the original input event.",
+      "evidence": [
+        "tools/verify_rally_menu_motion.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_menu_scene_host.h",
+      "names": [
+        "rally_apply_room_palette",
+        "rally_draw_menu_objects"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Select the room palette and submit only objects belonging to the current page.",
+      "evidence": [
+        "tools/verify_rally_menu_banks.py",
+        "tools/verify_rally_menu_assets_live.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_page_banks.h",
+      "names": [
+        "rally_banks_for_page"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain asset acquire and release rules for each page.",
+      "evidence": [
+        "tools/verify_rally_page_banks.py",
+        "tools/verify_rally_menu_assets_live.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_particles.c",
+      "names": [
+        "rally_sparks_emit_state"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Generate collision sparks from the shared random stream.",
+      "evidence": [
+        "tools/verify_rally_particles.py",
+        "tools/verify_rally_random_stream.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_pause.h",
+      "names": [
+        "rally_master_step",
+        "rally_result_master"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Run the separate pause and result effects-master ramps.",
+      "evidence": [
+        "tools/verify_rally_result_gain.py",
+        "tools/verify_rally_cd_player.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_projection.h",
+      "names": [
+        "rally_clipped_screen_axis",
+        "rally_face_extents_visible",
+        "rally_face_height_visible",
+        "rally_far_axis",
+        "rally_glide_project_logical",
+        "rally_glide_viewport",
+        "rally_material_far",
+        "rally_material_near",
+        "rally_packet_unit",
+        "rally_plane_coordinate",
+        "rally_plane_texel",
+        "rally_project_software",
+        "rally_project_words",
+        "rally_textured_axis",
+        "rally_textured_near"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain signed face extents, near/far clipping, logical projection and per-edition texture-coordinate rounding.",
+      "evidence": [
+        "tools/verify_rally_projection_software.py",
+        "tools/verify_rally_far_clip.py",
+        "tools/verify_rally_textured_clip.py",
+        "tools/verify_rally_screen_clip.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_race_tables.c",
+      "names": [
+        "rally_race_tables_read",
+        "section_words"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Decode the original per-track music, grid and race-mode tables.",
+      "evidence": [
+        "tools/verify_rally_race_tables.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_random.h",
+      "names": [
+        "rally_random_next"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Advance the stored Watcom random stream shared by its Rally callers.",
+      "evidence": [
+        "tools/verify_rally_random_stream.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_sb16.h",
+      "names": [
+        "rally_sb16_output",
+        "rally_sb16_product",
+        "rally_sb16_voice"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Mix signed samples and gain at the original SB16 voice and output widths.",
+      "evidence": [
+        "tools/verify_rally_sb16.py",
+        "tools/verify_rally_race_sound.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_scene_order.h",
+      "names": [
+        "rally_dynamic_in_bounds",
+        "rally_scan_axis",
+        "rally_scene_distance",
+        "rally_scene_weight",
+        "rally_sphere_edge",
+        "rally_sphere_in_view"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Select candidate cells and actors, then apply original sphere, distance and sorting rules.",
+      "evidence": [
+        "tools/verify_rally_dynamic_list.py",
+        "tools/verify_rally_scene_spheres.py",
+        "tools/verify_rally_object_order.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_screen_clip.h",
+      "names": [
+        "rally_screen_clip",
+        "rally_screen_intersection"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Traverse the viewport edges in original order and interpolate intersections.",
+      "evidence": [
+        "tools/verify_rally_screen_clip.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_session.c",
+      "names": [
+        "advance_players",
+        "rally_session_replay_tick",
+        "rally_session_tick_players"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Dispatch live and recorded driver inputs and both Battle drivers at the original update boundaries.",
+      "evidence": [
+        "tools/verify_rally_race_record_inputs.py",
+        "tools/verify_rally_battle_keys.py",
+        "tools/verify_rally_replay_timing.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_trackside.h",
+      "names": [
+        "rally_trackside_request"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Request a roadside camera switch on the original clock crossing.",
+      "evidence": [
+        "tools/verify_rally_initial_camera.py",
+        "tools/verify_rally_attract_look.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_transform.h",
+      "names": [
+        "rally_block_eye",
+        "rally_body_transform",
+        "rally_rotate_fixed",
+        "rally_rotation_inverse",
+        "rally_rotation_join",
+        "rally_rotation_make"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Retain the fixed-point world, body and camera transforms used by the original geometry paths.",
+      "evidence": [
+        "tools/verify_rally_scenery_blocks.py",
+        "tools/verify_rally_wheel_pose.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_viewer.h",
+      "names": [
+        "rally_bkk_draw",
+        "rally_bkk_load",
+        "rally_camera_render_angle",
+        "rally_race_loading",
+        "rally_read_backdrop"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [],
+      "reason": "Keep track loading, background image selection and render camera conversion at the standalone boundary.",
+      "evidence": [
+        "tools/verify_rally_loading_routes.py",
+        "tools/verify_rally_backdrop_frame.py",
+        "tools/verify_rally_initial_camera.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_visibility.h",
+      "names": [
+        "rally_face_front",
+        "rally_visibility_decision"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [],
+      "reason": "Keep original vehicle face selection and facing decisions.",
+      "evidence": [
+        "tools/verify_rally_vehicle_faces.py",
+        "tools/verify_rally_visibility_routes.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_host.h",
+      "names": [
+        "rally_load_local_text"
+      ],
+      "action": "retain_host_boundary",
+      "startl_anchors": [
+        "0x29d00",
+        "0x4224a"
+      ],
+      "reason": "Open the localized member through the mounted game data and close the stream after loading.",
+      "evidence": [
+        "tools/verify_rally_local_text.py"
+      ]
+    },
+    {
+      "source": "port/src/rally_local_text.h",
+      "names": [
+        "rally_read_local_lines"
+      ],
+      "action": "retain_scoped_and_reconcile_caller",
+      "startl_anchors": [
+        "0x29d00",
+        "0x4224a"
+      ],
+      "reason": "Recover packed DOS text line boundaries, comment and marker handling, and all 319 strings in the Italian banks.",
+      "evidence": [
+        "tools/verify_rally_local_text.py"
+      ]
+    }
+  ]
+}

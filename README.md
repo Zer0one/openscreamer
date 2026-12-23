@@ -1,7 +1,7 @@
 # OpenScreamer
 
 A reimplementation of *Screamer* (Graffiti / Virgin Interactive, 1995, MS-DOS) and *Screamer 2*
-(Milestone / Virgin Interactive, 1996, MS-DOS) for Linux and Windows, written by reading the
+(Milestone / Virgin Interactive, 1996, MS-DOS) for Linux, Windows and macOS ARM64, written by reading the
 original programs.
 
 - **Screamer**: the whole game — the six tracks and their reversed versions, the championship,
@@ -10,8 +10,10 @@ original programs.
 - **Screamer 2**: the game's own 3D menu with its rooms, arcade, the championship's four
   leagues, time attack with its ghost car, the seven tracks with their weather, the car set-ups,
   damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200
-  or 640 x 400, as its two original programs. Not in it: two players and the network game, and
-  the 65,000-colour versions.
+  or 640 x 400. This fork also reads the original RGB565 assets for the 65K software renderer
+  and provides an experimental native 3Dfx-style renderer using Metal or OpenGL on macOS, with
+  640 x 480 high-resolution races. Two players
+  and the network game are not implemented.
 
 **Beta.** Version numbers look like `0.4.12b`; `openscreamer --version` prints it.
 
@@ -25,6 +27,24 @@ anything missing is listed by name.
 
 With both folders there, a first page asks which game to play (the last one chosen is lit);
 `-game 1` or `-game 2` starts one straight away.
+
+This fork's launcher offers **SCREAMER**, **SCREAMER 2** (256 colours),
+**SCREAMER 2 (65K)**, **SCREAMER 2 (3DFX)**, **SCREAMER RALLY**,
+**SCREAMER RALLY (65K)** and **SCREAMER RALLY (3DFX)** on supported macOS builds.
+The last row, **BACKEND: METAL / OPENGL**, switches the GPU and display backend
+with Enter, Right or Space and remembers the choice.
+The 65K and 3DFX choices require the game's format-2 graphics containers. See
+[renderer implementation and limits](docs/SCREAMER2_RENDERERS.md).
+The [DOSBox-X reference comparison](docs/assessment/SCREAMER2_DOSBOX_COMPARISON.md)
+records original 65K/3Dfx observations, the fog/background and shadow corrections,
+and the 3Dfx resolution/presentation changes.
+The [series integration roadmap](docs/assessment/SCREAMER_SERIES_ROADMAP.md)
+records the verified Rally format reuse and the separate work required for 4x4.
+[Rally native races](docs/SCREAMER_RALLY.md) (`-game 3`) support six physical cars in Arcade and Championship, seven tracks and five selectable models. [Race verification](docs/assessment/SCREAMER_RALLY_RACE.md) covers traffic, collisions, restart and replay. The [standalone frontend](docs/assessment/SCREAMER_RALLY_FRONTEND.md) uses the original rooms, garage, keyboard, localized settings and league trophies with native controls and persistence. The common launcher lists each game once. Its global Options page selects resolution, colour depth, renderer and backend. [R5 installation and verification](docs/assessment/SCREAMER_RALLY_R5.md) covers the installed macOS bundle.
+The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
+original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.
+The fixed [R3/R4 scope and completion percentage](docs/assessment/SCREAMER_RALLY_PROGRESS.md) separates the [S2 reuse audit](docs/assessment/SCREAMER_RALLY_REUSE.md) from implementation and game verification.
+No Libretro core is implemented.
 
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
 `screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
@@ -50,6 +70,31 @@ SDL2, CMake and a C compiler:
 cmake -S port -B port/build && cmake --build port/build
 port/build/openscreamer
 ```
+
+### macOS ARM64
+
+With CMake, pkg-config, SDL2 (or SDL2-compat with SDL3) and the Apple command-line tools:
+
+```sh
+cmake -S port -B build/macos-arm64 -DCMAKE_OSX_ARCHITECTURES=arm64 -DOS_PLATFORM_TESTS=ON
+cmake --build build/macos-arm64 -j 6
+ctest --test-dir build/macos-arm64 --output-on-failure
+python3 tools/bundle_macos.py
+open build/macos-arm64/OpenScreamer.app
+```
+
+Place `screamer` and `screamer2` next to `OpenScreamer.app`, or pass `-data DIR` to the
+command-line executable. Symbolic links to existing game folders work too. The bundler
+copies the dynamic SDL runtime and its licences, signs the local app ad hoc, and never
+includes game data. It requires the runtime packages' `LICENSE.txt` files beside their
+`lib` directories. The tested Homebrew runtime requires macOS 26; older systems are not
+validated. This local build is not notarised.
+
+On macOS, new settings and saves go to `~/Library/Application Support/openscreamer`.
+An existing `~/.config/openscreamer` is retained; `-home`, `OPENSCREAMER_HOME`, the existing
+current-directory save convention, and `XDG_CONFIG_HOME` still take precedence.
+See [macOS implementation and verification](docs/MACOS_ARM64.md) for coverage and remaining
+Libretro boundaries. No Libretro core is included.
 
 `openscreamer --help` lists the options, the keys and the game controller's buttons.
 Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).

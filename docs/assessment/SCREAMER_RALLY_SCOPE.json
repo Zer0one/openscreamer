@@ -1,0 +1,555 @@
+{
+  "version": 1,
+  "scope": "Standalone Rally R3/R4, original single-player behavior on the seven supplied tracks and three render profiles; caller-owned services, no Libretro core",
+  "percentage_rule": "Historical checklist only: eight equally weighted groups, four binary gates per group; checklist percentage = 100 * recorded closed gates / 32. Preserve these historical measurements. Overall function and behavior completion remains undetermined during the coverage review.",
+  "excluded": [
+    "Screamer 4x4",
+    "Libretro core",
+    "multiplayer/network",
+    "DOS save/replay format interchange",
+    "full Voodoo pixel accuracy",
+    "R5 user installation and physical gamepad certification"
+  ],
+  "groups": [
+    {
+      "id": "G1",
+      "name": "Ciclo gara, inizializzazione e primitive comuni",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify the owning S2/Rally frame, constructor and geometry/clock primitives and record the reuse decision",
+          "closed": true,
+          "evidence": [
+            "docs/assessment/rally_routine_manifest.json",
+            "build/assessment/rally-re/g1-s2-roster.log",
+            "build/assessment/rally-re/systematic-s2-init-effects.log",
+            "docs/assessment/SCREAMER_RALLY_REUSE.md"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Apply the mapped common services/adapters and Rally deltas in the real multi-car frame, including countdown and one contact retry",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_host.h",
+            "port/src/rally_frame.c",
+            "build/verification/rally-grid/results.json",
+            "build/verification/rally-initializer/results.json",
+            "build/verification/rally-coupled-frame/results.json",
+            "build/verification/rally-g4-pose-races/results.json"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Constructor, physical primitives and coupled-frame original-instruction comparisons pass with explicit bounds",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-initializer/results.json",
+            "build/verification/rally-coupled-frame/results.json",
+            "build/verification/rally-s2-body-audit/results.json",
+            "build/verification/rally-lean/results.json"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Seven-track complete races, deterministic restart and input replay exercise the integrated frame",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-systematic-full/results.json",
+            "build/verification/rally-g2-final-full/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "name": "Avversari, traiettorie e handicap",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify S2/Rally path, traffic, rank and DISTANCER differences, including live input fields",
+          "closed": true,
+          "evidence": [
+            "docs/assessment/rally_routine_manifest.json",
+            "docs/assessment/SCREAMER_RALLY_REUSE.md",
+            "build/assessment/rally-re/systematic-s2-roles.log",
+            "build/verification/rally-s2-path-audit/results.json"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Integrate all mapped opponent policies using original content fields and correct per-car ordering",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_ai.c",
+            "port/src/rally_session.c",
+            "port/src/rally_car.c",
+            "build/verification/rally-g2-signed-engine/results.json"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Original path, traffic and rank/distance differential fixtures pass",
+          "closed": true,
+          "evidence": [
+            "tools/verify_rally_path.py",
+            "tools/verify_rally_traffic.py",
+            "tools/verify_rally_competition.py",
+            "tools/verify_rally_live_competition.py",
+            "build/verification/rally-g2-precision-traffic/results.json",
+            "build/verification/rally-g2-world-traffic/results.json"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Trace actual AI inputs on complete races and verify mode/difficulty variants against original policies",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-g2-signed-live/captures.json",
+            "build/verification/rally-g2-signed-live-ai/results.json",
+            "build/verification/rally-g2-signed-frontend/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "name": "Collisioni, separazione e danni",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify common contact geometry and Rally response/dispatch deltas against S2",
+          "closed": true,
+          "evidence": [
+            "docs/assessment/rally_routine_manifest.json",
+            "build/assessment/rally-re/systematic-s2-roles.log",
+            "build/verification/rally-g3-gate-cross/results.json"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Use the verified swept response, damage, single retry, separation and every supplied-content contact trigger",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_frame.c",
+            "port/src/rally_collision.c",
+            "port/src/rally_session.c"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Gate, sweep, separation and wall-side-effect original-instruction comparisons pass",
+          "closed": true,
+          "evidence": [
+            "tools/verify_rally_collision_gate.py",
+            "tools/verify_rally_collision_sweep.py",
+            "tools/verify_rally_collision_separate.py",
+            "build/verification/rally-systematic-wall-effects/results.json"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Coupled multi-car contacts occur in full race/restart/replay runs without invalid state",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-coupled-frame/results.json",
+            "build/verification/rally-systematic-full/results.json",
+            "build/verification/rally-g2-final-full/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G4",
+      "name": "Presentazione di gara, effetti e audio",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify pose, smoke, sparks, supplied animation catalogue and audio activation against S2",
+          "closed": true,
+          "evidence": [
+            "docs/assessment/SCREAMER_RALLY_REUSE.md",
+            "build/assessment/rally-re/systematic-s2-init-effects.log",
+            "docs/assessment/rally_routine_manifest.json"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Integrate original effect lifecycles and presentation ordering, positional ambience and impact events; document host rendering/mixing adaptations",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_drive.c",
+            "port/src/rally_effects.h",
+            "port/src/rally_audio.h",
+            "port/tests/rally_drive.c",
+            "build/verification/rally-g4-presentation/results.json"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Original lean/smoke/spark/ambient/state/fog comparisons and asset inventory pass",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-lean/results.json",
+            "build/verification/rally-smoke/results.json",
+            "build/verification/rally-ambient/results.json",
+            "tools/verify_rally_particles.py",
+            "tools/verify_rally_glide.py"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Visible effects/shadows on both GPU backends and non-silent bounded PCM from the actual mixer",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-systematic-effects/results.json",
+            "build/verification/rally-systematic-audio/results.json",
+            "build/verification/rally-g2-final-effects/results.json",
+            "build/verification/rally-g2-final-audio/results.json",
+            "build/verification/rally-g4-presentation/results.json",
+            "build/verification/rally-g4-pose-audio/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G5",
+      "name": "Menu 3D, nome, garage e assetti",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify original page graph, layouts, navigation and animation against the owning S2 pages",
+          "closed": true,
+          "evidence": [
+            "docs/assessment/SCREAMER_RALLY_REUSE.md",
+            "build/assessment/rally-re/systematic-s2-roles.log",
+            "build/verification/rally-g5-camera/results.json"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Integrate original single-player page choices, scene placement, slots, component editor and transition/report behavior",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_menu_scene_host.h",
+            "port/src/rally_menu.h",
+            "build/verification/rally-accepted-bundle-frontend/results.json"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Original camera, garage, component navigation, token motion and keyboard release comparisons pass",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-garage/results.json",
+            "build/verification/rally-setup-editor/results.json",
+            "build/verification/rally-menu-tokens/results.json",
+            "tools/verify_rally_menu_motion.py"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Observe readable native name/garage/editor/results scenes and transitions, including fullscreen; automated flows pass",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-accepted-bundle-frontend/results.json",
+            "build/verification/rally-g8-native-final/observations.md",
+            "build/assessment/rally-re/g8-ui.log",
+            "build/assessment/rally-re/g8-award-ui.log"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G6",
+      "name": "Modalità, campionato, sblocchi e ghost",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Classify original scoring/unlock/weather/Time Attack policies and identify native format adaptations",
+          "closed": true,
+          "evidence": [
+            "build/assessment/rally-re/g1-s2-roster.log",
+            "build/assessment/rally-re/r4-champ.log",
+            "build/assessment/rally-re/r4-report.log",
+            "docs/assessment/SCREAMER_RALLY_REUSE.md"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Integrate Arcade, championship resume/progression, Time Attack isolated-input ghost and free driving",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_frontend.c",
+            "port/src/rally_attack_host.h"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Check original league/order/points/grid and ghost control/clock isolation contracts",
+          "closed": true,
+          "evidence": [
+            "tools/verify_rally_ghost_clock.py",
+            "build/verification/rally-g6-ghost-clock/results.json",
+            "build/verification/rally-grid/results.json",
+            "build/verification/rally-g2-signed-frontend/results.json"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Complete/reload all four rounds of league one; test replacement cancellation, ghost reload and replay without duplicate awards",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-systematic-frontend/results.json",
+            "build/verification/rally-g2-signed-frontend/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G7",
+      "name": "Profili, record e replay persistenti",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Explicitly distinguish native persistence from original DOS structures; define migration and compatibility rules",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_frontend.c",
+            "port/src/rally_frontend.h"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Atomic versioned profile/record/setup/replay/ghost files, with other-game namespace isolation",
+          "closed": true,
+          "evidence": [
+            "port/src/rally_frontend_host.h",
+            "port/src/rally_attack_host.h",
+            "build/verification/rally-g2-live/captures.json",
+            "build/assessment/rally-re/group-g2-g7-frontend.log"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "Codec, bounds, legacy migration and corruption-preservation checks pass",
+          "closed": true,
+          "evidence": [
+            "port/tests/rally_frontend.c",
+            "tools/verify_rally_frontend.py"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Cross-process reload, replay verification, per-car custom setups and record/progression isolation pass",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-systematic-frontend/results.json",
+            "build/verification/rally-g2-signed-frontend/results.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G8",
+      "name": "Regressioni, launcher e confine host",
+      "gates": [
+        {
+          "id": "A",
+          "criterion": "Define original-content and host/simulation boundaries, preserving future Libretro preparation",
+          "closed": true,
+          "evidence": [
+            "docs/MACOS_ARM64.md",
+            "port/src/rally_drive.h",
+            "port/src/rally_session.h"
+          ]
+        },
+        {
+          "id": "B",
+          "criterion": "Expose indexed/65K/3Dfx Rally variants and last Backend row through restart; no core or unrelated project changes",
+          "closed": true,
+          "evidence": [
+            "port/src/launcher_profile.h",
+            "tools/verify_rally_launcher.py"
+          ]
+        },
+        {
+          "id": "C",
+          "criterion": "C/GPU tests, all Rally race/effect/launcher fixtures and 126 S1/S2 renderer cases per backend pass on recorded builds",
+          "closed": true,
+          "evidence": [
+            "build/assessment/rally-re/systematic-final-ctest.log",
+            "build/verification/rally-systematic-full/results.json",
+            "build/verification/rally-systematic-launcher/results.json",
+            "build/verification/rally-systematic-s1s2-metal/results.json",
+            "build/verification/rally-systematic-s1s2-opengl/results.json",
+            "build/assessment/rally-re/group-g2-signed-ctest.log",
+            "build/verification/rally-g2-final-full/results.json",
+            "build/verification/rally-g2-final-launcher/results.json",
+            "build/verification/rally-final-closure-races/results.json",
+            "build/verification/rally-g4-pose-effects/results.json",
+            "build/verification/rally-g4-pose-audio/results.json",
+            "build/verification/rally-final-s1s2-metal/results.json",
+            "build/verification/rally-final-s1s2-opengl/results.json",
+            "build/verification/rally-closure-glide/results.json"
+          ]
+        },
+        {
+          "id": "D",
+          "criterion": "Rebuild the final macOS bundle, observe the corrected UI and record final build identities and limitations",
+          "closed": true,
+          "evidence": [
+            "build/verification/rally-g8-native-final/observations.md",
+            "build/verification/rally-accepted-bundle-frontend/results.json",
+            "build/verification/rally-accepted-launcher/results.json",
+            "build/assessment/rally-re/g8-ctest.log"
+          ]
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "activity": "Baseline after integration tests and start of explicit S2/Rally reuse audit",
+      "closed_gates": 18,
+      "total_gates": 32,
+      "percent": 56.25,
+      "note": "Existing tests do not close unresolved classification, live-input, page choreography or final-bundle gates. This is acceptance accounting, not a fraction of lines or estimated effort."
+    },
+    {
+      "activity": "G1/G2 original-binary audit: shared lean, geometry/motion precision, Rally roll limiter and spline reuse classified; live AI input defects identified",
+      "closed_gates": 18,
+      "total_gates": 32,
+      "percent": 56.25,
+      "note": "No extra gate credited: remaining classification and live-input integration still open."
+    },
+    {
+      "activity": "G2 comparison/reuse gate A closed: shared path/traffic structure, Rally handicap/tuning policies and missing live mode/easing inputs documented",
+      "closed_gates": 19,
+      "total_gates": 32,
+      "percent": 59.375,
+      "note": "G2 implementation and integrated original-policy tracing remain open. Structural/static review is distinguished from numerical fixture evidence."
+    },
+    {
+      "activity": "G7 B reopened: extended G2 menu campaign found an unused WLB file incorrectly required by replay content identity on Sweden/Stadium",
+      "closed_gates": 18,
+      "total_gates": 32,
+      "percent": 56.25,
+      "note": "Fix and seven-track menu race/replay acceptance required before reclosing. Existing bounded codec/restart checks remain recorded."
+    },
+    {
+      "activity": "G7 B reclosed: content identity follows files actually consumed, all seven menu tracks and 13 complete race/replay pairs pass, plus 19 frontend cases",
+      "closed_gates": 19,
+      "total_gates": 32,
+      "percent": 59.375,
+      "note": "The original-policy AI oracle remains a separate open G2 gate; successful native replay does not prove original AI equivalence."
+    },
+    {
+      "activity": "G2 live-integration correction: original avoidance precision and signed internal throttle restored; 6000 local and 6000 full-world traffic fixtures pass",
+      "closed_gates": 19,
+      "total_gates": 32,
+      "percent": 59.375,
+      "note": "B/D stay open until new complete-race captures, policy/wheel comparison and affected integration regressions pass. Engine comparison now includes negative AI throttle."
+    },
+    {
+      "activity": "G2 B/D closed: live mode/lookahead/easing/hint, avoidance rounding and signed AI throttle integrated; 11432 actual calls from 13 complete menu races and their replays match original policy and physical steering",
+      "closed_gates": 21,
+      "total_gates": 32,
+      "percent": 65.625,
+      "note": "All seven tracks, five selected models, three difficulty levels, Arcade/Championship/Time Attack; 12000 local/world-coordinate traffic fixtures and signed-throttle engine fixtures pass. Path/road responses are prescribed in the policy oracle, not a whole original-race comparison."
+    },
+    {
+      "activity": "G4 regression after G2 corrections: twelve effect/shadow/backend fixtures and three thirty-second actual mixer captures pass",
+      "closed_gates": 21,
+      "total_gates": 32,
+      "percent": 65.625,
+      "note": "G4 remains 50%: numerical/integrated checks do not close the owning S2 classification or unresolved presentation ordering."
+    },
+    {
+      "activity": "G8 and dependent-group regression: 91 six-car races, 19 frontend flows, eight launcher/restart runs and eleven native/GPU tests pass on corrected build",
+      "closed_gates": 21,
+      "total_gates": 32,
+      "percent": 65.625,
+      "note": "G1/G3/G6/G7 existing race/contact/mode/persistence acceptance reconfirmed. G8 remains 75%; final bundle and UI gate stays open. S1/S2 shared-service regression evidence remains from the unchanged shared-service build."
+    },
+    {
+      "activity": "G3 comparison completed for wall wrapper, swept contact and overlap response",
+      "closed_gates": 22,
+      "total_gates": 32,
+      "percent": 68.75,
+      "note": "Both executables agreed on 4078 hits and 7922 misses. Frame retry and damage dispatch were compared statically."
+    },
+    {
+      "activity": "G1 A/B accepted after reviewing S2 roster/constructor/AI setup against live Rally wiring and seven-track race matrix",
+      "closed_gates": 24,
+      "total_gates": 32,
+      "percent": 75.0,
+      "note": "Grid/roster/settling and coupled frame tested separately against original Rally. All 91 standalone race cases passed."
+    },
+    {
+      "activity": "G6 original progression and ghost clock/control contracts reviewed",
+      "closed_gates": 26,
+      "total_gates": 32,
+      "percent": 81.25,
+      "note": "Original record/playback verified for 96 fixed and variable time pairs, six control words, isolation of the other driver and the end marker. The standalone profile uses the documented fixed 40 ms convention."
+    },
+    {
+      "activity": "G4 presentation and effect classifications accepted, wheel phase, shown steering, material flags and road-kind reflection selection integrated",
+      "closed_gates": 28,
+      "total_gates": 32,
+      "percent": 87.5,
+      "note": "Native driven/free axle order test, twelve GPU effect captures and three mixer captures. Camera projection and ambient gain/pan are host adaptations."
+    },
+    {
+      "activity": "G5 owning menu pages and shared camera math classified",
+      "closed_gates": 29,
+      "total_gates": 32,
+      "percent": 90.625,
+      "note": "Both original binaries agreed on all 4000 integer rotations and 4000 integer interpolations. Native page routes and presentation have separate acceptance gates."
+    },
+    {
+      "activity": "G5 single-player page routes, garage return, settings/high scores, league win/loss and cup transitions integrated",
+      "closed_gates": 30,
+      "total_gates": 32,
+      "percent": 93.75,
+      "note": "Native profile v4 and replay v6 carry race settings with v3/v5 compatibility."
+    },
+    {
+      "activity": "G5 accepted in the macOS window and 24 bundle frontend cases",
+      "closed_gates": 31,
+      "total_gates": 32,
+      "percent": 96.875,
+      "note": "Observed keyboard, fullscreen, garage/editor, standings, settings/high scores, cup and return to the unlocked league picker. Both final award branches tested with seeded point reserves."
+    },
+    {
+      "activity": "G8 signed arm64 bundle verified; all eight fixed R3/R4 groups accepted",
+      "closed_gates": 32,
+      "total_gates": 32,
+      "percent": 100.0,
+      "note": "The gameplay matrix and shared S1/S2 regressions identify their tested builds. Native window acceptance and the frontend suite cover the final packaged executable. Physical controllers and installation belong to R5."
+    },
+    {
+      "activity": "G4 camera inventory and static-vehicle culling audit, 2026-11-17",
+      "closed_gates": 32,
+      "total_gates": 32,
+      "percent": 100.0,
+      "note": "Historical gate count unchanged; not overall completion. Camera output roles mapped 50/50 across five profiles, native calculations 5/10, integrated player views 4/10. F1/F2 added, own-shadow hiding and zero static-car radius corrected; scoped original, renderer and installed checks in SCREAMER_RALLY_CAMERA_AUDIT.md."
+    }
+  ],
+  "coverage_review": {
+    "status": "open",
+    "date": "2026-11-17",
+    "historical_checklist_only": true,
+    "overall_completion_percent": null,
+    "reason": "R3/R4 reopened: original startup/attract, exit dialog, HUD, menu variants, callback graph and persistence contracts are incomplete or substituted. The 32 historical gates cannot certify faithful recompilation. Use the v2 review and roadmap; overall completion remains undetermined.",
+    "report": "docs/assessment/SCREAMER_RALLY_RECOMP_ROADMAP.md"
+  },
+  "historical_only": true,
+  "superseded_by": "docs/assessment/SCREAMER_RALLY_RECOMP_REVIEW.json",
+  "current_acceptance": {
+    "R3": "reopened",
+    "R4": "reopened",
+    "R5": "recertification_required",
+    "overall_completion_percent": null
+  }
+}

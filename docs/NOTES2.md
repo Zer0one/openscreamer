@@ -2700,3 +2700,14 @@ grass where it cuts across. Switches as Screamer's: `OS_NORUMBLE`, `OS_RUMBLE_GA
 6. Menus and modes: `.BKK`, the 3D scenes, arcade, championship, time attack, customisation,
    records, replays (`.RPL`).
 7. Later: 65K colours, hi-res, Windows, MiSTer.
+
+### macOS fork: 65K translucent glass follow-up (2026-11-17)
+
+The shared software fast path previously treated type-256 RGB565 translucent
+texels as opaque; those materials now use the existing generic blend path.
+A separate depth rejection left untinted rectangles in Rally's rear glass.
+Texels 240–255 may now blend over a pixel of their own layered model, retaining
+depth rejection for foreign objects and opaque texels. Actual-raster tests
+fail on each preceding implementation and pass after the respective fix.
+Expanded S2/Rally menu/race checks, DOSBox-X scope and installed-build evidence
+are recorded in `docs/assessment/SERIES_65K_WINDOW_SEAMS.md`.

@@ -1,0 +1,147 @@
+--- a/port/src/port.c
++++ b/port/src/port.c
+@@ -8,6 +8,11 @@
+ #include <sys/stat.h>
+ #include <dirent.h>
+ #include <strings.h>
++#ifdef __APPLE__
++#include <mach-o/getsect.h>
++#include <mach-o/dyld.h>
++extern const struct mach_header_64 __dso_handle;
++#endif
+ #ifdef MISTER_HYBRID
+ #include "mister.h"
+ #endif
+@@ -52,6 +57,9 @@
+     block *blocks;
+     unsigned char *data_copy;           /* the program's initialised statics as they were */
+     size_t data_len;
++#ifdef __APPLE__
++    struct { unsigned char *at, *copy; size_t len; } sections[3];
++#endif
+     size_t *bss_at; uintptr_t *bss_val; size_t bss_n;   /* the few non-zero words of the rest */
+     unsigned once[4];
+     void  *slot[16];
+@@ -82,7 +90,7 @@
+ #define _edata       __data_end__
+ #define __bss_start  __bss_start__
+ #define _end         __bss_end__
+-#else
++#elif !defined(__APPLE__)
+ extern char __data_start[], _edata[], __bss_start[], _end[];
+ #endif
+ 
+@@ -206,7 +214,11 @@
+ #ifndef _WIN32
+ typedef struct { unsigned char *bytes; long len, at; } membuf;
+ 
++#ifdef __APPLE__
++static int mem_read(void *c, char *out, int n)
++#else
+ static ssize_t mem_read(void *c, char *out, size_t n)
++#endif
+ {
+     membuf *m = c;
+     long left = m->len - m->at;
+@@ -217,14 +229,27 @@
+     return (ssize_t)n;
+ }
+ 
++#ifdef __APPLE__
++static fpos_t mem_seek(void *c, fpos_t pos, int whence)
++#else
+ static int mem_seek(void *c, off64_t *pos, int whence)
++#endif
+ {
+     membuf *m = c;
+-    long to = whence == SEEK_SET ? (long)*pos : whence == SEEK_CUR ? m->at + (long)*pos : m->len + (long)*pos;
++#ifdef __APPLE__
++    long offset = (long)pos;
++#else
++    long offset = (long)*pos;
++#endif
++    long to = whence == SEEK_SET ? offset : whence == SEEK_CUR ? m->at + offset : m->len + offset;
+     if (to < 0) return -1;
+     m->at = to;
++#ifdef __APPLE__
++    return (fpos_t)to;
++#else
+     *pos = to;
+     return 0;
++#endif
+ }
+ 
+ static int mem_close(void *c)
+@@ -291,8 +316,12 @@
+         membuf *m = malloc(sizeof *m);
+         if (!m) { free(buf); return NULL; }
+         m->bytes = buf; m->len = real; m->at = 0;
++#ifdef __APPLE__
++        FILE *f = funopen(m, mem_read, NULL, mem_seek, mem_close);
++#else
+         static const cookie_io_functions_t io = { mem_read, NULL, mem_seek, mem_close };
+         FILE *f = fopencookie(m, "rb", io);
++#endif
+         if (!f) { free(buf); free(m); }
+         return f;
+ #endif
+@@ -675,6 +704,15 @@
+     exe[n < sizeof exe ? n : 0] = 0;
+     for (char *c = exe; *c; c++) if (*c == '\\') *c = '/';
+     { char *s = strrchr(exe, '/'); if (n > 0 && s) *s = 0; else strcpy(exe, "."); }
++#elif defined(__APPLE__)
++    uint32_t exe_size = sizeof exe;
++    if (_NSGetExecutablePath(exe, &exe_size) == 0) {
++        char resolved[4096];
++        if (realpath(exe, resolved) && strlen(resolved) < sizeof exe)
++            strcpy(exe, resolved);
++        char *slash = strrchr(exe, '/');
++        if (slash) *slash = 0; else strcpy(exe, ".");
++    } else strcpy(exe, ".");
+ #else
+     ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+     if (n > 0) { exe[n] = 0; char *s = strrchr(exe, '/'); if (s) *s = 0; } else strcpy(exe, ".");
+@@ -896,6 +934,18 @@
+ void os_state_save(void)
+ {
+     keep *k = K;
++#ifdef __APPLE__
++    const char *names[] = { "__data", "__bss", "__common" };
++    for (size_t i = 0; i < 3; ++i) {
++        unsigned long len = 0;
++        unsigned char *at = getsectiondata(&__dso_handle, "__DATA", names[i], &len);
++        k->sections[i].at = at;
++        k->sections[i].len = len;
++        k->sections[i].copy = len ? malloc(len) : NULL;
++        if (len && !k->sections[i].copy) abort();
++        if (len) memcpy(k->sections[i].copy, at, len);
++    }
++#else
+     k->data_len = (size_t)(_edata - __data_start);
+     k->data_copy = malloc(k->data_len ? k->data_len : 1);
+     memcpy(k->data_copy, __data_start, k->data_len);
+@@ -916,6 +966,7 @@
+         k->bss_at[n] = (size_t)(p - w); k->bss_val[n] = *p; n++;
+     }
+     k->bss_n = n;
++#endif
+ }
+ 
+ void os_state_restore(void)
+@@ -927,10 +978,16 @@
+         b->magic = 0;
+         free(b);
+     }
++#ifdef __APPLE__
++    for (size_t i = 0; i < 3; ++i)
++        if (k->sections[i].len)
++            memcpy(k->sections[i].at, k->sections[i].copy, k->sections[i].len);
++#else
+     memcpy(__data_start, k->data_copy, k->data_len);
+     memset(__bss_start, 0, (size_t)(_end - __bss_start));
+     uintptr_t *w = (uintptr_t *)(((uintptr_t)__bss_start + sizeof(uintptr_t) - 1) & ~(sizeof(uintptr_t) - 1));
+     for (size_t i = 0; i < k->bss_n; i++) w[k->bss_at[i]] = k->bss_val[i];
++#endif
+ }
+ 
+ /* ---- the environment, remembered (port.h) ---- */
