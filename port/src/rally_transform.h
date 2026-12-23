@@ -1,13 +1,40 @@
 #ifndef OS_RALLY_TRANSFORM_H
 #define OS_RALLY_TRANSFORM_H
 
+#include <math.h>
 #include <stdint.h>
 
 typedef struct { int32_t axis[3][3]; } rally_rotation;
 
-static const int16_t rally_turn_table[2048][2] = {
-#include "rally_turn_table.inc"
-};
+/* Signed Q14 sine and cosine in 1/2048 turns, computed once before main().
+ * Truncating Q15 values with pi = 3.141592 and halving them gives the original
+ * numbers except for the 13 one-unit roundings listed here. Apart from exact
+ * zero, no Q15 sample below the clamp is nearer than 0.00014 to a whole number:
+ * libm differences cannot change the result (port/tests/rally_turns.c). */
+static int16_t rally_turn_table[2048][2];
+
+static inline int rally_turn_q14(double value)
+{
+    int q15=(int)(value*32768.0);
+    if(q15>32767)q15=32767;
+    if(q15<-32767)q15=-32767;
+    return q15>>1;
+}
+
+__attribute__((constructor)) static void rally_turn_table_make(void)
+{
+    static const struct { int16_t angle; int8_t cosine, add; } rounding[]={
+        {189,1,1},{531,1,-1},{683,1,-1},{746,1,-1},{796,1,-1},{802,0,1},{1155,1,-1},
+        {1258,0,-1},{1368,0,-1},{1598,0,-1},{1742,1,1},{1913,0,1},{1921,1,1}
+    };
+    for(int i=0;i<2048;i++){
+        double angle=i*3.141592/1024.0;
+        rally_turn_table[i][0]=(int16_t)rally_turn_q14(sin(angle));
+        rally_turn_table[i][1]=(int16_t)rally_turn_q14(cos(angle));
+    }
+    for(unsigned i=0;i<sizeof rounding/sizeof *rounding;i++)
+        rally_turn_table[rounding[i].angle][rounding[i].cosine]+=rounding[i].add;
+}
 
 /* STARTL 0x774f0 reads the table and 0x6dbf8 builds the rotation.
  * Each intermediate shift truncates a signed fixed-point product. */

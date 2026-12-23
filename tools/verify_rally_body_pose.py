@@ -3,7 +3,6 @@ import argparse
 import ctypes
 import json
 from pathlib import Path
-import re
 import struct
 import subprocess
 import tempfile
@@ -12,6 +11,7 @@ from rally_menu_fixups import profiles
 
 WRAPPER = """
 #include "rally_transform.h"
+int trig(int angle,int component){return rally_turn_table[angle][component];}
 void pose(const int *actor,const int *eye,const int *block,int *out)
 {
     rally_rotation body=rally_rotation_make(actor+3);
@@ -24,12 +24,11 @@ void pose(const int *actor,const int *eye,const int *block,int *out)
 """
 
 
-def verify_table():
+def verify_table(trig):
     start=0xb5ab8
     original=Path(profiles['rally']['image']).read_bytes()[start:start+8*2048]
     pairs=[(s>>1,c>>1) for s,c in struct.iter_unpack('<h2xh2x',original)]
-    source=Path('port/src/rally_turn_table.inc').read_text()
-    assert pairs==[(int(s),int(c)) for s,c in re.findall(r'\{(-?\d+),(-?\d+)\}',source)]
+    assert pairs==[(trig(i,0),trig(i,1)) for i in range(2048)]
     return {name:hex(Path(profiles[name]['image']).read_bytes().index(original))
             for name in ('rally','STARTH','START65L','START65H','rally-3dfx','s2')}
 
@@ -68,9 +67,10 @@ if __name__=='__main__':
         source.write_text(WRAPPER)
         lib=path/'test.dylib'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'-o',lib],check=True)
-        pose=ctypes.CDLL(str(lib)).pose
+        native=ctypes.CDLL(str(lib))
+        pose=native.pose
         pose.argtypes=[ctypes.POINTER(ctypes.c_int32)]*4
-        report=dict(table_offsets=verify_table(),editions={ed:verify(args.references/ed,args.model,pose)
+        report=dict(table_offsets=verify_table(native.trig),editions={ed:verify(args.references/ed,args.model,pose)
                                                            for ed in args.editions})
     args.output.parent.mkdir(exist_ok=True,parents=True)
     args.output.write_text(json.dumps(report,indent=2)+'\n')
