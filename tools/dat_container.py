@@ -15,7 +15,7 @@ Format (reverse-engineered 2026-10-07, verified against all 35 data files)
         +0x10  uint32    file offset of the asset data
         +0x14  uint32    stored size
         +0x18  uint32    uncompressed size
-        +0x1C  uint32    method: 0 = stored verbatim, non-zero = compressed
+        +0x1C  uint32    flags: bit 1 selects LZW, bit 0 is the DOS text flag
 
     The directory is terminated by a record whose name is empty.  The final
     dword equals directory_size, so the directory can be located from the file
@@ -65,7 +65,7 @@ def read_container(path: str):
         name = decode_name(data[off:off + NAME_LEN])
         f0, f1, f2, f3 = struct.unpack_from("<4I", data, off + NAME_LEN)
         if name == "":
-            continue                      # terminator record
+            break                         # terminator record
         entries.append({
             "name": name, "offset": f0, "stored": f1,
             "uncompressed": f2, "method": f3,
@@ -97,7 +97,7 @@ def cmd_extract(path, outdir, only, decompress=True):
         if len(blob) < e["stored"]:
             print(f"  !! {e['name']}: truncated", file=sys.stderr)
         note = ""
-        if e["method"] != 0:
+        if e["method"] & 2:
             if decompress:
                 try:
                     out = lzw.lzw_decode(blob, expected=e["uncompressed"])

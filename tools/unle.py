@@ -141,6 +141,25 @@ def apply_fixups(data, hdr, objects, img):
     return {"applied": applied, "skipped": skipped, "kinds": kinds, "sites": sorted(set(sites))}
 
 
+def materialize(data, hdr, objects):
+    # materialise every object at its virtual address
+    top = max(ob["base"] + ob["vsize"] for ob in objects)
+    img = bytearray(top)
+    ps, dp = hdr["page_size"], hdr["datapages"]
+    for ob in objects:
+        for p in range(ob["npages"]):
+            fo = dp + (ob["pagemap_idx"] - 1 + p) * ps
+            va = ob["base"] + p * ps
+            chunk = data[fo:fo + ps]
+            # NB: slice-assign by len(chunk), not ps -- the final page of the
+            # image is short (e_last_page_size), and assigning a short chunk
+            # into a full-size slice would *shrink* the bytearray.
+            img[va:va + len(chunk)] = chunk
+
+    assert len(img) == top, f"image shrank: {len(img)} != {top}"
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("exe")
@@ -172,21 +191,7 @@ def main():
     print(f"entry point            : VA 0x{entry_va:X} "
           f"(obj{hdr['eip_obj']} + 0x{hdr['eip']:X})")
 
-    # materialise every object at its virtual address
-    top = max(ob["base"] + ob["vsize"] for ob in objects)
-    img = bytearray(top)
-    ps, dp = hdr["page_size"], hdr["datapages"]
-    for ob in objects:
-        for p in range(ob["npages"]):
-            fo = dp + (ob["pagemap_idx"] - 1 + p) * ps
-            va = ob["base"] + p * ps
-            chunk = data[fo:fo + ps]
-            # NB: slice-assign by len(chunk), not ps -- the final page of the
-            # image is short (e_last_page_size), and assigning a short chunk
-            # into a full-size slice would *shrink* the bytearray.
-            img[va:va + len(chunk)] = chunk
-
-    assert len(img) == top, f"image shrank: {len(img)} != {top}"
+    img = materialize(data, hdr, objects)
 
     fix = None
     if args.fixups:
@@ -196,7 +201,7 @@ def main():
 
     Path(args.out).write_bytes(img)
     print(f"\nwrote {args.out}: {len(img):,} bytes of flat VA space "
-          f"(0x0 .. 0x{top:X})")
+          f"(0x0 .. 0x{len(img):X})")
 
     if args.map:
         Path(args.map).write_text(json.dumps(

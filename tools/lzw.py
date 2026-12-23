@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-lzw.py - the LZW variant used by Screamer's .DAT containers (methods 1/2/3).
+lzw.py - the LZW variant used by Screamer's .DAT containers (directory flag bit 1).
 
 Reverse-engineered from the binary (2026-10-07), not guessed:
 
@@ -115,7 +115,7 @@ if __name__ == "__main__":
     print("-" * 90)
     good = 0
     for e in entries:
-        if e["method"] == 0:
+        if not e["method"] & 2:
             continue
         blob = data[e["offset"]:e["offset"] + e["stored"]]
         best, bestskip = b"", 0

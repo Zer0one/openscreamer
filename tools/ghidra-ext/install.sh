@@ -10,14 +10,14 @@
 # per-user settings directory, reusing the stock sleigh language by symlink.
 # Nothing under /opt/ghidra is touched, and deleting the extension dir undoes it.
 #
-# Usage:  tools/ghidra-ext/install.sh
+# Usage: GHIDRA_INSTALL=<install> GHIDRA_SETTINGS=<settings> tools/ghidra-ext/install.sh
 set -euo pipefail
 
 GHIDRA_INSTALL=${GHIDRA_INSTALL:-/opt/ghidra}
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ScreamerWatcom"
 
 # locate the per-user Ghidra settings dir (e.g. ~/.config/ghidra/ghidra_12.1.2_DEV)
-SETTINGS=$(ls -d "${HOME}"/.config/ghidra/ghidra_* "${HOME}"/.ghidra/ghidra_* 2>/dev/null | head -1 || true)
+SETTINGS=${GHIDRA_SETTINGS:-$(ls -d "${HOME}"/Library/ghidra/ghidra_* "${HOME}"/.config/ghidra/ghidra_* "${HOME}"/.ghidra/ghidra_* 2>/dev/null | head -1 || true)}
 if [ -z "$SETTINGS" ]; then
     echo "error: no Ghidra settings directory found; run Ghidra once first." >&2
     exit 1
@@ -32,6 +32,7 @@ fi
 
 mkdir -p "$EXT/data/languages"
 cp -r "$SRC/." "$EXT/"
+touch "$EXT/Module.manifest"
 
 # symlink the stock sleigh sources so Ghidra can load x86.sla, but deliberately
 # skip x86.ldefs and the stock *.cspec files -- copying those would register the

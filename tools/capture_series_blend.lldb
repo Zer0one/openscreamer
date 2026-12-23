@@ -1,0 +1,8 @@
+settings set target.env-vars SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy OS_ONETHREAD=1 OS_RALLY_RACE=1 OS_COND=0 OS_S2RUN=20
+breakpoint set --name s2_blend_make
+run
+thread step-out
+script t=lldb.debugger.GetSelectedTarget(); sym=lambda n:t.FindSymbols(n)[0].GetSymbol().GetStartAddress().GetLoadAddress(t); e=lldb.SBError(); proc=t.GetProcess(); d=proc.ReadMemory(sym("g_smg"),28672,e); assert e.Success() and len(d)==28672; print(open("race.smg","wb").write(d))
+script import struct; p=proc.ReadMemory(sym("g_pal"),1024,e); assert e.Success(); dac=bytes((c>>shift)&63 for c, in struct.iter_unpack("<I",p) for shift in (18,10,2)); print(open("race.col","wb").write(dac))
+breakpoint disable 1
+continue
