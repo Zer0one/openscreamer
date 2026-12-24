@@ -23,18 +23,18 @@ static void (*s2_text_centred)(int,const char*,int,int,int);
 '''+code('screamerrally/sr_hud_timing')+r'''
 void init(void *fn){s2_text_centred=fn;}
 void gap(int split,int player,int place,int sign,float time){
-    rally_timing_hud hud={0};
-    rally_race_event evt={.gap_sign=sign,.gap=3.125f};
-    rally_timing_event(&hud,&evt,player);hud.gap_time=time;
-    rally_draw_gap(&hud,split,player,place);
+    sr_timing_hud hud={0};
+    sr_race_event evt={.gap_sign=sign,.gap=3.125f};
+    sr_timing_event(&hud,&evt,player);hud.gap_time=time;
+    sr_draw_gap(&hud,split,player,place);
 }
 float best(float value,float elapsed){
-    rally_timing_hud hud={.best_time=value};
-    rally_draw_best_lap(&hud,elapsed,"BEST");
+    sr_timing_hud hud={.best_time=value};
+    sr_draw_best_lap(&hud,elapsed,"BEST");
     return hud.best_time;
 }
 void wrong(float*timer,float dir,float dt,int n,int split,int paused,int view){
-    for(int i=0;i<n;i++)rally_wrong_way(timer+i,i==1?-1.f:dir,dt,i,split,paused,view,"WRONG");
+    for(int i=0;i<n;i++)sr_wrong_way(timer+i,i==1?-1.f:dir,dt,i,split,paused,view,"WRONG");
 }
 '''
 Draw=C.CFUNCTYPE(None,C.c_int,C.c_char_p,C.c_int,C.c_int,C.c_int)

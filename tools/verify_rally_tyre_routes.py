@@ -23,7 +23,7 @@ def collect(args,tmp):
     tree=SourceTree(tmp)
     bridge=Path('port/tests/rally_reference_bridge.c').read_text()
     export=bridge[bridge.index('void export_record('):bridge.index('void *read_snapshot(')]
-    tree.before_function('rally_drive_stage_sampled',export)
+    tree.before_function('sr_drive_stage_sampled',export)
     marker=' if(stage==0) {\n r.previous_speed'
     tree.replace(marker,'''
  static FILE *log;

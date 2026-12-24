@@ -87,7 +87,7 @@ void s2_dark_box(int x, int y, int w, int h)
     int low = y * SY, high = (y + h) * SY;
     float keep = 0.67f;
     if (g_rally_glide_hud) {                             /* (0xc25ed: black over it, 0x60 of 255) */
-        low = rally_glide_hud_y(low); high = rally_glide_hud_y(high);
+        low = sr_glide_hud_y(low); high = sr_glide_hud_y(high);
         keep = 159.0f / 255.0f;
     }
     for (int yy = low + g_oy; yy < high + g_oy && yy < FB_H; yy++)

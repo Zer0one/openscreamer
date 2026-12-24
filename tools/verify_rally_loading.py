@@ -113,7 +113,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as path:
         lib=Path(path)/'loading.dylib'
         cmd=['cc','-shared','-Iport/src','port/src/screamerrally/sr_save_choice.c','-x','c','-','-o',lib]
-        subprocess.run(cmd,input='#include "screamerrally/sr_hud_instruments.h"\n#include "screamerrally/sr_save_choice.h"\n'+code('screamerrally/sr_race_loading')+'int records(const rally_choice_disk *s,int c,int t,int n,char r[2][32]){return rally_loading_records(s,c,t,n,r);}',text=True,check=True)
+        subprocess.run(cmd,input='#include "screamerrally/sr_hud_instruments.h"\n#include "screamerrally/sr_save_choice.h"\n'+code('screamerrally/sr_race_loading')+'int records(const sr_choice_disk *s,int c,int t,int n,char r[2][32]){return sr_loading_records(s,c,t,n,r);}',text=True,check=True)
         draw=C.CDLL(str(lib)).records
         draw.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_void_p]
         data=fixture()

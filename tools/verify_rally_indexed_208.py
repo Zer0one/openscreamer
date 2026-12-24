@@ -131,7 +131,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib = Path(tmp)/'indexed.dylib'
         wrapper = Path(tmp)/'probe.c'
-        wrapper.write_text('#include "screamerrally/sr_draw_indexed.h"\nuint8_t pixel(uint8_t s,uint8_t d,int k,const uint8_t*t){return rally_indexed_208(s,d,k,t);}\nint pick(int p,int d){return rally_indexed_208_key(p,d);}\n')
+        wrapper.write_text('#include "screamerrally/sr_draw_indexed.h"\nuint8_t pixel(uint8_t s,uint8_t d,int k,const uint8_t*t){return sr_indexed_208(s,d,k,t);}\nint pick(int p,int d){return sr_indexed_208_key(p,d);}\n')
         subprocess.run(['cc','-shared','-fPIC','-Iport/src',str(wrapper),'-o',str(lib)],check=True)
         library = ctypes.CDLL(str(lib))
         native = library.pixel

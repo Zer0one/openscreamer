@@ -27,14 +27,14 @@ def native_call(lib, before, after, params, track_data):
     args.step=struct.unpack_from('<f',params,816)[0]
     args.speed, args.top_speed, args.softness, args.slip = map(single,(0x500,0x5c,0x2c,0x4d4))
     args.suppress_upward=bool(integer(0x150) or integer(0x4c)&8)
-    if lib.rally_easing_row(args.step)==49:
+    if lib.sr_easing_row(args.step)==49:
         assert lib.tail(track_data,len(track_data),args.easing)
         assert bytes(args.easing)[114*4:144*4]==params[114*4:144*4]
     else:
-        row=lib.rally_easing_row(args.step)
-        assert lib.rally_easing_coefficients(row,args.easing)
+        row=lib.sr_easing_row(args.step)
+        assert lib.sr_easing_coefficients(row,args.easing)
         next_row=C.cast(C.byref(args.easing,400),C.POINTER(C.c_float))
-        assert lib.rally_easing_coefficients(row+1,next_row)
+        assert lib.sr_easing_coefficients(row+1,next_row)
     for w,wheel in enumerate(state.wheel):
         p=0x574+0x70*w
         wheel.vertical_speed,wheel.length,wheel.rest,wheel.travel=map(single,(p,p+0x14,p+0x18,p+0x20))
@@ -46,7 +46,7 @@ def native_call(lib, before, after, params, track_data):
         args.previous_contact[w]=integer(0x7d8+0x70*w)
         args.skid_height[w]=integer(p+0x60)
         args.spring_rate[w]=integer(p+0x28)
-    completed=lib.rally_suspension_step(C.byref(state),terrain,C.byref(args))
+    completed=lib.sr_suspension_step(C.byref(state),terrain,C.byref(args))
     if not completed:
         return dict(completed=False)
     body=struct.unpack_from('<i',after,0x4dc)[0]
@@ -79,7 +79,7 @@ def native_call(lib, before, after, params, track_data):
         b.corner[j][1]=w.corner_height
         b.wheel_height[j]=w.height
         b.ground_height[j]=terrain[j].height
-    assert lib.rally_body_motion(C.byref(b),args.step)
+    assert lib.sr_body_motion(C.byref(b),args.step)
     speed_bits=struct.unpack('<I',struct.pack('<f',b.speed))[0]
     return dict(completed=True,body_y=b.position[1],motion_speed_bits=f'{speed_bits:08x}',
                 original_suspension_body_y=body,differences=differences,
@@ -152,8 +152,8 @@ if __name__ == '__main__':
     native=[]
     with tempfile.TemporaryDirectory() as tmp:
         lib=build_reference(tmp)
-        lib.rally_easing_row.argtypes=[C.c_float]
-        lib.rally_body_motion.argtypes=[C.POINTER(Body),C.c_float]
+        lib.sr_easing_row.argtypes=[C.c_float]
+        lib.sr_body_motion.argtypes=[C.POINTER(Body),C.c_float]
         track='MAP'+str(observation['track'])
         track_data=(args.data/track/(track+'DAT.DTR')).read_bytes()
         call_size=2*0xcc8+820

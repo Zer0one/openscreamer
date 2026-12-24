@@ -38,7 +38,7 @@ def probe(build,tmp,tree=None,window=False):
  if(selected){
   if(!file)file=fopen(getenv("RALLY_BODY_CAPTURE"),"wb");
   if(!file)abort();
-  float tables[200];memcpy(tables,ease,sizeof ease);suspension_easing_tail(&r.track,rate,tables+100);
+  float tables[200];memcpy(tables,ease,sizeof ease);sr_suspension_easing_tail(&r.track,rate,tables+100);
   fwrite(&r.frames,4,1,file);fwrite(&step,4,1,file);fwrite(&frame->elapsed,4,1,file);
   for(int i=0;i<4;i++){int kind=r.track.surface[r.contact[i].kind].roughness;fwrite(&kind,4,1,file);}
   fwrite(tables,sizeof tables,1,file);export_record(&r,before);
@@ -62,7 +62,7 @@ def probe(build,tmp,tree=None,window=False):
     tree.replace(marker,capture+marker)
     marker=' if(stage==3 || stage==4) {'
     tree.replace(marker,' if(selected){export_record(&r,before);fwrite(before,sizeof before,1,file);}\n'+marker)
-    tree.before_function('rally_drive_stage_sampled',export+'\n')
+    tree.before_function('sr_drive_stage_sampled',export+'\n')
     return tree.link(build)
 
 

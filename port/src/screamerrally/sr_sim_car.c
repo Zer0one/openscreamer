@@ -21,22 +21,22 @@
 /* A Libretro/frontend host may use comma-decimal UI locales. Parse content in
  * its own C numeric locale without changing any process-wide locale state. */
 #ifdef _WIN32
-typedef _locale_t rally_numeric_locale;
+typedef _locale_t sr_numeric_locale;
 #define numeric_create() _create_locale(LC_NUMERIC,"C")
 #define numeric_free(l) _free_locale(l)
 #define numeric_double(s,e,l) _strtod_l(s,e,l)
 #else
-typedef locale_t rally_numeric_locale;
+typedef locale_t sr_numeric_locale;
 #define numeric_create() newlocale(LC_NUMERIC_MASK,"C",(locale_t)0)
 #define numeric_free(l) freelocale(l)
 #define numeric_double(s,e,l) strtod_l(s,e,l)
 #endif
 
-static int spec_valid(const rally_car_spec *p)
+static int sr_spec_valid(const sr_car_spec *p)
 {
     if (!p || !isfinite(p->top_speed) || p->top_speed <= 0 ||
         !isfinite(p->max_rpm) || p->max_rpm <= 0 ||
-        p->automatic < 0 || p->automatic > 1 || p->gears < 1 || p->gears > RALLY_GEARS ||
+        p->automatic < 0 || p->automatic > 1 || p->gears < 1 || p->gears > SR_GEARS ||
         !isfinite(p->max_steer) || !isfinite(p->acceleration) || !isfinite(p->grip) ||
         !isfinite(p->alignment) || !isfinite(p->brake_ratio) ||
         p->brake_ratio < 0 || p->brake_ratio > 1 ||
@@ -47,11 +47,11 @@ static int spec_valid(const rally_car_spec *p)
     return 1;
 }
 
-static int specs_read(const char *text, size_t size, rally_car_spec out[RALLY_CAR_SPECS],
-                      rally_numeric_locale numeric)
+static int sr_specs_read(const char *text, size_t size, sr_car_spec out[SR_CAR_SPECS],
+                      sr_numeric_locale numeric)
 {
     if (!text || !out) return 0;
-    rally_car_spec rows[RALLY_CAR_SPECS];
+    sr_car_spec rows[SR_CAR_SPECS];
     /* Decode explicitly: the public structure's ABI is not the file format. */
     uint32_t words[22];
     int in=0, at=0, count=0;
@@ -67,7 +67,7 @@ static int specs_read(const char *text, size_t size, rally_car_spec out[RALLY_CA
             if(at || !count)return 0;
             memcpy(out,rows,(size_t)count*sizeof *out);return count;
         }
-        if(n<2 || n>=64 || count>=RALLY_CAR_SPECS)return 0;
+        if(n<2 || n>=64 || count>=SR_CAR_SPECS)return 0;
         char token[64], *end;
         memcpy(token,text+begin,n);token[n]=0;
         int integer=(at==2 || at==3 || at>=17);
@@ -85,43 +85,43 @@ static int specs_read(const char *text, size_t size, rally_car_spec out[RALLY_CA
             memcpy(words+at,&v,4);
         }
         if(++at==22) {
-            rally_car_spec *p=rows+count;
+            sr_car_spec *p=rows+count;
 #define RF(field, index) memcpy(&p->field,words+(index),sizeof p->field)
             RF(top_speed,0);RF(max_rpm,1);RF(automatic,2);RF(gears,3);
             RF(max_steer,4);RF(acceleration,5);RF(grip,6);
             RF(wheel_grip,7);RF(drive_share,11);RF(alignment,15);RF(brake_ratio,16);
             RF(spring,17);RF(ride_height,18);RF(extension,19);RF(camera_back,20);RF(camera_height,21);
 #undef RF
-            if(!spec_valid(p))return 0;
+            if(!sr_spec_valid(p))return 0;
             count++;at=0;
         }
     }
     return 0;                       /* truncated section, including missing END_LIST */
 }
 
-int rally_car_specs_read(const char *text, size_t size, rally_car_spec out[RALLY_CAR_SPECS])
+int sr_car_specs_read(const char *text, size_t size, sr_car_spec out[SR_CAR_SPECS])
 {
     if(!text || !out)return 0;
-    rally_numeric_locale numeric=numeric_create();
+    sr_numeric_locale numeric=numeric_create();
     if(!numeric)return 0;
-    int rows=specs_read(text,size,out,numeric);
+    int rows=sr_specs_read(text,size,out,numeric);
     numeric_free(numeric);return rows;
 }
 
-int rally_decimal_read(const char *text,size_t size,float *value)
+int sr_decimal_read(const char *text,size_t size,float *value)
 {
     if(!text || !value || !size || size>=64 || memchr(text,0,size))return 0;
     char token[64],*end;memcpy(token,text,size);token[size]=0;
-    rally_numeric_locale numeric=numeric_create();if(!numeric)return 0;
+    sr_numeric_locale numeric=numeric_create();if(!numeric)return 0;
     errno=0;double d=numeric_double(token,&end,numeric);int valid=end==token+size && errno!=ERANGE;
     numeric_free(numeric);float v=(float)d;
     if(!valid || !isfinite(v))return 0;*value=v;return 1;
 }
 
-int rally_car_tune_ai(rally_car_tuning*out,const rally_car_spec*base,const rally_car_setup*setup,int track,const int preferred[3],unsigned mode)
+int sr_car_tune_ai(sr_car_tuning*out,const sr_car_spec*base,const sr_car_setup*setup,int track,const int preferred[3],unsigned mode)
 {
  if(!out || !base || !setup || !preferred || track<0 || track>6)return 0;
- rally_car_setup request=*setup;
+ sr_car_setup request=*setup;
  int tyre=request.tyre;static const int track_tyre[7]={1,2,2,1,1,2,1};
  if(tyre<0)tyre=track_tyre[track];if(tyre>2)return 0;
  if(base->drive_share[3]>.8)request.steering=1;
@@ -130,19 +130,19 @@ int rally_car_tune_ai(rally_car_tuning*out,const rally_car_spec*base,const rally
   request.rear_spring=fabs((double)base->drive_share[3]-base->drive_share[2])>.4?3:4;
   request.steering=4;
  }
- return rally_car_tune(out,base,&request,track,preferred,0);
+ return sr_car_tune(out,base,&request,track,preferred,0);
 }
-int rally_car_tune(rally_car_tuning *out, const rally_car_spec *base,
-                   const rally_car_setup *setup, int track,
+int sr_car_tune(sr_car_tuning *out, const sr_car_spec *base,
+                   const sr_car_setup *setup, int track,
                    const int preferred_gearing[3], int digital_steering)
 {
-    if(!out || !spec_valid(base) || !setup || !preferred_gearing || track<0 || track>6 ||
+    if(!out || !sr_spec_valid(base) || !setup || !preferred_gearing || track<0 || track>6 ||
        setup->steering<0 || setup->steering>4 || setup->gearing<0 || setup->gearing>4 ||
        setup->tyre< -1 || setup->tyre>2 || setup->front_spring<0 || setup->front_spring>4 ||
        setup->rear_spring<0 || setup->rear_spring>4 || setup->brake_balance<0 || setup->brake_balance>4)return 0;
     for(int i=0;i<3;i++)if(preferred_gearing[i]<0 || preferred_gearing[i]>4)return 0;
     static const int track_tyre[7]={1,2,2,1,1,2,1}, tyre_gearing[3]={0,3,6};
-    rally_car_tuning t={0};t.spec=*base;
+    sr_car_tuning t={0};t.spec=*base;
     t.tyre=setup->tyre<0?track_tyre[track]:setup->tyre;
     t.engine_strength=1.f;
     t.spec.grip=(float)((1.1-fabs((double)(preferred_gearing[t.tyre]-setup->gearing))*.05)*(double)base->grip);
@@ -163,12 +163,12 @@ int rally_car_tune(rally_car_tuning *out, const rally_car_spec *base,
     if(!digital_steering)t.spec.max_steer=(float)((double)t.spec.max_steer*1.3);
     t.spec.brake_ratio=(float)((double)setup->brake_balance*.25);
     t.spring_average=(float)((double)(setup->front_spring+setup->rear_spring)*.5);
-    if(!spec_valid(&t.spec))return 0;
+    if(!sr_spec_valid(&t.spec))return 0;
     *out=t;return 1;
 }
 
-static const float gear_ratio[RALLY_GEARS+1]={2.5f,2.5f,1.6f,1.2f,1.f};
-static void change_gear(rally_powertrain *s, const rally_car_spec *p, int by)
+static const float gear_ratio[SR_GEARS+1]={2.5f,2.5f,1.6f,1.2f,1.f};
+static void sr_change_gear(sr_powertrain *s, const sr_car_spec *p, int by)
 {
     int gear=s->gear+by;
     if(gear<0 || gear>p->gears || !by || s->shift_time>0)return;
@@ -179,18 +179,18 @@ static void change_gear(rally_powertrain *s, const rally_car_spec *p, int by)
     s->rpm=(float)rpm;s->shift_time=.5f;
 }
 
-static int input_valid(const rally_car_input *i)
+static int sr_input_valid(const sr_car_input *i)
 {
     return i && isfinite(i->accelerator) && i->accelerator>=0 && i->accelerator<=1 &&
            isfinite(i->brake) && i->brake>=0 && i->brake<=1 &&
            (i->gear_up==0 || i->gear_up==1) && (i->gear_down==0 || i->gear_down==1);
 }
 
-int rally_engine_step(rally_powertrain *state, const rally_car_tuning *t,
-                      const rally_engine_feedback *f, const rally_car_input *input,
+int sr_engine_step(sr_powertrain *state, const sr_car_tuning *t,
+                      const sr_engine_feedback *f, const sr_car_input *input,
                       float step, float raw_step, int race_started)
 {
-    if(!state || !t || !spec_valid(&t->spec) || !f || !input_valid(input) ||
+    if(!state || !t || !sr_spec_valid(&t->spec) || !f || !sr_input_valid(input) ||
        !isfinite(step) || step<0 || step>1 || !isfinite(raw_step) || raw_step<0 || raw_step>1 ||
        !isfinite(f->speed) || !isfinite(f->slip_angle) || !isfinite(f->wheel_grip) ||
        !isfinite(f->damage) || !isfinite(f->throttle_gate) || !isfinite(f->cpu_handicap) ||
@@ -200,21 +200,21 @@ int rally_engine_step(rally_powertrain *state, const rally_car_tuning *t,
        /* Original AI policy may retain a negative throttle for the next
         * engine stage. Physical input is independently bounded above. */
        !isfinite(state->accelerator) || state->accelerator>1)return 0;
-    const rally_car_spec *p=&t->spec;
-    rally_powertrain s=*state;
+    const sr_car_spec *p=&t->spec;
+    sr_powertrain s=*state;
     if(p->automatic)s.shift_time=fmaxf(0.f,(float)((double)s.shift_time-raw_step));
     if(!race_started)s.gear=0;
     else if(!p->automatic) {
-        if(input->gear_up)change_gear(&s,p,1);
-        else if(input->gear_down)change_gear(&s,p,-1);
+        if(input->gear_up)sr_change_gear(&s,p,1);
+        else if(input->gear_down)sr_change_gear(&s,p,-1);
         else s.shift_time=0;
     } else {
         if(!s.gear){s.gear=1;s.shift_time=.5f;}
         double grip=(double)s.accelerator*.1;
         if(s.rpm>(double)p->max_rpm*.8-grip) {
-            if(f->throttle_gate==1.f && fabs((double)f->wheel_grip)>.89)change_gear(&s,p,1);
+            if(f->throttle_gate==1.f && fabs((double)f->wheel_grip)>.89)sr_change_gear(&s,p,1);
         } else if(s.rpm<(double)p->max_rpm*.55+grip && s.gear>1 && f->throttle_gate==1.f)
-            change_gear(&s,p,-1);
+            sr_change_gear(&s,p,-1);
     }
     if(s.rpm>(double)p->max_rpm*1.1)s.rpm=(float)((double)p->max_rpm*1.1);
     double ratio=gear_ratio[s.gear];
@@ -260,9 +260,9 @@ int rally_engine_step(rally_powertrain *state, const rally_car_tuning *t,
     *state=s;return 1;
 }
 
-int rally_car_pedals(rally_powertrain *s, const rally_car_tuning *t, const rally_car_input *i)
+int sr_car_pedals(sr_powertrain *s, const sr_car_tuning *t, const sr_car_input *i)
 {
-    if(!s || !t || !spec_valid(&t->spec) || !input_valid(i))return 0;
+    if(!s || !t || !sr_spec_valid(&t->spec) || !sr_input_valid(i))return 0;
     double front=(double)i->brake*t->spec.brake_ratio;
     s->accelerator=i->accelerator;
     s->front_brake=(float)front;
@@ -270,21 +270,21 @@ int rally_car_pedals(rally_powertrain *s, const rally_car_tuning *t, const rally
     return 1;
 }
 
-int rally_steering_step(rally_steering *state, rally_powertrain *pedals,
-                        const rally_car_tuning *t, const rally_engine_feedback *f,
-                        const rally_steering_input *i)
+int sr_steering_step(sr_steering *state, sr_powertrain *pedals,
+                        const sr_car_tuning *t, const sr_engine_feedback *f,
+                        const sr_steering_input *i)
 {
-    if(!state || !pedals || !t || !spec_valid(&t->spec) || !f || !i ||
+    if(!state || !pedals || !t || !sr_spec_valid(&t->spec) || !f || !i ||
        !isfinite(state->angle) || !isfinite(state->requested) ||
        !isfinite(pedals->accelerator) || pedals->accelerator<0 || pedals->accelerator>1 ||
        !isfinite(f->speed) || f->speed<0 || !isfinite(f->slip_angle) ||
        !isfinite(i->direction) || i->direction< -1 || i->direction>1 ||
        !isfinite(i->travel) || i->travel<=0 ||
        !isfinite(i->easing) || i->easing<0 || i->easing>1 ||
-       i->kind<RALLY_STEER_AXIS || i->kind>RALLY_STEER_BUTTONS)return 0;
-    rally_steering s=*state;
+       i->kind<SR_STEER_AXIS || i->kind>SR_STEER_BUTTONS)return 0;
+    sr_steering s=*state;
     if(i->direction==0)s.requested=0;
-    else if(i->kind==RALLY_STEER_AXIS) {
+    else if(i->kind==SR_STEER_AXIS) {
         float x=(float)((double)i->direction/i->travel);
         if(x<=-1)x=-1;else if(x>=1)x=1;
         double request;
@@ -293,7 +293,7 @@ int rally_steering_step(rally_steering *state, rally_powertrain *pedals,
         s.requested=(float)(request*t->spec.max_steer);
         if(s.requested>t->spec.max_steer)s.requested=t->spec.max_steer;
         else if(s.requested< -t->spec.max_steer)s.requested=-t->spec.max_steer;
-    } else if(i->kind==RALLY_STEER_KEYS) {
+    } else if(i->kind==SR_STEER_KEYS) {
         s.requested=(i->direction>0?-1.f:1.f)*t->spec.max_steer;
     } else {
         s.requested=fabs((double)i->direction)<.5?0.f:(i->direction<0?-1.f:1.f)*t->spec.max_steer;
@@ -314,12 +314,12 @@ int rally_steering_step(rally_steering *state, rally_powertrain *pedals,
     *state=s;return 1;
 }
 
-int rally_wheel_contacts(rally_wheel_contact state[4],
-                         const rally_wheel_position p[4],
-                         const rally_ground_sample ground[4])
+int sr_wheel_contacts(sr_wheel_contact state[4],
+                         const sr_wheel_position p[4],
+                         const sr_ground_sample ground[4])
 {
     if(!state || !p || !ground)return 0;
-    rally_wheel_contact c[4];memcpy(c,state,sizeof c);
+    sr_wheel_contact c[4];memcpy(c,state,sizeof c);
     int indices[4],count=0;float sum=0;
     for(int i=0;i<4;i++) {
         if(!isfinite(p[i].x) || !isfinite(p[i].y) ||
@@ -357,26 +357,26 @@ int rally_wheel_contacts(rally_wheel_contact state[4],
     memcpy(state,c,sizeof c);return 1;
 }
 
-static int rally_track_depth_nan(float value)
+static int sr_track_depth_nan(float value)
 {
     uint32_t bits;
     memcpy(&bits,&value,sizeof bits);
     return bits==UINT32_C(0xffff3cb0);
 }
 
-int rally_suspension_step(rally_suspension *state,const rally_wheel_contact contact[4],
-                          const rally_suspension_input *in)
+int sr_suspension_step(sr_suspension *state,const sr_wheel_contact contact[4],
+                          const sr_suspension_input *in)
 {
     if(!state || !contact || !in || !isfinite(in->step) || in->step<0 || in->step>.2f ||
        !isfinite(in->speed) || !isfinite(in->top_speed) || in->top_speed<1 ||
        !isfinite(in->softness) || in->softness<0 || in->softness>10 || !isfinite(in->slip))return 0;
     for(int j=0;j<100;j++)
         if(!isfinite(in->easing[j]) || in->easing[j]<0 || in->easing[j]>1)return 0;
-    rally_suspension s=*state;s.body_height=0;s.mean_length=0;s.grounded=0;
+    sr_suspension s=*state;s.body_height=0;s.mean_length=0;s.grounded=0;
     for(int i=0;i<4;i++) {
-        rally_spring *w=&s.wheel[i];
+        sr_spring *w=&s.wheel[i];
         if(!isfinite(w->vertical_speed) ||
-           (!isfinite(w->length) && !rally_track_depth_nan(w->length)) || !isfinite(w->rest) || fabs((double)w->rest)>10000 ||
+           (!isfinite(w->length) && !sr_track_depth_nan(w->length)) || !isfinite(w->rest) || fabs((double)w->rest)>10000 ||
            !isfinite(w->travel) || w->travel<0 || w->travel>10000 || !isfinite(w->corner_height) ||
            contact[i].height< -10000000 || contact[i].height>10000000 ||
            in->rough_mask[i]<0 || in->rough_mask[i]>65535 ||
@@ -389,17 +389,17 @@ int rally_suspension_step(rally_suspension *state,const rally_wheel_contact cont
             int rough=(int)(phase&(unsigned)in->rough_mask[i]);
             if(phase&2)rough=-rough;
             double b=(double)in->speed/in->top_speed*rough;
-            bump=rally_trunc_i32(b);
-            w->bump=rally_trunc_i32((1.-(double)in->softness*(double).1f)*bump);
-            bump=rally_sub_i32(bump,w->bump);
+            bump=sr_trunc_i32(b);
+            w->bump=sr_trunc_i32((1.-(double)in->softness*(double).1f)*bump);
+            bump=sr_sub_i32(bump,w->bump);
         }
         ground=(int32_t)((uint32_t)ground+(uint32_t)bump);
         double vertical_speed=(double)w->vertical_speed-(double)in->step*5886.;
         w->vertical_speed=(float)vertical_speed;
         double low=((double)ground+w->rest)-w->travel;
-        w->height=rally_trunc_i32(vertical_speed*in->step+was);
-        if(w->height<low)w->height=rally_trunc_i32(low);
-        int32_t relative=rally_sub_i32(w->height,ground);
+        w->height=sr_trunc_i32(vertical_speed*in->step+was);
+        if(w->height<low)w->height=sr_trunc_i32(low);
+        int32_t relative=sr_sub_i32(w->height,ground);
         double high=(double)(float)((double)ground+(float)((double)w->travel*.2))+w->rest;
         float extended=(float)((double)w->travel*.2+w->rest);
         if(w->height>=high) {
@@ -408,11 +408,11 @@ int rally_suspension_step(rally_suspension *state,const rally_wheel_contact cont
             w->touching=1;
             if((double)relative<w->rest) {
                 int rate=in->spring_rate[i];
-                if(rate>=100 && !(rate==114 && rally_track_depth_nan(in->easing[rate])) &&
+                if(rate>=100 && !(rate==114 && sr_track_depth_nan(in->easing[rate])) &&
                    (!isfinite(in->easing[rate]) || in->easing[rate]<0))return 0;
                 w->length=(float)relative;
                 w->length=(float)(((double)w->length-w->rest)*in->easing[in->spring_rate[i]]+w->rest);
-                w->height=rally_trunc_i32((double)ground+w->length);
+                w->height=sr_trunc_i32((double)ground+w->length);
             } else {
                 w->length=(float)(((double)w->length-extended)*in->easing[80]+extended);
                 if((float)relative<w->length)w->length=(float)relative;
@@ -425,9 +425,9 @@ int rally_suspension_step(rally_suspension *state,const rally_wheel_contact cont
         if(fabs((double)in->slip)<.01)w->corner_height=(float)((double)w->corner_height+in->skid_height[i]);
         /* STARTL 0x1a196 accumulates from integer memory and truncates
          * each sum directly from x87, including below sea level. */
-        s.body_height=rally_trunc_i32(((double)w->height-w->length)+s.body_height);
-        s.mean_length=rally_trunc_i32((double)s.mean_length+w->length);
-        if(!in->suppress_upward)w->vertical_speed=in->step>0?(float)((double)rally_sub_i32(w->height,was)/in->step):0;
+        s.body_height=sr_trunc_i32(((double)w->height-w->length)+s.body_height);
+        s.mean_length=sr_trunc_i32((double)s.mean_length+w->length);
+        if(!in->suppress_upward)w->vertical_speed=in->step>0?(float)((double)sr_sub_i32(w->height,was)/in->step):0;
         else if(w->vertical_speed>0)w->vertical_speed=0;
         if(contact[i].touching && in->previous_contact[i]!=1)w->vertical_speed=0;
     }
@@ -439,10 +439,10 @@ int rally_suspension_step(rally_suspension *state,const rally_wheel_contact cont
 
 /* Wheel-force equations adapted from the fork's hand-written S2 routine,
  * with Rally float comparisons; original x86 reference checked separately. */
-static uint32_t float_bits(float v){uint32_t b;memcpy(&b,&v,4);return b;}
-static int float_zero(float v){return (float_bits(v)&0x7fffffff)==0;}
-static float ground_angle(float x,float z){float a=z?(float)atan(fabs((double)x/z)):1.5707964f;if(z>0)a=(float)((double)3.14159274f-a);if(x<0)a=(float)((double)6.28318548f-a);return a;}
-static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_physics physics)
+static uint32_t sr_float_bits(float v){uint32_t b;memcpy(&b,&v,4);return b;}
+static int sr_float_zero(float v){return (sr_float_bits(v)&0x7fffffff)==0;}
+static float sr_ground_angle(float x,float z){float a=z?(float)atan(fabs((double)x/z)):1.5707964f;if(z>0)a=(float)((double)3.14159274f-a);if(x<0)a=(float)((double)6.28318548f-a);return a;}
+static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics physics)
 {
     int wheel=in->wheel;float angle=in->angle;
     typedef double ld;
@@ -451,7 +451,7 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
     float V[3] = { in->velocity[0], in->velocity[1], in->velocity[2] }, N[3] = { 0.0f, 0.0f, 0.0f };
     {
         const float len = (float)sqrt((double)((ld)in->normal[1] * in->normal[1] + (ld)in->normal[0] * in->normal[0] + (ld)in->normal[2] * in->normal[2]));
-        if (!float_zero(len)) { const float inv = (float)(1.0L / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)in->normal[k] * inv); }
+        if (!sr_float_zero(len)) { const float inv = (float)(1.0L / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)in->normal[k] * inv); }
     }
     V[0] = (float)(double)((((((ld)fabsf(s) * N[0]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[0]);
     V[2] = (float)(double)((((((ld)fabsf(c) * N[2]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[2]);
@@ -464,7 +464,7 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
     }
     float lenA = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
     const float top = in->gear > 0 ? (float)((ld)in->wheel_speed * 111.0f) : lenA;
-    const float rel = (float)rally_physics_difference(physics,ground_angle(A[0], A[2]), in->heading);
+    const float rel = (float)sr_physics_difference(physics,sr_ground_angle(A[0], A[2]), in->heading);
     if (!(rel >= -(float)1.57079637f) || rel > (float)1.57079637f) lenA = -lenA;
     const float thr = in->gear == 0 ? (float)((ld)in->front_brake * (double)0.3 - in->side_slip)
                                              : (float)((ld)in->accelerator * in->front_brake * (double)0.3 - in->side_slip);
@@ -481,25 +481,25 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
      * subtracted from the unrounded product still on the x87 stack. */
     double braked=(1.-in->rear_brake)*v;
     v=(float)braked;
-    double displacement=(!rally_physics_before_v10(physics)?braked:v)-lenA;
+    double displacement=(!sr_physics_before_v10(physics)?braked:v)-lenA;
     const float diff=(float)fabs(displacement);
-    double lim=!rally_physics_before_v10(physics)?((double)in->surface_grip*1500.f*in->grip)*(1.+in->rear_brake):
+    double lim=!sr_physics_before_v10(physics)?((double)in->surface_grip*1500.f*in->grip)*(1.+in->rear_brake):
                (1.+in->rear_brake)*in->surface_grip*1500.f*in->grip;
     if (lim >= fabs(displacement)) out->skid = 0;
     else {
         lim=(float)(lim*.5);
         v = (float)(((float)displacement<0 ? -1 : 1) * lim + lenA);
-        out->skid = rally_trunc_i32((ld)in->position[0] + in->position[1]) & 0xf;
+        out->skid = sr_trunc_i32((ld)in->position[0] + in->position[1]) & 0xf;
     }
     double response=(double)dt*5.f*in->drive_share;
     float r=(float)((((double)in->rpm*.6)/in->max_rpm+.7)*response);
-    lenA = float_bits(r) < 0x3f800000 ? (float)(((ld)v - lenA) * r + lenA) : v;
+    lenA = sr_float_bits(r) < 0x3f800000 ? (float)(((ld)v - lenA) * r + lenA) : v;
     float nB[3];
     A[0] = (float)((ld)s * lenA); A[1] = (float)((ld)y0 * lenA); A[2] = (float)((ld)c * lenA);
     for (int k = 0; k < 3; k++) nB[k] = (float)((ld)B[k] * g);
     if (in->gear != 0) {
         const float m = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
-        if (0.0f < m && 1.0L > fabs((ld)rally_physics_difference(physics,ground_angle(nB[0], nB[2]), ground_angle(B[0], B[2])))) {
+        if (0.0f < m && 1.0L > fabs((ld)sr_physics_difference(physics,sr_ground_angle(nB[0], nB[2]), sr_ground_angle(B[0], B[2])))) {
             float d[3];
             for (int k = 0; k < 3; k++) d[k] = (float)((ld)nB[k] - B[k]);
             /* The two square roots and their ratio stay on the x87 stack
@@ -508,7 +508,7 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
             const double forward = sqrt((double)A[1]*A[1] + (double)A[0]*A[0] + (double)A[2]*A[2]);
             const double recovery = in->automatic == 1 ? .3 : ((double)in->rpm/in->max_rpm)*.3+.15;
             double factor = lost*recovery/forward + 1.;
-            if(physics==RALLY_PHYSICS_OSR_5_7)factor=(float)((float)lost*recovery/(float)forward+1.);
+            if(physics==SR_PHYSICS_OSR_5_7)factor=(float)((float)lost*recovery/(float)forward+1.);
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * factor);
         }
     }
@@ -520,12 +520,12 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
     for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] + W[k]);
     if (!(in->accelerator >= (double)0.1) || in->gear == 0) {
         const float len = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
-        if (float_bits(len) < 0x43960000) A[0] = A[1] = A[2] = 0.0f;
-        else if (float_bits(len) < 0x447a0000) {
+        if (sr_float_bits(len) < 0x43960000) A[0] = A[1] = A[2] = 0.0f;
+        else if (sr_float_bits(len) < 0x447a0000) {
             const float f = !(1.0L >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
             /* 0x194ec..0x1950b leaves 1 - f on the x87 stack and multiplies
              * the three components by it; only the products are stored. */
-            const double om2 = rally_physics_before_v13(physics) ? (float)(1.0L - f) : 1.0 - f;
+            const double om2 = sr_physics_before_v13(physics) ? (float)(1.0L - f) : 1.0 - f;
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * om2);
         }
     }
@@ -535,7 +535,7 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
     }
     return diff;
 }
-int rally_tyre_step_versioned(rally_tyre_state *out,const rally_tyre_input *in,rally_physics physics)
+int sr_tyre_step_versioned(sr_tyre_state *out,const sr_tyre_input *in,sr_physics physics)
 {
     if(!out || !in || in->wheel<0 || in->wheel>3 || in->gear<0 || in->gear>4 ||
        in->automatic<0 || in->automatic>1 || !isfinite(in->step) || in->step<0 || in->step>.2f ||
@@ -548,19 +548,19 @@ int rally_tyre_step_versioned(rally_tyre_state *out,const rally_tyre_input *in,r
     for(unsigned j=0;j<sizeof values/sizeof *values;j++)if(!isfinite(values[j]) || fabs((double)values[j])>1000000)return 0;
     for(int k=0;k<3;k++)if(!isfinite(in->velocity[k]) || !isfinite(in->normal[k]) ||
        !isfinite(in->position[k]) || !isfinite(in->previous[k]))return 0;
-    rally_tyre_state result={0};result.error=tyre_math(&result,in,physics);
+    sr_tyre_state result={0};result.error=sr_tyre_math(&result,in,physics);
     for(int k=0;k<3;k++)if(!isfinite(result.position[k]))return 0;
     if(!isfinite(result.error))return 0;
     *out=result;return 1;
 }
 
-int rally_tyre_step(rally_tyre_state *out,const rally_tyre_input *in)
+int sr_tyre_step(sr_tyre_state *out,const sr_tyre_input *in)
 {
-    return rally_tyre_step_versioned(out,in,0);
+    return sr_tyre_step_versioned(out,in,0);
 }
 
 /* Body geometry/motion adapted from existing hand-written fork equations. */
-static void turn_vector(float v[3], float roll, float pitch, float turn)
+static void sr_turn_vector(float v[3], float roll, float pitch, float turn)
 {
     double s=sin((double)roll),c=cos((double)roll);
     float x = (float)((double)v[0] * c - (double)v[1] * s), y = (float)((double)v[1] * c + (double)v[0] * s);
@@ -574,23 +574,23 @@ static void turn_vector(float v[3], float roll, float pitch, float turn)
     z = (float)((double)v[2] * c + (double)v[0] * s);
     v[0] = x; v[2] = z;
 }
-static void hold_body_angle(float *angle,float easing)
+static void sr_hold_body_angle(float *angle,float easing)
 {
     double sign=*angle<0?-1.:1.;
     if(fabs((double)*angle)>1.413716733455658)
         *angle=(float)(sign*3.14159274f*.45);
     if(fabs((double)*angle)>.942477822303772){
         float target=(float)(sign*3.14159274f*.3);
-        *angle=rally_angle_ease(*angle,target,easing);
+        *angle=sr_angle_ease(*angle,target,easing);
     }
 }
-static int body_corners_kernel(rally_body *b)
+static int sr_body_corners_kernel(sr_body *b)
 {
     float ahead[3] = { 0.0f, 0.0f, -1.0f }, side[3] = { -1.0f, 0.0f, 0.0f };
-    turn_vector(ahead, -b->angle[2], b->angle[0], b->angle[1]);
+    sr_turn_vector(ahead, -b->angle[2], b->angle[0], b->angle[1]);
     const float half = (float)((double)b->length * (double)0.5);
     for (int k = 0; k < 3; k++) ahead[k] = (float)((double)ahead[k] * half);
-    turn_vector(side, -b->angle[2], b->angle[0], b->angle[1]);
+    sr_turn_vector(side, -b->angle[2], b->angle[0], b->angle[1]);
     const float width = (float)((double)b->width * (double)0.5);
     for (int k = 0; k < 3; k++) side[k] = (float)((double)side[k] * width);
     static const int at[4]={2,0,3,1};
@@ -603,7 +603,7 @@ static int body_corners_kernel(rally_body *b)
     }
     return 1;
 }
-static int body_angles_kernel(rally_body *b,float angle_easing,int legacy_math)
+static int sr_body_angles_kernel(sr_body *b,float angle_easing,int legacy_math)
 {
     float previous_roll=b->angle[2];
     typedef double ld;
@@ -620,49 +620,49 @@ static int body_angles_kernel(rally_body *b,float angle_easing,int legacy_math)
         const double front = (double)b->corner[2][k] - b->corner[0][k];
         B[k] = legacy_math ? ((float)front + back)*.5f : (float)((front + back)*.5);
     }
-    b->angle[1] = ground_angle(A[0], A[2]);
+    b->angle[1] = sr_ground_angle(A[0], A[2]);
     float a = -b->angle[1];
     double sn=sin((ld)a),cs=cos((ld)a);
     const float az = (float)((ld)A[2] * cs + (ld)A[0] * sn);
-    b->angle[0] = ground_angle(A[1], az);
+    b->angle[0] = sr_ground_angle(A[1], az);
     a = -b->angle[1];
     sn=sin((ld)a);cs=cos((ld)a);
     const float bx = (float)((ld)B[0] * cs - (ld)B[2] * sn), bz = (float)((ld)B[2] * cs + (ld)B[0] * sn);
     a = -b->angle[0];
     sn=sin((ld)a);cs=cos((ld)a);
     const float by = (float)((ld)B[1] * cs + (ld)bz * sn);
-    b->angle[2] = -ground_angle(by, bx);
-    b->angle[0] = (float)rally_angle_difference(b->angle[0], 0.0f);
-    b->angle[1] = (float)rally_angle_difference(b->angle[1], 0.0f);
-    b->angle[2] = (float)rally_angle_difference(b->angle[2], 0.0f);
-    hold_body_angle(&b->angle[0],angle_easing);
-    hold_body_angle(&b->angle[2],angle_easing);
+    b->angle[2] = -sr_ground_angle(by, bx);
+    b->angle[0] = (float)sr_angle_difference(b->angle[0], 0.0f);
+    b->angle[1] = (float)sr_angle_difference(b->angle[1], 0.0f);
+    b->angle[2] = (float)sr_angle_difference(b->angle[2], 0.0f);
+    sr_hold_body_angle(&b->angle[0],angle_easing);
+    sr_hold_body_angle(&b->angle[2],angle_easing);
     /* Only the roll is renormalized after the easing call at 0x1ae0f. */
-    b->angle[2]=(float)rally_angle_difference(b->angle[2],0);
+    b->angle[2]=(float)sr_angle_difference(b->angle[2],0);
     double roll_delta=(double)b->angle[2]-previous_roll;
     if(roll_delta>.4)b->angle[2]=(float)((double)previous_roll+.2);
     else if(roll_delta<-.4)b->angle[2]=(float)((double)previous_roll-.2);
     float m[3];
     for (uint32_t k = 0; k < 3; k++)
         m[k] = (float)((float)((float)((float)((ld)b->corner[2][k] + b->corner[0][k]) + (ld)b->corner[3][k]) + (ld)b->corner[1][k]) * 0.25f);
-    b->position[0] = rally_trunc_i32(m[0]);
-    b->position[2] = rally_trunc_i32(m[2]);
+    b->position[0] = sr_trunc_i32(m[0]);
+    b->position[2] = sr_trunc_i32(m[2]);
     for (uint32_t i = 0; i < 4; i++) b->corner[i][1] = (float)b->wheel_height[i];
     b->ground_roll = (float)atan((ld)(float)(b->ground_height[0] - b->ground_height[2]) / b->width);
     b->ground_pitch = (float)atan((ld)(float)(b->ground_height[2] - b->ground_height[3]) / b->length);    return 1;
 }
-static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
+static int sr_body_motion_kernel(sr_body *b,float step,sr_physics physics)
 {
-    int legacy_math=rally_physics_before_v10(physics);
-    const int rounded_length=!rally_physics_before_v12(physics);
+    int legacy_math=sr_physics_before_v10(physics);
+    const int rounded_length=!sr_physics_before_v12(physics);
     typedef double ld;
-    const float dx = (float)rally_sub_i32(b->position[0],b->previous_position[0]);
-    const float dz = (float)rally_sub_i32(b->position[2],b->previous_position[2]);
-    const float dy = (float)rally_sub_i32(b->position[1],b->previous_position[1]);
-    if (float_zero(dx) && float_zero(dz)) b->direction = b->angle[1];
-    else b->direction = ground_angle(dx, dz);
+    const float dx = (float)sr_sub_i32(b->position[0],b->previous_position[0]);
+    const float dz = (float)sr_sub_i32(b->position[2],b->previous_position[2]);
+    const float dy = (float)sr_sub_i32(b->position[1],b->previous_position[1]);
+    if (sr_float_zero(dx) && sr_float_zero(dz)) b->direction = b->angle[1];
+    else b->direction = sr_ground_angle(dx, dz);
     const float dt=step;
-    if (float_zero(dt)) b->speed = 0;
+    if (sr_float_zero(dt)) b->speed = 0;
     else {
         /* STARTL 0x1b835 keeps the square root on the x87 stack and
          * multiplies by the single-precision reciprocal at 0x110640. */
@@ -672,7 +672,7 @@ static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
     float best[3] = { 0.0f, 0.0f, 0.0f };
     for (uint32_t i = 0; i < 4; i++) {
         float *push=b->velocity[i],*corner=b->corner[i],*was=b->previous_corner[i];
-        if (float_zero(dt)) { push[2] = 0; push[1] = push[2]; push[0] = push[1]; continue; }
+        if (sr_float_zero(dt)) { push[2] = 0; push[1] = push[2]; push[0] = push[1]; continue; }
         /* 0x1bca3..0x1bcf4 scales X/Y in registers, then reloads Z. */
         double inverse_step=1./dt;
         for (uint32_t k = 0; k < 3; k++) {
@@ -692,7 +692,7 @@ static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
             const float m = (float)length;
             if ((rounded_length ? length : (double)m) > cap) {
                 float u[3] = { 0.0f, 0.0f, 0.0f };
-                if (!float_zero(m)) { const float inv = (float)(1.0L / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)push[k] * inv); }
+                if (!sr_float_zero(m)) { const float inv = (float)(1.0L / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)push[k] * inv); }
                 for (uint32_t k = 0; k < 3; k++) push[k] = (float)((ld)u[k] * cap);
                 const float old[3] = { corner[0], corner[1], corner[2] };
                 for (uint32_t k = 0; k < 3; k++) corner[k] = (float)((ld)was[k] + (float)((ld)push[k] * dt));
@@ -707,36 +707,36 @@ static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
         }
     }
     b->correction_time = 0;
-    b->position[0] = rally_trunc_i32((ld)b->position[0] + best[0]);
-    b->position[2] = rally_trunc_i32((ld)b->position[2] + best[2]);
+    b->position[0] = sr_trunc_i32((ld)b->position[0] + best[0]);
+    b->position[2] = sr_trunc_i32((ld)b->position[2] + best[2]);
     const float h = (float)-sqrt((double)((ld)dz * dz + (ld)dx * dx));
-    if (float_zero(h)) b->slope = 0;
-    else b->slope = ground_angle(dy, h);
-    if (float_zero(dt)) b->turn_rate = 0;
-    else b->turn_rate = (float)((ld)rally_physics_difference(physics,b->angle[1], b->previous_heading) / dt);
-    b->slip = (float)rally_physics_difference(physics,b->direction, b->angle[1]);    return 1;
+    if (sr_float_zero(h)) b->slope = 0;
+    else b->slope = sr_ground_angle(dy, h);
+    if (sr_float_zero(dt)) b->turn_rate = 0;
+    else b->turn_rate = (float)((ld)sr_physics_difference(physics,b->angle[1], b->previous_heading) / dt);
+    b->slip = (float)sr_physics_difference(physics,b->direction, b->angle[1]);    return 1;
 }
 /* Track-wall correction, written against the fork's existing wall equations;
  * scene sampling and effect emission stay outside the numerical stage. */
-static void rotate_integer(int x,int z,float a,int *rx,int *rz)
+static void sr_rotate_integer(int x,int z,float a,int *rx,int *rz)
 {
     double c=cos((double)a),s=sin((double)a);
-    *rx=rally_trunc_i32((double)z*s+(double)x*c);
-    *rz=rally_trunc_i32((double)z*c-(double)x*s);
+    *rx=sr_trunc_i32((double)z*s+(double)x*c);
+    *rz=sr_trunc_i32((double)z*c-(double)x*s);
 }
 /* 0x22376 compares the signed, wrapped sum of two absolute distances. */
-static int32_t wall_distance(int32_t x,int32_t z)
+static int32_t sr_wall_distance(int32_t x,int32_t z)
 {
     uint32_t ax=x<0?0u-(uint32_t)x:(uint32_t)x;
     uint32_t az=z<0?0u-(uint32_t)z:(uint32_t)z;
     return (int32_t)(ax+az);
 }
-static int wall_step_kernel(rally_wall_state *state,rally_body *body,
-                    const rally_wall_sample walls[4],const rally_wall_input *in,rally_physics physics)
+static int sr_wall_step_kernel(sr_wall_state *state,sr_body *body,
+                    const sr_wall_sample walls[4],const sr_wall_input *in,sr_physics physics)
 {
     if(!state || !body || !walls || !in || !isfinite(in->top_speed) || in->top_speed<=0)return 0;
-    rally_wall_state s=*state;rally_body b=*body;
-    s.effect=(rally_wall_effect){0};s.touching=0;s.move_x=s.move_y=0;s.impact=0;s.damage_share=0;s.damage_side=-1;
+    sr_wall_state s=*state;sr_body b=*body;
+    s.effect=(sr_wall_effect){0};s.touching=0;s.move_x=s.move_y=0;s.impact=0;s.damage_share=0;s.damage_side=-1;
     int last=-1;
     float *angles=s.wheel_angle;int *dx=s.wheel_move_x,*dz=s.wheel_move_z;
     if(!(walls[0].outside || walls[1].outside || walls[2].outside || walls[3].outside)){*state=s;return 1;}
@@ -746,26 +746,26 @@ static int wall_step_kernel(rally_wall_state *state,rally_body *body,
         /* 0x221e0 leaves a missed outside wheel's previous correction
          * intact. The final direction check uses the last wall record. */
         if(!walls[i].valid)continue;
-        int x=rally_sub_i32(rally_trunc_i32(b.corner[i][0]),walls[i].x);
-        int z=rally_sub_i32(rally_trunc_i32(b.corner[i][2]),walls[i].y),rx,rz;
-        angles[i]=(float)rally_physics_difference(physics,3.14159274f,walls[i].angle);
-        rotate_integer(x,z,angles[i],&rx,&rz);rx=2;
-        rotate_integer(rx,rz,-angles[i],&rx,&rz);
-        dx[i]=rally_sub_i32(rx,x);dz[i]=rally_sub_i32(rz,z);
+        int x=sr_sub_i32(sr_trunc_i32(b.corner[i][0]),walls[i].x);
+        int z=sr_sub_i32(sr_trunc_i32(b.corner[i][2]),walls[i].y),rx,rz;
+        angles[i]=(float)sr_physics_difference(physics,3.14159274f,walls[i].angle);
+        sr_rotate_integer(x,z,angles[i],&rx,&rz);rx=2;
+        sr_rotate_integer(rx,rz,-angles[i],&rx,&rz);
+        dx[i]=sr_sub_i32(rx,x);dz[i]=sr_sub_i32(rz,z);
     }
-    for(int i=0;i<4;i++)if(walls[i].outside && wall_distance(s.move_x,s.move_y)<=wall_distance(dx[i],dz[i])) {
+    for(int i=0;i<4;i++)if(walls[i].outside && sr_wall_distance(s.move_x,s.move_y)<=sr_wall_distance(dx[i],dz[i])) {
         s.move_x=dx[i];s.move_y=dz[i];s.angle=angles[i];s.wheel=i;
     }
     for(int i=0;i<4;i++)if(!walls[i].outside) {
         float wx=(float)((double)walls[last].x-b.corner[i][0]),wz=(float)((double)walls[last].y-b.corner[i][2]);
-        if(fabs(rally_physics_difference(physics,ground_angle((float)s.move_x,(float)s.move_y),ground_angle(wx,wz)))<1.570796370506286){s.touching=0;*state=s;return 1;}
+        if(fabs(sr_physics_difference(physics,sr_ground_angle((float)s.move_x,(float)s.move_y),sr_ground_angle(wx,wz)))<1.570796370506286){s.touching=0;*state=s;return 1;}
         break;
     }
     s.effect.emitted=1;memcpy(s.effect.point,b.corner[s.wheel],sizeof s.effect.point);memcpy(s.effect.velocity,b.velocity[s.wheel],sizeof s.effect.velocity);s.effect.velocity[0]=0;
     s.effect.impulse=(float)((double)in->speed*400000.f*.00027777778450399637f);
     b.position[0]=(int32_t)((uint32_t)b.position[0]+(uint32_t)s.move_x);
     b.position[2]=(int32_t)((uint32_t)b.position[2]+(uint32_t)s.move_y);
-    if(fabs(rally_physics_difference(physics,s.angle,b.angle[1]))>1.570796370506286)s.angle=(float)rally_physics_difference(physics,s.angle,3.14159274f);
+    if(fabs(sr_physics_difference(physics,s.angle,b.angle[1]))>1.570796370506286)s.angle=(float)sr_physics_difference(physics,s.angle,3.14159274f);
     double heading=b.angle[1];
     float px=(float)b.position[0],pz=(float)b.position[2];
     float vx=(float)sin(heading),vz=(float)-cos(heading);
@@ -774,30 +774,30 @@ static int wall_step_kernel(rally_wall_state *state,rally_body *body,
     if((fabs((double)in->slip)*in->speed)/in->top_speed<.6283185482025146) {
         float denominator=(float)((double)ez*vx-(double)vz*ex);
         if(denominator==0) {
-            s.spin_target=s.angle;s.spin=rally_physics_difference(physics,s.spin_target,b.angle[1])<0?-1:1;
+            s.spin_target=s.angle;s.spin=sr_physics_difference(physics,s.spin_target,b.angle[1])<0?-1:1;
         } else {
             float forward=(float)((((double)pz-wz)*ex+((double)wx-px)*ez)/denominator);
             if(forward>0) {
                 float target=s.angle;
                 /* 0x2273d: below 30 a computer driver always turns back along the road. */
-                if(in->ai_driver && in->speed<30.f && !rally_physics_before_v12(physics)) {
-                    if(fabs(rally_physics_difference(physics,s.angle,in->road_heading))>1.570796370506286)
-                        target=(float)rally_physics_difference(physics,s.angle,3.14159274f);
+                if(in->ai_driver && in->speed<30.f && !sr_physics_before_v12(physics)) {
+                    if(fabs(sr_physics_difference(physics,s.angle,in->road_heading))>1.570796370506286)
+                        target=(float)sr_physics_difference(physics,s.angle,3.14159274f);
                 } else if(in->speed<20.f && fabs((double)in->requested_steer)>in->max_steer*.2) {
                     int sign=in->requested_steer<0?-1:1;
-                    float off=(float)rally_physics_difference(physics,(float)((double)sign*1.57079637f+b.angle[1]),s.angle);
-                    if(fabs((double)off)>1.570796370506286)target=(float)rally_physics_difference(physics,s.angle,-3.14159274f);
-                } else if((1.57079637-fabs(rally_physics_difference(physics,b.angle[1],in->road_heading)))*in->right_way<0 &&
-                          fabs(rally_physics_difference(physics,in->road_heading,s.angle))>1.570796370506286)
-                    target=(float)rally_physics_difference(physics,s.angle,-3.14159274f);
-                s.spin=rally_physics_difference(physics,target,b.angle[1])<0?-1:1;
+                    float off=(float)sr_physics_difference(physics,(float)((double)sign*1.57079637f+b.angle[1]),s.angle);
+                    if(fabs((double)off)>1.570796370506286)target=(float)sr_physics_difference(physics,s.angle,-3.14159274f);
+                } else if((1.57079637-fabs(sr_physics_difference(physics,b.angle[1],in->road_heading)))*in->right_way<0 &&
+                          fabs(sr_physics_difference(physics,in->road_heading,s.angle))>1.570796370506286)
+                    target=(float)sr_physics_difference(physics,s.angle,-3.14159274f);
+                s.spin=sr_physics_difference(physics,target,b.angle[1])<0?-1:1;
                 s.spin_target=(float)((double)s.spin*3.14159274f*.06+target);
             }
-            float side=(float)rally_physics_difference(physics,(float)((double)ground_angle((float)s.move_x,(float)s.move_y)+3.14159274f),b.angle[1]);
-            double across=fabs(sin(rally_physics_difference(physics,ground_angle(b.velocity[s.wheel][0],b.velocity[s.wheel][2]),s.angle)));
+            float side=(float)sr_physics_difference(physics,(float)((double)sr_ground_angle((float)s.move_x,(float)s.move_y)+3.14159274f),b.angle[1]);
+            double across=fabs(sin(sr_physics_difference(physics,sr_ground_angle(b.velocity[s.wheel][0],b.velocity[s.wheel][2]),s.angle)));
             float *push=b.velocity[s.wheel];
             /* 0x229e5 multiplies the unrounded length; the share uses the stored reciprocal of pi/4. */
-            const int legacy=rally_physics_before_v12(physics);
+            const int legacy=sr_physics_before_v12(physics);
             double magnitude=sqrt((double)push[1]*push[1]+(double)push[0]*push[0]+(double)push[2]*push[2]);
             s.impact=(float)((legacy?(double)(float)magnitude:magnitude)*across);
             double share;
@@ -816,12 +816,12 @@ static int wall_step_kernel(rally_wall_state *state,rally_body *body,
     b.correction_time=.3f;*body=b;*state=s;return 1;
 }
 
-int rally_damage_apply(rally_damage *state,int side,int wheel,float share,
+int sr_damage_apply(sr_damage *state,int side,int wheel,float share,
                         float impact,float multiplier)
 {
  if(!state || side<0 || side>3 || wheel<0 || wheel>3 || !isfinite(share) || share<0 || share>9 ||
     !isfinite(impact) || impact<0 || !isfinite(multiplier) || multiplier<0 || multiplier>100)return 0;
- rally_damage s=*state;
+ sr_damage s=*state;
  if(!isfinite(s.engine) || s.engine<0 || s.engine>2)return 0;
  for(int i=0;i<4;i++)if(!isfinite(s.wheel[i]) || s.wheel[i]<0 || s.wheel[i]>2 || !isfinite(s.body[i]) || s.body[i]>1)return 0;
  s.body[side]=(float)((1.-share)*impact*(double).00005f+s.body[side]);
@@ -840,7 +840,7 @@ int rally_damage_apply(rally_damage *state,int side,int wheel,float share,
  *state=s;return 1;
 }
 
-static int body_valid(const rally_body *b)
+static int sr_body_valid(const sr_body *b)
 {
  if(!b || b->width<1 || b->length<1 || b->width>10000 || b->length>10000)return 0;
  for(int k=0;k<3;k++) {
@@ -856,43 +856,43 @@ static int body_valid(const rally_body *b)
  for(unsigned i=0;i<sizeof scalar/sizeof *scalar;i++)if(!isfinite(scalar[i]) || fabs((double)scalar[i])>10000000)return 0;
  return 1;
 }
-int rally_body_corners(rally_body *body)
+int sr_body_corners(sr_body *body)
 {
- if(!body_valid(body))return 0;rally_body b=*body;body_corners_kernel(&b);if(!body_valid(&b))return 0;*body=b;return 1;
+ if(!sr_body_valid(body))return 0;sr_body b=*body;sr_body_corners_kernel(&b);if(!sr_body_valid(&b))return 0;*body=b;return 1;
 }
-int rally_body_angles_versioned(rally_body *body,float coefficient,int legacy_math)
+int sr_body_angles_versioned(sr_body *body,float coefficient,int legacy_math)
 {
- if(!body_valid(body) || !isfinite(coefficient) || coefficient<0 || coefficient>1)return 0;
- rally_body b=*body;body_angles_kernel(&b,coefficient,legacy_math);if(!body_valid(&b))return 0;*body=b;return 1;
+ if(!sr_body_valid(body) || !isfinite(coefficient) || coefficient<0 || coefficient>1)return 0;
+ sr_body b=*body;sr_body_angles_kernel(&b,coefficient,legacy_math);if(!sr_body_valid(&b))return 0;*body=b;return 1;
 }
-int rally_body_angles(rally_body *body,float coefficient)
+int sr_body_angles(sr_body *body,float coefficient)
 {
- return rally_body_angles_versioned(body,coefficient,0);
+ return sr_body_angles_versioned(body,coefficient,0);
 }
-int rally_body_motion_physics(rally_body *body,float step,rally_physics physics)
+int sr_body_motion_physics(sr_body *body,float step,sr_physics physics)
 {
- if(!body_valid(body) || !isfinite(step) || step<0 || step>.2f)return 0;
- rally_body b=*body;body_motion_kernel(&b,step,physics);if(!body_valid(&b))return 0;*body=b;return 1;
+ if(!sr_body_valid(body) || !isfinite(step) || step<0 || step>.2f)return 0;
+ sr_body b=*body;sr_body_motion_kernel(&b,step,physics);if(!sr_body_valid(&b))return 0;*body=b;return 1;
 }
-int rally_body_motion_versioned(rally_body *body,float step,int legacy_math)
+int sr_body_motion_versioned(sr_body *body,float step,int legacy_math)
 {
- return rally_body_motion_physics(body,step,legacy_math?RALLY_PHYSICS_OSR_8_9:RALLY_PHYSICS_DOS);
+ return sr_body_motion_physics(body,step,legacy_math?SR_PHYSICS_OSR_8_9:SR_PHYSICS_DOS);
 }
-int rally_body_motion(rally_body *body,float step)
+int sr_body_motion(sr_body *body,float step)
 {
- return rally_body_motion_versioned(body,step,0);
+ return sr_body_motion_versioned(body,step,0);
 }
-int rally_wall_step_versioned(rally_wall_state *state,rally_body *body,const rally_wall_sample walls[4],const rally_wall_input *input,rally_physics physics)
+int sr_wall_step_versioned(sr_wall_state *state,sr_body *body,const sr_wall_sample walls[4],const sr_wall_input *input,sr_physics physics)
 {
- if(!state || !body_valid(body) || !walls || !input || state->spin< -1 || state->spin>1 || !isfinite(state->spin_target) || fabs((double)state->spin_target)>100)return 0;
+ if(!state || !sr_body_valid(body) || !walls || !input || state->spin< -1 || state->spin>1 || !isfinite(state->spin_target) || fabs((double)state->spin_target)>100)return 0;
  if(!isfinite(input->speed))return 0;
  float scalars[]={input->top_speed,input->slip,input->requested_steer,input->max_steer,input->road_heading,input->right_way};
  for(unsigned i=0;i<sizeof scalars/sizeof *scalars;i++)if(!isfinite(scalars[i]) || fabs((double)scalars[i])>1000000)return 0;
  for(int i=0;i<4;i++)if(!isfinite(state->vertical_speed[i]) || walls[i].x< -10000000 || walls[i].x>10000000 || walls[i].y< -10000000 || walls[i].y>10000000 || !isfinite(walls[i].angle) || fabs((double)walls[i].angle)>100)return 0;
- return wall_step_kernel(state,body,walls,input,physics);
+ return sr_wall_step_kernel(state,body,walls,input,physics);
 }
 
-int rally_wall_step(rally_wall_state *state,rally_body *body,const rally_wall_sample walls[4],const rally_wall_input *input)
+int sr_wall_step(sr_wall_state *state,sr_body *body,const sr_wall_sample walls[4],const sr_wall_input *input)
 {
- return rally_wall_step_versioned(state,body,walls,input,RALLY_PHYSICS_DOS);
+ return sr_wall_step_versioned(state,body,walls,input,SR_PHYSICS_DOS);
 }

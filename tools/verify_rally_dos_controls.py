@@ -16,17 +16,17 @@ BRIDGE="""
 #include "screamerrally/sr_replay_dos.h"
 int encode(const unsigned char *banks,int pilot,float gas,float brake,float steer,
            int analog,int left,int right,int up,int down,int *words) {
-    rally_car_input input={gas,brake,up,down};
-    return rally_dos_encode_controls(words,banks+168*pilot,&input,steer,analog,left,right);
+    sr_car_input input={gas,brake,up,down};
+    return sr_dos_encode_controls(words,banks+168*pilot,&input,steer,analog,left,right);
 }
 void decode(const unsigned char *binding,const int *raw,float *result) {
-    rally_dos_playback replay={0};
+    sr_dos_playback replay={0};
     memcpy(replay.header+8,binding,168);
-    replay.steering_kind=rally_dos_word(binding+64);
-    rally_dos_sample sample={0};
+    replay.steering_kind=sr_dos_word(binding+64);
+    sr_dos_sample sample={0};
     memcpy(sample.controls,raw,sizeof sample.controls);
-    rally_car_input input;
-    rally_dos_controls(&replay,&sample,&input,result+2);
+    sr_car_input input;
+    sr_dos_controls(&replay,&sample,&input,result+2);
     result[0]=input.accelerator;result[1]=input.brake;
     result[3]=input.gear_up?1:input.gear_down?-1:0;
 }

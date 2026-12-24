@@ -130,9 +130,9 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         lib=Path(temp)/'road.dylib'
         source='''#include "screamerrally/sr_sim_drive.h"
-rally_tyre_sound cue(float grip,float ground,float speed,int rolling,int skid){
- rally_surface surface={.rolling_sound=rolling,.skid_sound=skid};
- return rally_tyre_cue(grip,ground,speed,&surface);
+sr_tyre_sound cue(float grip,float ground,float speed,int rolling,int skid){
+ sr_surface surface={.rolling_sound=rolling,.skid_sound=skid};
+ return sr_tyre_cue(grip,ground,speed,&surface);
 }'''
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',lib],input=source,text=True,check=True)
         native=ctypes.CDLL(str(lib)).cue

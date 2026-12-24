@@ -14,14 +14,14 @@ class Source(C.Structure):_fields_=[('position',C.c_int*3)]+[(n,C.c_int) for n i
 class Ambient(C.Structure):_fields_=[('count',C.c_int),('source',Source*40)]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--data',type=Path,required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-ambient'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 b=a.image.read_bytes();sha=hashlib.sha256(b).hexdigest();assert sha=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'ambient.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_sim_car.c','port/src/screamerrally/sr_sound_ambient.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_ambient_read.argtypes=[C.POINTER(Ambient),C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];l.rally_ambient_step.argtypes=[C.POINTER(Ambient),C.POINTER(C.c_int),C.c_int,C.c_int]
+lib=a.output.resolve()/'ambient.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_sim_car.c','port/src/screamerrally/sr_sound_ambient.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.sr_ambient_read.argtypes=[C.POINTER(Ambient),C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];l.sr_ambient_step.argtypes=[C.POINTER(Ambient),C.POINTER(C.c_int),C.c_int,C.c_int]
 o=Original(b)
 def ignore(u,addr,size,_):
  sp=u.reg_read(UC_X86_REG_ESP);ret=o.geti(sp);u.reg_write(UC_X86_REG_ESP,sp+4+(8 if addr==0xa8b64 else 0));u.reg_write(UC_X86_REG_EIP,ret)
 for addr in [0xa8b64,0xa8fa8,0xa9278]:o.u.hook_add(UC_HOOK_CODE,ignore,begin=addr,end=addr)
 o.i(0x132914,2);o.i(0x119060,0x11906c);o.i(0x1207f0,0);r=random.Random(24_038);cases=[]
 for track in range(1,8):
- dtr=(a.data/f'MAP{track}/MAP{track}DAT.DTR').read_bytes();pth=(a.data/f'MAP{track}/MAP{track}.PTH').read_bytes();s=Ambient();assert l.rally_ambient_read(C.byref(s),dtr,len(dtr),pth,len(pth)),track
+ dtr=(a.data/f'MAP{track}/MAP{track}DAT.DTR').read_bytes();pth=(a.data/f'MAP{track}/MAP{track}.PTH').read_bytes();s=Ambient();assert l.sr_ambient_read(C.byref(s),dtr,len(dtr),pth,len(pth)),track
  rows=[v.split() for v in dtr.decode().split('ANIMATIONS',1)[1].split('END_LIST',1)[0].splitlines() if v.strip() and not v.lstrip().startswith('*')];assert len(rows)==s.count
  anchors={};at=4
  o.u.mem_write(0x118d18,bytes(40*12))
@@ -39,7 +39,7 @@ for track in range(1,8):
  for fixture in range(1000):
   ref=s.source[fixture%s.count];position=(C.c_int*3)(ref.position[0]+r.randrange(-80000,80000),0,ref.position[2]+r.randrange(-80000,80000));lap=r.randrange(-1,5)
   for k in range(3):o.i(0x119544+k*4,position[k])
-  o.i(0x119514,lap);o.run(0x24e38);assert l.rally_ambient_step(C.byref(s),position,lap,2)
+  o.i(0x119514,lap);o.run(0x24e38);assert l.sr_ambient_step(C.byref(s),position,lap,2)
   for i in range(s.count):assert s.source[i].active==o.geti(0x128458+i*76+0x48),(track,fixture,i)
  cases.append(dict(track=track,sources=s.count,fixtures=1000))
 result=dict(passed=True,cases=cases,total_activation_fixtures=7000,reference_image_sha256=sha,scope=__doc__);(a.output/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result))

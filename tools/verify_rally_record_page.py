@@ -18,23 +18,23 @@ shim=r"""
 #include <string.h>
 #include "screamerrally/sr_hud_instruments.h"
 #include "screamerrally/sr_save_choice.h"
-static int g_s,g_rally_glide_hud,FB_H,g_clip[4],rally_track_order[7]={2,3,4,5,1,0,6};
-static char rally_strings[260][40];
+static int g_s,g_rally_glide_hud,FB_H,g_clip[4],sr_track_order[7]={2,3,4,5,1,0,6};
+static char sr_strings[260][40];
 static void (*send)(int,int,int,int,int,int,const char*);
-static uint32_t rally_ui_get32(const unsigned char *p){uint32_t n;memcpy(&n,p,4);return n;}
+static uint32_t sr_ui_get32(const unsigned char *p){uint32_t n;memcpy(&n,p,4);return n;}
 static void s2_sprite_centred(int y,int id){send(0,id,y,0,0,0,"");}
 static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int f,int colour,int gap){send(1,x,y,f,colour,g_clip[2]/g_s,t);}
 static void hud_sprite_draw(int x,int y,int id){send(2,x,y,id,g_clip[2]/g_s,0,"");}
-static void rally_hud_shade(int x,int y,int w,int h){send(3,x,y,w,h,0,"");}
+static void sr_hud_shade(int x,int y,int w,int h){send(3,x,y,w,h,0,"");}
 """+code('screamerrally/sr_menu_records')+r"""
-void frame(rally_choice_disk *disk,int field,int row,int event,int stadium,unsigned blink,int scale,int *res,void *cb){
+void frame(sr_choice_disk *disk,int field,int row,int event,int stadium,unsigned blink,int scale,int *res,void *cb){
     send=cb;g_s=scale;FB_H=200*scale;g_clip[2]=0;
-    for(int i=142;i<=158;i++)snprintf(rally_strings[i],40,"T%d",i);
-    rally_record_page page;rally_records_load(&page,disk);page.field=field;page.row=row;
-    unsigned r=rally_records_event(&page,event,stadium,disk);
+    for(int i=142;i<=158;i++)snprintf(sr_strings[i],40,"T%d",i);
+    sr_record_page page;sr_records_load(&page,disk);page.field=field;page.row=row;
+    unsigned r=sr_records_event(&page,event,stadium,disk);
     if(page.field!=field)blink=32;
-    rally_records_draw(&page,disk,blink);memcpy(res,page.filter,16);res[4]=page.field;res[5]=page.row;res[6]=r;
+    sr_records_draw(&page,disk,blink);memcpy(res,page.filter,16);res[4]=page.field;res[5]=page.row;res[6]=r;
 }
 """
 def compare(name,lib):
@@ -57,7 +57,7 @@ def compare(name,lib):
     cfg=settings-0x58
     low=name in ('rally','START65L');scale=1 if low else 2
     bp=stack+0x8000;sp=bp-0x150
-    disk=C.create_string_buffer(34048);lib.rally_choice_disk_init(disk)
+    disk=C.create_string_buffer(34048);lib.sr_choice_disk_init(disk)
     for g in range(105):
         for i in range(15):
             at=0x9f4+300*g+i*4

@@ -10,18 +10,18 @@
 typedef struct {
     int xy[2];
     float u, v, z;
-} rally_screen_vertex;
+} sr_screen_vertex;
 
-enum { RALLY_CLIP_CAPACITY = 24 };
+enum { SR_CLIP_CAPACITY = 24 };
 
-static inline rally_screen_vertex rally_screen_intersection(rally_screen_vertex outside,
-                                                             rally_screen_vertex inside,
+static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
+                                                             sr_screen_vertex inside,
                                                              int axis, int edge)
 {
     int distance = edge - outside.xy[axis];
     int length = inside.xy[axis] - outside.xy[axis];
     int other = axis ^ 1;
-    rally_screen_vertex result;
+    sr_screen_vertex result;
     result.xy[axis] = edge;
     int32_t product = (int32_t)((int64_t)distance * (inside.xy[other] - outside.xy[other]));
     result.xy[other] = outside.xy[other] + product / length;
@@ -35,7 +35,7 @@ static inline rally_screen_vertex rally_screen_intersection(rally_screen_vertex 
     return result;
 }
 
-static inline int rally_screen_clip(rally_screen_vertex polygon[RALLY_CLIP_CAPACITY], int count,
+static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int count,
                                     int right, int bottom, int flat)
 {
     int edges[4] = {0, 0, right, bottom};
@@ -46,7 +46,7 @@ static inline int rally_screen_clip(rally_screen_vertex polygon[RALLY_CLIP_CAPAC
         crossed[2] |= polygon[i].xy[0] > right;
         crossed[3] |= polygon[i].xy[1] > bottom;
     }
-    rally_screen_vertex output[RALLY_CLIP_CAPACITY];
+    sr_screen_vertex output[SR_CLIP_CAPACITY];
     for (int side = 0; side < 4; side++) {
         if (!crossed[side]) continue;
         int axis = side & 1, edge = edges[side], used = 0;
@@ -55,15 +55,15 @@ static inline int rally_screen_clip(rally_screen_vertex polygon[RALLY_CLIP_CAPAC
         int start_inside = side < 2 ? polygon[0].xy[axis] >= edge : polygon[0].xy[axis] <= edge;
         if (flat && start_inside) output[used++] = polygon[0];
         for (int i = 0; i < count; i++) {
-            rally_screen_vertex a = polygon[i], b = polygon[(i+1) % count];
+            sr_screen_vertex a = polygon[i], b = polygon[(i+1) % count];
             int a_in = side < 2 ? a.xy[axis] >= edge : a.xy[axis] <= edge;
             int b_in = side < 2 ? b.xy[axis] >= edge : b.xy[axis] <= edge;
             if (a_in != b_in) {
-                if (used == RALLY_CLIP_CAPACITY) return 0;
-                output[used++] = rally_screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge);
+                if (used == SR_CLIP_CAPACITY) return 0;
+                output[used++] = sr_screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge);
             }
             if (b_in && (!flat || i+1 < count)) {
-                if (used == RALLY_CLIP_CAPACITY) return 0;
+                if (used == SR_CLIP_CAPACITY) return 0;
                 output[used++] = b;
             }
         }

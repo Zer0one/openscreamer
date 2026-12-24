@@ -78,7 +78,7 @@ def keyboard_shim(directory,binary):
 #include <stdlib.h>
 #include <string.h>
 #include "screamerrally/sr_race_camera.h"
-int choose(unsigned keys,int player,unsigned mode,unsigned flags){return rally_camera_key_view(keys,player,mode,flags);}
+int choose(unsigned keys,int player,unsigned mode,unsigned flags){return sr_camera_key_view(keys,player,mode,flags);}
 static const Uint8 *keyboard(int *count){
     int n;
     const Uint8 *real=SDL_GetKeyboardState(&n);

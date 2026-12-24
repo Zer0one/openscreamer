@@ -12,7 +12,7 @@ from source_tree import SourceTree
 
 def measured(build,root):
     tree=SourceTree(root)
-    marker='rally_draw_menu_objects(objects,count,&cam,0);'
+    marker='sr_draw_menu_objects(objects,count,&cam,0);'
     before="""static uint16_t backdrop[FB_MAXW*(FB_MAXH+TALL_ROWS)];
   if(os_renderer() && page==12 && choice->car==2)
       for(int q=0;q<FB_W*FB_H;q++)backdrop[q]=os_pack565(os_pixel_rgb(fb[q],g_pal));
@@ -28,7 +28,7 @@ def measured(build,root):
           if(!f)abort();
           for(int i=0;i<FB_W*FB_H;i++)fputc(os_renderer()?backdrop[i]!=os_pack565(os_pixel_rgb(fb[i],g_pal)):idb[i]>=0,f);
           fclose(f);
-          printf("SELECTED %zu %d %d %d %d %d %d %d %d\n",rally_ui->script_at,yaw,
+          printf("SELECTED %zu %d %d %d %d %d %d %d %d\n",sr_ui->script_at,yaw,
                  cam.x,cam.y,cam.z,cam.a[0],cam.a[1],cam.a[2],distance);
       }
   }

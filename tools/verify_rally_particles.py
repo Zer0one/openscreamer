@@ -37,10 +37,10 @@ lib = a.output.resolve()/'particles.dylib'
 subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-Iport/src',
                 'port/src/screamerrally/sr_sim_sparks.c', '-o', str(lib)], check=True)
 l = C.CDLL(str(lib))
-l.rally_sparks_emit_state.argtypes = [C.POINTER(Spark), C.POINTER(C.c_float),
+l.sr_sparks_emit_state.argtypes = [C.POINTER(Spark), C.POINTER(C.c_float),
     C.POINTER(C.c_float), C.c_float, C.c_int, C.c_uint32, C.POINTER(C.c_uint32)]
-l.rally_sparks_step.argtypes = [C.POINTER(Spark), C.c_float, C.c_float]
-l.rally_spark_pose.argtypes = [C.POINTER(Spark), C.POINTER(C.c_int), C.POINTER(C.c_int)]
+l.sr_sparks_step.argtypes = [C.POINTER(Spark), C.c_float, C.c_float]
+l.sr_spark_pose.argtypes = [C.POINTER(Spark), C.POINTER(C.c_int), C.POINTER(C.c_int)]
 
 def verify(name, image, addresses):
     def mapped(pc):
@@ -97,7 +97,7 @@ def verify(name, image, addresses):
             o.i(o.STACK+8, group)
             o.run(mapped(0x23378), edx=o.KEYS, max_instructions=100000)
             next_state=C.c_uint32()
-            assert l.rally_sparks_emit_state(typed, point, velocity, impulse, group, seed,C.byref(next_state))
+            assert l.sr_sparks_emit_state(typed, point, velocity, impulse, group, seed,C.byref(next_state))
             assert next_state.value==(o.geti(seed_slot)&0xffffffff)
             compare(typed, (case, 'spawn', group))
         for step_number in range(8):
@@ -106,7 +106,7 @@ def verify(name, image, addresses):
             o.f(mapped(0x135d10), step)
             o.f(mapped(0x135d14), elapsed)
             o.run(mapped(0x24c5c), max_instructions=100000)
-            assert l.rally_sparks_step(typed, step, elapsed)
+            assert l.sr_sparks_step(typed, step, elapsed)
             compare(typed, (case, step_number))
             objects = bytes(o.u.mem_read(draw_objects, 60*64))
             records = bytes(o.u.mem_read(bank, 60*0x3c))
@@ -120,9 +120,9 @@ def verify(name, image, addresses):
                 same = Spark()
                 same.position[:] = struct.unpack_from('<3f', records, i*0x3c)
                 same.angle[:] = struct.unpack_from('<3f', records, i*0x3c+12)
-                l.rally_spark_pose(C.byref(same), position, angle)
+                l.sr_spark_pose(C.byref(same), position, angle)
                 assert (*position, *angle) == expected, (case, i, expected, list(position), list(angle))
-                l.rally_spark_pose(C.byref(spark), position, angle)
+                l.sr_spark_pose(C.byref(spark), position, angle)
                 for j in range(3):
                     error = abs(position[j]-expected[j])
                     angular_error = abs((angle[j]-expected[j+3]+1024)%2048-1024)

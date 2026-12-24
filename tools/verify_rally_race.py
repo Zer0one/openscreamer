@@ -51,7 +51,7 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--profile',choices=['rally','STARTH','START65L','START65H','rally-3dfx'],default='rally');ap.add_argument('--image',type=Path,required=True);ap.add_argument('--output',type=Path,default=Path('build/verification/rally-race'));a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
  image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();addr_map=race_addresses(a.profile,digest)
  root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'race.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/screamerrally/sr_sim_laps.c'),'-o',str(lib)],check=True)
- l=C.CDLL(str(lib));l.rally_race_lap.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.POINTER(Event)];l.rally_race_split.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.c_float,C.POINTER(C.c_int),C.POINTER(Event)]
+ l=C.CDLL(str(lib));l.sr_race_lap.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.POINTER(Event)];l.sr_race_split.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.c_float,C.POINTER(C.c_int),C.POINTER(Event)]
  o=Original(image)
  camera_requests=None
  def skip(u,addr,size,_):
@@ -82,10 +82,10 @@ def main():
    r=Rules();r.mode=rng.choice([0,8,64,128,136,72]);r.entrants=rng.randrange(2,9);r.target_laps=rng.randrange(1,5);r.keep_records=rng.randrange(2);r.lap_record=rng.choice([c.lap_time,40.,200.]);r.race_record=rng.choice([c.race_time,100.,1000.]);r.split_record[:]=[rng.choice([3599.999,80.,150.]) for _ in range(5)]
    place=rng.randrange(1,r.entrants+1);timed=rng.randrange(2);seed(c,r,timed,place);e=Event()
    if kind=='laps':
-    by=rng.choice([-1,0,1]);assert l.rally_race_lap(C.byref(c),C.byref(r),by,timed,place,C.byref(e));o.run(addr_map['lap'],edx=by)
+    by=rng.choice([-1,0,1]);assert l.sr_race_lap(C.byref(c),C.byref(r),by,timed,place,C.byref(e));o.run(addr_map['lap'],edx=by)
    else:
     by=rng.choice([-2,-1,0,1,2]);new=c.split+by;leader=C.c_int(rng.randrange(1000));o.i(addr_map['leaders']+4*new,leader.value);player=C.c_float(rng.uniform(0,180));o.f(addr_map['player_time'],player.value)
-    assert l.rally_race_split(C.byref(c),C.byref(r),by,place,timed,player,C.byref(leader),C.byref(e));o.run(addr_map['split'],edx=by)
+    assert l.sr_race_split(C.byref(c),C.byref(r),by,place,timed,player,C.byref(leader),C.byref(e));o.run(addr_map['split'],edx=by)
     assert leader.value==o.geti(addr_map['leaders']+4*new),(case,'leader')
    check(c,r,(kind,case));counts[kind]+=1
  # Stateful replay keeps original records alive across the whole sequence.
@@ -102,10 +102,10 @@ def main():
     by=-1 if step in [15,47] else 1
     if mode==0 and step<12:by=-1
     index=c.split+by;o.i(addr_map['leaders']+4*index,leader.value);o.f(addr_map['player_time'],c.lap_time)
-    assert l.rally_race_split(C.byref(c),C.byref(r),by,1,1,c.lap_time,C.byref(leader),C.byref(e));o.run(addr_map['split'],edx=by);check(c,r,('sequence split',mode,step));sequences+=1
+    assert l.sr_race_split(C.byref(c),C.byref(r),by,1,1,c.lap_time,C.byref(leader),C.byref(e));o.run(addr_map['split'],edx=by);check(c,r,('sequence split',mode,step));sequences+=1
    if step%20==19:
     by=-1 if step==39 else 1
-    assert l.rally_race_lap(C.byref(c),C.byref(r),by,1,1,C.byref(e));o.run(addr_map['lap'],edx=by);check(c,r,('sequence lap',mode,step));sequences+=1
+    assert l.sr_race_lap(C.byref(c),C.byref(r),by,1,1,C.byref(e));o.run(addr_map['lap'],edx=by);check(c,r,('sequence lap',mode,step));sequences+=1
  # Cross the final line, reverse over it, cross again, then advance another lap.
  # Observe the original flags and camera calls separately for local and AI drivers.
  crossings=[]
@@ -124,7 +124,7 @@ def main():
     before=o.geti(o.CAR+0x4c)
     camera_requests=[]
     o.run(addr_map['lap'],edx=delta)
-    assert l.rally_race_lap(C.byref(c),C.byref(r),delta,timed,slot+1,C.byref(e))
+    assert l.sr_race_lap(C.byref(c),C.byref(r),delta,timed,slot+1,C.byref(e))
     check(c,r,('finish',mode,slot,delta))
     finish=bool(o.geti(o.CAR+0x4c)&1 and not before&1)
     assert bool(e.events&8)==finish

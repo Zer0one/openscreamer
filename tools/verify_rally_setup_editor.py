@@ -108,8 +108,8 @@ def main():
     lib=args.output.resolve()/'editor.dylib'
     subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','-o',lib],check=True)
     library=C.CDLL(str(lib))
-    native=library.rally_setup_editor_event
-    advance=library.rally_setup_editor_tick
+    native=library.sr_setup_editor_event
+    advance=library.sr_setup_editor_tick
     advance.argtypes=[C.POINTER(Editor),C.c_float]
     native.argtypes=[C.POINTER(Editor),C.c_int]
     wanted=args.image.read_bytes() if args.image else None

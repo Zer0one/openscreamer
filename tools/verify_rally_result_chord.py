@@ -97,7 +97,7 @@ int nav(unsigned keys,unsigned makes,unsigned *consumed,int *held){
     return rally_navigation_mask(NULL,NULL,rally_live_keys(keys,consumed),0,held);
 }
 int apply(int *choice,int event,unsigned *consumed){
-    int before=*choice,flags=rally_battle_result_event(choice,event);
+    int before=*choice,flags=sr_battle_result_event(choice,event);
     if(*choice!=before)rally_consume_arrow(event,consumed);
     return flags;
 }'''

@@ -151,18 +151,18 @@ def main():
     subprocess.run(["cc","-shared","-fPIC","-O2","-std=c11","-ffp-contract=off","-fno-fast-math",
                     "-I",str(root/"port/src"),str(root/"port/src/screamerrally/sr_sim_car.c"),"-o",str(lib),"-lm"],check=True)
     native=C.CDLL(str(lib));P=C.POINTER
-    native.rally_car_specs_read.argtypes=[C.c_char_p,C.c_size_t,P(Spec)]
-    native.rally_car_tune.argtypes=[P(Tuning),P(Spec),P(Setup),C.c_int,P(C.c_int),C.c_int]
-    native.rally_engine_step.argtypes=[P(State),P(Tuning),P(Feedback),P(Input),C.c_float,C.c_float,C.c_int]
-    native.rally_car_pedals.argtypes=[P(State),P(Tuning),P(Input)]
-    native.rally_steering_step.argtypes=[P(Steering),P(State),P(Tuning),P(Feedback),P(SteeringInput)]
-    native.rally_wheel_contacts.argtypes=[P(Contact),P(WheelPosition),P(Ground)]
-    native.rally_damage_apply.argtypes=[P(Damage),C.c_int,C.c_int,C.c_float,C.c_float,C.c_float]
-    native.rally_suspension_step.argtypes=[P(Suspension),P(Contact),P(SuspensionInput)]
-    for name in ("rally_car_specs_read","rally_car_tune","rally_engine_step","rally_car_pedals","rally_steering_step"):
+    native.sr_car_specs_read.argtypes=[C.c_char_p,C.c_size_t,P(Spec)]
+    native.sr_car_tune.argtypes=[P(Tuning),P(Spec),P(Setup),C.c_int,P(C.c_int),C.c_int]
+    native.sr_engine_step.argtypes=[P(State),P(Tuning),P(Feedback),P(Input),C.c_float,C.c_float,C.c_int]
+    native.sr_car_pedals.argtypes=[P(State),P(Tuning),P(Input)]
+    native.sr_steering_step.argtypes=[P(Steering),P(State),P(Tuning),P(Feedback),P(SteeringInput)]
+    native.sr_wheel_contacts.argtypes=[P(Contact),P(WheelPosition),P(Ground)]
+    native.sr_damage_apply.argtypes=[P(Damage),C.c_int,C.c_int,C.c_float,C.c_float,C.c_float]
+    native.sr_suspension_step.argtypes=[P(Suspension),P(Contact),P(SuspensionInput)]
+    for name in ("sr_car_specs_read","sr_car_tune","sr_engine_step","sr_car_pedals","sr_steering_step"):
         getattr(native,name).restype=C.c_int
     text=(args.data/"GAME/CARS.DTR").read_bytes();specs=(Spec*20)()
-    assert native.rally_car_specs_read(text,len(text),specs)==20
+    assert native.sr_car_specs_read(text,len(text),specs)==20
     # Independently decode each typed token and compare all 440 original words.
     section=text.decode("ascii").split("CAR_PARAMS",1)[1].split("END_LIST",1)[0]
     words=[]
@@ -197,7 +197,7 @@ def main():
                 for k,v in enumerate(contacts[j].normal):ref.f(off+0x5d8+4*k,v)
             samples=list(grounds);query[0]=0
             ref.run(0x21d2c);assert query[0]==4
-            assert native.rally_wheel_contacts(contacts,positions,grounds)
+            assert native.sr_wheel_contacts(contacts,positions,grounds)
             for j,c in enumerate(contacts):
                 off=ref.CAR+j*0x70
                 expected=(ref.geti(off+0x57c),ref.geti(off+0x5b8),ref.geti(off+0x5d0))
@@ -228,7 +228,7 @@ def main():
             ref.f(ref.CAR+0x518+12*j,w.corner_height);ref.i(ref.CAR+0x7d8+j*0x70,inp.previous_contact[j])
             ref.i(0x11e524+0x24*j,j);ref.i(0x112bb4+4*j,inp.rough_mask[j])
         ref.run(0x19ed4)
-        assert native.rally_suspension_step(C.byref(s),contacts,C.byref(inp))
+        assert native.sr_suspension_step(C.byref(s),contacts,C.byref(inp))
         for j,w in enumerate(s.wheel):
             off=ref.CAR+0x574+j*0x70
             for n,k in [("vertical_speed",0),("length",0x14)]:
@@ -244,7 +244,7 @@ def main():
     def compare_engine(t,s,f,i,step,raw,started,label):
         nonlocal largest,different,comparisons
         expected=ref.engine(t,s,f,i,step,raw,started)
-        assert native.rally_engine_step(C.byref(s),C.byref(t),C.byref(f),C.byref(i),step,raw,started)
+        assert native.sr_engine_step(C.byref(s),C.byref(t),C.byref(f),C.byref(i),step,raw,started)
         assert s.gear==expected[3],(label,"gear",s.gear,expected[3])
         for n,y in zip(("rpm","shift_time","wheel_speed"),expected):
             x=getattr(s,n);comparisons+=1
@@ -268,7 +268,7 @@ def main():
         ref.f(ref.CAR+8,d.engine)
         for j in range(4):ref.f(ref.CAR+0xc+4*j,d.wheel[j]);ref.f(ref.CAR+0x1c+4*j,d.body[j]);ref.i(ref.CAR+0x59c+0x70*j,d.spring_rate[j])
         ref.u.reg_write(UC_X86_REG_EBX,wheel);ref.f(ref.STACK+4,share);ref.f(ref.STACK+8,impact);ref.run(0x18408,edx=side)
-        assert native.rally_damage_apply(C.byref(d),side,wheel,share,impact,multiplier)
+        assert native.sr_damage_apply(C.byref(d),side,wheel,share,impact,multiplier)
         exact("engine damage",d.engine,ref.getf(ref.CAR+8));assert d.look==ref.geti(ref.CAR+0xb8)
         for j in range(4):
             exact("wheel damage",d.wheel[j],ref.getf(ref.CAR+0xc+4*j));exact("body damage",d.body[j],ref.getf(ref.CAR+0x1c+4*j))
@@ -284,7 +284,7 @@ def main():
                 for digital in (0,1):
                     for choice in range(5):
                         setup=Setup(choice,choice,tyre,choice,4-choice,choice);t=Tuning()
-                        assert native.rally_car_tune(C.byref(t),C.byref(spec),C.byref(setup),track,preferred,digital)
+                        assert native.sr_car_tune(C.byref(t),C.byref(spec),C.byref(setup),track,preferred,digital)
                         ref.tune(spec,setup,track,preferred,digital)
                         assert t.tyre==ref.geti(ref.CAR+0x50)
                         for name,off in [("top_speed",0x5c),("max_steer",0x6c),("grip",0x74),("brake_ratio",0x9c)]:
@@ -297,7 +297,7 @@ def main():
                             exact("extension",t.extension[j],ref.getf(ref.CAR+0x594+j*0x70))
                         counts["setups"]+=1
         t=Tuning();preferred=(C.c_int*3)(3,2,1);setup=Setup(2,2,-1,2,2,2)
-        assert native.rally_car_tune(C.byref(t),C.byref(spec),C.byref(setup),0,preferred,0)
+        assert native.sr_car_tune(C.byref(t),C.byref(spec),C.byref(setup),0,preferred,0)
         for automatic in (0,1):
             t.spec.automatic=automatic
             for case in range(160):
@@ -315,7 +315,7 @@ def main():
                 normalized=f32(raw*f32(1/1023))
                 i=Input(1.,normalized,0,0);s=State()
                 expected=ref.pedals(t.spec.brake_ratio,raw)
-                assert native.rally_car_pedals(C.byref(s),C.byref(t),C.byref(i))
+                assert native.sr_car_pedals(C.byref(s),C.byref(t),C.byref(i))
                 for x,y in zip((s.front_brake,s.rear_brake),expected):exact("brakes",x,y)
                 counts["pedal_cases"]+=1
         for kind in range(3):
@@ -326,7 +326,7 @@ def main():
                 feedback=Feedback(rng.uniform(0,180),rng.uniform(-math.pi,math.pi),1.,0.,1.,0)
                 inp=SteeringInput(raw/1024,.8,rng.choice([0.,.3,.6,.95,1.]),kind,int(case%9==0))
                 expected=ref.steering(t,steering,pedals,feedback,inp,raw)
-                assert native.rally_steering_step(C.byref(steering),C.byref(pedals),C.byref(t),C.byref(feedback),C.byref(inp))
+                assert native.sr_steering_step(C.byref(steering),C.byref(pedals),C.byref(t),C.byref(feedback),C.byref(inp))
                 for n,x,y in zip(("request","angle","accelerator","front brake","rear brake"),
                                   (steering.requested,steering.angle,pedals.accelerator,pedals.front_brake,pedals.rear_brake),expected):
                     exact(("steering",model,kind,case,n),x,y)
@@ -338,7 +338,7 @@ def main():
             i=Input(1. if frame<180 else 0.,0. if frame<180 else 1.,0,0)
             f=Feedback(min(frame*.6,120),.1*math.sin(frame*.03),.95,0.,1.,0)
             compare_engine(t,s,f,i,.04,.04,frame>=5,("trajectory",model,frame))
-            assert native.rally_car_pedals(C.byref(s),C.byref(t),C.byref(i))
+            assert native.sr_car_pedals(C.byref(s),C.byref(t),C.byref(i))
             counts["trajectory_frames"]+=1
     source_digest=hashlib.sha256((root/"port/src/screamerrally/sr_sim_car.c").read_bytes()+(root/"port/src/screamerrally/sr_sim_car.h").read_bytes()).hexdigest()
     result={"passed":True,"reference_image_sha256":digest,"native_source_sha256":source_digest,

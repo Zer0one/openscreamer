@@ -7,7 +7,7 @@ from verify_rally_car import Original
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--s2-image',type=Path);p.add_argument('--output',type=Path,default=Path('build/verification/rally-collision-gate'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 lib=a.output.resolve()/'gate.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/screamerrally/sr_sim_collision.c','port/src/screamerrally/sr_sim_car.c','-o',str(lib)],check=True)
-l=C.CDLL(str(lib));l.rally_collision_gate.argtypes=[C.POINTER(C.c_float)]*6;l.rally_collision_gate.restype=C.c_float
+l=C.CDLL(str(lib));l.sr_collision_gate.argtypes=[C.POINTER(C.c_float)]*6;l.sr_collision_gate.restype=C.c_float
 o=Original(image);entry=0x1b0100;result=0x1b0000;addr=[o.CAR+16*k for k in range(6)]
 def prepare_gate(machine, function):
  wrapper=b'\x68'+struct.pack('<I',addr[5])+b'\x68'+struct.pack('<I',addr[4])
@@ -41,7 +41,7 @@ race_points=[(-41865.265625,18.399999618530273,40789.41015625),
              (-42361.9609375,20.299999237060547,40897.6953125)]
 contact=[(C.c_float*3)(*xyz) for xyz in race_points]
 race_fraction=original_fraction(o,contact)
-assert race_fraction==l.rally_collision_gate(*contact)==0.9508218765258789
+assert race_fraction==l.sr_collision_gate(*contact)==0.9508218765258789
 rng=random.Random(161117);maximum=0;hits=0
 for case in range(12000):
  points=[(C.c_float*3)(*[rng.uniform(-2000,2000) for _ in range(3)]) for j in range(6)]
@@ -61,6 +61,6 @@ for case in range(12000):
   cross['exact_matches']+=int(other==expected)
   if other<2 and expected<2:
    cross['max_fraction_difference']=max(cross['max_fraction_difference'],abs(other-expected))
- actual=l.rally_collision_gate(*points);maximum=max(maximum,abs(expected-actual));hits+=expected<2
+ actual=l.sr_collision_gate(*points);maximum=max(maximum,abs(expected-actual));hits+=expected<2
  assert actual==expected,(case,expected,actual,[list(v) for v in points])
 (a.output/'results.json').write_text(json.dumps(dict(passed=True,cases=12000,hits=hits,maximum_error=maximum,map3_contact_fraction=race_fraction,reference_image_sha256=digest,cross_binary=cross,scope='swept gate only; not coupled solver/integration'),indent=2)+'\n');print('PASS 12000 swept gates',hits,'hits; maximum error',maximum)

@@ -15,12 +15,12 @@ BRIDGE = """
 #include "screamerrally/sr_menu_state.h"
 int player_setup(const unsigned char *disk, int slot, int out[8])
 {
-    rally_profile p;
-    rally_choice race;
-    if (!rally_profile_from_dos(&p, disk, RALLY_CHOICE_DISK_BYTES) ||
-        !rally_profile_setup_select(&p, slot) ||
-        !rally_championship_start(&p, p.open_league, 1) ||
-        !rally_championship_next(&p, &race)) return 0;
+    sr_profile p;
+    sr_choice race;
+    if (!sr_profile_from_dos(&p, disk, SR_CHOICE_DISK_BYTES) ||
+        !sr_profile_setup_select(&p, slot) ||
+        !sr_championship_start(&p, p.open_league, 1) ||
+        !sr_championship_next(&p, &race)) return 0;
     out[0] = race.automatic;
     out[1] = race.difficulty;
     out[2] = race.setup.steering;

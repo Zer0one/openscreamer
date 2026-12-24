@@ -15,37 +15,37 @@
 #include "screamerrally/sr_world_path.h"
 
 typedef struct {
- rally_chase_pose previous,current;
+ sr_chase_pose previous,current;
  float easing[100];
  float reflection_rate;
- rally_trackside trackside;
+ sr_trackside trackside;
  int far_view,view,snap_pending;
  int previous_view,previous_target,previous_row;
-} rally_host_camera;
+} sr_host_camera;
 
-extern rally_race_tables rally_tables;
-extern rally_timing_hud rally_split_times;
-extern float rally_wrong_way_time[RALLY_ENTRANTS];
-extern rally_instruments rally_dials[2];
-extern rally_text_line rally_game_text[64];
-extern FILE *rally_world_log;
-extern rally_session rally_race_session;
-extern int rally_session_on,rally_entrant_model[RALLY_ENTRANTS];
-extern rally_path rally_signs;
-extern rally_direction rally_direction_state[2];
-extern rally_host_camera rally_second_camera,rally_rear_camera;
-extern int rally_mirror_on;
+extern sr_race_tables sr_tables;
+extern sr_timing_hud sr_split_times;
+extern float sr_wrong_way_time[SR_ENTRANTS];
+extern sr_instruments sr_dials[2];
+extern sr_text_line sr_game_text[64];
+extern FILE *sr_world_log;
+extern sr_session sr_race_session;
+extern int sr_session_on,sr_entrant_model[SR_ENTRANTS];
+extern sr_path sr_signs;
+extern sr_direction sr_direction_state[2];
+extern sr_host_camera sr_second_camera,sr_rear_camera;
+extern int sr_mirror_on;
 
-int rally_host_session(rally_drive *player,int track,int selected,const os_rally_paths*graphics);
-unsigned char *rally_read_content(const char *name,size_t *size);
-int rally_load_local_text(const char *path, rally_text_line *lines, int capacity);
-int rally_load_world(const os_rally_paths *paths);
-int rally_load_race_tables(void);
-int rally_prepare_drive(rally_drive*d,const os_rally_paths*p,int t,int c,const camera*point);
-int rally_host_load_cameras(rally_host_camera *camera,int track);
-void rally_host_camera_update(rally_host_camera *chase,const rally_drive *drive,int snap,float step);
-int rally_host_tick(rally_drive *drive,rally_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks);
-int rally_host_report(void);
-void rally_host_close(void);
+int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths*graphics);
+unsigned char *sr_read_content(const char *name,size_t *size);
+int sr_load_local_text(const char *path, sr_text_line *lines, int capacity);
+int sr_load_world(const os_rally_paths *paths);
+int sr_load_race_tables(void);
+int sr_prepare_drive(sr_drive*d,const os_rally_paths*p,int t,int c,const camera*point);
+int sr_host_load_cameras(sr_host_camera *camera,int track);
+void sr_host_camera_update(sr_host_camera *chase,const sr_drive *drive,int snap,float step);
+int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks);
+int sr_host_report(void);
+void sr_host_close(void);
 
 #endif

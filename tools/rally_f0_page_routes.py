@@ -262,13 +262,13 @@ def native_prompt_sequence():
 #include "screamerrally/sr_menu_state.h"
 #include <stdio.h>
 int main(void) {
-    rally_name_entry name;
-    rally_name_init(&name, "ABC");
-    int keys[] = {RALLY_NAV_ESCAPE, RALLY_NAV_RIGHT, RALLY_NAV_ENTER,
-                  RALLY_NAV_ESCAPE, RALLY_NAV_ENTER, RALLY_NAV_ESCAPE, RALLY_NAV_ESCAPE,
-                  RALLY_NAV_ESCAPE, RALLY_NAV_LEFT, RALLY_NAV_ENTER};
+    sr_name_entry name;
+    sr_name_init(&name, "ABC");
+    int keys[] = {SR_NAV_ESCAPE, SR_NAV_RIGHT, SR_NAV_ENTER,
+                  SR_NAV_ESCAPE, SR_NAV_ENTER, SR_NAV_ESCAPE, SR_NAV_ESCAPE,
+                  SR_NAV_ESCAPE, SR_NAV_LEFT, SR_NAV_ENTER};
     for (unsigned i = 0; i < sizeof keys / sizeof keys[0]; ++i) {
-        int result = rally_name_event(&name, keys[i], 0);
+        int result = sr_name_event(&name, keys[i], 0);
         printf("%d %d %d\n", name.quit, name.answer, result);
     }
 }

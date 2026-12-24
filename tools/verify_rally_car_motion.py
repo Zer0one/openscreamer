@@ -68,7 +68,7 @@ def check(name, entry, native=None, live=None):
         uc.emu_start(begin,end,count=1500)
         assert uc.reg_read(UC_X86_REG_EIP)==end
         if native is not None:
-            native.rally_car_selector_step(C.byref(state),car,trans,tick==0,2,C.c_float(dt),gains)
+            native.sr_car_selector_step(C.byref(state),car,trans,tick==0,2,C.c_float(dt),gains)
         angles=[vector(stack+0x100*i+24,'<i')[0] for i in range(5)]
         actual=vector(stack+0x100*car+8,'<3i')
         if live is not None:

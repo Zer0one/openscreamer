@@ -17,14 +17,14 @@ from source_tree import SourceTree
 BRIDGE = """
 #include "screamerrally/sr_replay_dos.h"
 void fill(unsigned char *storage, unsigned available, int attack, unsigned *out) {
-    unsigned slots = rally_dos_slots(available);
-    rally_dos_recording record = rally_dos_begin(storage, slots, attack);
+    unsigned slots = sr_dos_slots(available);
+    sr_dos_recording record = sr_dos_begin(storage, slots, attack);
     out[0] = slots;
     out[1] = record.limit;
     for (unsigned i=0; i<record.limit+3; ++i) {
-        rally_dos_sample sample={.clock={.03125f, .0625f}};
+        sr_dos_sample sample={.clock={.03125f, .0625f}};
         for(int j=0; j<6; ++j)sample.controls[j]=(int)(6*i+j)-600;
-        rally_dos_append(&record,&sample);
+        sr_dos_append(&record,&sample);
     }
     out[2] = record.count;
     out[3] = record.active;
@@ -70,14 +70,14 @@ def boundary(lib, edition, baseline):
 
 def race(args,root):
     tree=SourceTree(root)
-    needle='rally_dos_slots(3000000)'
-    allocation='malloc((size_t)slots*RALLY_DOS_FRAME)'
-    tree.replace(needle,'rally_dos_slots(atoi(getenv("TEST_HEAP_BYTES")))')
+    needle='sr_dos_slots(3000000)'
+    allocation='malloc((size_t)slots*SR_DOS_FRAME)'
+    tree.replace(needle,'sr_dos_slots(atoi(getenv("TEST_HEAP_BYTES")))')
     tree.replace(allocation,'(getenv("TEST_RESERVE_FAIL")?NULL:'+allocation+')')
-    tree.replace('if(rally_record_storage)rally_storage_slots=slots;',
-                      'if(rally_record_storage){puts("reserve DOS buffer");rally_storage_slots=slots;}')
-    tree.replace('free(rally_record_storage);',
-                                    'if(rally_record_storage)puts("release DOS buffer");free(rally_record_storage);')
+    tree.replace('if(sr_record_storage)sr_storage_slots=slots;',
+                      'if(sr_record_storage){puts("reserve DOS buffer");sr_storage_slots=slots;}')
+    tree.replace('free(sr_record_storage);',
+                                    'if(sr_record_storage)puts("release DOS buffer");free(sr_record_storage);')
     binary=tree.link(args.build)
     game=root/'game';game.mkdir()
     for child in args.data.resolve().iterdir():

@@ -48,7 +48,7 @@ def verify(name,lib):
     for track in range(1,8):
         data=Path(f'build/assessment/series/rally-dec/MAP{track}/MAP{track}DIR.SPL').read_bytes()
         view=PathView()
-        assert lib.rally_path_read(data,len(data),C.byref(view))==1
+        assert lib.sr_path_read(data,len(data),C.byref(view))==1
         uc.mem_write(path+0x1c,u32(view.count));uc.mem_write(nodes,data[8:])
         for index in range(view.count):
             cx,cz=struct.unpack_from('<2i',data,8+index*56+4)
@@ -65,7 +65,7 @@ def verify(name,lib):
                     draws.clear()
                     original.run(pc,player,0)
                     sprite=C.c_int();y=C.c_int()
-                    shown=lib.rally_direction_step(C.byref(view),C.byref(state),x,z,C.c_float(delta),
+                    shown=lib.sr_direction_step(C.byref(view),C.byref(state),x,z,C.c_float(delta),
                                                    flags,player,C.byref(sprite),C.byref(y))
                     assert draws==([(sprite.value,y.value)] if shown else []),(name,index,flags,dx,dz,draws)
                     actual=(state.next,state.kind,state.remaining)

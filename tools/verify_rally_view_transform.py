@@ -62,9 +62,9 @@ def check(name, meta, rotation, trig):
 if __name__=='__main__':
     source='''#include "screamerrally/sr_draw_transform.h"
 #include <string.h>
-int trig(int angle,int component){return rally_turn_table[angle][component];}
+int trig(int angle,int component){return sr_turn_table[angle][component];}
 void matrix(const int a[3],int f[9],int inv[9]){
-    rally_rotation r=rally_rotation_make(a), t=rally_rotation_inverse(&r);
+    sr_rotation r=sr_rotation_make(a), t=sr_rotation_inverse(&r);
     memcpy(f,r.axis,sizeof r.axis);
     memcpy(inv,t.axis,sizeof t.axis);
 }'''

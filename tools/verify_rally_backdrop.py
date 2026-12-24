@@ -125,10 +125,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'paint.dylib'
         code='''#include "screamerrally/sr_draw_backdrop.h"
-int sine(int angle){ return rally_turn_table[angle][0]; }
+int sine(int angle){ return sr_turn_table[angle][0]; }
 void paint(void *raw,const uint8_t *src,int w,int h,int centre,int high,int heading,int pitch,int ground){
   static os_pixel fb[640*400];
-  rally_software_backdrop(fb,w,h,centre,src,high,heading,pitch,high?os_pixel565(ground):(os_pixel)ground);
+  sr_software_backdrop(fb,w,h,centre,src,high,heading,pitch,high?os_pixel565(ground):(os_pixel)ground);
   for(int i=0;i<w*h;i++){ if(high)((uint16_t *)raw)[i]=(uint16_t)fb[i]; else ((uint8_t *)raw)[i]=(uint8_t)fb[i]; }
 }'''
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',path],input=code,text=True,check=True)

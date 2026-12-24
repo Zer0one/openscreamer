@@ -15,12 +15,12 @@ from source_tree import code
 emit=C.CFUNCTYPE(None,C.c_int,C.c_int,C.c_int,C.c_int,C.c_char_p)
 shim=r"""
 #include <stdio.h>
-static char rally_strings[200][40]={[15]="NEXT",[159]="DONE",[160]="LEFT"};
+static char sr_strings[200][40]={[15]="NEXT",[159]="DONE",[160]="LEFT"};
 static void (*send)(int,int,int,int,const char*);
 static void s2_sprite_centred(int y,int id){send(y,id,0,0,"");}
 static void s2_text_centred(int y,const char*s,int font,int clr,int gap){send(y,font,clr,gap,s);}
 """+code('screamerrally/sr_menu_league_report')+r"""
-void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;rally_league_report(points,"ABC",round,rounds,ticks);}
+void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;sr_league_report(points,"ABC",round,rounds,ticks);}
 """
 def verify(name,lib):
     orig=Original(name);u=orig.machine;raw=Path(profiles[name]['image']).read_bytes()

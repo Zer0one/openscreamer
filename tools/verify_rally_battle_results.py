@@ -19,7 +19,7 @@ shim = r'''
 #include <stdio.h>
 #include "screamerrally/sr_sim.h"
 #include "screamerrally/sr_hud_instruments.h"
-static char rally_game_text[64][40];
+static char sr_game_text[64][40];
 static void (*emit)(int,int,int,int,const char*,int,int,int);
 static void s2_text_centred(int y,const char*t,int font,int bank,int gap){
     emit(0,0,y,320,t,font,bank,gap);
@@ -28,18 +28,18 @@ static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int font,int bank,int gap){
     emit(1,x-80,y,160,t,font,bank,gap);
 }
-static void rally_hud_shade(int x,int y,int w,int h){emit(2,x,y,w,"",h,0,0);}
+static void sr_hud_shade(int x,int y,int w,int h){emit(2,x,y,w,"",h,0,0);}
 '''+code('screamerrally/sr_hud_battle_result')+r'''
 void init(void *cb){emit=cb;}
-void label(int index,const char*s){snprintf(rally_game_text[index],40,"%s",s);}
+void label(int index,const char*s){snprintf(sr_game_text[index],40,"%s",s);}
 int run(int mask,int *sel,int event,int blink,int first,int second){
-    rally_session s={0};
+    sr_session s={0};
     s.place[0]=first;s.place[1]=second;
     s.timing[0].flags=mask&1;s.timing[1].flags=(mask>>1)&1;
     s.timing[0].race_time=61.125f;s.timing[1].race_time=75.5f;
     int previous=*sel;
-    int exit_flags=mask==3?rally_battle_result_event(sel,event):0;
-    rally_battle_results(&s,*sel,previous==*sel?blink:32);
+    int exit_flags=mask==3?sr_battle_result_event(sel,event):0;
+    sr_battle_results(&s,*sel,previous==*sel?blink:32);
     return exit_flags;
 }
 '''

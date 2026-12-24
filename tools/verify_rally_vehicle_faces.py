@@ -29,7 +29,7 @@ int packet(int bank,int index,const int eye[3],int output[],int capacity)
         const vec3 *p=&m->vert[m->idx[f][0]], *n=&m->normal[f];
         int vertex[3]={(int)(p->x-b->ox),(int)(p->y-b->oy),(int)(p->z-b->oz)};
         int normal[3]={(int)(n->x*16384),(int)(n->y*16384),(int)(n->z*16384)};
-        if(rally_face_front(vertex,eye,normal)) {
+        if(sr_face_front(vertex,eye,normal)) {
             if(count>=capacity)return -1;
             output[count++]=f-b->fbase;
         }

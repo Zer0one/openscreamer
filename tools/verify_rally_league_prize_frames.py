@@ -14,8 +14,8 @@ from source_tree import SourceTree
 
 def observer(build, work):
     tree=SourceTree(work)
-    anchor = 'rally_draw_menu_objects(&cup,1,&cam,0);'
-    trace = 'printf("CUP %zu %d %d\\n",rally_ui->script_at,cam.z,cup.a[1]);'
+    anchor = 'sr_draw_menu_objects(&cup,1,&cam,0);'
+    trace = 'printf("CUP %zu %d %d\\n",sr_ui->script_at,cam.z,cup.a[1]);'
     tree.before(anchor, trace)
     return tree.link(build)
 

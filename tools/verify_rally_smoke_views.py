@@ -47,29 +47,29 @@ def probe(build, root, reference):
     before = '   car->effect_ticks=effect_ticks;'
     tree.prepend(before,clocks)
     tree.replace(before,before+'''
-   if(getenv("RALLY_REFERENCE_EVENTS") && rally_race_session.frames+1<144){
-    unsigned n=rally_race_session.frames;
+   if(getenv("RALLY_REFERENCE_EVENTS") && sr_race_session.frames+1<144){
+    unsigned n=sr_race_session.frames;
     if(original_clock[n][i].draw){
      float fraction;memcpy(&fraction,&original_clock[n][i].fraction,4);
-     rally_drive_publish_pose(car,fraction);
+     sr_drive_publish_pose(car,fraction);
     }
     car->effect_ticks=original_clock[n+1][i].ticks;
    }''')
-    marker = '  if(ok)rally_ui_record_controls'
-    tree.replace(marker,'''  if(ok && rally_race_session.frames>=75 && rally_ui && rally_ui->replaying){
+    marker = '  if(ok)sr_ui_record_controls'
+    tree.replace(marker,'''  if(ok && sr_race_session.frames>=75 && sr_ui && sr_ui->replaying){
    for(int car=0;car<2;car++){
-    const rally_drive *d=rally_race_session.car+car;
-    printf("SMOKE CAR %u %d %d %d %d %d %d %d\\n",rally_race_session.frames,car,chase->view,
+    const sr_drive *d=sr_race_session.car+car;
+    printf("SMOKE CAR %u %d %d %d %d %d %d %d\\n",sr_race_session.frames,car,chase->view,
            chase->trackside.followed,d->smoke_carried,d->body.position[0],d->body.position[1],d->body.position[2]);
     for(int i=0;i<16;i++){
-     const rally_smoke_puff *p=&d->smoke.puff[i];
+     const sr_smoke_puff *p=&d->smoke.puff[i];
      if(p->active)printf("SMOKE SLOT %d %d %d %d %d %d %d %d\\n",i,p->phase,p->stored[0],p->stored[1],
                         p->stored[2],p->position[0],p->position[1],p->position[2]);
     }
    }
   }
 '''+marker)
-    marker='for(int i=0;i<rally_race_session.count;i++)rally_drive_publish_pose'
+    marker='for(int i=0;i<sr_race_session.count;i++)sr_drive_publish_pose'
     tree.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker)
     return tree.link(build)
 

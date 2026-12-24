@@ -42,10 +42,10 @@ if __name__=='__main__':
         src=WRAPPER+"""
 void block_eye(const int *actor,const int *eye,const int *block,int *out)
 {
-    rally_rotation body=rally_rotation_make(actor+3);
+    sr_rotation body=sr_rotation_make(actor+3);
     int relative[3];
     for(int i=0;i<3;i++) relative[i]=actor[i]-eye[i+3];
-    rally_block_eye(&body,relative,block+3,block,out);
+    sr_block_eye(&body,relative,block+3,block,out);
 }
 """
         dylib=Path(d)/'check.dylib'

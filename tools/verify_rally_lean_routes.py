@@ -18,7 +18,7 @@ from source_tree import SourceTree
 
 def collect_probe(build,tmp):
     tree=SourceTree(tmp)
-    start='if(!rally_lean_step(&r.lean'
+    start='if(!sr_lean_step(&r.lean'
     marker=next(line for line in tree.text[tree.file_of(start)].splitlines() if start in line)
     capture='''
  if(r.frames%13==0) {
@@ -32,11 +32,11 @@ def collect_probe(build,tmp):
    float wheel[]={r.suspension.wheel[i].rest,r.suspension.wheel[i].travel};
    if(fwrite(wheel,sizeof wheel,1,trace)!=1)abort();
   }
-  unsigned angles[]={rally_model_angle_index(r.lean.pitch),rally_model_angle_index(r.lean.roll)};
+  unsigned angles[]={sr_model_angle_index(r.lean.pitch),sr_model_angle_index(r.lean.roll)};
   if(fwrite(angles,sizeof angles,1,trace)!=1)abort();
  }
 '''
-    tree.replace(marker,'rally_lean before=r.lean;\n'+marker+capture)
+    tree.replace(marker,'sr_lean before=r.lean;\n'+marker+capture)
     return tree.link(build)
 
 

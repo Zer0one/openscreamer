@@ -3,6 +3,6 @@
 
 #include "screamerrally/sr_sim.h"
 
-void rally_solo_finish_opening(const rally_session *session,float timer,unsigned flags);
+void sr_solo_finish_opening(const sr_session *session,float timer,unsigned flags);
 
 #endif

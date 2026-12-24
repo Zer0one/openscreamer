@@ -75,10 +75,10 @@ const uint8_t *s2_seen_cells(const camera *cam)
 {
     static uint8_t seen[65536];
     if (os_game() != 2 || !g_scene->rally_map || g_far_z <= 0.0f || g_yd != 1) return NULL;   /* (a wide picture has no original) */
-    const int16_t *turn = rally_turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
+    const int16_t *turn = sr_turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
     const int end = -(int)g_far_z - 4096;
-    rally_scene_axis xs = rally_scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
-    rally_scene_axis zs = rally_scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
+    sr_scene_axis xs = sr_scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
+    sr_scene_axis zs = sr_scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
     const uint8_t *cells;
     const int n = scene_rally_visible_cells(g_scene, (int)cam->x, (int)cam->y, &cells);
     memset(seen, 0, sizeof seen);

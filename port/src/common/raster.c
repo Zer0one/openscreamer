@@ -158,7 +158,7 @@ static void rally_raster_columns(const tri_job *j, int rows)
     const rally_soft_face *face = j->soft_face;
     const int shade = j->m->type == 224 || j->m->type == 288 || j->m->type == 208;   /* strengths, not colours */
     const int glass = j->m->type == 256 || shade, reflection = j->m->type == 160, cut_out = j->m->type == 64;
-    const int writer = glass ? RALLY_COLUMN_GLASS : reflection ? RALLY_COLUMN_REFLECTION : RALLY_COLUMN_TEXTURE;
+    const int writer = glass ? SR_COLUMN_GLASS : reflection ? SR_COLUMN_REFLECTION : SR_COLUMN_TEXTURE;
     const material *map = reflection && g_env_mat >= 0 ? &g_mat[g_env_mat] : j->m;
     int frame = reflection ? map->levels * j->env_phase >> 16 : map->levels * (j->tex_phase & 0x3fff) >> 14;
     if (frame < 0 || frame >= map->levels) frame = 0;
@@ -167,18 +167,18 @@ static void rally_raster_columns(const tri_job *j, int rows)
     if (!page) return;
     int start = face->min_x < 0 ? 0 : face->min_x;
     int end = face->max_x >= FB_W ? FB_W-1 : face->max_x;
-    const int tail = shade ? 0 : rally_column_tail(j->m->type,map->highcolor,FB_W == 640);
+    const int tail = shade ? 0 : sr_column_tail(j->m->type,map->highcolor,FB_W == 640);
     const float zbias = (glass || cut_out ? 1.002f : reflection ? 0.998f : 1.0f) * j->zbias;
     for (int x = start; x <= end; ++x) {
-        rally_column_span span;
-        if (!rally_reflection_column(face->vertex,face->count,x,face->max_x,writer,&span)) continue;
+        sr_column_span span;
+        if (!sr_reflection_column(face->vertex,face->count,x,face->max_x,writer,&span)) continue;
         int top = span.top < 0 ? 0 : span.top;
         int bottom = span.bottom + tail;
         if (bottom > g_vh) bottom = g_vh;
         for (int y = top; y < bottom; ++y) {
             if (!(rows & (1 << (y & 7)))) continue;
             int k = (y < span.bottom ? y : span.bottom-1) - span.top;
-            unsigned t = rally_column_texel(&span,k,writer);
+            unsigned t = sr_column_texel(&span,k,writer);
             int pixel = y*FB_W + x;
             if (t >= map->frame_avail[frame]) continue;
             unsigned index = page[t];
@@ -190,8 +190,8 @@ static void rally_raster_columns(const tri_job *j, int rows)
                             j->sprite,g_tie_rule,y+0.5f,j->ground_vy,j->eye_h)) continue;
             if (shade) {
                 if (j->m->type == 208)
-                    fb[pixel] = rally_indexed_208(j->fade ? j->fade[index] : (uint8_t)index,(uint8_t)fb[pixel],
-                                                  rally_indexed_208_key(j->tex_phase,j->fade != NULL),g_smg);
+                    fb[pixel] = sr_indexed_208(j->fade ? j->fade[index] : (uint8_t)index,(uint8_t)fb[pixel],
+                                                  sr_indexed_208_key(j->tex_phase,j->fade != NULL),g_smg);
                 else if (!indexed) fb[pixel] = high_blend565(fb[pixel],index,map->palette);
                 else fb[pixel] = g_smg[(index >= (unsigned)g_smg_rows ? g_smg_rows-1 : (int)index)*256 + fb[pixel]];
                 continue;
@@ -312,7 +312,7 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
     const int   plain = !glass && !(m->type == 256 && pm->highcolor) &&
                         !fogged && flat < 0 && !wraps;
     const uint8_t *const fade = j->fade;
-    const int key_zero_208 = rally_indexed_208_key(j->tex_phase, fade != NULL);
+    const int key_zero_208 = sr_indexed_208_key(j->tex_phase, fade != NULL);
     for (int y = ys; y <= ye; y++) {
         if (!(rows >> (y & 7) & 1)) continue;               /* another lane's row */
         const float py = (float)y + 0.5f;
@@ -478,7 +478,7 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
             }
             if (fade && !glass && !pm->highcolor) idx = fade[idx];
             if (m->type == 208) {
-                fb[pi] = rally_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);
+                fb[pi] = sr_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);
                 continue;
             }
             if (glass && pm->highcolor) {

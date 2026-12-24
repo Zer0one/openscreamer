@@ -6,7 +6,7 @@
     {
       "source": "port/src/screamerrally/sr_race_battle.c",
       "names": [
-        "rally_battle_prepare"
+        "sr_battle_prepare"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -21,15 +21,15 @@
     {
       "source": "port/src/screamerrally/sr_sim_ai.c",
       "names": [
-        "ai",
-        "heading",
-        "mix",
-        "mix_wide",
-        "norm",
-        "projection",
-        "rally_ai_lookahead",
-        "rally_ai_step",
-        "rally_ai_traffic_step"
+        "sr_ai",
+        "sr_heading",
+        "sr_mix",
+        "sr_mix_wide",
+        "sr_norm",
+        "sr_projection",
+        "sr_ai_lookahead",
+        "sr_ai_step",
+        "sr_ai_traffic_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -45,10 +45,10 @@
     {
       "source": "port/src/screamerrally/sr_sound_ambient.c",
       "names": [
-        "number",
-        "rally_ambient_read",
-        "rally_ambient_step",
-        "word"
+        "sr_number",
+        "sr_ambient_read",
+        "sr_ambient_step",
+        "sr_word"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -63,9 +63,9 @@
     {
       "source": "port/src/screamerrally/sr_race_attack.c",
       "names": [
-        "rally_attack_path",
-        "rally_attack_keep",
-        "rally_attack_validate"
+        "sr_attack_path",
+        "sr_attack_keep",
+        "sr_attack_validate"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -85,9 +85,9 @@
     {
       "source": "port/src/screamerrally/sr_race_attack.c",
       "names": [
-        "rally_attack_plan",
-        "rally_attack_tick",
-        "rally_attack_result"
+        "sr_attack_plan",
+        "sr_attack_tick",
+        "sr_attack_result"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -108,14 +108,14 @@
     {
       "source": "port/src/screamerrally/sr_sound.c",
       "names": [
-        "rally_audio_pause",
-        "rally_audio_play",
-        "rally_audio_position",
-        "rally_audio_start",
-        "rally_audio_table",
-        "rally_audio_tick",
-        "rally_contact_play",
-        "rally_engine_id"
+        "sr_audio_pause",
+        "sr_audio_play",
+        "sr_audio_position",
+        "sr_audio_start",
+        "sr_audio_table",
+        "sr_audio_tick",
+        "sr_contact_play",
+        "sr_engine_id"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -133,37 +133,37 @@
     {
       "source": "port/src/screamerrally/sr_sim_car.c",
       "names": [
-        "body_angles_kernel",
-        "body_corners_kernel",
-        "body_motion_kernel",
-        "body_valid",
-        "change_gear",
-        "float_bits",
-        "float_zero",
-        "ground_angle",
-        "hold_body_angle",
-        "input_valid",
-        "rally_body_angles",
-        "rally_body_corners",
-        "rally_body_motion",
-        "rally_car_pedals",
-        "rally_car_specs_read",
-        "rally_car_tune",
-        "rally_car_tune_ai",
-        "rally_damage_apply",
-        "rally_decimal_read",
-        "rally_engine_step",
-        "rally_steering_step",
-        "rally_suspension_step",
-        "rally_tyre_step",
-        "rally_wall_step",
-        "rally_wheel_contacts",
-        "rotate_integer",
-        "spec_valid",
-        "specs_read",
-        "turn_vector",
-        "tyre_math",
-        "wall_step_kernel"
+        "sr_body_angles_kernel",
+        "sr_body_corners_kernel",
+        "sr_body_motion_kernel",
+        "sr_body_valid",
+        "sr_change_gear",
+        "sr_float_bits",
+        "sr_float_zero",
+        "sr_ground_angle",
+        "sr_hold_body_angle",
+        "sr_input_valid",
+        "sr_body_angles",
+        "sr_body_corners",
+        "sr_body_motion",
+        "sr_car_pedals",
+        "sr_car_specs_read",
+        "sr_car_tune",
+        "sr_car_tune_ai",
+        "sr_damage_apply",
+        "sr_decimal_read",
+        "sr_engine_step",
+        "sr_steering_step",
+        "sr_suspension_step",
+        "sr_tyre_step",
+        "sr_wall_step",
+        "sr_wheel_contacts",
+        "sr_rotate_integer",
+        "sr_spec_valid",
+        "sr_specs_read",
+        "sr_turn_vector",
+        "sr_tyre_math",
+        "sr_wall_step_kernel"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -187,16 +187,16 @@
     {
       "source": "port/src/screamerrally/sr_sim_collision.c",
       "names": [
-        "angle",
-        "expanded",
-        "length",
-        "mean",
-        "rally_collision_gate",
-        "rally_collision_separate",
-        "rally_collision_sweep",
-        "separate_pair",
-        "separation",
-        "zero"
+        "sr_angle",
+        "sr_expanded",
+        "sr_length",
+        "sr_mean",
+        "sr_collision_gate",
+        "sr_collision_separate",
+        "sr_collision_sweep",
+        "sr_separate_pair",
+        "sr_separation",
+        "sr_zero"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -215,10 +215,10 @@
     {
       "source": "port/src/screamerrally/sr_sim_competition.c",
       "names": [
-        "config_valid",
-        "rally_competition_read",
-        "rally_competition_step",
-        "section"
+        "sr_config_valid",
+        "sr_competition_read",
+        "sr_competition_step",
+        "sr_section"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -233,18 +233,18 @@
     {
       "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
-        "le32",
-        "rally_chase_step",
-        "rally_damage_factors_read",
-        "rally_drive_init",
-        "rally_drive_stage",
-        "rally_drive_step",
-        "rally_lean_step",
-        "rally_smoke_emit",
-        "rally_smoke_position",
-        "rally_smoke_step",
-        "rally_track_read",
-        "read_contacts"
+        "sr_le32",
+        "sr_chase_step",
+        "sr_damage_factors_read",
+        "sr_drive_init",
+        "sr_drive_stage",
+        "sr_drive_step",
+        "sr_lean_step",
+        "sr_smoke_emit",
+        "sr_smoke_position",
+        "sr_smoke_step",
+        "sr_track_read",
+        "sr_read_contacts"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -262,10 +262,10 @@
     {
       "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
-        "rally_easing_coefficients",
-        "rally_easing_row",
-        "rally_model_read",
-        "suspension_easing_tail"
+        "sr_easing_coefficients",
+        "sr_easing_row",
+        "sr_model_read",
+        "sr_suspension_easing_tail"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -283,8 +283,8 @@
     {
       "source": "port/src/screamerrally/sr_draw_effects.c",
       "names": [
-        "rally_effects_init",
-        "rally_effects_show"
+        "sr_effects_init",
+        "sr_effects_show"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -302,7 +302,7 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_race_hud"
+        "sr_race_hud"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -322,8 +322,8 @@
     {
       "source": "port/src/screamerrally/sr_sim_frame.c",
       "names": [
-        "rally_frame_step",
-        "wall_event"
+        "sr_frame_step",
+        "sr_wall_event"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -339,13 +339,13 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "get",
-        "name_valid",
-        "put",
-        "rally_choice_valid",
-        "rally_crc32",
-        "setup_init",
-        "setup_valid"
+        "sr_get",
+        "sr_name_valid",
+        "sr_put",
+        "sr_choice_valid",
+        "sr_crc32",
+        "sr_setup_init",
+        "sr_setup_valid"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -361,10 +361,10 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_profile_encode",
-        "rally_profile_decode",
-        "choice_put",
-        "choice_get"
+        "sr_profile_encode",
+        "sr_profile_decode",
+        "sr_choice_put",
+        "sr_choice_get"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -383,10 +383,10 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_profile_init",
-        "rally_profile_valid",
-        "rally_profile_setup_select",
-        "rally_profile_setup_store"
+        "sr_profile_init",
+        "sr_profile_valid",
+        "sr_profile_setup_select",
+        "sr_profile_setup_store"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -406,11 +406,11 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_replay_header_encode",
-        "rally_replay_header_decode",
-        "rally_replay_frame_encode",
-        "rally_replay_frame_decode",
-        "frame_valid"
+        "sr_replay_header_encode",
+        "sr_replay_header_decode",
+        "sr_replay_frame_encode",
+        "sr_replay_frame_decode",
+        "sr_frame_valid"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -429,11 +429,11 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_garage_event",
-        "rally_setup_editor_init",
-        "rally_setup_editor_event",
-        "rally_name_init",
-        "rally_name_event"
+        "sr_garage_event",
+        "sr_setup_editor_init",
+        "sr_setup_editor_event",
+        "sr_name_init",
+        "sr_name_event"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -451,9 +451,9 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_championship_start",
-        "rally_championship_next",
-        "rally_championship_result"
+        "sr_championship_start",
+        "sr_championship_next",
+        "sr_championship_result"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -469,15 +469,15 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_content_crc",
-        "rally_ui_env",
-        "rally_ui_finish",
-        "rally_ui_get32",
-        "rally_ui_launch",
-        "rally_ui_music_start",
-        "rally_ui_put32",
-        "rally_ui_save",
-        "rally_ui_state_get"
+        "sr_ui_content_crc",
+        "sr_ui_env",
+        "sr_ui_finish",
+        "sr_ui_get32",
+        "sr_ui_launch",
+        "sr_ui_music_start",
+        "sr_ui_put32",
+        "sr_ui_save",
+        "sr_ui_state_get"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -493,10 +493,10 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_replay_path",
-        "rally_ui_replay_read",
-        "rally_ui_replay_inspect",
-        "rally_ui_session_crc"
+        "sr_ui_replay_path",
+        "sr_ui_replay_read",
+        "sr_ui_replay_inspect",
+        "sr_ui_session_crc"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -516,9 +516,9 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_replay_begin",
-        "rally_ui_input",
-        "rally_ui_replay_complete"
+        "sr_ui_replay_begin",
+        "sr_ui_input",
+        "sr_ui_replay_complete"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -539,16 +539,16 @@
     {
       "source": "port/src/screamerrally/sr_draw_glide.c",
       "names": [
-        "dimension",
-        "pack444",
-        "palette_rgb",
-        "rally_glide_dimensions",
-        "rally_glide_fog_table",
-        "rally_glide_material_state",
-        "rally_glide_resample",
-        "rally_glide_texture",
-        "rgb444",
-        "sample_axis"
+        "sr_dimension",
+        "sr_pack444",
+        "sr_palette_rgb",
+        "sr_glide_dimensions",
+        "sr_glide_fog_table",
+        "sr_glide_material_state",
+        "sr_glide_resample",
+        "sr_glide_texture",
+        "sr_rgb444",
+        "sr_sample_axis"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -566,9 +566,9 @@
     {
       "source": "port/src/screamerrally/sr_sim_grid.c",
       "names": [
-        "rally_attack_position",
-        "rally_grid_position",
-        "rally_roster_models"
+        "sr_attack_position",
+        "sr_grid_position",
+        "sr_roster_models"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -585,20 +585,20 @@
     {
       "source": "port/src/screamerrally/sr_race_host.c",
       "names": [
-        "rally_host_ai_observe",
-        "rally_host_camera_update",
-        "rally_host_close",
-        "rally_host_report",
-        "rally_host_session",
-        "rally_host_tick",
-        "rally_host_track_observe",
-        "rally_load_world",
-        "rally_prepare_drive",
-        "rally_prepare_vehicle",
-        "rally_read_bytes",
-        "rally_read_content",
-        "rally_world_ground",
-        "rally_world_nearest"
+        "sr_host_ai_observe",
+        "sr_host_camera_update",
+        "sr_host_close",
+        "sr_host_report",
+        "sr_host_session",
+        "sr_host_tick",
+        "sr_host_track_observe",
+        "sr_load_world",
+        "sr_prepare_drive",
+        "sr_prepare_vehicle",
+        "sr_read_bytes",
+        "sr_read_content",
+        "sr_world_ground",
+        "sr_world_nearest"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -617,10 +617,10 @@
     {
       "source": "port/src/screamerrally/sr_menu.c",
       "names": [
-        "rally_menu",
-        "rally_menu_row",
-        "rally_menu_scene_id",
-        "rally_menu_clock"
+        "sr_menu",
+        "sr_menu_row",
+        "sr_menu_scene_id",
+        "sr_menu_clock"
       ],
       "action": "replace_original_path",
       "startl_anchors": [
@@ -638,8 +638,8 @@
     {
       "source": "port/src/screamerrally/sr_menu.c",
       "names": [
-        "rally_menu_background",
-        "rally_label"
+        "sr_menu_background",
+        "sr_label"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -656,9 +656,9 @@
     {
       "source": "port/src/screamerrally/sr_menu.c",
       "names": [
-        "rally_menu_option_text",
-        "rally_present_menu",
-        "rally_menu_launcher"
+        "sr_menu_option_text",
+        "sr_present_menu",
+        "sr_menu_launcher"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -673,18 +673,18 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
-        "rally_car_selector_step",
-        "rally_options_draw",
-        "rally_menu_eye_ease",
-        "rally_menu_keyboard_init",
-        "rally_menu_keyboard_release",
-        "rally_menu_layout_read",
-        "rally_menu_lerp",
-        "rally_menu_letter_replace",
-        "rally_menu_look",
-        "rally_menu_rotate",
-        "rally_menu_token_step",
-        "word"
+        "sr_car_selector_step",
+        "sr_options_draw",
+        "sr_menu_eye_ease",
+        "sr_menu_keyboard_init",
+        "sr_menu_keyboard_release",
+        "sr_menu_layout_read",
+        "sr_menu_lerp",
+        "sr_menu_letter_replace",
+        "sr_menu_look",
+        "sr_menu_rotate",
+        "sr_menu_token_step",
+        "sr_word"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -706,12 +706,12 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene_host.c",
       "names": [
-        "rally_award_cup",
-        "rally_room_draw",
-        "rally_room_init",
-        "rally_room_layout_load",
-        "rally_room_name_draw",
-        "rally_room_name_release"
+        "sr_award_cup",
+        "sr_room_draw",
+        "sr_room_init",
+        "sr_room_layout_load",
+        "sr_room_name_draw",
+        "sr_room_name_release"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -729,9 +729,9 @@
     {
       "source": "port/src/screamerrally/sr_sim_sparks.c",
       "names": [
-        "rally_spark_pose",
-        "rally_sparks_emit",
-        "rally_sparks_step"
+        "sr_spark_pose",
+        "sr_sparks_emit",
+        "sr_sparks_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -747,19 +747,19 @@
     {
       "source": "port/src/screamerrally/sr_world_path.c",
       "names": [
-        "at",
-        "curve_length",
-        "distance",
-        "projection",
-        "rally_path_control_hint",
-        "rally_path_distance",
-        "rally_path_forward",
-        "rally_path_heading",
-        "rally_path_measure",
-        "rally_path_read",
-        "rally_path_sample",
-        "rally_path_track",
-        "word"
+        "sr_at",
+        "sr_curve_length",
+        "sr_distance",
+        "sr_projection",
+        "sr_path_control_hint",
+        "sr_path_distance",
+        "sr_path_forward",
+        "sr_path_heading",
+        "sr_path_measure",
+        "sr_path_read",
+        "sr_path_sample",
+        "sr_path_track",
+        "sr_word"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -778,8 +778,8 @@
     {
       "source": "port/src/screamerrally/sr_draw_projection.h",
       "names": [
-        "rally_near_coordinate",
-        "rally_project_software_mirror"
+        "sr_near_coordinate",
+        "sr_project_software_mirror"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -795,11 +795,11 @@
     {
       "source": "port/src/screamerrally/sr_sim_laps.c",
       "names": [
-        "rally_race_init",
-        "rally_race_lap",
-        "rally_race_split",
-        "valid",
-        "valid_time"
+        "sr_race_init",
+        "sr_race_lap",
+        "sr_race_split",
+        "sr_valid",
+        "sr_valid_time"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -820,17 +820,17 @@
     {
       "source": "port/src/screamerrally/sr_sim.c",
       "names": [
-        "competition",
-        "control",
-        "local_slots",
-        "rally_session_competition",
-        "rally_session_init",
-        "rally_session_init_mode",
-        "rally_session_pair_sample",
-        "rally_session_step",
-        "rally_session_step_players",
-        "reject",
-        "track_car"
+        "sr_competition",
+        "sr_control",
+        "sr_local_slots",
+        "sr_session_competition",
+        "sr_session_init",
+        "sr_session_init_mode",
+        "sr_session_pair_sample",
+        "sr_session_step",
+        "sr_session_step_players",
+        "sr_reject",
+        "sr_track_car"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -853,7 +853,7 @@
     {
       "source": "port/src/screamerrally/sr_race.c",
       "names": [
-        "rally_viewer"
+        "sr_viewer"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -870,19 +870,19 @@
     {
       "source": "port/src/screamerrally/sr_world.c",
       "names": [
-        "cell_at",
-        "cell_index",
-        "dword",
-        "face_hit",
-        "inside_edge",
-        "piece_hit",
-        "rally_map_ground",
-        "rally_map_nearest",
-        "rally_world_map_init",
-        "real",
-        "rotate",
-        "span",
-        "word"
+        "sr_cell_at",
+        "sr_cell_index",
+        "sr_dword",
+        "sr_face_hit",
+        "sr_inside_edge",
+        "sr_piece_hit",
+        "sr_map_ground",
+        "sr_map_nearest",
+        "sr_world_map_init",
+        "sr_real",
+        "sr_rotate",
+        "sr_span",
+        "sr_word"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -900,8 +900,8 @@
     {
       "source": "port/src/screamerrally/sr_pause.h",
       "names": [
-        "rally_pause_list",
-        "rally_pause_select"
+        "sr_pause_list",
+        "sr_pause_select"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -916,9 +916,9 @@
     {
       "source": "port/src/screamerrally/sr_pause_host.c",
       "names": [
-        "rally_pause_begin",
-        "rally_pause_input",
-        "rally_pause_paint"
+        "sr_pause_begin",
+        "sr_pause_input",
+        "sr_pause_paint"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -934,11 +934,11 @@
     {
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
-        "rally_instruments_update",
-        "rally_needle_points",
-        "rally_start_sprite",
-        "rally_format_race_time",
-        "rally_dial_frame"
+        "sr_instruments_update",
+        "sr_needle_points",
+        "sr_start_sprite",
+        "sr_format_race_time",
+        "sr_dial_frame"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -956,8 +956,8 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_hud_instruments",
-        "rally_hud_times"
+        "sr_hud_instruments",
+        "sr_hud_times"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -974,7 +974,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
-        "rally_menu_clock_step"
+        "sr_menu_clock_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -988,10 +988,10 @@
     {
       "source": "port/src/screamerrally/sr_race_camera.h",
       "names": [
-        "rally_camera_in_car",
-        "rally_camera_attached",
-        "rally_camera_turn",
-        "rally_camera_key_view"
+        "sr_camera_in_car",
+        "sr_camera_attached",
+        "sr_camera_turn",
+        "sr_camera_key_view"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1009,7 +1009,7 @@
     {
       "source": "port/src/screamerrally/sr_sound_position.h",
       "names": [
-        "rally_positional_sound"
+        "sr_positional_sound"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1023,7 +1023,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_attract.h",
       "names": [
-        "rally_attract_step"
+        "sr_attract_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1038,8 +1038,8 @@
     {
       "source": "port/src/screamerrally/sr_menu_attract_draw.c",
       "names": [
-        "rally_attract_draw",
-        "rally_attract_blank"
+        "sr_attract_draw",
+        "sr_attract_blank"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1055,8 +1055,8 @@
     {
       "source": "port/src/screamerrally/sr_race_trackside.h",
       "names": [
-        "rally_trackside_nearest",
-        "rally_trackside_pose"
+        "sr_trackside_nearest",
+        "sr_trackside_pose"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1075,7 +1075,7 @@
     {
       "source": "port/src/screamerrally/sr_race_host.c",
       "names": [
-        "rally_host_load_cameras"
+        "sr_host_load_cameras"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1089,7 +1089,7 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_attract_launch"
+        "sr_ui_attract_launch"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1103,8 +1103,8 @@
     {
       "source": "port/src/screamerrally/sr_hud_battle_result.c",
       "names": [
-        "rally_battle_result_event",
-        "rally_battle_results"
+        "sr_battle_result_event",
+        "sr_battle_results"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1120,9 +1120,9 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_present_hud",
-        "rally_hud_positions",
-        "rally_hud_shade"
+        "sr_present_hud",
+        "sr_hud_positions",
+        "sr_hud_shade"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1140,7 +1140,7 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_hud_direction"
+        "sr_hud_direction"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1155,7 +1155,7 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_battle_launch"
+        "sr_ui_battle_launch"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -1170,7 +1170,7 @@
     {
       "source": "port/src/screamerrally/sr_world_path.c",
       "names": [
-        "rally_direction_step"
+        "sr_direction_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1186,8 +1186,8 @@
     {
       "source": "port/src/screamerrally/sr_hud_split.c",
       "names": [
-        "rally_battle_marker_x",
-        "rally_battle_standing"
+        "sr_battle_marker_x",
+        "sr_battle_standing"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1202,9 +1202,9 @@
     {
       "source": "port/src/screamerrally/sr_race.c",
       "names": [
-        "rally_battle_render_views",
-        "rally_render_mirror",
-        "rally_scene_camera"
+        "sr_battle_render_views",
+        "sr_render_mirror",
+        "sr_scene_camera"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1222,8 +1222,8 @@
     {
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
-        "rally_glide_hud_y",
-        "rally_glide_sprite_row"
+        "sr_glide_hud_y",
+        "sr_glide_sprite_row"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1238,10 +1238,10 @@
     {
       "source": "port/src/screamerrally/sr_hud_timing.c",
       "names": [
-        "rally_timing_event",
-        "rally_draw_gap",
-        "rally_draw_best_lap",
-        "rally_wrong_way"
+        "sr_timing_event",
+        "sr_draw_gap",
+        "sr_draw_best_lap",
+        "sr_wrong_way"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1258,9 +1258,9 @@
     {
       "source": "port/src/screamerrally/sr_hud_timing.c",
       "names": [
-        "rally_sector_reset",
-        "rally_sector_event",
-        "rally_sector_frame"
+        "sr_sector_reset",
+        "sr_sector_event",
+        "sr_sector_frame"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1278,14 +1278,14 @@
     {
       "source": "port/src/screamerrally/sr_save_choice.c",
       "names": [
-        "load32",
-        "store32",
-        "rally_choice_disk_decode",
-        "rally_choice_disk_encode",
-        "rally_choice_disk_init",
-        "rally_score_group",
-        "rally_score_read",
-        "rally_score_insert"
+        "sr_load32",
+        "sr_store32",
+        "sr_choice_disk_decode",
+        "sr_choice_disk_encode",
+        "sr_choice_disk_init",
+        "sr_score_group",
+        "sr_score_read",
+        "sr_score_insert"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1301,7 +1301,7 @@
     {
       "source": "port/src/screamerrally/sr_hud_solo_result.c",
       "names": [
-        "rally_solo_finish_opening"
+        "sr_solo_finish_opening"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1317,7 +1317,7 @@
     {
       "source": "port/src/screamerrally/sr_hud_scores.c",
       "names": [
-        "rally_solo_score_board"
+        "sr_solo_score_board"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1332,7 +1332,7 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_result_clip"
+        "sr_result_clip"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1346,7 +1346,7 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_race_score"
+        "sr_ui_race_score"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -1362,7 +1362,7 @@
     {
       "source": "port/src/screamerrally/sr_hud_scores.c",
       "names": [
-        "rally_champ_score_board"
+        "sr_champ_score_board"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1376,7 +1376,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_league_report.c",
       "names": [
-        "rally_league_report"
+        "sr_league_report"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1390,9 +1390,9 @@
     {
       "source": "port/src/screamerrally/sr_menu_records.c",
       "names": [
-        "rally_records_load",
-        "rally_records_event",
-        "rally_records_draw"
+        "sr_records_load",
+        "sr_records_event",
+        "sr_records_draw"
       ],
       "action": "correct_original_edges",
       "startl_anchors": [
@@ -1407,7 +1407,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
-        "rally_menu_palette565"
+        "sr_menu_palette565"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1421,7 +1421,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene_host.c",
       "names": [
-        "rally_room_palette"
+        "sr_room_palette"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1439,7 +1439,7 @@
     {
       "source": "port/src/screamerrally/sr_draw_indexed.h",
       "names": [
-        "rally_indexed_208"
+        "sr_indexed_208"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1455,11 +1455,11 @@
     {
       "source": "port/src/screamerrally/sr_sim_angles.h",
       "names": [
-        "rally_angle_difference",
-        "rally_angle_ease",
-        "rally_look_angles",
-        "rally_physics_difference",
-        "rally_wrap_difference"
+        "sr_angle_difference",
+        "sr_angle_ease",
+        "sr_look_angles",
+        "sr_physics_difference",
+        "sr_wrap_difference"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1477,8 +1477,8 @@
     {
       "source": "port/src/screamerrally/sr_race_attack.c",
       "names": [
-        "rally_attack_native_winner",
-        "rally_attack_prefer_native"
+        "sr_attack_native_winner",
+        "sr_attack_prefer_native"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [],
@@ -1491,10 +1491,10 @@
     {
       "source": "port/src/screamerrally/sr_race_attack.c",
       "names": [
-        "rally_attack_advance",
-        "rally_attack_rank",
-        "rally_attack_select",
-        "rally_attack_step"
+        "sr_attack_advance",
+        "sr_attack_rank",
+        "sr_attack_select",
+        "sr_attack_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1508,10 +1508,10 @@
     {
       "source": "port/src/screamerrally/sr_sound.c",
       "names": [
-        "rally_audio_reset_distances",
-        "rally_menu_audio_play",
-        "rally_road_voice",
-        "rally_set_fx_master"
+        "sr_audio_reset_distances",
+        "sr_menu_audio_play",
+        "sr_road_voice",
+        "sr_set_fx_master"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1526,9 +1526,9 @@
     {
       "source": "port/src/screamerrally/sr_draw_backdrop.h",
       "names": [
-        "rally_backdrop_projection",
-        "rally_glide_backdrop_view",
-        "rally_software_backdrop"
+        "sr_backdrop_projection",
+        "sr_glide_backdrop_view",
+        "sr_software_backdrop"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1541,8 +1541,8 @@
     {
       "source": "port/src/screamerrally/sr_race_camera.h",
       "names": [
-        "rally_camera_initial_view",
-        "rally_camera_replay_target"
+        "sr_camera_initial_view",
+        "sr_camera_replay_target"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1555,13 +1555,13 @@
     {
       "source": "port/src/screamerrally/sr_sim_car.c",
       "names": [
-        "rally_body_angles_versioned",
-        "rally_body_motion_physics",
-        "rally_body_motion_versioned",
-        "rally_track_depth_nan",
-        "rally_tyre_step_versioned",
-        "rally_wall_step_versioned",
-        "wall_distance"
+        "sr_body_angles_versioned",
+        "sr_body_motion_physics",
+        "sr_body_motion_versioned",
+        "sr_track_depth_nan",
+        "sr_tyre_step_versioned",
+        "sr_wall_step_versioned",
+        "sr_wall_distance"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1576,10 +1576,10 @@
     {
       "source": "port/src/screamerrally/sr_sim_car.h",
       "names": [
-        "rally_add_i32",
-        "rally_physics_before_v10",
-        "rally_sub_i32",
-        "rally_trunc_i32"
+        "sr_add_i32",
+        "sr_physics_before_v10",
+        "sr_sub_i32",
+        "sr_trunc_i32"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1593,8 +1593,8 @@
     {
       "source": "port/src/screamerrally/sr_save_choice.c",
       "names": [
-        "rally_score_free_replay",
-        "rally_score_length_group"
+        "sr_score_free_replay",
+        "sr_score_length_group"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1607,9 +1607,9 @@
     {
       "source": "port/src/screamerrally/sr_sim_clock.h",
       "names": [
-        "rally_mesh_phase",
-        "rally_race_clock",
-        "rally_replay_fraction"
+        "sr_mesh_phase",
+        "sr_race_clock",
+        "sr_replay_fraction"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1622,7 +1622,7 @@
     {
       "source": "port/src/screamerrally/sr_sim_collision.c",
       "names": [
-        "collision_gate"
+        "sr_collision_gate_of"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1635,10 +1635,10 @@
     {
       "source": "port/src/screamerrally/sr_draw_column.h",
       "names": [
-        "rally_column_texel",
-        "rally_edge_at",
-        "rally_edge_reciprocal",
-        "rally_reflection_column"
+        "sr_column_texel",
+        "sr_edge_at",
+        "sr_edge_reciprocal",
+        "sr_reflection_column"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1651,7 +1651,7 @@
     {
       "source": "port/src/screamerrally/sr_sim_competition.c",
       "names": [
-        "rally_competition_rank"
+        "sr_competition_rank"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1677,25 +1677,25 @@
     {
       "source": "port/src/screamerrally/sr_replay_dos.h",
       "names": [
-        "rally_dos_advance",
-        "rally_dos_append",
-        "rally_dos_attack_header",
-        "rally_dos_begin",
-        "rally_dos_controls",
-        "rally_dos_encode_controls",
-        "rally_dos_entrant_setup",
-        "rally_dos_float",
-        "rally_dos_header",
-        "rally_dos_magnitude",
-        "rally_dos_ranked_header",
-        "rally_dos_ranked_setup",
-        "rally_dos_sample_valid",
-        "rally_dos_slots",
-        "rally_dos_store",
-        "rally_dos_store_float",
-        "rally_dos_unpack",
-        "rally_dos_unrecorded_rows",
-        "rally_dos_word"
+        "sr_dos_advance",
+        "sr_dos_append",
+        "sr_dos_attack_header",
+        "sr_dos_begin",
+        "sr_dos_controls",
+        "sr_dos_encode_controls",
+        "sr_dos_entrant_setup",
+        "sr_dos_float",
+        "sr_dos_header",
+        "sr_dos_magnitude",
+        "sr_dos_ranked_header",
+        "sr_dos_ranked_setup",
+        "sr_dos_sample_valid",
+        "sr_dos_slots",
+        "sr_dos_store",
+        "sr_dos_store_float",
+        "sr_dos_unpack",
+        "sr_dos_unrecorded_rows",
+        "sr_dos_word"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1709,13 +1709,13 @@
     {
       "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
-        "rally_drive_publish_pose",
-        "rally_drive_stage_sampled",
-        "rally_model_angle",
-        "rally_model_angle_index",
-        "rally_spinning_wheel",
-        "rally_wheel_block_pose",
-        "update_body_corners"
+        "sr_drive_publish_pose",
+        "sr_drive_stage_sampled",
+        "sr_model_angle",
+        "sr_model_angle_index",
+        "sr_spinning_wheel",
+        "sr_wheel_block_pose",
+        "sr_update_body_corners"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1729,7 +1729,7 @@
     {
       "source": "port/src/screamerrally/sr_sim_drive.h",
       "names": [
-        "rally_tyre_cue"
+        "sr_tyre_cue"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1741,8 +1741,8 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_glide_dial",
-        "rally_needle_put"
+        "sr_glide_dial",
+        "sr_needle_put"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1755,7 +1755,7 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "rally_champ_live_table"
+        "sr_champ_live_table"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1769,8 +1769,8 @@
     {
       "source": "port/src/screamerrally/sr_draw_effects.c",
       "names": [
-        "rally_scene_actor",
-        "rally_scene_car_pose"
+        "sr_scene_actor",
+        "sr_scene_car_pose"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1784,10 +1784,10 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_championship_abandon",
-        "rally_championship_collect_prize",
-        "rally_championship_weather",
-        "rally_championship_won"
+        "sr_championship_abandon",
+        "sr_championship_collect_prize",
+        "sr_championship_weather",
+        "sr_championship_won"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1801,9 +1801,9 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_lap_slot",
-        "rally_profile_from_dos",
-        "rally_profile_sync_dos"
+        "sr_lap_slot",
+        "sr_profile_from_dos",
+        "sr_profile_sync_dos"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1815,10 +1815,10 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
-        "rally_garage_input",
-        "rally_name_input",
-        "rally_setup_editor_draw",
-        "rally_setup_editor_tick"
+        "sr_garage_input",
+        "sr_name_input",
+        "sr_setup_editor_draw",
+        "sr_setup_editor_tick"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1832,7 +1832,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_state.h",
       "names": [
-        "rally_private_physics"
+        "sr_private_physics"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [],
@@ -1845,9 +1845,9 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_cd_poll",
-        "rally_cd_request",
-        "rally_cd_volume"
+        "sr_cd_poll",
+        "sr_cd_request",
+        "sr_cd_volume"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -1865,8 +1865,8 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_ui_launch_private",
-        "rally_ui_leave_championship"
+        "sr_ui_launch_private",
+        "sr_ui_leave_championship"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1879,18 +1879,18 @@
     {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
-        "rally_read_dos_records",
-        "rally_read_next_input",
-        "rally_score_open",
-        "rally_score_paths",
-        "rally_score_still_referenced",
-        "rally_score_write",
-        "rally_ui_launch_ranked",
-        "rally_ui_open_ranked",
-        "rally_ui_record_controls",
-        "rally_ui_record_race",
-        "rally_ui_reserve_replay",
-        "rally_ui_save_attack"
+        "sr_read_dos_records",
+        "sr_read_next_input",
+        "sr_score_open",
+        "sr_score_paths",
+        "sr_score_still_referenced",
+        "sr_score_write",
+        "sr_ui_launch_ranked",
+        "sr_ui_open_ranked",
+        "sr_ui_record_controls",
+        "sr_ui_record_race",
+        "sr_ui_reserve_replay",
+        "sr_ui_save_attack"
       ],
       "action": "review_host_contract",
       "startl_anchors": [],
@@ -1906,7 +1906,7 @@
     {
       "source": "port/src/screamerrally/sr_race_host.c",
       "names": [
-        "rally_load_race_tables"
+        "sr_load_race_tables"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1918,7 +1918,7 @@
     {
       "source": "port/src/screamerrally/sr_draw_indexed.h",
       "names": [
-        "rally_indexed_208_key"
+        "sr_indexed_208_key"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1930,7 +1930,7 @@
     {
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
-        "rally_software_needle_line"
+        "sr_software_needle_line"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1943,7 +1943,7 @@
     {
       "source": "port/src/screamerrally/sr_race_loading.c",
       "names": [
-        "rally_loading_records"
+        "sr_loading_records"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1955,11 +1955,11 @@
     {
       "source": "port/src/screamerrally/sr_menu.c",
       "names": [
-        "rally_faded_menu",
-        "rally_league_preview_shade",
-        "rally_menu_clear_pages",
-        "rally_menu_label_centred",
-        "rally_menu_setup_draw"
+        "sr_faded_menu",
+        "sr_league_preview_shade",
+        "sr_menu_clear_pages",
+        "sr_menu_label_centred",
+        "sr_menu_setup_draw"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1973,10 +1973,10 @@
     {
       "source": "port/src/screamerrally/sr_menu_banks.c",
       "names": [
-        "rally_menu_geometry_bank",
-        "rally_menu_geometry_list",
-        "rally_menu_materials",
-        "rally_menu_mesh"
+        "sr_menu_geometry_bank",
+        "sr_menu_geometry_list",
+        "sr_menu_materials",
+        "sr_menu_mesh"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1989,9 +1989,9 @@
     {
       "source": "port/src/screamerrally/sr_menu_fade.h",
       "names": [
-        "rally_menu_fade_channels",
-        "rally_menu_fade_level",
-        "rally_menu_fade_step"
+        "sr_menu_fade_channels",
+        "sr_menu_fade_level",
+        "sr_menu_fade_step"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2004,7 +2004,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
-        "rally_league_preview_event"
+        "sr_league_preview_event"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2016,8 +2016,8 @@
     {
       "source": "port/src/screamerrally/sr_menu_scene_host.c",
       "names": [
-        "rally_apply_room_palette",
-        "rally_draw_menu_objects"
+        "sr_apply_room_palette",
+        "sr_draw_menu_objects"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2030,7 +2030,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_page_banks.h",
       "names": [
-        "rally_banks_for_page"
+        "sr_banks_for_page"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2043,7 +2043,7 @@
     {
       "source": "port/src/screamerrally/sr_sim_sparks.c",
       "names": [
-        "rally_sparks_emit_state"
+        "sr_sparks_emit_state"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2056,8 +2056,8 @@
     {
       "source": "port/src/screamerrally/sr_pause.h",
       "names": [
-        "rally_master_step",
-        "rally_result_master"
+        "sr_master_step",
+        "sr_result_master"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2070,21 +2070,21 @@
     {
       "source": "port/src/screamerrally/sr_draw_projection.h",
       "names": [
-        "rally_clipped_screen_axis",
-        "rally_face_extents_visible",
-        "rally_face_height_visible",
-        "rally_far_axis",
-        "rally_glide_project_logical",
-        "rally_glide_viewport",
-        "rally_material_far",
-        "rally_material_near",
-        "rally_packet_unit",
-        "rally_plane_coordinate",
-        "rally_plane_texel",
-        "rally_project_software",
-        "rally_project_words",
-        "rally_textured_axis",
-        "rally_textured_near"
+        "sr_clipped_screen_axis",
+        "sr_face_extents_visible",
+        "sr_face_height_visible",
+        "sr_far_axis",
+        "sr_glide_project_logical",
+        "sr_glide_viewport",
+        "sr_material_far",
+        "sr_material_near",
+        "sr_packet_unit",
+        "sr_plane_coordinate",
+        "sr_plane_texel",
+        "sr_project_software",
+        "sr_project_words",
+        "sr_textured_axis",
+        "sr_textured_near"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2099,8 +2099,8 @@
     {
       "source": "port/src/screamerrally/sr_sim_tables.c",
       "names": [
-        "rally_race_tables_read",
-        "section_words"
+        "sr_race_tables_read",
+        "sr_section_words"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2112,7 +2112,7 @@
     {
       "source": "port/src/screamerrally/sr_sim_random.h",
       "names": [
-        "rally_random_next"
+        "sr_random_next"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2139,12 +2139,12 @@
     {
       "source": "port/src/screamerrally/sr_draw_order.h",
       "names": [
-        "rally_dynamic_in_bounds",
-        "rally_scan_axis",
-        "rally_scene_distance",
-        "rally_scene_weight",
-        "rally_sphere_edge",
-        "rally_sphere_in_view"
+        "sr_dynamic_in_bounds",
+        "sr_scan_axis",
+        "sr_scene_distance",
+        "sr_scene_weight",
+        "sr_sphere_edge",
+        "sr_sphere_in_view"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2158,8 +2158,8 @@
     {
       "source": "port/src/screamerrally/sr_draw_clip.h",
       "names": [
-        "rally_screen_clip",
-        "rally_screen_intersection"
+        "sr_screen_clip",
+        "sr_screen_intersection"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2171,9 +2171,9 @@
     {
       "source": "port/src/screamerrally/sr_sim.c",
       "names": [
-        "advance_players",
-        "rally_session_replay_tick",
-        "rally_session_tick_players"
+        "sr_advance_players",
+        "sr_session_replay_tick",
+        "sr_session_tick_players"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2187,7 +2187,7 @@
     {
       "source": "port/src/screamerrally/sr_race_trackside.h",
       "names": [
-        "rally_trackside_request"
+        "sr_trackside_request"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2200,12 +2200,12 @@
     {
       "source": "port/src/screamerrally/sr_draw_transform.h",
       "names": [
-        "rally_block_eye",
-        "rally_body_transform",
-        "rally_rotate_fixed",
-        "rally_rotation_inverse",
-        "rally_rotation_join",
-        "rally_rotation_make"
+        "sr_block_eye",
+        "sr_body_transform",
+        "sr_rotate_fixed",
+        "sr_rotation_inverse",
+        "sr_rotation_join",
+        "sr_rotation_make"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2218,11 +2218,11 @@
     {
       "source": "port/src/screamerrally/sr_race.c",
       "names": [
-        "rally_bkk_draw",
-        "rally_bkk_load",
-        "rally_camera_render_angle",
-        "rally_race_loading",
-        "rally_read_backdrop"
+        "sr_bkk_draw",
+        "sr_bkk_load",
+        "sr_camera_render_angle",
+        "sr_race_loading",
+        "sr_read_backdrop"
       ],
       "action": "review_host_contract",
       "startl_anchors": [],
@@ -2236,8 +2236,8 @@
     {
       "source": "port/src/screamerrally/sr_draw_visibility.h",
       "names": [
-        "rally_face_front",
-        "rally_visibility_decision"
+        "sr_face_front",
+        "sr_visibility_decision"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2250,7 +2250,7 @@
     {
       "source": "port/src/screamerrally/sr_race_host.c",
       "names": [
-        "rally_load_local_text"
+        "sr_load_local_text"
       ],
       "action": "retain_host_boundary",
       "startl_anchors": [
@@ -2265,7 +2265,7 @@
     {
       "source": "port/src/screamerrally/sr_menu_text.h",
       "names": [
-        "rally_read_local_lines"
+        "sr_read_local_lines"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [

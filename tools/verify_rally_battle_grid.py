@@ -38,8 +38,8 @@ def verify(name,pc,lib,base):
     target=fields[0x132908]
     buf=C.create_string_buffer(65536)
     disk=C.create_string_buffer(6144+34048)
-    lib.rally_profile_init(buf)
-    assert lib.rally_profile_encode(buf,disk,len(disk))
+    lib.sr_profile_init(buf)
+    assert lib.sr_profile_encode(buf,disk,len(disk))
     pristine=disk.raw
     names=b'ONE\0TWO\0'
     machine.mem_write(cfg+4,names)
@@ -74,9 +74,9 @@ def verify(name,pc,lib,base):
                                      (64,music|((2-detail)<<1)|((1-damage)<<3)),(96,7),(100+team*4,fifth)]:
                         struct.pack_into('<I',state,at,value)
                     struct.pack_into('<I',state,len(state)-4,zlib.crc32(state[:-4]))
-                    assert lib.rally_profile_decode(buf,bytes(state),len(state))
+                    assert lib.sr_profile_decode(buf,bytes(state),len(state))
                     result=Grid()
-                    assert lib.rally_battle_prepare(buf,C.byref(result))
+                    assert lib.sr_battle_prepare(buf,C.byref(result))
                     header=[word(target+i) for i in (0,0x120,4,0x158,12,0x164,0x174)]
                     actual=[result.count,result.mode,result.track,result.laps,result.detail,result.damage,result.music]
                     assert actual==header,(name,actual,header)

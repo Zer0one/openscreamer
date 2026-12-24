@@ -22,7 +22,7 @@ FLOAT3 = C.c_float * 3
 
 def wheel(lib, role, spin, steering, anchor=(0, 0, 0), bump=0):
     angles, position = INT3(), INT3()
-    lib.rally_wheel_block_pose(role, FLOAT3(*anchor), bump, spin, steering, angles, position)
+    lib.sr_wheel_block_pose(role, FLOAT3(*anchor), bump, spin, steering, angles, position)
     return list(angles) + list(position)
 
 
@@ -97,17 +97,17 @@ if __name__ == '__main__':
         source.write_text(WRAPPER + """
 void eye_position(const int *actor, const int *eye, const int *block, int *out)
 {
-    rally_rotation body = rally_rotation_make(actor+3);
+    sr_rotation body = sr_rotation_make(actor+3);
     int relative[3];
     for(int i=0;i<3;i++) relative[i]=actor[i]-eye[i+3];
-    rally_block_eye(&body,relative,block+3,block,out);
+    sr_block_eye(&body,relative,block+3,block,out);
 }
 """)
         libfile = root/'wheel.dylib'
         subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-Iport/src', source,
                         'port/src/screamerrally/sr_sim_car.c', 'port/src/screamerrally/sr_sim_drive.c', '-o', libfile], check=True)
         lib = C.CDLL(str(libfile))
-        lib.rally_wheel_block_pose.argtypes = [C.c_int, C.POINTER(C.c_float), C.c_int, C.c_float, C.c_float,
+        lib.sr_wheel_block_pose.argtypes = [C.c_int, C.POINTER(C.c_float), C.c_int, C.c_float, C.c_float,
                                                C.POINTER(C.c_int), C.POINTER(C.c_int)]
         result = dict(poses=publications(lib, args.references, args.model),
                       originals={n: original_angles(lib, n) for n in ('rally', 'STARTH', 'START65L', 'START65H', 'rally-3dfx')})

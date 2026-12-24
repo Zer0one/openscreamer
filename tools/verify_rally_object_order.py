@@ -43,7 +43,7 @@ def instrument(build, work, coverage=False):
 """)
     # The scene walk and render_scene share the camera of the captured view.
     tree.append(marker,'\ncamera audit_camera;\n')
-    for routine in ('rally_draw_world','render_scene'):
+    for routine in ('sr_draw_world','render_scene'):
         tree.before_function(routine,'extern camera audit_camera;\n')
     marker='            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);'
     tree.replace(marker,marker+"""
@@ -59,7 +59,7 @@ def instrument(build, work, coverage=False):
                 fprintf(blocks," %d %d %d\\n",local_eye[0],local_eye[1],local_eye[2]);
             }""")
     if coverage:
-        tree.before_function('rally_draw_world','static void audit_puffs(const char *file);\n')
+        tree.before_function('sr_draw_world','static void audit_puffs(const char *file);\n')
         marker='    for (int id = 0; id < g_scene->count + g_ncar; id++) {'
         tree.replace(marker, '    if(cam==&audit_camera && getenv("RALLY_PUFF_FILE"))audit_puffs(getenv("RALLY_PUFF_FILE"));\n'+marker)
         tree.append(marker,"""
@@ -67,12 +67,12 @@ static void audit_puffs(const char *path)
 {
     FILE *file=fopen(path,"r");
     if(!file)abort();
-    for(int i=0;i<RALLY_ENTRANTS*RALLY_SMOKE_PER_CAR;i++)rally_smoke_objects[i]->m=NULL;
+    for(int i=0;i<SR_ENTRANTS*SR_SMOKE_PER_CAR;i++)sr_smoke_objects[i]->m=NULL;
     int driver,slot,x,y,z,phase;
     while(fscanf(file,"%d%d%d%d%d%d",&driver,&slot,&x,&y,&z,&phase)==6){
-        if((unsigned)driver>=RALLY_ENTRANTS || (unsigned)slot>=RALLY_SMOKE_PER_CAR)abort();
-        scene_object *puff=rally_smoke_objects[driver*RALLY_SMOKE_PER_CAR+slot];
-        puff->m=rally_smoke_mesh+(slot>=8);
+        if((unsigned)driver>=SR_ENTRANTS || (unsigned)slot>=SR_SMOKE_PER_CAR)abort();
+        scene_object *puff=sr_smoke_objects[driver*SR_SMOKE_PER_CAR+slot];
+        puff->m=sr_smoke_mesh+(slot>=8);
         puff->x=x;puff->z=y;puff->y=z;puff->phase=phase;
     }
     if(!feof(file))abort();
@@ -84,7 +84,7 @@ static void audit_puffs(const char *path)
     for(int i=0;i<6;i++){
         int radius,ground;
         if(fscanf(file,"%d%d%d%d%d",&radius,&x,&y,&z,&ground)!=5)abort();
-        scene_object *body=&g_car[i], *shadow=rally_shadow[i];
+        scene_object *body=&g_car[i], *shadow=sr_shadow[i];
         if(!shadow || body->m->rally_scene_radius!=radius ||
            fabs(body->x-x)+fabs(body->y-z)>800)abort();
         body->x=shadow->x=x;

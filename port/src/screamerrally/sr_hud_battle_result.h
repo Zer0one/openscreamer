@@ -3,7 +3,7 @@
 
 #include "screamerrally/sr_sim.h"
 
-int rally_battle_result_event(int *choice,unsigned event);
-void rally_battle_results(const rally_session *s,int choice,unsigned blink);
+int sr_battle_result_event(int *choice,unsigned event);
+void sr_battle_results(const sr_session *s,int choice,unsigned blink);
 
 #endif

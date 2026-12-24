@@ -21,11 +21,11 @@ static void board_begin(int saved,int circuit,int replay,int choice,unsigned tic
     if(!board_log)board_log=fopen(getenv("RALLY_BOARD_LOG"),"a");
     if(!board_log)abort();
     fprintf(board_log,"F %d %d %d %d %u\n",saved,circuit,replay,choice,ticks&32);
-    for(int i=0;i<rally_race_session.count;i++){
-        const unsigned char *row=rally_ui->last_settings+16+44*i;
-        fprintf(board_log,"R %u %u %.3s\n",rally_dos_word(row),rally_dos_word(row+4),row+8);
-        fprintf(board_log,"S %d %d %a\n",rally_race_session.place[i],
-                rally_race_session.timing[i].laps>=rally_race_session.rules.target_laps,(double)rally_race_session.timing[i].race_time);
+    for(int i=0;i<sr_race_session.count;i++){
+        const unsigned char *row=sr_ui->last_settings+16+44*i;
+        fprintf(board_log,"R %u %u %.3s\n",sr_dos_word(row),sr_dos_word(row+4),row+8);
+        fprintf(board_log,"S %d %d %a\n",sr_race_session.place[i],
+                sr_race_session.timing[i].laps>=sr_race_session.rules.target_laps,(double)sr_race_session.timing[i].race_time);
     }
 }
 static void board_sprite(int y,int id){
@@ -34,7 +34,7 @@ static void board_sprite(int y,int id){
 }
 static void board_panel(int x,int y,int w,int h){
     fprintf(board_log,"D 1 %d %d %d %d 0 \n",x*g_s,y*g_s,w*g_s,h*g_s);
-    rally_hud_shade(x,y,w,h);
+    sr_hud_shade(x,y,w,h);
 }
 static void board_text(int x,int y,const char *s,int font,int colour,int gap){
     int anchor=x+(y==184?(s2_text_wide(s,font,gap)+1)/2:0);
@@ -50,11 +50,11 @@ static void board_emblem(int x,int y,int id){
 
 def instrument(build, tmp):
     tree=SourceTree(tmp)
-    name,at,_=tree.function('rally_champ_score_board')
+    name,at,_=tree.function('sr_champ_score_board')
     prefix,body=tree.text[name][:at],tree.text[name][at:]
     if name.endswith('.c'):     # as a header it sees what the file around it includes
         prefix+='#include "screamerrally/sr_replay_dos.h"\n#include "screamerrally/sr_save_host.h"\n'
-    for normal,wrapped in [('s2_sprite_centred','board_sprite'),('rally_hud_shade','board_panel'),
+    for normal,wrapped in [('s2_sprite_centred','board_sprite'),('sr_hud_shade','board_panel'),
                            ('s2_text','board_text'),('hud_sprite_draw','board_emblem')]:
         body=body.replace(normal+'(',wrapped+'(')
     body=body.replace('    static const int points','    board_begin(saved,circuit,replay,choice,ticks);\n    static const int points')

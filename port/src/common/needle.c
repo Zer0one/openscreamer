@@ -15,7 +15,7 @@
 
 void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
 {
-    if (os_game() == 2) { rally_software_needle_line(x0, y0, x1, y1, rally_needle_put, &col); return; }  /* (the same routine in both games) */
+    if (os_game() == 2) { sr_software_needle_line(x0, y0, x1, y1, sr_needle_put, &col); return; }  /* (the same routine in both games) */
     int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
     for (int i = 0; i <= n; i++) {
         int x = n ? x0 + (x1 - x0) * i / n : x0, y = n ? y0 + (y1 - y0) * i / n : y0;
@@ -28,9 +28,9 @@ void dash_needle(int px, int py, int len, float angle, int colour)
 {
     if (g_rally_glide_hud) {                             /* (S2_3DFX 0x4f2c8 is Rally's needle, at the same place) */
         int points[4][2];
-        rally_needle_points(points, g_s, py, angle);
-        for (int i = 0; i < 4; i++) points[i][1] = rally_glide_hud_y(points[i][1]);
-        rally_glide_dial(0, points, NULL);
+        sr_needle_points(points, g_s, py, angle);
+        for (int i = 0; i < 4; i++) points[i][1] = sr_glide_hud_y(points[i][1]);
+        sr_glide_dial(0, points, NULL);
         return;
     }
     float a = angle - 2.0f;

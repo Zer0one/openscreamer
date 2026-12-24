@@ -6,7 +6,7 @@
 #include "screamerrally/sr_hud_split.h"
 
 /* STARTL 0x3a538..0x3a6f2, lap and position in each Battle viewport. */
-void rally_battle_standing(int player,int completed,int target,int place,unsigned flags)
+void sr_battle_standing(int player,int completed,int target,int place,unsigned flags)
 {
     if (flags & 1) return;
     char number[32];
@@ -26,7 +26,7 @@ void rally_battle_standing(int player,int completed,int target,int place,unsigne
 
 /* STARTL 0x3a350. Distance is the signed along-track distance in world units.
  * Keep the float store before the limits and convert after resolution scaling. */
-int rally_battle_marker_x(float self,float other,int scale)
+int sr_battle_marker_x(float self,float other,int scale)
 {
     float gap=(float)(((double)self-other)*.000005);
     if(gap>1.f)gap=1.f;

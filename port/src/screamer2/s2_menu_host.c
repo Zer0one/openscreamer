@@ -91,11 +91,11 @@ void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uin
 {
     const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
     if (g_rally_glide_hud) {                         /* (S2_3DFX: its rows brought to 480 as a sprite's) */
-        const int top = rally_glide_hud_y(y), high = rally_glide_hud_y(h);
+        const int top = sr_glide_hud_y(y), high = sr_glide_hud_y(h);
         for (int r = 0; r < high; ++r) {
             const int yy = top + r;
             if (yy < 0 || yy >= FB_H) continue;
-            const uint8_t *from = px + rally_glide_sprite_row(r, h, high) * w;
+            const uint8_t *from = px + sr_glide_sprite_row(r, h, high) * w;
             for (int c = 0; c < w; ++c)
                 if (x + c >= 0 && x + c < sw) fb[yy * FB_W + x + c] = os_pixel565(os_read16(palette + from[c] * 2));
         }
@@ -132,7 +132,7 @@ static void s2_menu_clip_on(int text)
     const int *c = g_s2m_clip[text != 0];
     if (s2_screen_hi()) { g_clip[0] = c[0]; g_clip[1] = c[2]; g_clip[2] = c[1] / g_yd + g_oy; g_clip[3] = c[3] / g_yd + g_oy; }
     else { g_clip[0] = c[0] * g_s; g_clip[1] = c[2] * g_s; g_clip[2] = c[1] * SY + g_oy; g_clip[3] = c[3] * SY + g_oy; }
-    if (g_rally_glide_hud) { g_clip[2] = rally_glide_hud_y(c[1]); g_clip[3] = rally_glide_hud_y(c[3]); }
+    if (g_rally_glide_hud) { g_clip[2] = sr_glide_hud_y(c[1]); g_clip[3] = sr_glide_hud_y(c[3]); }
     if (g_clip[0] < 0) g_clip[0] = 0;
     if (g_clip[1] > FB_W) g_clip[1] = FB_W;
     if (g_clip[2] < 0) g_clip[2] = 0;
@@ -163,7 +163,7 @@ void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' n
     int sh = s2_screen_hi() ? ART_H : 200, high = y + h;
     float keep = 0.67f;
     if (g_rally_glide_hud) {                         /* (S2_3DFX 0xc25ed, as in its race: s2_dark_box) */
-        y = rally_glide_hud_y(y); high = rally_glide_hud_y(high); sh = FB_H;
+        y = sr_glide_hud_y(y); high = sr_glide_hud_y(high); sh = FB_H;
         keep = 159.0f / 255.0f;
     }
     for (int yy = y; yy < high && yy < sh; yy++)
@@ -176,7 +176,7 @@ void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' n
 /* a row of the game's screen (320 x 200, or STARTH's 640 x 400), in the port's picture */
 static int s2_menu_row(int y)
 {
-    y = g_rally_glide_hud ? rally_glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
+    y = g_rally_glide_hud ? sr_glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
     return y < 0 ? 0 : y > FB_H ? FB_H : y;
 }
 void s2_menu_clear(uint8_t idx, int row, int rows)

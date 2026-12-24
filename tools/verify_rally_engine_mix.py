@@ -31,13 +31,13 @@ void audit_engine(int handle){
         (int)lroundf(v->gain*32767.f),32768+(int)lroundf(v->pan*32768.f));
 }
 ''')
-    anchor='  rally_audio_position(voice,rally_engine_sample[i],&rally_engine_distance[i],'
-    tree.replace(anchor,'''  float previous=rally_engine_distance[i];
+    anchor='  sr_audio_position(voice,sr_engine_sample[i],&sr_engine_distance[i],'
+    tree.replace(anchor,'''  float previous=sr_engine_distance[i];
 '''+anchor)
     tree.prepend(anchor,'void audit_engine(int);\n')
     tree.after('50000,octaves);','''
   printf("ENGINE %u %d %d %d %d %d %d %d %a %d %d %a %d %d %a %a %a",s->frames,s->mode,i,
-         rally_entrant_model[i],rally_dos_word(rally_ui->last_settings+16+44*i),kind,
+         sr_entrant_model[i],sr_dos_word(sr_ui->last_settings+16+44*i),kind,
          eye->position[0],eye->position[2],eye->yaw,second->position[0],second->position[2],second->yaw,
          source[0],source[2],d->engine.rpm,d->tuning.spec.max_rpm,previous);
   audit_engine(voice);''')

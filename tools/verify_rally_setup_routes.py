@@ -15,7 +15,7 @@ from source_tree import SourceTree
 
 def measured(build,tmp):
     tree=SourceTree(tmp)
-    anchor=' if(!(ai?rally_car_tune_ai('
+    anchor=' if(!(ai?sr_car_tune_ai('
     tree.replace(anchor,''' if(!ai && choice)printf("tune %d %d %d %d %d %d\\n",setup.steering,setup.gearing,setup.tyre,setup.front_spring,setup.rear_spring,setup.brake_balance);
 '''+anchor)
     return tree.link(build)

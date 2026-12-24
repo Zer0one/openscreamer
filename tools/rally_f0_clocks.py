@@ -96,7 +96,7 @@ if __name__=='__main__':
         target = Path(tmp)/'menu.dylib'
         shim = """#include "screamerrally/sr_sim_clock.h"
 void race(float previous, unsigned ticks, float *out) {
-    rally_clock_sample s=rally_race_clock(previous,ticks);
+    sr_clock_sample s=sr_race_clock(previous,ticks);
     out[0]=s.step;
     out[1]=s.elapsed;
 }
@@ -104,7 +104,7 @@ void race(float previous, unsigned ticks, float *out) {
         subprocess.run(['cc','-shared','-fPIC','-ffp-contract=off','-Iport/src','-x','c','-',
                         'port/src/screamerrally/sr_menu_scene.c','-lm','-o',str(target)],input=shim,text=True,check=True)
         lib=ctypes.CDLL(str(target))
-        menu=lib.rally_menu_clock_step
+        menu=lib.sr_menu_clock_step
         menu.argtypes=[ctypes.c_float,ctypes.c_uint]
         menu.restype=ctypes.c_float
         lib.race.argtypes=[ctypes.c_float,ctypes.c_uint,ctypes.POINTER(ctypes.c_float)]

@@ -6,16 +6,16 @@
 #include "common/glide/render_3dfx.h"
 
 /* The signed product, shift and divide occur before the viewport offset. */
-static inline int rally_backdrop_projection(int pitch)
+static inline int sr_backdrop_projection(int pitch)
 {
-    return ((-54152*(int)rally_turn_table[pitch&2047][0])>>7)/-54152;
+    return ((-54152*(int)sr_turn_table[pitch&2047][0])>>7)/-54152;
 }
 
 /* STRT3FX 0x7b218 passes a 400-line logical view to 0xcb6b0.
  * Pitch and heading use the same camera table as the software builds. */
-static inline os_3dfx_backdrop rally_glide_backdrop_view(int heading,int pitch,int centre,int rows,int mirror,int textured)
+static inline os_3dfx_backdrop sr_glide_backdrop_view(int heading,int pitch,int centre,int rows,int mirror,int textured)
 {
-    int top=centre+42-512+rally_backdrop_projection(pitch);
+    int top=centre+42-512+sr_backdrop_projection(pitch);
     int source=top<0?-top:top;
     int last=rows-1, horizon=511-source;
     float crop=horizon>last?(horizon-last)*.5f:0.f;
@@ -36,13 +36,13 @@ static inline os_3dfx_backdrop rally_glide_backdrop_view(int heading,int pitch,i
 
 /* STARTL 0x6fae8 and START65H 0x6ab08 copy consecutive texels.
  * Drawing across column 511 continues into the next source scanline. */
-static inline void rally_software_backdrop(os_pixel *fb,int width,int height,int centre,
+static inline void sr_software_backdrop(os_pixel *fb,int width,int height,int centre,
                                            const uint8_t *pixels,int high_colour,int heading,
                                            int pitch,os_pixel ground)
 {
     const int scale=width/320;
     const int column=((2047-heading)&1023)/2;
-    const int projection=rally_backdrop_projection(pitch);
+    const int projection=sr_backdrop_projection(pitch);
     const int top=centre+20*scale-256*scale+2+projection;
     const int start_row=(top<0?-top:top)/scale;
     int rows=256*scale;

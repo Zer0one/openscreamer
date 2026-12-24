@@ -120,8 +120,8 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/'fades.dylib'
         source='''#include "screamerrally/sr_menu_fade.h"
-float step(float *v,float dt,int r,int first){return rally_menu_fade_step(v,dt,r,first);}
-void channels(int l,int w,uint16_t *rb,uint16_t *g){rally_menu_fade_channels(l,w,rb,g);}'''
+float step(float *v,float dt,int r,int first){return sr_menu_fade_step(v,dt,r,first);}
+void channels(int l,int w,uint16_t *rb,uint16_t *g){sr_menu_fade_channels(l,w,rb,g);}'''
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',path],input=source,text=True,check=True)
         native=ctypes.CDLL(str(path))
         native.step.argtypes=[ctypes.POINTER(ctypes.c_float),ctypes.c_float,ctypes.c_int,ctypes.c_int]

@@ -83,7 +83,7 @@ def main():
         library = Path(tmp)/'grid.dylib'
         subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','port/src/screamerrally/sr_sim_grid.c','-o',library],check=True)
         lib = C.CDLL(str(library))
-        native = lib.rally_roster_models
+        native = lib.sr_roster_models
         native.argtypes = [C.POINTER(C.c_int)]+[C.c_int]*5
         for name,p in profiles.items():
             if name=='s2':

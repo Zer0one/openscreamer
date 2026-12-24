@@ -134,7 +134,7 @@ static int texture(os_3dfx *r, const os_3dfx_material *m)
         if(r->profile==OS_3DFX_PROFILE_S2)
             ok=s2_glide_texture(m->bank_key,&info,r->decoded,256*256,m->indices,m->bytes,m->palette,m->type,u,v,1.f,m->blend_to);
         else
-            ok=rally_glide_texture(&info,r->decoded,256*256,m->indices,m->bytes,m->palette,m->type,u,v,
+            ok=sr_glide_texture(&info,r->decoded,256*256,m->indices,m->bytes,m->palette,m->type,u,v,
                                   m->texture_quality>0 ? m->texture_quality : 1.f,m->blend_to);
         if(!ok)return -1;
         upload_w=info.width;upload_h=info.height;brighten=info.glow;key=info.key;
@@ -222,7 +222,7 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
         unsigned slot=s.p[GS_TEXTURE];int glow=slot?r->cache[slot-1].brighten:0;
         uint32_t key=slot?r->cache[slot-1].key:0;
         int configured = r->profile==OS_3DFX_PROFILE_S2 ? s2_glide_material_state(&s,m->type,glow,key)
-                                                       : rally_glide_material_state(&s,m->type,glow,key);
+                                                       : sr_glide_material_state(&s,m->type,glow,key);
         if(!configured)return -1;
         /* Rally races use the DOS painter list. The separate menu
          * compositor still requests depth for overlapping objects. */
@@ -241,7 +241,7 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
              * observes the colour last programmed via 54e99. */
             if (distance != r->fog_distance || (rally ? near != r->fog_near : coloured != r->fog_coloured)) {
                 uint8_t table[64];
-                int valid=rally ? rally_glide_fog_table(table,distance,r->fog_coloured)
+                int valid=rally ? sr_glide_fog_table(table,distance,r->fog_coloured)
                                 : s2_glide_fog_table(table,distance,coloured);
                 if(!valid)return -1;
                 for (unsigned i=0; i<64; ++i) r->fog_table[i]=table[i];

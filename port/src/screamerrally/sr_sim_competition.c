@@ -3,38 +3,38 @@
 #include <math.h>
 #include <string.h>
 #include <ctype.h>
-static int section(const char*text,size_t size,const char*name,float*out,int count)
+static int sr_section(const char*text,size_t size,const char*name,float*out,int count)
 {
  size_t p=0;int active=0,n=0;
  while(p<size){while(p<size && isspace((unsigned char)text[p]))p++;if(p==size)break;if(text[p]=='*'){while(p<size && text[p]!='\n')p++;continue;}
   size_t start=p;while(p<size && !isspace((unsigned char)text[p]))p++;size_t length=p-start;
   if(!active){if(strlen(name)==length && !memcmp(text+start,name,length))active=1;continue;}
   if(length==8 && !memcmp(text+start,"END_LIST",8))return n==count;
-  if(n>=count || length<2 || text[start]!='f' || !rally_decimal_read(text+start+1,length-1,out+n))return 0;n++;
+  if(n>=count || length<2 || text[start]!='f' || !sr_decimal_read(text+start+1,length-1,out+n))return 0;n++;
  }return 0;
 }
-static int config_valid(const rally_competition_config*c)
+static int sr_config_valid(const sr_competition_config*c)
 {
  if(!c || !isfinite(c->spacing_km) || c->spacing_km<=0 || c->spacing_km>100 || !isfinite(c->spacing_strength) || c->spacing_strength<0 || c->spacing_strength>10 || !isfinite(c->overtake_seconds) || c->overtake_seconds<=0 || c->overtake_seconds>10000)return 0;
  for(int i=0;i<3;i++)for(int j=0;j<7;j++)if(!isfinite(c->skills[i][j]) || c->skills[i][j]<0 || c->skills[i][j]>100)return 0;return 1;
 }
-int rally_competition_read(const char*t,size_t n,rally_competition_config*out)
+int sr_competition_read(const char*t,size_t n,sr_competition_config*out)
 {
- if(!t || !out || !n || n>1048576)return 0;rally_competition_config c={0};float spacing[3];
- if(!section(t,n,"SKILLS",c.skills[0],21) || !section(t,n,"DISTANCER",spacing,3))return 0;c.spacing_km=spacing[0];c.spacing_strength=spacing[1];c.overtake_seconds=spacing[2];if(!config_valid(&c))return 0;*out=c;return 1;
+ if(!t || !out || !n || n>1048576)return 0;sr_competition_config c={0};float spacing[3];
+ if(!sr_section(t,n,"SKILLS",c.skills[0],21) || !sr_section(t,n,"DISTANCER",spacing,3))return 0;c.spacing_km=spacing[0];c.spacing_strength=spacing[1];c.overtake_seconds=spacing[2];if(!sr_config_valid(&c))return 0;*out=c;return 1;
 }
-void rally_competition_rank(rally_competitor *car,int count)
+void sr_competition_rank(sr_competitor *car,int count)
 {
  /* 0x25764: rank pass, then ordered tie pass (including retained finish ranks). */
  for(int i=0;i<count;i++)if(!(car[i].flags&2)){car[i].place=0;for(int j=0;j<count;j++)if(car[i].progress<=car[j].progress || (car[j].flags&2))car[i].place++;}
  for(int i=0;i<count;i++)for(int j=0;j<i;j++)if(car[i].place==car[j].place)car[i].place++;
 }
-int rally_competition_step(rally_competitor*out,int count,const rally_competition_config*c,int difficulty,unsigned mode,float clock)
+int sr_competition_step(sr_competitor*out,int count,const sr_competition_config*c,int difficulty,unsigned mode,float clock)
 {
- if(!out || count<1 || count>RALLY_COMPETITION_MAX || !config_valid(c) || difficulty<0 || difficulty>2 || !isfinite(clock) || clock<0 || clock>1000000)return 0;
- rally_competitor car[RALLY_COMPETITION_MAX];memcpy(car,out,(size_t)count*sizeof *out);
+ if(!out || count<1 || count>SR_COMPETITION_MAX || !sr_config_valid(c) || difficulty<0 || difficulty>2 || !isfinite(clock) || clock<0 || clock>1000000)return 0;
+ sr_competitor car[SR_COMPETITION_MAX];memcpy(car,out,(size_t)count*sizeof *out);
  for(int i=0;i<count;i++)if(!isfinite(car[i].progress) || !isfinite(car[i].distance) || !isfinite(car[i].handicap) || car[i].handicap<0 || car[i].handicap>100 || (unsigned)car[i].controlled>1)return 0;
- rally_competition_rank(car,count);
+ sr_competition_rank(car,count);
  if(!(mode&0x70) && (int)clock%8==0){
   float sum=0;int players=0;for(int i=0;i<count;i++)if(car[i].controlled){players++;sum=(float)((double)sum+car[i].distance);}
   const float*row=c->skills[difficulty];

@@ -134,7 +134,7 @@ def compare(name, blob, addresses, lib, cases):
                 dos.i(record+24+4*k,puff.stored[k])
         previous = sum(p.active for p in s.puff)
         dos.run(pc(0x1cd84),edx=inputs.force)
-        assert lib.rally_smoke_emit(C.byref(s),C.byref(inputs),elapsed)
+        assert lib.sr_smoke_emit(C.byref(s),C.byref(inputs),elapsed)
         assert s.clock == dos.getf(dos.CAR+0x224)
         emitted += sum(p.active for p in s.puff) - previous
         for i,puff in enumerate(s.puff):
@@ -152,14 +152,14 @@ def compare(name, blob, addresses, lib, cases):
         step = C.c_float(rng.uniform(.01,.09)).value
         dos.f(pc(0x135d10),step)
         dos.run(pc(0x1cf74))
-        assert lib.rally_smoke_step(C.byref(s),step)
+        assert lib.sr_smoke_step(C.byref(s),step)
         for i,puff in enumerate(s.puff):
             obj = objects+64*i
             assert puff.active == dos.geti(dos.CAR+0x230+40*i)
             assert puff.phase == dos.geti(obj+32)
             if puff.active:
                 point = Point()
-                assert lib.rally_smoke_position(point,C.byref(puff),inputs.position,heading,pitch,carried)
+                assert lib.sr_smoke_position(point,C.byref(puff),inputs.position,heading,pitch,carried)
                 assert list(point) == [dos.geti(obj+8+4*k) for k in range(3)],(name,case,i)
                 projected += 1
     assert emitted and switched and projected
@@ -180,13 +180,13 @@ if __name__ == '__main__':
         bridge=Path(temp)/'publish.c'
         bridge.write_text('''#include "screamerrally/sr_sim_drive.h"
 #include <string.h>
-void publish(rally_vehicle_pose *out,const rally_vehicle_pose *before,const rally_vehicle_pose *after,float t){
- rally_drive d={0};
+void publish(sr_vehicle_pose *out,const sr_vehicle_pose *before,const sr_vehicle_pose *after,float t){
+ sr_drive d={0};
  memcpy(d.previous_angle,before->angle,sizeof before->angle);
  memcpy(d.body.previous_position,before->position,sizeof before->position);
  memcpy(d.body.position,after->position,sizeof after->position);
  memcpy(d.body.angle,after->angle,sizeof after->angle);
- rally_drive_publish_pose(&d,t);
+ sr_drive_publish_pose(&d,t);
  *out=d.using_display_pose?d.display_pose:*after;
 }
 ''')
@@ -194,9 +194,9 @@ void publish(rally_vehicle_pose *out,const rally_vehicle_pose *before,const rall
                         'port/src/screamerrally/sr_sim_drive.c',bridge,'-o',path],check=True)
         lib = C.CDLL(str(path))
         lib.publish.argtypes=[C.POINTER(Pose)]*3+[C.c_float]
-        lib.rally_smoke_emit.argtypes = [C.POINTER(Smoke),C.POINTER(Input),C.c_float]
-        lib.rally_smoke_step.argtypes = [C.POINTER(Smoke),C.c_float]
-        lib.rally_smoke_position.argtypes = [C.POINTER(C.c_int),C.POINTER(Puff),C.POINTER(C.c_int),
+        lib.sr_smoke_emit.argtypes = [C.POINTER(Smoke),C.POINTER(Input),C.c_float]
+        lib.sr_smoke_step.argtypes = [C.POINTER(Smoke),C.c_float]
+        lib.sr_smoke_position.argtypes = [C.POINTER(C.c_int),C.POINTER(Puff),C.POINTER(C.c_int),
                                              C.c_float,C.c_float,C.c_int]
         names = ['STARTH','START65L','START65H','rally-3dfx'] if args.all_editions else []
         entries = (0x157c4,0x1cd84,0x1cf74,0x3f40c,0x3f484,0x3f380,0x3f3ac)

@@ -18,14 +18,14 @@ def instrument(build,root):
     dump='''
         FILE *test_tables=os_fopen(getenv("RALLY_TEST_TABLES"),"wb");
         if(!test_tables)abort();
-        fwrite(rally_tables.cars,1,sizeof rally_tables.cars,test_tables);
-        fwrite(rally_tables.dashboards,1,sizeof rally_tables.dashboards,test_tables);
-        fwrite(rally_tables.competition.skills,1,sizeof rally_tables.competition.skills,test_tables);
-        fwrite(rally_tables.cd_tracks,1,sizeof rally_tables.cd_tracks,test_tables);
-        fwrite(rally_tables.damage,1,sizeof rally_tables.damage,test_tables);
-        fwrite(&rally_tables.competition.spacing_km,sizeof(float),1,test_tables);
-        fwrite(&rally_tables.competition.spacing_strength,sizeof(float),1,test_tables);
-        fwrite(&rally_tables.competition.overtake_seconds,sizeof(float),1,test_tables);
+        fwrite(sr_tables.cars,1,sizeof sr_tables.cars,test_tables);
+        fwrite(sr_tables.dashboards,1,sizeof sr_tables.dashboards,test_tables);
+        fwrite(sr_tables.competition.skills,1,sizeof sr_tables.competition.skills,test_tables);
+        fwrite(sr_tables.cd_tracks,1,sizeof sr_tables.cd_tracks,test_tables);
+        fwrite(sr_tables.damage,1,sizeof sr_tables.damage,test_tables);
+        fwrite(&sr_tables.competition.spacing_km,sizeof(float),1,test_tables);
+        fwrite(&sr_tables.competition.spacing_strength,sizeof(float),1,test_tables);
+        fwrite(&sr_tables.competition.overtake_seconds,sizeof(float),1,test_tables);
         if(fclose(test_tables))abort();
 '''
     tree.before(marker,dump)

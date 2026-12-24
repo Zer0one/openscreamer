@@ -7,10 +7,10 @@ typedef struct {
  uint8_t *pixels;
  unsigned width,height;
  uint16_t palette[256];
-} rally_bkk;
+} sr_bkk;
 
-int rally_bkk_load(rally_bkk *asset,const char *file);
-void rally_bkk_draw(const rally_bkk *asset);
-int rally_viewer(int argc,char **argv);
+int sr_bkk_load(sr_bkk *asset,const char *file);
+void sr_bkk_draw(const sr_bkk *asset);
+int sr_viewer(int argc,char **argv);
 
 #endif

@@ -6,7 +6,7 @@ from verify_rally_car import Body,Original,bits
 ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--image',type=Path,required=True);ap.add_argument('--s2-image',type=Path);ap.add_argument('--output',type=Path,default=Path('build/verification/rally-body'));a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'body.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/screamerrally/sr_sim_car.c'),'-o',str(lib)],check=True)
-l=C.CDLL(str(lib));l.rally_body_corners.argtypes=[C.POINTER(Body)];l.rally_body_angles.argtypes=[C.POINTER(Body),C.c_float];l.rally_body_motion.argtypes=[C.POINTER(Body),C.c_float]
+l=C.CDLL(str(lib));l.sr_body_corners.argtypes=[C.POINTER(Body)];l.sr_body_angles.argtypes=[C.POINTER(Body),C.c_float];l.sr_body_motion.argtypes=[C.POINTER(Body),C.c_float]
 s2=None
 if a.s2_image:
  raw=a.s2_image.read_bytes();s2sha=hashlib.sha256(raw).hexdigest();assert s2sha=='cd437a8a46f150ff828561f12815482e652b8afb92524219d82ae6764904415b';s2=Original(raw)
@@ -36,9 +36,9 @@ for stage,entry in [('corners',0x1b094),('angles',0x1a624),('motion',0x1b6c0)]:
    for j in range(100):s2.f(0x1a0000+4*j,ease)
    s2.run({'corners':0x1d9fc,'angles':0x1c7f8,'motion':0x1e529}[stage])
   r.run(entry)
-  if stage=='corners':l.rally_body_corners(C.byref(b))
-  elif stage=='angles':l.rally_body_angles(C.byref(b),ease)
-  else:l.rally_body_motion(C.byref(b),dt)
+  if stage=='corners':l.sr_body_corners(C.byref(b))
+  elif stage=='angles':l.sr_body_angles(C.byref(b),ease)
+  else:l.sr_body_motion(C.byref(b),dt)
   pairs=[]
   if stage in ('corners','motion','angles'):
    for j in range(4):

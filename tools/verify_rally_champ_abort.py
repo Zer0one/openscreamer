@@ -19,10 +19,10 @@ SPAN = 0x15f
 SHIM = '''
 #include "screamerrally/sr_menu_state.h"
 int abandon(const int places[6], int points[6]) {
-    rally_profile profile;
-    rally_profile_init(&profile);
-    if (!rally_championship_start(&profile, 0, 1) ||
-        rally_championship_abandon(&profile, places) != 1) return 0;
+    sr_profile profile;
+    sr_profile_init(&profile);
+    if (!sr_championship_start(&profile, 0, 1) ||
+        sr_championship_abandon(&profile, places) != 1) return 0;
     for (int i=0; i<6; ++i) points[i]=profile.championship.points[i];
     return profile.championship.round==1;
 }

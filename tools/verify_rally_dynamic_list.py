@@ -16,13 +16,13 @@ from verify_rally_textured_clip import vertex_segments
 WRAPPER='''
 #include "screamerrally/sr_draw_order.h"
 int candidate(int x,int y,int z,int *eye,int *bounds,unsigned cutoff,unsigned *result){
-    rally_scene_axis xs={.world_low=bounds[0],.world_high=bounds[3]};
-    rally_scene_axis zs={.world_low=bounds[2],.world_high=bounds[5]};
-    if(!rally_dynamic_in_bounds(x,z,xs,zs))return 0;
-    *result=rally_scene_distance(x-eye[0],y-eye[1],z-eye[2]);
+    sr_scene_axis xs={.world_low=bounds[0],.world_high=bounds[3]};
+    sr_scene_axis zs={.world_low=bounds[2],.world_high=bounds[5]};
+    if(!sr_dynamic_in_bounds(x,z,xs,zs))return 0;
+    *result=sr_scene_distance(x-eye[0],y-eye[1],z-eye[2]);
     return *result<cutoff;
 }
-unsigned distance_key(int x,int y,int z){ return rally_scene_distance(x,y,z); }'''
+unsigned distance_key(int x,int y,int z){ return sr_scene_distance(x,y,z); }'''
 
 
 def verify(name,profile,lib):

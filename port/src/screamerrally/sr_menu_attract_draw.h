@@ -4,7 +4,7 @@
 #include "screamerrally/sr_menu_attract.h"
 #include "screamerrally/sr_menu_text.h"
 
-void rally_attract_blank(int shown, const char *stage);
-void rally_attract_draw(const rally_attract_frame *frame, const rally_text_line *text);
+void sr_attract_blank(int shown, const char *stage);
+void sr_attract_draw(const sr_attract_frame *frame, const sr_text_line *text);
 
 #endif

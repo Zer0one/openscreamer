@@ -14,7 +14,7 @@ image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert diges
 r=Original(image);md=Cs(CS_ARCH_X86,CS_MODE_32);root=Path(__file__).resolve().parents[1]
 library=a.output.resolve()/'bridge.dylib'
 subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/screamerrally/sr_sim_car.c'),str(root/'port/src/screamerrally/sr_sim_drive.c'),str(root/'port/tests/rally_reference_bridge.c'),'-o',str(library)],check=True)
-l=C.CDLL(str(library));l.create.argtypes=[C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_int];l.create.restype=C.c_void_p;l.tick.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_float];l.export_record.argtypes=[C.c_void_p,C.c_void_p];l.export_roads.argtypes=[C.c_void_p,C.c_void_p];l.release.argtypes=[C.c_void_p];l.rally_easing_coefficients.argtypes=[C.c_int,C.POINTER(C.c_float)]
+l=C.CDLL(str(library));l.create.argtypes=[C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_int];l.create.restype=C.c_void_p;l.tick.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_float];l.export_record.argtypes=[C.c_void_p,C.c_void_p];l.export_roads.argtypes=[C.c_void_p,C.c_void_p];l.release.argtypes=[C.c_void_p];l.sr_easing_coefficients.argtypes=[C.c_int,C.POINTER(C.c_float)]
 
 data=a.data;c=(data/'GAME/CARS.DTR').read_bytes();t=(data/'MAP1/MAP1DAT.DTR').read_bytes();m=(data/'CARS101/AUTO1.3DX').read_bytes()
 ignored=[0x1cd84,0x23378,0xa8b64,0xa8d00,0xa8f28,0xa8fa8,0x146f8]
@@ -42,7 +42,7 @@ for plan in ['straight','turn','brake','walls']:
  r.u.mem_write(r.CAR,buf.raw);r.u.mem_write(0x11e514,roads.raw);r.i(0x1207d0,32);r.i(0x12584c,0x1a0000);r.f(0x112b84,.8);r.i(0x132a6c,1);r.i(0x132a64,2);r.f(0x11e3fc+8,1)
  r.run(0x25fca,0x2603c,max_instructions=3000000)
  for row in range(50):
-  coefficients=(C.c_float*100)();assert l.rally_easing_coefficients(row,coefficients)
+  coefficients=(C.c_float*100)();assert l.sr_easing_coefficients(row,coefficients)
   assert bytes(coefficients)==bytes(r.u.mem_read(0x120a2c+row*400,400)),('easing',row)
  metrics={'plan':plan,'frames':300,'max_position_units':0,'max_speed_kmh':0.,'max_rpm':0.,'max_heading_rad':0.}
  r.u.mem_write(0x1a0000,bytes(r.u.mem_read(0x120a2c+25*400,800)))

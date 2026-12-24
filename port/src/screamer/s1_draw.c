@@ -42,7 +42,7 @@ void s1_draw_legacy_scene(const camera *cam)
         for (int o = 0; o < g_scene->count; o++) {
             if (seen) {
                 const scene_object *so = &g_scene->obj[o];
-                if (!seen[so->cell & 0xffff] || rally_scene_distance((int)so->x - (int)cam->x, (int)so->y - (int)cam->y,
+                if (!seen[so->cell & 0xffff] || sr_scene_distance((int)so->x - (int)cam->x, (int)so->y - (int)cam->y,
                                                                      (int)so->z - (int)cam->z) >= range) continue;
             }
             if (near_at) {

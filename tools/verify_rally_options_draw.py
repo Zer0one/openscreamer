@@ -81,7 +81,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib=Path(tmp)/'menu.dylib'
         subprocess.run(['cc','-Iport/src','-shared','-O2','-ffp-contract=off','port/src/screamerrally/sr_menu_scene.c','-o',str(lib)],check=True)
-        draw=C.CDLL(str(lib)).rally_options_draw
+        draw=C.CDLL(str(lib)).sr_options_draw
         draw.argtypes=[C.POINTER(C.c_int),C.c_int,C.c_uint,C.c_int,cb,C.c_void_p]
         result={k:check(k,int(v['page_pointer_correspondences']['0x37528']['entry'],16),draw,cb)
                 for k,v in read('menu-slot-variants').items() if k!='s2'}

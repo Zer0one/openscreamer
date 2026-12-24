@@ -55,12 +55,12 @@ def original(name):
 def instrument(build,folder):
     tree=SourceTree(folder)
     helper='''static void audit_rates(const char *route,int eye){
-        for(int i=0;i<rally_race_session.count;i++)
-            printf("rate %s %d %d %d %a\\n",route,eye,i,rally_race_session.car[i].contact[2].kind,
+        for(int i=0;i<sr_race_session.count;i++)
+            printf("rate %s %d %d %d %a\\n",route,eye,i,sr_race_session.car[i].contact[2].kind,
                    g_car[i].rally_reflection->rate);
     }
     '''
-    tree.replace('static void rally_render_mirror',helper+'static void rally_render_mirror')
+    tree.replace('static void sr_render_mirror',helper+'static void sr_render_mirror')
     for route,anchor in [('mirror','render_frame(rear,backdrop);'),('battle','render_frame(&views[player],backdrop);'),
                          ('main','render_frame(&cam,&backdrop);')]:
         eye='player' if route=='battle' else '0'

@@ -29,7 +29,7 @@ SELECTORS={
 
 def instrument(build,root):
     tree=SourceTree(root)
-    point='   float shade=rally_menu_fade_step(&exit_opacity,menu_step,rate,'
+    point='   float shade=sr_menu_fade_step(&exit_opacity,menu_step,rate,'
     tree.replace(point,'''   static FILE *audit_clock;
    float required_shade=0;int required_done=0;
    const char *clock_path=getenv("RALLY_AUDIT_CLOCK");

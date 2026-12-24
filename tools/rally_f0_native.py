@@ -119,11 +119,11 @@ def main():
             symbols[name].append(key)
     # The normal menu and race are roots. Keep test/diagnostic paths separately
     # visible when they are compiled into a function reached by either root.
-    roots = [key for key in records if key[1] in ('rally_menu','rally_viewer')]
+    roots = [key for key in records if key[1] in ('sr_menu','sr_viewer')]
     assert len(roots)==2
     if not all(key in records for key in roots):
         raise ValueError('Missing normal entry point in compiled program')
-    startup=next(key for key in records if key[1]=='rally_load_race_tables')
+    startup=next(key for key in records if key[1]=='sr_load_race_tables')
     assert startup[1] in records[('port/src/screamerrally/sr_engine.c','sr_part')]['calls']
     for row in records.values():
         row['references']=[target for target in row['references'] if target in symbols]

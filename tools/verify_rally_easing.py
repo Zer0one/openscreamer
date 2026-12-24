@@ -31,7 +31,7 @@ def compare(name, profile, native, baseline):
     table = bytes(dos.u.mem_read(fields[0x120a2c], 50*400))
     for row in range(50):
         out = (ctypes.c_float*100)()
-        assert native.rally_easing_coefficients(row, out)
+        assert native.sr_easing_coefficients(row, out)
         assert bytes(out) == table[400*row:400*(row+1)], (name, row)
     steps = {.005, .04, .2, .3}
     for reciprocal in range(1, 52):
@@ -43,7 +43,7 @@ def compare(name, profile, native, baseline):
     for step in steps:
         dos.f(fields[0x135d10], step)
         dos.run(selector)
-        row = native.rally_easing_row(step)
+        row = native.sr_easing_row(step)
         assert fields[0x120a2c]+400*row == dos.geti(fields[0x12584c]), (name, step, row)
         if min(49,int(ctypes.c_float(1./step).value)) != row:
             rounded_differences.append(step)
@@ -58,8 +58,8 @@ def main():
         subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/screamerrally/sr_sim_drive.c',
                         'port/src/screamerrally/sr_sim_car.c','-o',str(lib)],check=True)
         native = ctypes.CDLL(str(lib))
-        native.rally_easing_row.argtypes = [ctypes.c_float]
-        native.rally_easing_coefficients.argtypes = [ctypes.c_int,ctypes.POINTER(ctypes.c_float)]
+        native.sr_easing_row.argtypes = [ctypes.c_float]
+        native.sr_easing_coefficients.argtypes = [ctypes.c_int,ctypes.POINTER(ctypes.c_float)]
         baseline = indexed('rally')
         results = {k:compare(k,p,native,baseline) for k,p in profiles.items() if k!='s2'}
     (directory/'easing-tables.json').write_text(json.dumps(results,indent=2)+'\n')

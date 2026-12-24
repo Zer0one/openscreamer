@@ -19,8 +19,8 @@ PROFILES = [('rally','low','256','metal'),('STARTH','high','256','metal'),
 
 def native_cue(root):
     path=root/'cue.c'
-    path.write_text('#include "screamerrally/sr_sim_drive.h"\nrally_tyre_sound calc(float g,float w,float v,int r,int s){'
-                    'rally_surface surface={.rolling_sound=r,.skid_sound=s};return rally_tyre_cue(g,w,v,&surface);}\n')
+    path.write_text('#include "screamerrally/sr_sim_drive.h"\nsr_tyre_sound calc(float g,float w,float v,int r,int s){'
+                    'sr_surface surface={.rolling_sound=r,.skid_sound=s};return sr_tyre_cue(g,w,v,&surface);}\n')
     lib=path.with_suffix('.dylib')
     subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',path,'-o',lib],check=True)
     cue=ctypes.CDLL(str(lib)).calc
@@ -31,12 +31,12 @@ def native_cue(root):
 
 def instrument(build,root):
     tree=SourceTree(root)
-    at=' frame->audio.tyre=rally_tyre_cue('
+    at=' frame->audio.tyre=sr_tyre_cue('
     tree.replace(at,''' printf("TYRE %a %a %a %d %d\\n",r.grip,r.suspension.grounded,b->speed,
         r.track.surface[r.contact[2].kind].rolling_sound,r.track.surface[r.contact[2].kind].skid_sound);
 '''+at)
     tree.prepend(at,'#include <stdio.h>\n')
-    at=' for(int i=0;i<roads;i++)rally_road_voice(i,s->surface_audio[i].tyre);'
+    at=' for(int i=0;i<roads;i++)sr_road_voice(i,s->surface_audio[i].tyre);'
     tree.replace(at,''' printf("TICK %u %d %u %d\\n",s->frames,s->count,s->audio_retry_mask,roads);
 '''+at)
     at='  if(!cue.sample || (unsigned)cue.sample>=128)return;'

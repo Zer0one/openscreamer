@@ -7,7 +7,7 @@
 
 /* DTR records are whitespace-delimited; an asterisk starts a DOS line comment.
  * Use the original four-byte integer and floating representations per field. */
-static int section_words(const char *text, size_t size, const char *section,
+static int sr_section_words(const char *text, size_t size, const char *section,
                          const char *fields, size_t rows, uint32_t *words)
 {
     size_t cursor=0, count=0, width=strlen(fields), length=strlen(section);
@@ -30,7 +30,7 @@ static int section_words(const char *text, size_t size, const char *section,
         if (n<2 || n>=64 || count>=rows*width || *token!=fields[count%width]) return 0;
         if (*token=='f') {
             float value;
-            if (!rally_decimal_read(token+1,n-1,&value)) return 0;
+            if (!sr_decimal_read(token+1,n-1,&value)) return 0;
             memcpy(words+count,&value,sizeof value);
         } else {
             char buffer[64], *end;
@@ -46,17 +46,17 @@ static int section_words(const char *text, size_t size, const char *section,
     return 0;
 }
 
-int rally_race_tables_read(rally_race_tables *out, const char *cars, size_t car_size,
+int sr_race_tables_read(sr_race_tables *out, const char *cars, size_t car_size,
                            const char *dash, size_t dash_size, const char *misc, size_t misc_size)
 {
-    rally_race_tables tables;
+    sr_race_tables tables;
     uint32_t tracks[7], dashboards[8*22];
     if (!out || !cars || !dash || !misc ||
-        rally_car_specs_read(cars,car_size,tables.cars)!=RALLY_CAR_SPECS ||
-        !section_words(dash,dash_size,"CRUSCOTTI","ddddffddddffdddddddddd",8,dashboards) ||
-        !rally_competition_read(misc,misc_size,&tables.competition) ||
-        !section_words(misc,misc_size,"CD_TRACKS","d",7,tracks) ||
-        !rally_damage_factors_read(misc,misc_size,tables.damage)) return 0;
+        sr_car_specs_read(cars,car_size,tables.cars)!=SR_CAR_SPECS ||
+        !sr_section_words(dash,dash_size,"CRUSCOTTI","ddddffddddffdddddddddd",8,dashboards) ||
+        !sr_competition_read(misc,misc_size,&tables.competition) ||
+        !sr_section_words(misc,misc_size,"CD_TRACKS","d",7,tracks) ||
+        !sr_damage_factors_read(misc,misc_size,tables.damage)) return 0;
     memcpy(tables.dashboards,dashboards,sizeof dashboards);
     for (int i=0;i<7;i++) {
         if (tracks[i]<2 || tracks[i]>99) return 0;

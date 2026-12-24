@@ -22,7 +22,7 @@ EVIDENCE = Path('build/verification/rally-f5/indexed-races.json')
 
 def instrument(tmp):
     tree=SourceTree(tmp)
-    site = 'fb[pi] = rally_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);'
+    site = 'fb[pi] = sr_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);'
     prelude = r'''
 #include <stdio.h>
 #include <stdlib.h>

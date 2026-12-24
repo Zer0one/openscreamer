@@ -163,7 +163,7 @@ def main():
   clean=re.sub(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""",lambda m:' '*len(m.group()),text,flags=re.S)
   depth=[0]*(len(clean)+1)
   for i,c in enumerate(clean):depth[i+1]=depth[i]+(c=='{')-(c=='}')
-  for m in re.finditer(r'\b(rally_\w+)\s*\([^;{}]*\)\s*\{',clean):
+  for m in re.finditer(r'\b((?:sr|rally)_\w+)\s*\([^;{}]*\)\s*\{',clean):
    if depth[m.start()]!=0:continue
    line=text.count('\n',0,m.start())+1
    definitions.append({'name':m.group(1),'line':line,'status':'definition_censused_semantics_not_certified'})

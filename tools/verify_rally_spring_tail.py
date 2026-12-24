@@ -90,7 +90,7 @@ def compare(name,lib,assets,live):
                         dos.i(off+k,v)
                     dos.f(dos.CAR+0x518+12*j,w.corner_height)
                 dos.run(pc)
-                assert lib.rally_suspension_step(C.byref(s),contacts,C.byref(inp))
+                assert lib.sr_suspension_step(C.byref(s),contacts,C.byref(inp))
                 if not math.isfinite(coeff):
                     for j,w in enumerate(s.wheel):
                         off=dos.CAR+0x574+0x70*j
@@ -128,10 +128,10 @@ def build_reference(tmp):
     src=Path(tmp)/'spring.c'
     src.write_text('''#include "screamerrally/sr_sim_drive.c"
 int tail(const char *data,size_t size,float out[200]){
- rally_track t;
- if(!rally_track_read(data,size,&t))return 0;
- rally_easing_coefficients(49,out);
- suspension_easing_tail(&t,49,out+100);
+ sr_track t;
+ if(!sr_track_read(data,size,&t))return 0;
+ sr_easing_coefficients(49,out);
+ sr_suspension_easing_tail(&t,49,out+100);
  return 1;
 }
 ''')
@@ -139,7 +139,7 @@ int tail(const char *data,size_t size,float out[200]){
     subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src',src,'port/src/screamerrally/sr_sim_car.c','-o',dll],check=True)
     lib=C.CDLL(str(dll))
     lib.tail.argtypes=[C.c_char_p,C.c_size_t,C.POINTER(C.c_float)]
-    lib.rally_suspension_step.argtypes=[C.POINTER(Suspension),C.POINTER(Contact),C.POINTER(SuspensionInput)]
+    lib.sr_suspension_step.argtypes=[C.POINTER(Suspension),C.POINTER(Contact),C.POINTER(SuspensionInput)]
     return lib
 
 

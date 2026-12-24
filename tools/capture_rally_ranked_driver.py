@@ -15,7 +15,7 @@ def stage_probe(source):
 #include <stdio.h>
 #include <stdlib.h>
 extern void export_record(void *,unsigned char *);
-static void sample_stage(const rally_drive *cars,int count,unsigned site,float fraction){
+static void sample_stage(const sr_drive *cars,int count,unsigned site,float fraction){
     unsigned tick=cars[0].frames+1;
     if(count!=6 || tick<(unsigned)atoi(getenv("RALLY_STAGE_FIRST")) ||
        tick>(unsigned)atoi(getenv("RALLY_STAGE_LAST")))return;
@@ -32,12 +32,12 @@ static void sample_stage(const rally_drive *cars,int count,unsigned site,float f
 }
 '''
     inserts=[
-        ('static void wall_event',trace+'\nstatic void wall_event'),
+        ('static void sr_wall_event',trace+'\nstatic void sr_wall_event'),
         ('for(int stage=0;stage<3;stage++)for(int i=0;i<count;i++)',
          'sample_stage(next,count,0x24116,0);\n for(int stage=0;stage<3;stage++){for(int i=0;i<count;i++)'),
         (' result.walls_before_sweep=', ' sample_stage(next,count,(unsigned[]){0x2418e,0x241b3,0x241d8}[stage],0);}\n result.walls_before_sweep='),
         (' if(result.impact.fraction<2)', ' sample_stage(next,count,0x241ea,result.impact.fraction);\n if(result.impact.fraction<2)'),
-        (' if(!rally_collision_separate',' sample_stage(next,count,0x2425e,0);\n if(!rally_collision_separate'),
+        (' if(!sr_collision_separate',' sample_stage(next,count,0x2425e,0);\n if(!sr_collision_separate'),
         (' memcpy(cars,next',' sample_stage(next,count,0x24263,0);\n memcpy(cars,next')]
     for before,after in inserts:
         assert source.count(before)==1,before
@@ -51,25 +51,25 @@ def main(args):
         adapter=bridge[bridge.index('void export_record('):bridge.index('void export_roads(')]
         tree=SourceTree(root)
         if args.ai_trace:
-            sampling='rally_race_session.frames%25'
+            sampling='sr_race_session.frames%25'
             tree.replace(sampling,'input->id!=atoi(getenv("RALLY_TRACE_DRIVER"))')
         # The export routine goes to the end of the race's file; each place that calls it declares it.
         declared='void export_record(void *,unsigned char *);\n'
         tree.append(' if(trace)fprintf(trace,',adapter)
-        tree.before_function('rally_host_tick',declared)
+        tree.before_function('sr_host_tick',declared)
         site=' if(trace)fprintf(trace,'
-        tree.replace(site,''' if(rally_ui && rally_ui->dos_replay.count &&
+        tree.replace(site,''' if(sr_ui && sr_ui->dos_replay.count &&
     drive->frames<=(unsigned)atoi(getenv("RALLY_TRACE_LENGTH"))){
   static FILE *body_file;
   if(!body_file)body_file=fopen(getenv("RALLY_TRACE_FILE"),"wb");
-  unsigned char body[0xcc8];export_record(&rally_race_session.car[atoi(getenv("RALLY_TRACE_DRIVER"))],body);
+  unsigned char body[0xcc8];export_record(&sr_race_session.car[atoi(getenv("RALLY_TRACE_DRIVER"))],body);
   if(!body_file || fwrite(body,sizeof body,1,body_file)!=1)abort();
   if(getenv("RALLY_TRACE_TRAFFIC")){
    static FILE *traffic;
    if(!traffic)traffic=fopen(getenv("RALLY_TRACE_TRAFFIC"),"wb");
-   if(!traffic || rally_race_session.count!=6)abort();
+   if(!traffic || sr_race_session.count!=6)abort();
    for(int i=0;i<6;i++){
-    const rally_drive *d=rally_race_session.car+i;
+    const sr_drive *d=sr_race_session.car+i;
     float inputs[]={d->steering.requested,d->steering.angle,d->engine.accelerator,
                     d->engine.front_brake,d->engine.rear_brake};
     if(fwrite(inputs,sizeof inputs,1,traffic)!=1 || fwrite(&d->engine.gear,4,1,traffic)!=1 ||
@@ -79,9 +79,9 @@ def main(args):
   if(getenv("RALLY_TRACE_FIELD")){
    static FILE *field;
    if(!field)field=fopen(getenv("RALLY_TRACE_FIELD"),"wb");
-   for(int i=0;i<rally_race_session.count;i++){
-    rally_drive *d=rally_race_session.car+i;
-    rally_race_car *timing=rally_race_session.timing+i;
+   for(int i=0;i<sr_race_session.count;i++){
+    sr_drive *d=sr_race_session.car+i;
+    sr_race_car *timing=sr_race_session.timing+i;
     int32_t state[8];
     memcpy(state,d->body.position,12);memcpy(state+3,&d->body.angle[1],4);
     memcpy(state+4,&d->body.speed,4);state[5]=timing->flags;state[6]=timing->laps;
@@ -92,9 +92,9 @@ def main(args):
  }
 '''+site)
         if args.ghost:
-            site='  return rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);'
-            tree.replace(site,'''  int ok=rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);
-  if(ok && s==&rally_attack.session && s->frames<=(unsigned)atoi(getenv("RALLY_TRACE_LENGTH"))){
+            site='  return sr_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);'
+            tree.replace(site,'''  int ok=sr_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);
+  if(ok && s==&sr_attack.session && s->frames<=(unsigned)atoi(getenv("RALLY_TRACE_LENGTH"))){
    static FILE *stream;
    if(!stream)stream=fopen(getenv("RALLY_TRACE_FILE"),"wb");
    unsigned char record[0xcc8];export_record(s->car,record);
@@ -108,9 +108,9 @@ def main(args):
                 import json
                 states=json.loads((args.tail/'result.json').read_text())['terminal_updates']
                 clocks=','.join('{'+','.join(float(v).hex()+'f' for v in state['clock'])+'}' for state in states)
-                site='   if(!rally_session_replay_tick(s,w,&neutral,clock,rally_ui->dos_ghost.steering_kind))return 0;'
+                site='   if(!sr_session_replay_tick(s,w,&neutral,clock,sr_ui->dos_ghost.steering_kind))return 0;'
                 tree.replace(site,'''   static unsigned tail_at;
-   static const rally_clock_sample observed[]={'''+clocks+'''};
+   static const sr_clock_sample observed[]={'''+clocks+'''};
    if(tail_at<sizeof observed/sizeof *observed)clock=observed[tail_at];
 '''+site+'''
    if(tail_at<sizeof observed/sizeof *observed){

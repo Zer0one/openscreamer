@@ -34,11 +34,11 @@ assert digest == '87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf
 lib = a.output.resolve() / 'distance.dylib'
 subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-fno-fast-math', '-Iport/src', 'port/src/screamerrally/sr_world_path.c', '-o', str(lib)], check=True)
 l = C.CDLL(str(lib))
-l.rally_path_read.argtypes = [C.c_void_p, C.c_size_t, C.POINTER(View)]
-l.rally_path_measure.argtypes = [C.POINTER(View), C.POINTER(Metrics)]
-l.rally_path_distance.argtypes = [C.POINTER(Metrics), C.POINTER(Cursor), C.POINTER(C.c_float)]
-l.rally_path_track.argtypes = [C.POINTER(View), C.POINTER(Cursor), C.POINTER(C.c_float), C.c_float]
-l.rally_path_sample.argtypes = [C.POINTER(View), C.c_int, C.c_int, C.c_float, C.POINTER(C.c_float)]
+l.sr_path_read.argtypes = [C.c_void_p, C.c_size_t, C.POINTER(View)]
+l.sr_path_measure.argtypes = [C.POINTER(View), C.POINTER(Metrics)]
+l.sr_path_distance.argtypes = [C.POINTER(Metrics), C.POINTER(Cursor), C.POINTER(C.c_float)]
+l.sr_path_track.argtypes = [C.POINTER(View), C.POINTER(Cursor), C.POINTER(C.c_float), C.c_float]
+l.sr_path_sample.argtypes = [C.POINTER(View), C.c_int, C.c_int, C.c_float, C.POINTER(C.c_float)]
 o = Original(image)
 path, nodes, state = 0x1a0000, 0x1b0000, 0x1c0000
 
@@ -68,8 +68,8 @@ for track in range(1, 8):
     b = (a.data / f'MAP{track}/MAP{track}OPP.SPL').read_bytes()
     buf = C.create_string_buffer(b)
     v, m = View(), Metrics()
-    assert l.rally_path_read(buf, len(b), C.byref(v))
-    assert l.rally_path_measure(C.byref(v), C.byref(m))
+    assert l.sr_path_read(buf, len(b), C.byref(v))
+    assert l.sr_path_measure(C.byref(v), C.byref(m))
     o.i(0x128a4c, path)
     o.i(path, nodes)
     o.i(path + 0x1c, v.count)
@@ -95,7 +95,7 @@ for track in range(1, 8):
         node = rng.randrange(v.count)
         half = rng.randrange(2)
         q = (C.c_float * 3)()
-        assert l.rally_path_sample(C.byref(v), node, half, .37, q)
+        assert l.sr_path_sample(C.byref(v), node, half, .37, q)
         pos = (C.c_float * 3)(int(q[0]) + rng.randrange(-500, 501), int(q[2]), int(q[1]) + rng.randrange(-500, 501))
         c = Cursor()
         c.laps = rng.randrange(-1, 5)
@@ -107,10 +107,10 @@ for track in range(1, 8):
         o.f(o.CAR + 0x4c4, heading.value)
         for k in range(3):
             o.i(o.CAR + 0x4d8 + k * 4, int(pos[k]))
-        assert l.rally_path_track(C.byref(v), C.byref(c), pos, heading)
+        assert l.sr_path_track(C.byref(v), C.byref(c), pos, heading)
         o.run(0x146f8, max_instructions=1000000)
         distance = C.c_float()
-        assert l.rally_path_distance(C.byref(m), C.byref(c), C.byref(distance))
+        assert l.sr_path_distance(C.byref(m), C.byref(c), C.byref(distance))
         error = abs(distance.value - o.getf(o.CAR + 0x4bc))
         maximum = max(maximum, error)
         assert error <= .5, (track, case, 'distance', distance.value, o.getf(o.CAR + 0x4bc), error)

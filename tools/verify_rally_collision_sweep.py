@@ -83,7 +83,7 @@ def damage_boundaries(ref, mapped, native):
                 ref.f(ref.STACK+8, impact)
                 ref.run(mapped(0x18408), edx=side)
                 if enabled and not mode:
-                    assert native.rally_damage_apply(C.byref(d), side, wheel, share, impact, 1)
+                    assert native.sr_damage_apply(C.byref(d), side, wheel, share, impact, 1)
                 assert d.look == ref.geti(ref.CAR+0xb8) and d.engine == ref.getf(ref.CAR+8)
                 for j in range(4):
                     assert d.wheel[j] == ref.getf(ref.CAR+0xc+4*j)
@@ -220,7 +220,7 @@ def main():
     native = C.CDLL(str(lib))
     native.create.restype = C.c_void_p
     native.create.argtypes = [C.c_void_p, C.c_size_t]*3+[C.c_int]
-    native.rally_damage_apply.argtypes = [C.POINTER(Damage), C.c_int, C.c_int]+[C.c_float]*3
+    native.sr_damage_apply.argtypes = [C.POINTER(Damage), C.c_int, C.c_int]+[C.c_float]*3
     native.sweep_fixture.argtypes = [C.c_void_p, C.POINTER(C.c_float), C.c_int, C.c_void_p,
                                      C.c_void_p, C.POINTER(Event), C.c_int]
     assets = []

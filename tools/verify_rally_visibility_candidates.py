@@ -21,12 +21,12 @@ unsigned vis_count[2][2048][5];
 int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)+'''return 1;default:return 0;}}
 ''')
     tree.enter_function('emit_face','\n    if(vis_survey){vis_count[vis_set][vis_id][4]+=vis_unresolved;return;}')
-    mark='    return rally_visibility_decision(rally_vis_table,radius,point)==0;'
-    tree.replace(mark,'''    int result=rally_visibility_decision(rally_vis_table,radius,point);
+    mark='    return sr_visibility_decision(rally_vis_table,radius,point)==0;'
+    tree.replace(mark,'''    int result=sr_visibility_decision(rally_vis_table,radius,point);
     if(vis_survey){
         unsigned *stat=vis_count[vis_set][vis_id];
         int outside=0;
-        for(int i=0;i<4;i++)if((int64_t)point[i][2]-radius < -RALLY_VIS_ORIGIN)outside=1;
+        for(int i=0;i<4;i++)if((int64_t)point[i][2]-radius < -SR_VIS_ORIGIN)outside=1;
         stat[0]++;
         vis_unresolved=result<0;
         if(outside){
@@ -50,7 +50,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
     mark='        if(shot){write_ppm(shot);'
     tree.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
             camera survey={0};
-            void rally_draw_world(const camera *cam);
+            void sr_draw_world(const camera *cam);
             g_rally_race_projection=original_projection;
             g_vh=FB_H;g_cy=130*g_s;
             vis_survey=g_rally_paint_world=1;
@@ -59,7 +59,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
                     path_at(&route,(float)i,mode%2?850:250,&survey);
                     survey.yaw+=mode>=2?M_PI:0;
                     survey.pitch=mode%2?-.15f:0;
-                    view_setup(&survey);rally_draw_world(&survey);vis_poses[0]++;
+                    view_setup(&survey);sr_draw_world(&survey);vis_poses[0]++;
                 }
             }
             vis_set=1;
@@ -73,7 +73,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
                             survey.x=obj->x-cosf(a)*distance;survey.y=obj->y-sinf(a)*distance;
                             survey.z=obj->z+h*6000;survey.yaw=a;
                             survey.pitch=atan2f(obj->z-survey.z,distance);
-                            view_setup(&survey);rally_draw_world(&survey);vis_poses[1]++;
+                            view_setup(&survey);sr_draw_world(&survey);vis_poses[1]++;
                         }
                     }
                 }
@@ -89,7 +89,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
         }
 '''+mark)
     for name in {tree.function('emit_face')[0]} | {name for place in (
-                                                  '    int result=rally_visibility_decision(rally_vis_table,radius,point);',
+                                                  '    int result=sr_visibility_decision(rally_vis_table,radius,point);',
                                                   'int nc = mm->ncorner[fi]; vis_unresolved=0;',drawing,mark) for name in tree.files(place)}:
         tree.write(name,declared+tree.text[name])
     return tree.link(build)

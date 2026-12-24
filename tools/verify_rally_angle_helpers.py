@@ -20,10 +20,10 @@ INT3 = C.c_int * 3
 WRAP = '''
 #include "screamerrally/sr_sim_angles.h"
 #include "screamerrally/sr_menu_state.h"
-float replay_turn(unsigned version,float a,float b){return rally_physics_difference(rally_private_physics(version),a,b);}
-float turn(float a,float b){return rally_angle_difference(a,b);}
-float ease(float a,float b,float k){return rally_angle_ease(a,b,k);}
-void look(float out[3],int target[3],int eye[3]){rally_look_angles(out,target,eye);}
+float replay_turn(unsigned version,float a,float b){return sr_physics_difference(sr_private_physics(version),a,b);}
+float turn(float a,float b){return sr_angle_difference(a,b);}
+float ease(float a,float b,float k){return sr_angle_ease(a,b,k);}
+void look(float out[3],int target[3],int eye[3]){sr_look_angles(out,target,eye);}
 '''
 
 

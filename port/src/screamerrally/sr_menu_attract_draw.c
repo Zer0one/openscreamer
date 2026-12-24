@@ -15,7 +15,7 @@
 
 /* Indexed originals publish a black surface before restoring the palette and
  * drawing sprite 2. Switching to the name scene blanks the video again. */
-void rally_attract_blank(int shown, const char *stage)
+void sr_attract_blank(int shown, const char *stage)
 {
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
     g_show_to_k = 0;
@@ -34,7 +34,7 @@ void rally_attract_blank(int shown, const char *stage)
 
 /* The font and sprite banks belong to the race. STARTL 0x2f5bc uses its
  * own sprite list and substitutes the whole attract overlay for the HUD. */
-void rally_attract_draw(const rally_attract_frame *frame, const rally_text_line *text)
+void sr_attract_draw(const sr_attract_frame *frame, const sr_text_line *text)
 {
     int old_origin = g_oy, old_clip[4];
     memcpy(old_clip, g_clip, sizeof old_clip);

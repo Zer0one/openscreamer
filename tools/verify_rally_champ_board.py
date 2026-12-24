@@ -15,15 +15,15 @@ from verify_rally_solo_finish import entries
 
 adapter=r"""
 void champ(int count,int finished,int saved,int replay,int choice,int blink){
-    rally_champ_standings t={.count=count};
+    sr_champ_standings t={.count=count};
     for(int i=0;i<count;i++){
         int rank=count-i;
-        rally_champ_driver *row=t.drivers+(saved?rank-1:i);
-        *row=(rally_champ_driver){.rank=rank,.finished=rank<=finished,.model=(i+1)%5,.team=i%4,.time=61.25f+i};
+        sr_champ_driver *row=t.drivers+(saved?rank-1:i);
+        *row=(sr_champ_driver){.rank=rank,.finished=rank<=finished,.model=(i+1)%5,.team=i%4,.time=61.25f+i};
         snprintf(row->name,4,"%03d",i);
     }
-    snprintf(rally_game_text[17],40,"CONTINUE");snprintf(rally_game_text[18],40,"POSITION");
-    rally_champ_score_board(&t,saved,2,replay,choice,blink);
+    snprintf(sr_game_text[17],40,"CONTINUE");snprintf(sr_game_text[18],40,"POSITION");
+    sr_champ_score_board(&t,saved,2,replay,choice,blink);
 }
 """
 def verify(name,pc,lib,frames=None,labels=None):

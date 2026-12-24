@@ -86,7 +86,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         lib=Path(tmp)/'setup.dylib'
         subprocess.run(['cc','-dynamiclib','-Iport/src','port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','-o',lib],check=True)
-        draw=C.CDLL(str(lib)).rally_setup_editor_draw
+        draw=C.CDLL(str(lib)).sr_setup_editor_draw
         draw.argtypes=[C.POINTER(Editor),C.c_int,C.c_uint,C.c_float,Draw]
         report={}
         for name in profiles:

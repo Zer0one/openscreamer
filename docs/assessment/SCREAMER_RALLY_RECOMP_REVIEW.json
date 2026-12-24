@@ -957,7 +957,7 @@
         "R4"
       ],
       "title": "Guadagni ed eventi audio host",
-      "assessment": "rally_audio_position applica fattore .5, lo skid segue una curva locale, gli impatti hanno guadagni locali. Rimosso il campione di pubblico aggiunto al traguardo. F5.16 verificato su 54 arrivi. Occorre confronto originale per certificare la resa; PCM non basta.",
+      "assessment": "sr_audio_position applica fattore .5, lo skid segue una curva locale, gli impatti hanno guadagni locali. Rimosso il campione di pubblico aggiunto al traguardo. F5.16 verificato su 54 arrivi. Occorre confronto originale per certificare la resa; PCM non basta.",
       "evidence": [
         "port/src/screamerrally/sr_sound.h",
         "docs/assessment/SCREAMER_RALLY_F0.md"

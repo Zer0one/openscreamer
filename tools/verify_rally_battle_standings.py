@@ -26,7 +26,7 @@ static int s2_text(int x,int y,const char*s,int f,int c,int gap){
 static void hud_sprite_px(int x,int y,int id){sprite(x,y,id);}
 '''+code('screamerrally/sr_hud_split')+r'''
 void init(int scale,void *draw,void *icon){g_s=scale;text=draw;sprite=icon;}
-void row(int player,int lap,int target,int place,int flags){rally_battle_standing(player,lap,target,place,flags);}
+void row(int player,int lap,int target,int place,int flags){sr_battle_standing(player,lap,target,place,flags);}
 '''
 Text=C.CFUNCTYPE(C.c_int,C.c_int,C.c_int,C.c_char_p,C.c_int,C.c_int,C.c_int)
 Icon=C.CFUNCTYPE(None,C.c_int,C.c_int,C.c_int)

@@ -30,18 +30,18 @@ int main(int argc,char **argv)
         fb[y*FB_W+x]=bytes==1?value:os_pixel565(value);
     }
     int points[4][2];
-    rally_needle_points(points,g_s,168,angle);
+    sr_needle_points(points,g_s,168,angle);
     if(backend){
         char err[512];
         g_rally_dial_gpu=os_3dfx_open_backend(backend,128,152,err,sizeof err);
         if(!g_rally_dial_gpu)return 5;
-        for(int i=0;i<4;i++)points[i][1]=rally_glide_hud_y(points[i][1]);
-        rally_glide_dial(0,points,NULL);
+        for(int i=0;i<4;i++)points[i][1]=sr_glide_hud_y(points[i][1]);
+        sr_glide_dial(0,points,NULL);
         glide_close();
     }else{
         os_pixel ink=bytes==1?91:os_pixel565(91);
         for(int i=0;i<3;i++)
-            rally_software_needle_line(points[i][0],points[i][1],points[3][0],points[3][1],rally_needle_put,&ink);
+            sr_software_needle_line(points[i][0],points[i][1],points[3][0],points[3][1],sr_needle_put,&ink);
     }
     for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){
         uint16_t value=(uint16_t)fb[y*FB_W+x];
@@ -51,7 +51,7 @@ int main(int argc,char **argv)
 }
 '''
     tree.write('main.c','#define main openscreamer_test_entry\n'+tree.text['main.c'])
-    file=tree.function('rally_glide_dial')[0]
+    file=tree.function('sr_glide_dial')[0]
     tree.write(file,tree.text[file]+shim)
     return tree.link(build)
 

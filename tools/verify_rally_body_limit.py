@@ -54,7 +54,7 @@ def verify(image, addresses, lib):
                     original.f(car+off+12*j+4*k, getattr(b, name)[j][k])
         before = bytes(b.corner)
         original.run(pc(0x1b6c0))
-        assert lib.rally_body_motion(C.byref(b), step)
+        assert lib.sr_body_motion(C.byref(b), step)
         limited += bytes(b.corner) != before
         for name, off in FIELDS:
             assert bytes(getattr(b, name)) == bytes(original.u.mem_read(car+off, 48)), (case, name)
@@ -76,7 +76,7 @@ def main():
         dll = Path(tmp)/'body.dylib'
         subprocess.run(['cc','-Iport/src', '-dynamiclib', '-O2', '-ffp-contract=off', 'port/src/screamerrally/sr_sim_car.c', '-o', dll], check=True)
         lib = C.CDLL(str(dll))
-        lib.rally_body_motion.argtypes = [C.POINTER(Body), C.c_float]
+        lib.sr_body_motion.argtypes = [C.POINTER(Body), C.c_float]
         reports = {}
         for name, image, addresses in collision_profiles(args.image, names, (0x1b6c0,)):
             reports[name] = verify(image, addresses, lib)

@@ -22,15 +22,15 @@ emit=C.CFUNCTYPE(None,C.c_int,C.c_char_p,C.c_int,C.c_int,C.c_int)
 shim=r'''
 #include "screamerrally/sr_sim.h"
 #include "screamerrally/sr_hud_instruments.h"
-static char rally_game_text[64][40];
+static char sr_game_text[64][40];
 static void (*s2_text_centred)(int,const char*,int,int,int);
 '''+code('screamerrally/sr_hud_solo_result')+r'''
 void init(void *cb){s2_text_centred=cb;}
-void label(int i,const char *s){snprintf(rally_game_text[i],40,"%s",s);}
+void label(int i,const char *s){snprintf(sr_game_text[i],40,"%s",s);}
 void draw(int mode,int place,float total,float best,float timer,unsigned flags){
-    rally_session s={0};s.mode=mode;s.place[0]=place;
+    sr_session s={0};s.mode=mode;s.place[0]=place;
     s.timing[0].race_time=total;s.timing[0].best_lap=best;
-    rally_solo_finish_opening(&s,timer,flags);
+    sr_solo_finish_opening(&s,timer,flags);
 }
 '''
 def verify(name,mode,pc,native,labels):

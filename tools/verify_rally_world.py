@@ -78,7 +78,7 @@ def sampled_positions(records):
 def check_track(lib, original, fields, ground, nearest, mmp, unr):
     data = Map()
     buffers = [C.create_string_buffer(b) for b in (mmp,unr)]
-    assert lib.rally_world_map_init(C.byref(data),*(Bytes(C.addressof(p),len(p)-1) for p in buffers))
+    assert lib.sr_world_map_init(C.byref(data),*(Bytes(C.addressof(p),len(p)-1) for p in buffers))
     relocated, table, records = relocate_track(mmp,unr)
     uc = original.machine
     for addr, block in ((MMP,bytes(relocated)),(UNR,unr),(TABLE,table)):
@@ -99,7 +99,7 @@ def check_track(lib, original, fields, ground, nearest, mmp, unr):
         for only in (0,1):
             hit=original.run(ground,only,0)
             height,normal,kind=C.c_int(),(C.c_int*3)(),C.c_int()
-            found=lib.rally_map_ground(C.byref(data),only,x,z,C.byref(height),normal,C.byref(kind))
+            found=lib.sr_map_ground(C.byref(data),only,x,z,C.byref(height),normal,C.byref(kind))
             assert hit==found,(x,z,only,'ground',hit,found)
             if hit and not only:
                 actual=(height.value,*normal,kind.value)
@@ -111,7 +111,7 @@ def check_track(lib, original, fields, ground, nearest, mmp, unr):
             data.flags=flags
             hit=original.run(nearest,walls,0)
             record=(C.c_float*7)()
-            found=lib.rally_map_nearest(C.byref(data),walls,x,z,record)
+            found=lib.sr_map_nearest(C.byref(data),walls,x,z,record)
             assert found==hit,(x,z,walls,flags,found,hit)
             if walls and data.last_wall:
                 ptr,=get(0x11e500,'<I')
@@ -136,7 +136,7 @@ def main():
         dll=Path(work)/'world.dylib'
         subprocess.run(['cc','-Iport/src','-O2','-ffp-contract=off','-dynamiclib','port/src/screamerrally/sr_world.c','-o',dll],check=True)
         lib=C.CDLL(str(dll))
-        lib.rally_world_map_init.argtypes=[C.POINTER(Map),Bytes,Bytes]
+        lib.sr_world_map_init.argtypes=[C.POINTER(Map),Bytes,Bytes]
         baseline=indexed('rally')
         report={}
         for profile in args.profile or [k for k in profiles if k!='s2']:

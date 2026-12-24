@@ -15,42 +15,42 @@ BRIDGE="""
 #include "screamerrally/sr_replay_dos.h"
 #include "screamerrally/sr_sim_grid.h"
 int describe(const unsigned char *disk,const unsigned char *bank,unsigned char *header, int category, int round, int slot,const unsigned char *prior) {
-    rally_profile p;
-    if(!rally_profile_from_dos(&p,disk,RALLY_CHOICE_DISK_BYTES))return 0;
-    rally_choice race=p.choice;
+    sr_profile p;
+    if(!sr_profile_from_dos(&p,disk,SR_CHOICE_DISK_BYTES))return 0;
+    sr_choice race=p.choice;
     if(category>=3){
-        rally_battle_start battle;
-        if(!rally_profile_setup_select(&p,slot))return 0;
+        sr_battle_start battle;
+        if(!sr_profile_setup_select(&p,slot))return 0;
         race=p.choice;
         int models[6];
         if(category==3){
-            if(!rally_battle_prepare(&p,&battle))return 0;
+            if(!sr_battle_prepare(&p,&battle))return 0;
             memcpy(models,battle.models,sizeof models);
-        }else if(!rally_roster_models(models,race.car,2,p.open_league,p.fifth[race.team],2-race.difficulty))return 0;
+        }else if(!sr_roster_models(models,race.car,2,p.open_league,p.fifth[race.team],2-race.difficulty))return 0;
         memcpy(header+360,prior+16,264);
-        rally_dos_unrecorded_rows(header+360,&p,&race,models,category==3?battle.count:1,0,category==3?&battle:NULL);
+        sr_dos_unrecorded_rows(header+360,&p,&race,models,category==3?battle.count:1,0,category==3?&battle:NULL);
         return 1;
     }
     if(category==1)race.automatic=!p.manual[0];
     else if(category==2) {
-        if(!rally_profile_setup_select(&p,slot))return 0;
-        race=p.choice;race.mode=RALLY_TIME_ATTACK;race.laps=3;
-        race.difficulty=rally_dos_word(prior+0x15c);
+        if(!sr_profile_setup_select(&p,slot))return 0;
+        race=p.choice;race.mode=SR_TIME_ATTACK;race.laps=3;
+        race.difficulty=sr_dos_word(prior+0x15c);
     }else {
-        if(!rally_profile_setup_select(&p,slot) || !rally_championship_start(&p,p.open_league,17))return 0;
+        if(!sr_profile_setup_select(&p,slot) || !sr_championship_start(&p,p.open_league,17))return 0;
         p.championship.round=round;
-        if(!rally_championship_next(&p,&race))return 0;
+        if(!sr_championship_next(&p,&race))return 0;
     }
     int models[6];
-    if(!rally_roster_models(models,race.car,category,p.open_league,p.fifth[race.team],category==2?2-p.choice.difficulty:2-race.difficulty))return 0;
-    int length=rally_lap_slot(p.choice.laps);
-    rally_score_row total,lap;
-    if(!rally_score_read(&p.scores,rally_score_length_group(category,race.track-1,length),0,&total) ||
-       !rally_score_read(&p.scores,rally_score_group(category,race.track-1,length,1),0,&lap))return 0;
+    if(!sr_roster_models(models,race.car,category,p.open_league,p.fifth[race.team],category==2?2-p.choice.difficulty:2-race.difficulty))return 0;
+    int length=sr_lap_slot(p.choice.laps);
+    sr_score_row total,lap;
+    if(!sr_score_read(&p.scores,sr_score_length_group(category,race.track-1,length),0,&total) ||
+       !sr_score_read(&p.scores,sr_score_group(category,race.track-1,length,1),0,&lap))return 0;
     if(category==2){
         float splits[5];memcpy(splits,prior+0x12c,sizeof splits);
-        rally_dos_attack_header(header,bank,&p,&race,models,total.time,lap.time,splits,prior,NULL);
-    }else rally_dos_ranked_header(header,bank,&p,&race,models,total.time,lap.time,prior);
+        sr_dos_attack_header(header,bank,&p,&race,models,total.time,lap.time,splits,prior,NULL);
+    }else sr_dos_ranked_header(header,bank,&p,&race,models,total.time,lap.time,prior);
     return 1;
 }
 """

@@ -27,7 +27,7 @@ def collect(build, data, tmp):
                  r.tuning.spec.max_steer,r.suspension.grounded,b->speed,r.tuning.spec.top_speed,
                  r.tuning.spec.alignment,lateral};
   for(int j=0;j<4;j++){
-   const rally_surface *s=&r.track.surface[r.contact[j].kind];
+   const sr_surface *s=&r.track.surface[r.contact[j].kind];
    row[10+j]=s->grip[r.tuning.tyre];row[14+j]=(float)s->roughness;
   }
   if(!log || fwrite(row,sizeof row,1,log)!=1)abort();

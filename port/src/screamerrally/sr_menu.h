@@ -3,8 +3,8 @@
 
 #include "screamerrally/sr_menu_text.h"
 
-extern rally_text_line rally_strings[260];
+extern sr_text_line sr_strings[260];
 
-int rally_menu(void);
+int sr_menu(void);
 
 #endif

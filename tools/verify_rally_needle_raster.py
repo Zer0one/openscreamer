@@ -64,7 +64,7 @@ if __name__=='__main__':
         source=root/'needle.c'
         source.write_text('#include "screamerrally/sr_hud_instruments.h"\n'
                           'static void put(void *p,int x,int y){((unsigned char*)p)[128*y+x]=91;}\n'
-                          'void line(void *p,int x,int y,int ex,int ey){rally_software_needle_line(x,y,ex,ey,put,p);}\n')
+                          'void line(void *p,int x,int y,int ex,int ey){sr_software_needle_line(x,y,ex,ey,put,p);}\n')
         lib=root/'needle.dylib'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'-o',lib],check=True)
         raster=C.CDLL(str(lib)).line

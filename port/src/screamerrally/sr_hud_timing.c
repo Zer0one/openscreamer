@@ -9,47 +9,47 @@
 #include "screamerrally/sr_sim_laps.h"
 
 /* Both columns use fixed-width digits. The right column reserves a sign. */
-void rally_sector_reset(rally_timing_hud *hud,float first_record)
+void sr_sector_reset(sr_timing_hud *hud,float first_record)
 {
     for(int i=0;i<5;i++){
         strcpy(hud->sector_time[i],"\1--:--:--");
         strcpy(hud->sector_delta[i],"\1 --:--:--");
     }
-    rally_format_race_time(hud->sector_delta[0]+2,sizeof hud->sector_delta[0]-2,first_record);
+    sr_format_race_time(hud->sector_delta[0]+2,sizeof hud->sector_delta[0]-2,first_record);
 }
 
-void rally_sector_event(rally_timing_hud *hud,const rally_race_event *event,
-                               const rally_race_car *car,const float records[5])
+void sr_sector_event(sr_timing_hud *hud,const sr_race_event *event,
+                               const sr_race_car *car,const float records[5])
 {
-    if(event->events&RALLY_EVENT_LAP)hud->sector_hold=4.f;
-    if(!(event->events&RALLY_EVENT_SPLIT))return;
+    if(event->events&SR_EVENT_LAP)hud->sector_hold=4.f;
+    if(!(event->events&SR_EVENT_SPLIT))return;
     int i=event->slot;
-    rally_format_race_time(hud->sector_time[i]+1,sizeof hud->sector_time[i]-1,car->split_time[i]);
+    sr_format_race_time(hud->sector_time[i]+1,sizeof hud->sector_time[i]-1,car->split_time[i]);
     if(records[i]==3599.999f)return;
     hud->sector_delta[i][1]=event->gap_sign>0?'+':'-';
-    rally_format_race_time(hud->sector_delta[i]+2,sizeof hud->sector_delta[i]-2,event->gap);
+    sr_format_race_time(hud->sector_delta[i]+2,sizeof hud->sector_delta[i]-2,event->gap);
     if(i+1<5){
         hud->sector_delta[i+1][1]=' ';
-        rally_format_race_time(hud->sector_delta[i+1]+2,sizeof hud->sector_delta[i+1]-2,records[i+1]);
+        sr_format_race_time(hud->sector_delta[i+1]+2,sizeof hud->sector_delta[i+1]-2,records[i+1]);
     }
 }
 
 /* The original HUD refreshes the active split on presentation. The physics
  * callback consumes that value when comparing the next crossing to its record. */
-void rally_sector_frame(rally_timing_hud *hud,rally_race_car *car,
-                               const rally_race_rules *rules,float elapsed,
+void sr_sector_frame(sr_timing_hud *hud,sr_race_car *car,
+                               const sr_race_rules *rules,float elapsed,
                                const char *this_lap,const char *best_lap)
 {
     int refresh=1;
     if(hud->sector_hold>0.f){
         hud->sector_hold-=elapsed;
         refresh=hud->sector_hold<0.f;
-        if(refresh)rally_sector_reset(hud,rules->split_record[0]);
+        if(refresh)sr_sector_reset(hud,rules->split_record[0]);
     }
     if(refresh){
         int i=car->furthest_split%5;
         car->split_time[i]=car->lap_time;
-        rally_format_race_time(hud->sector_time[i]+1,sizeof hud->sector_time[i]-1,car->lap_time);
+        sr_format_race_time(hud->sector_time[i]+1,sizeof hud->sector_time[i]-1,car->lap_time);
     }
     int old_native=g_hud_native;
     g_hud_native=1;
@@ -62,34 +62,34 @@ void rally_sector_frame(rally_timing_hud *hud,rally_race_car *car,
         s2_text(266*g_s,y,hud->sector_delta[i],3,1,-1);
     }
     char time[32]={1};
-    rally_format_race_time(time+1,sizeof time-1,car->lap_time);
+    sr_format_race_time(time+1,sizeof time-1,car->lap_time);
     s2_text(8*g_s,16*g_s,this_lap,3,3,-1);
     s2_text(8*g_s,24*g_s,time,3,1,-1);
-    rally_format_race_time(time+1,sizeof time-1,rules->lap_record);
+    sr_format_race_time(time+1,sizeof time-1,rules->lap_record);
     s2_text(270*g_s,16*g_s,best_lap,3,3,-1);
     s2_text(270*g_s,24*g_s,time,3,1,-1);
     g_hud_native=old_native;
 }
 
-void rally_timing_event(rally_timing_hud *hud,const rally_race_event *event,int player)
+void sr_timing_event(sr_timing_hud *hud,const sr_race_event *event,int player)
 {
     if(event->gap_sign){
         hud->gap[0]=1;
         hud->gap[1]=event->gap_sign>0?'+':'-';
-        rally_format_race_time(hud->gap+2,sizeof hud->gap-2,event->gap);
+        sr_format_race_time(hud->gap+2,sizeof hud->gap-2,event->gap);
         hud->gap_time=4.f;
     }
-    if(!player && (event->events&RALLY_EVENT_LAP_RECORD))hud->best_time=4.f;
+    if(!player && (event->events&SR_EVENT_LAP_RECORD))hud->best_time=4.f;
 }
 
-void rally_draw_gap(const rally_timing_hud *hud,int split,int player,int place)
+void sr_draw_gap(const sr_timing_hud *hud,int split,int player,int place)
 {
     if(hud->gap_time<=0.f || (split && place!=2))return;
     int positive=hud->gap[1]=='+';
     s2_text_centred(35+100*player,hud->gap,positive?8:7,positive?3:1,-1);
 }
 
-void rally_draw_best_lap(rally_timing_hud *hud,float elapsed,const char *label)
+void sr_draw_best_lap(sr_timing_hud *hud,float elapsed,const char *label)
 {
     hud->best_time=fmaxf(0.f,hud->best_time-elapsed);
     if((int)(hud->best_time*2.f)&1)s2_text_centred(15,label,0,1,2);
@@ -97,7 +97,7 @@ void rally_draw_best_lap(rally_timing_hud *hud,float elapsed,const char *label)
 
 /* 0x3ad20: the pause flag and primary trackside view bypass both the draw
  * and timer update. A driver facing the right way clears their own timer. */
-void rally_wrong_way(float *timer,float direction,float elapsed,int player,
+void sr_wrong_way(float *timer,float direction,float elapsed,int player,
                             int split,int paused,int view,const char *label)
 {
     if(paused || view==1 || (!split && player))return;

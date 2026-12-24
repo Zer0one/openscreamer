@@ -16,7 +16,7 @@ assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67
 root=Path(__file__).resolve().parents[1];library=args.output.resolve()/'tyre-native.dylib'
 subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/screamerrally/sr_sim_car.c'),'-o',str(library)],check=True)
 r=Original(image);rng=random.Random(87);max_position=0.;max_error=0.;different=0
-l=C.CDLL(str(library));l.rally_tyre_step.argtypes=[C.POINTER(State),C.POINTER(Input)];l.rally_tyre_step.restype=C.c_int
+l=C.CDLL(str(library));l.sr_tyre_step.argtypes=[C.POINTER(State),C.POINTER(Input)];l.sr_tyre_step.restype=C.c_int
 entry=0x1b0100
 r.u.mem_write(entry,b'\xff\x74\x24\x04\xe8'+struct.pack('<i',0x185a4-(entry+9))+b'\xd9\x1d'+struct.pack('<I',0x1b0000)+b'\xc3')
 for case in range(8000):
@@ -33,7 +33,7 @@ for case in range(8000):
  r.f(r.STACK+4,i.angle)
 
  r.run(entry,edx=i.wheel)
- s=State();assert l.rally_tyre_step(C.byref(s),C.byref(i))
+ s=State();assert l.sr_tyre_step(C.byref(s),C.byref(i))
  expected=[r.getf(r.CAR+0x514+12*i.wheel+4*k) for k in range(3)]
  values=list(s.position)
  max_position=max(max_position,*(abs(a-b) for a,b in zip(expected,values)))

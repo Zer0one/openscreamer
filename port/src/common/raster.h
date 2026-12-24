@@ -32,7 +32,7 @@ typedef struct { float x, y, z, u, v; } vtx;
  */
 typedef struct {
     int count, min_x, max_x;
-    rally_column_vertex vertex[RALLY_CLIP_CAPACITY];
+    sr_column_vertex vertex[SR_CLIP_CAPACITY];
     double inv_z, inv_z_x, inv_z_y;     /* the face's 1/z over the screen */
 } rally_soft_face;
 

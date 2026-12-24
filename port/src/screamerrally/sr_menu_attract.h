@@ -9,17 +9,17 @@
 typedef struct {
     int stage, group, ending;
     float shown, pause, black;
-} rally_attract;
+} sr_attract;
 
 typedef struct {
     int clear, sprite, y, first_line, lines, text_y, finish;
     float white, black;
-} rally_attract_frame;
+} sr_attract_frame;
 
-static inline rally_attract_frame rally_attract_step(rally_attract *s, float dt, int skip,
-                                                     const rally_text_line *text, int count)
+static inline sr_attract_frame sr_attract_step(sr_attract *s, float dt, int skip,
+                                                     const sr_text_line *text, int count)
 {
-    rally_attract_frame frame = {.sprite = -1};
+    sr_attract_frame frame = {.sprite = -1};
     if (skip) s->ending = 1;
     switch (s->stage) {
     case 0:
@@ -86,7 +86,7 @@ static inline rally_attract_frame rally_attract_step(rally_attract *s, float dt,
     frame.black = s->black;
     if (s->ending && s->stage >= 4) s->black += 2.f * dt;
     if (s->ending && (s->stage < 3 || s->black >= 1)) {
-        frame = (rally_attract_frame){.clear = 1, .sprite = 2, .y = 40, .finish = 1};
+        frame = (sr_attract_frame){.clear = 1, .sprite = 2, .y = 40, .finish = 1};
     }
     return frame;
 }

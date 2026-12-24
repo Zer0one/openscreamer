@@ -49,26 +49,26 @@ def translate(base, target):
 shim=r'''
 #include "screamerrally/sr_menu_state.h"
 int initial_quota(int league,int highest_unlocked) {
-    rally_profile profile;
-    rally_profile_init(&profile);
+    sr_profile profile;
+    sr_profile_init(&profile);
     profile.open_league=highest_unlocked;
-    if(!rally_championship_start(&profile,league,1))return -1;
+    if(!sr_championship_start(&profile,league,1))return -1;
     return profile.championship.weather_left;
 }
 int select_weather(unsigned seed,int league,int round,int left,int out[4]){
-    rally_profile profile;
-    rally_profile_init(&profile);
+    sr_profile profile;
+    sr_profile_init(&profile);
     profile.open_league=3;
-    if(!rally_championship_start(&profile,league,seed))return 0;
+    if(!sr_championship_start(&profile,league,seed))return 0;
     profile.championship.round=round;
     profile.championship.weather_left=left;
-    rally_choice choice;
-    if(!rally_championship_next(&profile,&choice))return 0;
+    sr_choice choice;
+    if(!sr_championship_next(&profile,&choice))return 0;
     out[0]=choice.track-1;
     out[1]=choice.condition;
     out[2]=choice.difficulty;
     uint32_t next;
-    if(rally_championship_weather(&profile.championship,&next)!=choice.condition)return 0;
+    if(sr_championship_weather(&profile.championship,&next)!=choice.condition)return 0;
     out[3]=(int32_t)next;
     return profile.championship.weather_left==left;
 }

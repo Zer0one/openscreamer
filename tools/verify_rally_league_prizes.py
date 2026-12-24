@@ -13,15 +13,15 @@ from verify_rally_car import Original
 SHIM="""
 #include "screamerrally/sr_menu_state.h"
 int prize(int level,int team,int extra,int unlocked,int mask,int winner,int *out){
-    rally_profile p;
-    rally_profile_init(&p);
+    sr_profile p;
+    sr_profile_init(&p);
     p.choice.team=team;p.open_league=level;
-    if(!rally_championship_start(&p,level,1))return 0;
+    if(!sr_championship_start(&p,level,1))return 0;
     p.open_league=unlocked;p.open_tracks=3+extra;
     for(int i=0;i<4;i++)p.fifth[i]=(mask>>i)&1;
-    p.championship.active=0;p.championship.round=rally_league[level][0];
+    p.championship.active=0;p.championship.round=sr_league[level][0];
     p.championship.points[winner]=12;
-    int success=rally_championship_collect_prize(&p);
+    int success=sr_championship_collect_prize(&p);
     out[0]=p.open_tracks-3;out[1]=p.open_league;
     for(int i=0;i<4;i++)out[2+i]=p.fifth[i];
     return success?1:2;

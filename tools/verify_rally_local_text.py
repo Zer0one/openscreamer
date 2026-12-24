@@ -97,8 +97,8 @@ def main():
         code = '''#include "screamerrally/sr_menu_text.h"
 #include <string.h>
 int main(void){
-    static rally_text_line lines[512];
-    int count=rally_read_local_lines(stdin,lines,512);
+    static sr_text_line lines[512];
+    int count=sr_read_local_lines(stdin,lines,512);
     for(int i=0;i<count;++i) fwrite(lines[i],1,strlen(lines[i])+1,stdout);
     return ferror(stdin)||ferror(stdout);
 }'''

@@ -149,7 +149,7 @@ int main(int argc,char **argv)
     /* DOSBox-X RGB565 write at dither phase (0,0), alpha 102 over blue. */
     c=frame[4*32+4];assert((c&0xffffff)==0x600090);
     /* Reciprocal W=2^-12 selects original fog slot 48 with no fraction. */
-    uint8_t fog_table[64];assert(rally_glide_fog_table(fog_table,-25000,0));
+    uint8_t fog_table[64];assert(sr_glide_fog_table(fog_table,-25000,0));
     m=(os_3dfx_material){.type=128,.width=1,.height=1,.flat_rgb=0xffff0000};
     for(unsigned i=0;i<3;i++)v[i].reciprocal_z=1.f/4096;
     assert(os_3dfx_begin(r,frame,sizeof frame)==0);

@@ -20,15 +20,15 @@ WRAPPER = """
 static int mirror;
 void rear(int selected){mirror=selected;}
 void project(float x, float y, float z, float *screen) {
-    rally_glide_project_logical(x,y,z,0,mirror,mirror?45:260,screen);
-    rally_glide_viewport(screen,mirror,640,480);
+    sr_glide_project_logical(x,y,z,0,mirror,mirror?45:260,screen);
+    sr_glide_viewport(screen,mirror,640,480);
 }
 void cross_edge(const float *a, const float *b, float *screen) {
     int64_t za = llrintf(a[2]), zb = llrintf(b[2]);
-    float x = (float)rally_near_coordinate(a[0], b[0], za, zb);
-    float y = (float)rally_near_coordinate(a[1], b[1], za, zb);
-    rally_glide_project_logical(x,y,0,1,mirror,mirror?45:260,screen);
-    rally_glide_viewport(screen,mirror,640,480);
+    float x = (float)sr_near_coordinate(a[0], b[0], za, zb);
+    float y = (float)sr_near_coordinate(a[1], b[1], za, zb);
+    sr_glide_project_logical(x,y,0,1,mirror,mirror?45:260,screen);
+    sr_glide_viewport(screen,mirror,640,480);
 }
 """
 

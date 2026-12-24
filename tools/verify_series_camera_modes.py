@@ -44,9 +44,9 @@ def native_library(directory):
     directory.mkdir(parents=True,exist_ok=True)
     source=directory/'camera-wrapper.c'
     source.write_text('''#include "screamerrally/sr_race_camera.h"
-void camera_update(rally_camera_pose *p,const rally_camera_input *i,const float *e,int mode,int changed,int held) {
- if(mode==4)rally_camera_attached(p,i,e,changed,held);
- else rally_camera_in_car(p,i,mode==5);
+void camera_update(sr_camera_pose *p,const sr_camera_input *i,const float *e,int mode,int changed,int held) {
+ if(mode==4)sr_camera_attached(p,i,e,changed,held);
+ else sr_camera_in_car(p,i,mode==5);
 }
 ''')
     library=directory.resolve()/'camera.dylib'

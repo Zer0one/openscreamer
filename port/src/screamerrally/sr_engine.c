@@ -28,10 +28,10 @@ int sr_part(int argc, char **argv)
         fprintf(stderr,"Screamer Rally requires 10000000 bytes of game memory.\n");
         return 1;
     }
-    if(!rally_load_race_tables()){
+    if(!sr_load_race_tables()){
         fprintf(stderr,"Rally: unable to load GAME race tables\n");
         return 1;
     }
-    if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return rally_menu();
-    return rally_viewer(argc,argv);
+    if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return sr_menu();
+    return sr_viewer(argc,argv);
 }

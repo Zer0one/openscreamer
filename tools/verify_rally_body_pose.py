@@ -11,15 +11,15 @@ from rally_menu_fixups import profiles
 
 WRAPPER = """
 #include "screamerrally/sr_draw_transform.h"
-int trig(int angle,int component){return rally_turn_table[angle][component];}
+int trig(int angle,int component){return sr_turn_table[angle][component];}
 void pose(const int *actor,const int *eye,const int *block,int *out)
 {
-    rally_rotation body=rally_rotation_make(actor+3);
-    rally_rotation camera=rally_rotation_make(eye);
-    rally_rotation view=rally_rotation_inverse(&camera);
+    sr_rotation body=sr_rotation_make(actor+3);
+    sr_rotation camera=sr_rotation_make(eye);
+    sr_rotation view=sr_rotation_inverse(&camera);
     int relative[3];
     for(int i=0;i<3;i++)relative[i]=actor[i]-eye[i+3];
-    rally_body_transform(&body,&view,relative,block+3,block,out);
+    sr_body_transform(&body,&view,relative,block+3,block,out);
 }
 """
 

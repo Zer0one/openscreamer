@@ -15,21 +15,21 @@ from verify_series_camera_modes import fixtures, PAIRS
 wrapper = """
 #include "screamerrally/sr_race_trackside.h"
 void pose(unsigned char *c,const unsigned char *object,int kind,float dt){
-    rally_trackside_row row;
-    rally_chase_pose p;
+    sr_trackside_row row;
+    sr_chase_pose p;
     float orbit[2],speed;
     int position[3],current,previous;
     memcpy(&row,c+0x60,32);row.kind=kind;
     memcpy(&p,c+0x48,24);memcpy(orbit,c+0x38,8);
     memcpy(position,object,12);memcpy(&speed,object+0x28,4);
     memcpy(&current,c+0x24,4);memcpy(&previous,c+0x28,4);
-    rally_trackside_pose(&p,&row,position,speed,dt,current!=previous,orbit);
+    sr_trackside_pose(&p,&row,position,speed,dt,current!=previous,orbit);
     memcpy(c+0x48,&p,24);memcpy(c+0x38,orbit,8);
 }
 int nearest(const unsigned char *rows,int count,int current,const int *position){
-    rally_trackside cam={.count=count,.index=current};
+    sr_trackside cam={.count=count,.index=current};
     memcpy(cam.rows,rows,count*32);
-    return rally_trackside_nearest(&cam,position);
+    return sr_trackside_nearest(&cam,position);
 }
 """
 

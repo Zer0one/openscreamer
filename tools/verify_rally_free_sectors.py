@@ -22,28 +22,28 @@ static int g_s,g_hud_native;
 static void (*s2_text)(int,int,const char*,int,int,int);
 static void s2_text_centred(int y,const char*s,int f,int c,int gap){}
 '''+code('screamerrally/sr_hud_timing')+r'''
-static rally_timing_hud hud;
-static rally_race_rules rules;
-static rally_race_car car;
+static sr_timing_hud hud;
+static sr_race_rules rules;
+static sr_race_car car;
 void setup(int scale,void *draw,float *records,float lap_record){
     g_s=scale;s2_text=draw;
-    rules=(rally_race_rules){.mode=8,.entrants=1,.target_laps=3,.lap_record=lap_record};
+    rules=(sr_race_rules){.mode=8,.entrants=1,.target_laps=3,.lap_record=lap_record};
     memcpy(rules.split_record,records,sizeof rules.split_record);
-    rally_race_init(&car);
-    hud=(rally_timing_hud){0};
-    rally_sector_reset(&hud,records[0]);
+    sr_race_init(&car);
+    hud=(sr_timing_hud){0};
+    sr_sector_reset(&hud,records[0]);
 }
 void hold(float time){hud.sector_hold=time;}
 void frame(float time,float elapsed){
     car.lap_time=time;
-    rally_sector_frame(&hud,&car,&rules,elapsed,"THIS LAP","BEST LAP");
+    sr_sector_frame(&hud,&car,&rules,elapsed,"THIS LAP","BEST LAP");
 }
 int cross(float time){
     int leader=0;
-    rally_race_event e;
+    sr_race_event e;
     car.race_time=car.lap_time=time;
-    if(!rally_race_split(&car,&rules,1,1,1,time,&leader,&e))return 0;
-    rally_sector_event(&hud,&e,&car,rules.split_record);
+    if(!sr_race_split(&car,&rules,1,1,1,time,&leader,&e))return 0;
+    sr_sector_event(&hud,&e,&car,rules.split_record);
     return 1;
 }
 '''

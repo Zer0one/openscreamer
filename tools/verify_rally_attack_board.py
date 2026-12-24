@@ -20,29 +20,29 @@ shim=r'''
 #include "screamerrally/sr_hud_instruments.h"
 static void (*send)(int,int,int,int,int,int,const char*);
 static int g_s,clip;
-static char rally_game_text[64][40];
+static char sr_game_text[64][40];
 static void s2_sprite_centred(int y,int id){send(0,id,y,0,0,0,"");}
-static void rally_hud_shade(int x,int y,int w,int h){send(1,x*g_s,y*g_s,w*g_s,h*g_s,0,"");}
+static void sr_hud_shade(int x,int y,int w,int h){send(1,x*g_s,y*g_s,w*g_s,h*g_s,0,"");}
 static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int font,int colour,int gap){send(2,x,y,font,colour,clip,t);}
-static void rally_result_clip(int t,int b){clip=t;}
+static void sr_result_clip(int t,int b){clip=t;}
 static void hud_sprite_draw(int x,int y,int id){send(3,x,y,id,clip,0,"");}
 #include "screamerrally/sr_sim.h"
 #include "screamerrally/sr_hud_champ_result.h"
 '''+code('screamerrally/sr_hud_scores')+r'''
-static rally_choice_disk disk;
+static sr_choice_disk disk;
 void start(int scale,void *out){
     g_s=scale;send=out;
-    snprintf(rally_game_text[13],40,"REPLAY");snprintf(rally_game_text[14],40,"AGAIN");snprintf(rally_game_text[15],40,"EXIT");
-    rally_choice_disk_init(&disk);
+    snprintf(sr_game_text[13],40,"REPLAY");snprintf(sr_game_text[14],40,"AGAIN");snprintf(sr_game_text[15],40,"EXIT");
+    sr_choice_disk_init(&disk);
     for(int i=0;i<15;i++){
-        rally_score_row r={.time=60+i+.25f,.team=(i+2)%4,.model=(i+1)%5};
-        snprintf(r.name,sizeof r.name,"%03d",i);rally_score_insert(&disk,0,&r);
+        sr_score_row r={.time=60+i+.25f,.team=(i+2)%4,.model=(i+1)%5};
+        snprintf(r.name,sizeof r.name,"%03d",i);sr_score_insert(&disk,0,&r);
     }
 }
 void frame(int arcade,int choices,int rank,int choice,int blink,float timer,float dt,int *first,float *phase){
-    rally_score_scroll_state s={*phase,*first};clip=0;
-    rally_solo_score_board(&disk,0,rank,2,arcade,choices,choice,blink,timer,dt,&s);
+    sr_score_scroll_state s={*phase,*first};clip=0;
+    sr_solo_score_board(&disk,0,rank,2,arcade,choices,choice,blink,timer,dt,&s);
     *first=s.first;*phase=s.scroll;
 }
 '''

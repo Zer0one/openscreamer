@@ -120,10 +120,10 @@ class Preview:
 
 def measured(build,tmp):
     tree=SourceTree(tmp)
-    at='  rally_draw_menu_objects(objects,count,&cam,0);'
+    at='  sr_draw_menu_objects(objects,count,&cam,0);'
     tree.replace(at,'''  if(page==9){
    printf("PREVIEW-CAMERA %d %d %d %d %d %d\\n",cam.a[0],cam.a[1],cam.a[2],cam.x,cam.y,cam.z);
-   printf("PREVIEW %zu %d %a",rally_ui->script_at,selection,dt);
+   printf("PREVIEW %zu %d %a",sr_ui->script_at,selection,dt);
    for(int i=0;i<count;i++)printf(" %s %d %d %d %d",objects[i].name,objects[i].x,objects[i].y,objects[i].z,objects[i].a[1]);
    printf("\\n");
   }

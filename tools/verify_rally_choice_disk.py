@@ -15,31 +15,31 @@ def check(native,fixture):
     result={}
     for name in rank_entries:
         def compare(stage,original):
-            if stage=='defaults':native.rally_choice_disk_init(disk)
-            else:native.rally_choice_disk_decode(disk,fixture)
+            if stage=='defaults':native.sr_choice_disk_init(disk)
+            else:native.sr_choice_disk_decode(disk,fixture)
             if disk.raw!=original:
                 differences=[hex(i) for i,(a,b) in enumerate(zip(disk.raw,original)) if a!=b]
                 raise AssertionError((name,stage,len(differences),differences[:16]))
             if stage=='decoded':
-                native.rally_choice_disk_encode(disk,encoded)
+                native.sr_choice_disk_encode(disk,encoded)
                 assert encoded.raw==fixture
         x86=exercise(name,fixture,compare)
         results=[]
         for case in x86['rank_cases']:
             # STARTL fixture uses Arcade, first circuit and first length slot.
-            groups=[native.rally_score_group(0,0,0,lap) for lap in (0,1)]
+            groups=[native.sr_score_group(0,0,0,lap) for lap in (0,1)]
             for group,time in zip(groups,[case['total_time'],case['lap_time']]):
-                native.rally_choice_disk_init(disk)
+                native.sr_choice_disk_init(disk)
                 for i in range(15):
-                    assert native.rally_score_insert(disk,group,C.byref(Row(10+i,f'{i:03d}'.encode(),0,2,3)))==i
+                    assert native.sr_score_insert(disk,group,C.byref(Row(10+i,f'{i:03d}'.encode(),0,2,3)))==i
                 rank=-5
                 if case['case']!='not_finished':
-                    rank=native.rally_score_insert(disk,group,C.byref(Row(time,b'NEW',0,2,3)))
+                    rank=native.sr_score_insert(disk,group,C.byref(Row(time,b'NEW',0,2,3)))
                 if group==groups[0]:assert rank==case['returned_index']
                 expected=[(float(i+10),f'{i:03d}'.encode()) for i in range(15)]
                 if rank>=0:expected.insert(rank,(time,b'NEW'))
                 for index,(t,n) in enumerate(expected[:15]):
-                    row=Row();assert native.rally_score_read(disk,group,index,C.byref(row))
+                    row=Row();assert native.sr_score_read(disk,group,index,C.byref(row))
                     assert (row.time,row.name,row.replay,row.team,row.model)==(t,n,0,2,3)
             results.append(case['case'])
         result[name]=dict(bytes=size,groups=105,places=15,rank_cases=results,defaults=x86['defaults_sha256'])

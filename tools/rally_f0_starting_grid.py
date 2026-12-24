@@ -41,7 +41,7 @@ def compare(name,lib):
     rng=random.Random(28196)
     for i in range(160):
         x,z,yaw = (C.c_float(rng.uniform(-m,m)).value for m in (100000,100000,7))
-        for attack,pc,slots,service in [(False,grid,6,lib.rally_grid_position),(True,start,2,lib.rally_attack_position)]:
+        for attack,pc,slots,service in [(False,grid,6,lib.sr_grid_position),(True,start,2,lib.sr_attack_position)]:
             for side in range(slots):
                 dos.i(slot,side)
                 dos.u.reg_write(UC_X86_REG_EBX,0)
@@ -62,7 +62,7 @@ if __name__=='__main__':
         dylib=Path(tmp)/'grid.dylib'
         subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/screamerrally/sr_sim_grid.c','-o',str(dylib)],check=True)
         lib=C.CDLL(str(dylib))
-        for service in (lib.rally_grid_position,lib.rally_attack_position):
+        for service in (lib.sr_grid_position,lib.sr_attack_position):
             service.argtypes=[C.POINTER(C.c_int),C.c_float,C.c_float,C.c_float,C.c_int]
         result={n:compare(n,lib) for n in profiles if n!='s2'}
     (directory/'starting-grid.json').write_text(json.dumps(result,indent=2)+'\n')

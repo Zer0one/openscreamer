@@ -4,6 +4,6 @@
 
 #include "common/view.h"
 
-void rally_draw_world(const camera *cam);
+void sr_draw_world(const camera *cam);
 
 #endif

@@ -23,23 +23,23 @@ typedef struct {
     int id;
     int tie;
     int16_t weight;
-} rally_draw_entry;
+} sr_draw_entry;
 
-static int rally_draw_order(const void *left, const void *right)
+static int sr_draw_order(const void *left, const void *right)
 {
-    const rally_draw_entry *a = left, *b = right;
+    const sr_draw_entry *a = left, *b = right;
     return a->weight == b->weight ? a->tie - b->tie : a->weight - b->weight;
 }
 
-void rally_draw_world(const camera *cam)
+void sr_draw_world(const camera *cam)
 {
-    static rally_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
+    static sr_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
     int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
-    rally_rotation camera_axes = rally_rotation_make(angles), view = rally_rotation_inverse(&camera_axes);
-    const int16_t *turn = rally_turn_table[2047-angles[1]];
+    sr_rotation camera_axes = sr_rotation_make(angles), view = sr_rotation_inverse(&camera_axes);
+    const int16_t *turn = sr_turn_table[2047-angles[1]];
     int far_z = g_rally_track_far, end = -far_z-4096;
-    rally_scene_axis xbounds=rally_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
-    rally_scene_axis zbounds=rally_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
+    sr_scene_axis xbounds=sr_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
+    sr_scene_axis zbounds=sr_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
     const uint8_t *cells;
     int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
     uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
@@ -65,10 +65,10 @@ void rally_draw_world(const camera *cam)
             so = &shadow;
         }
         int dx = (int)so->x - (int)cam->x, dy = (int)so->y - (int)cam->y, dz = (int)so->z - (int)cam->z;
-        if (dynamic && !rally_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
-        uint32_t units=rally_scene_distance(dx,dy,dz);
+        if (dynamic && !sr_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
+        uint32_t units=sr_scene_distance(dx,dy,dz);
         const int delta[3] = {dx,dz,dy};
-        if (units>=range || !rally_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
+        if (units>=range || !sr_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
         /* The low word of the DOS sort key is the insertion offset. Within
          * each cell layer 1 precedes layer 0. Dynamic effects follow scenery,
          * then each driver's shadow is inserted just before its body. */
@@ -82,9 +82,9 @@ void rally_draw_world(const camera *cam)
         } else {
             tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
         }
-        entries[count++] = (rally_draw_entry){id,tie,rally_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
+        entries[count++] = (sr_draw_entry){id,tie,sr_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
     }
-    qsort(entries, (size_t)count, sizeof *entries, rally_draw_order);
+    qsort(entries, (size_t)count, sizeof *entries, sr_draw_order);
     for (int i = 0; i < count; ++i) {
         int id = entries[i].id;
         int dynamic = id >= g_scene->count;

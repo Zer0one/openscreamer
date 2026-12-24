@@ -14,7 +14,7 @@ from source_tree import SourceTree
 def instrument(build, work, seam=False):
     tree=SourceTree(work)
     marker='        g_hide=drive_mode'
-    tree.replace(marker,'        observed_record=rally_ranked_cursor.index;\n'+marker)
+    tree.replace(marker,'        observed_record=sr_ranked_cursor.index;\n'+marker)
     tree.prepend(marker,'extern int observed_record;\n')
     watch=r'''
 int observed_record;

@@ -20,7 +20,7 @@ def instrument(build, tmp):
     tree.prepend(lookup,'''#include <stdio.h>
 #include <stdlib.h>
 static unsigned long hits[50][200];
-extern int rally_easing_row(float);
+extern int sr_easing_row(float);
 __attribute__((destructor)) static void emit_reads(void) {
     FILE *out=fopen(getenv("RALLY_SPRING_COUNTS"),"w");
     if (!out) abort();
@@ -29,7 +29,7 @@ __attribute__((destructor)) static void emit_reads(void) {
     if(fclose(out)) abort();
 }
 ''')
-    tree.before(lookup,'hits[rally_easing_row(in->step)][in->spring_rate[i]]++;\n                ')
+    tree.before(lookup,'hits[sr_easing_row(in->step)][in->spring_rate[i]]++;\n                ')
     return tree.link(build)
 
 

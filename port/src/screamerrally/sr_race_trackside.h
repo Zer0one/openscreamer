@@ -12,21 +12,21 @@ typedef struct {
     float angle[3];
     int kind;
     float factor;
-} rally_trackside_row;
+} sr_trackside_row;
 typedef struct {
-    rally_trackside_row rows[80];
+    sr_trackside_row rows[80];
     int count, index, followed, advance;
     float orbit[2];
-} rally_trackside;
+} sr_trackside;
 
 /* STARTL 0x2556b subtracts two saved floats in the x87 register before
  * truncating. Rounding the difference back to float can miss a crossing. */
-static inline int rally_trackside_request(float clock,float elapsed)
+static inline int sr_trackside_request(float clock,float elapsed)
 {
     return (int)clock%10==0 && (int)((double)clock-elapsed)%10!=0;
 }
 
-static inline int rally_trackside_nearest(const rally_trackside *cam,const int position[3])
+static inline int sr_trackside_nearest(const sr_trackside *cam,const int position[3])
 {
     int best=-1, row=cam->index;
     for(int i=0;i<cam->count;i++){
@@ -39,7 +39,7 @@ static inline int rally_trackside_nearest(const rally_trackside *cam,const int p
 }
 
 /* STARTL 0x131ec, 0x13248, 0x1337c, 0x13474, 0x135ac and look-at 0x2ae40. */
-static inline void rally_trackside_pose(rally_chase_pose *p,const rally_trackside_row *r,
+static inline void sr_trackside_pose(sr_chase_pose *p,const sr_trackside_row *r,
                                         const int car[3],float speed,float dt,int changed,float orbit[2])
 {
     const float tau=6.28318548f;
@@ -80,7 +80,7 @@ static inline void rally_trackside_pose(rally_chase_pose *p,const rally_tracksid
         p->position[2]=car[2]-(int)((double)radius*sinf(angle));
     }
     float angles[3];
-    rally_look_angles(angles,car,p->position);
+    sr_look_angles(angles,car,p->position);
     p->pitch=angles[0];
     p->yaw=angles[1];
     p->roll=r->kind<=2?r->angle[2]:0;

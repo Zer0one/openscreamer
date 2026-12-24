@@ -22,19 +22,19 @@ def adapter(root):
     source = root/'columns.c'
     source.write_text('''
 #include "screamerrally/sr_draw_column.h"
-void columns(rally_column_vertex *v,int count,int lo,int hi,int pitch,int tail,int cut,
+void columns(sr_column_vertex *v,int count,int lo,int hi,int pitch,int tail,int cut,
              const unsigned char *page,unsigned short *image){
     for(int x=lo;x<=hi;x++){
-        rally_column_span s;
-        if(!rally_reflection_column(v,count,x,hi,RALLY_COLUMN_TEXTURE,&s))continue;
+        sr_column_span s;
+        if(!sr_reflection_column(v,count,x,hi,SR_COLUMN_TEXTURE,&s))continue;
         for(int y=s.top;y<s.bottom+tail;y++){
             int k=(y<s.bottom?y:s.bottom-1)-s.top;
-            unsigned index=page[rally_column_texel(&s,k,RALLY_COLUMN_TEXTURE)];
+            unsigned index=page[sr_column_texel(&s,k,SR_COLUMN_TEXTURE)];
             if(!cut || index)image[y*pitch+x]=index;
         }
     }
 }
-int tail(int type,int highcolour,int high){return rally_column_tail(type,highcolour,high);}
+int tail(int type,int highcolour,int high){return sr_column_tail(type,highcolour,high);}
 ''')
     lib = root/'columns.dylib'
     subprocess.run(['cc', '-O2', '-dynamiclib', '-Iport/src', source, '-o', lib], check=True)

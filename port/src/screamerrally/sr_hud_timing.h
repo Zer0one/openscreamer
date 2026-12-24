@@ -9,14 +9,14 @@ typedef struct {
     char gap[32];
     float gap_time, best_time, sector_hold;
     char sector_time[5][32], sector_delta[5][32];
-} rally_timing_hud;
+} sr_timing_hud;
 
-void rally_sector_reset(rally_timing_hud *hud,float first_record);
-void rally_sector_event(rally_timing_hud *hud,const rally_race_event *event, const rally_race_car *car,const float records[5]);
-void rally_sector_frame(rally_timing_hud *hud,rally_race_car *car, const rally_race_rules *rules,float elapsed, const char *this_lap,const char *best_lap);
-void rally_timing_event(rally_timing_hud *hud,const rally_race_event *event,int player);
-void rally_draw_gap(const rally_timing_hud *hud,int split,int player,int place);
-void rally_draw_best_lap(rally_timing_hud *hud,float elapsed,const char *label);
-void rally_wrong_way(float *timer,float direction,float elapsed,int player, int split,int paused,int view,const char *label);
+void sr_sector_reset(sr_timing_hud *hud,float first_record);
+void sr_sector_event(sr_timing_hud *hud,const sr_race_event *event, const sr_race_car *car,const float records[5]);
+void sr_sector_frame(sr_timing_hud *hud,sr_race_car *car, const sr_race_rules *rules,float elapsed, const char *this_lap,const char *best_lap);
+void sr_timing_event(sr_timing_hud *hud,const sr_race_event *event,int player);
+void sr_draw_gap(const sr_timing_hud *hud,int split,int player,int place);
+void sr_draw_best_lap(sr_timing_hud *hud,float elapsed,const char *label);
+void sr_wrong_way(float *timer,float direction,float elapsed,int player, int split,int paused,int view,const char *label);
 
 #endif
