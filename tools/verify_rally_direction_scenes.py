@@ -25,7 +25,7 @@ def sprite_matcher(assets,scale,render,sprite,anchor,track=3):
             return bytes(((r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2)))
     else:
         pal=(assets/f'MAP{track}1/MAP{track}.COL').read_bytes()
-        def color(idx):return bytes(v<<2 for v in pal[idx*3:idx*3+3])
+        def color(idx):return bytes(v<<2|v>>4 for v in pal[idx*3:idx*3+3])
     x0=((320-(width//scale+ox//scale))//2-(ox//scale)//2)*scale+ox
     y0=anchor*scale+oy
     drawn=height

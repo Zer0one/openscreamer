@@ -117,17 +117,22 @@ def main():
                     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',
                              OS_RALLY_RUN=str(steps),OS_RALLY_RACE='1',OS_ONETHREAD='1',
                              RALLY_SPAN_SAMPLE=str(trace),OS_COND=str(condition))
-                    hashes=[]
-                    for binary in (BUNDLE,measured):
-                        with tempfile.TemporaryDirectory() as home:
-                            command=[binary,'-game','3','-data',DATA,'-home',home,'-res',res,'-colors','256',
-                                     f'build/dec/MAP{track}',str(track),'--shot',shot,'10','850','0']
-                            proc=subprocess.run(command,env=env,capture_output=True,timeout=80)
-                            assert proc.returncode==0,(key,proc.stderr[-600:])
-                            hashes.append(hashlib.sha256(shot.read_bytes()).hexdigest())
-                    assert hashes[0]==hashes[1],(key,hashes)
+                    hashes=[set(),set()]
+                    # The best-lap caption blinks on the host clock: accept the
+                    # picture both programs give within a few runs.
+                    for _ in range(6):
+                        for found,binary in zip(hashes,(BUNDLE,measured)):
+                            with tempfile.TemporaryDirectory() as home:
+                                command=[binary,'-game','3','-data',DATA,'-home',home,'-res',res,'-colors','256',
+                                         f'build/dec/MAP{track}',str(track),'--shot',shot,'10','850','0']
+                                proc=subprocess.run(command,env=env,capture_output=True,timeout=80)
+                                assert proc.returncode==0,(key,proc.stderr[-600:])
+                                found.add(hashlib.sha256(shot.read_bytes()).hexdigest())
+                        same=hashes[0]&hashes[1]
+                        if same:break
+                    assert same,(key,hashes)
                     classes=oracle.compare(trace.read_bytes())
-                    rows[key]=dict(classes=classes,frame_sha256=hashes[0])
+                    rows[key]=dict(classes=classes,frame_sha256=min(same))
                     print(key,sum(classes.values()),flush=True)
     for name in ('rally','STARTH'):
         tags={s for k,v in rows.items() if k.startswith(name+'/') for s in v['classes']}

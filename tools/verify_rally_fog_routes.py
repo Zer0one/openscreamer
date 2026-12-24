@@ -44,7 +44,7 @@ def original(dos, condition, view):
 def instrument(build, root):
     path = Path('port/src/render_3dfx.c')
     source = path.read_text()
-    marker = '    return os_glide_gpu_draw('
+    marker = '    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
     assert source.count(marker) == 1
     observer = r"""
     if(r->profile==OS_3DFX_PROFILE_RALLY) {

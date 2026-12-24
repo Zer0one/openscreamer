@@ -42,12 +42,14 @@ def collect_probe(build,tmp):
 
 def render_probe(build,tmp):
     src=Path('port/src/main.c').read_text()
-    # Change only the trigonometric coefficients applied to the body block.
+    # Change only the two body angles handed to the block matrix.
     # Physics, camera, wheel transforms, drop, shadow and animation advance normally.
-    first=src.index('        pose_bpc = cosf(')
-    end=src.index('        pose_wcs = ',first)
+    for angle in ('body_pitch','body_roll'):
+        site=f'rally_turn_index(object->pose->{angle});'
+        assert src.count(site)==1
+        src=src.replace(site,f'getenv("RALLY_NEUTRAL_BODY")?0:{site}')
     probe=tmp/'main.c'
-    probe.write_text(src[:first]+'        if(!getenv("RALLY_NEUTRAL_BODY")) {\n'+src[first:end]+'        }\n'+src[end:])
+    probe.write_text(src)
     return link_probe(build,tmp,'main',probe)
 
 

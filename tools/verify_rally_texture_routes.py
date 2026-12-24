@@ -38,7 +38,7 @@ def instrument(build,tmp):
     filename=Path('port/src/render_3dfx.c')
     source=filename.read_text()
     marker='        upload_w=info.width;'
-    draw='    return os_glide_gpu_draw('
+    draw='    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
     assert source.count(marker)==source.count(draw)==1
     probe=tmp/filename.name
     preamble='#include <stdio.h>\n#include <stdlib.h>\nstatic FILE *upload_trace(void){static FILE *f;if(!f)f=fopen(getenv("RALLY_UPLOADS"),"ab");if(!f)abort();return f;}\n'

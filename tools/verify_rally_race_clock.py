@@ -21,8 +21,8 @@ def clock_source(tmp):
         return source.replace(before, after)
     viewer = replace(viewer, 'Uint64 now=race_ticks+4;',
                      'Uint64 now=race_ticks+(rally_ui && rally_ui->replaying?7:probe_ticks(frames));')
-    viewer = replace(viewer, '1,trace,4)', '1,trace,probe_ticks(n))')
-    viewer = replace(viewer,'1,trace,0)','1,trace,probe_ticks(rally_race_session.frames))')
+    viewer = replace(viewer, '1,trace,4,0,', '1,trace,probe_ticks(n),0,')
+    viewer = replace(viewer,'1,trace,0,0,','1,trace,probe_ticks(rally_race_session.frames),0,')
     viewer = replace(viewer,'if(!demo && rally_ui && rally_ui->from_menu && getenv("OS_RALLY_FAST_RACE")){',
                      'if(!demo && rally_ui && rally_ui->from_menu && !rally_ui->replaying && getenv("OS_RALLY_FAST_RACE")){')
     viewer = replace(viewer,'if(pause_screen.active)rally_pause_paint',
@@ -30,10 +30,12 @@ def clock_source(tmp):
            frames,paused,resumed,ticks,replay_target,rally_race_session.clock,
            rally_race_session.time.step,rally_race_session.frames,rally_attack.session.clock);
         if(pause_screen.active)rally_pause_paint''')
-    host = replace(host,'if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g', '''if(getenv("RALLY_CLOCK_DRAW"))
+    host = replace(host,'if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g', '''float camera_ease[100];
+ rally_easing_coefficients(rally_easing_row(rally_race_session.time.step),camera_ease);
+ if(getenv("RALLY_CLOCK_DRAW"))
         printf("tick %u %u %a %a %a %d %a %a %u\\n",rally_race_session.frames,ticks,
           rally_race_session.time.elapsed,rally_race_session.time.step,rally_race_session.clock,
-          rally_easing_row(rally_race_session.time.step),chase->easing[50],
+          rally_easing_row(rally_race_session.time.step),camera_ease[50],
           rally_attack.session.clock,rally_attack.session.frames);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g''')
     (tmp/'rally_host.h').write_text(host)
