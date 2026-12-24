@@ -7357,23 +7357,26 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
      * index to both the glyph selector and the sixteen-shade palette lookup. */
     if (g_hud_highcolor && os_game() != 1) colour=font;
     const int s_ = g_hud_native ? 1 : g_s;
+    /* Screamer's STARTH (0x25020) doubles the places, not the room between two letters: that is
+       the same number of the picture's own pixels as in STARTL */
+    const int own = os_game() == OS_GAME_SCREAMER, sp = own ? 1 : s_;
     x *= s_; y *= s_;
     if(g_rally_glide_hud)y=rally_glide_hud_y(y);
     /* (figures in a column, after a byte 1: every one takes the widest letter's room and
        what is left between two -- in Screamer 2 the routine's own argument, which makes
        the clocks' figures 5 apart in the small font, as the original's picture has them) */
-    int cell = ft->widest + (g_hud_space != NO_SPACE ? g_hud_space * s_ : 2 * s_), fixed = 0, gap = s_, x0 = x;
+    int cell = ft->widest + (g_hud_space != NO_SPACE ? g_hud_space * s_ : 2 * sp), fixed = 0, gap = sp, x0 = x;
     int first_glyph=1, rally_cell=ft->fixed_width;
     int rally_gap=g_hud_space!=NO_SPACE?g_hud_space*s_:2*s_;
     for (const unsigned char *p = (const unsigned char *)str; *p; p++) {
         int ch = *p;
         if (ch < ft->first || ch >= ft->first + ft->count) {
             if (ch == 1) fixed = 1; else if (ch == 2) fixed = 0;
-            else if (ch == 3) gap = 0; else if (ch == 4) gap = s_;
+            else if (ch == 3) gap = 0; else if (ch == 4) gap = sp;
             continue;
         }
         int w = ft->glyph[ch - ft->first][0];
-        int gx = x + (g_hud_space != NO_SPACE ? 0 : gap) + (fixed ? (cell - (w + s_)) / 2 : 0);
+        int gx = x + (g_hud_space != NO_SPACE ? 0 : gap) + (fixed ? (cell - (w + sp)) / 2 : 0);
         if(g_rally_race_text){
             /* STARTL 0xc5040 and STRT3FX 0xdb8c0 start with the unspaced cell. Their spacing
              * argument takes effect only after the first printable glyph. */
@@ -7403,9 +7406,9 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
             x+=fixed?rally_cell:w;
             if(first_glyph && fixed)rally_cell+=rally_gap;
             first_glyph=0;
-        }else x += fixed ? cell : g_hud_space != NO_SPACE ? w + g_hud_space * s_ : w + s_ + gap;
+        }else x += fixed ? cell : g_hud_space != NO_SPACE ? w + g_hud_space * s_ : w + sp + gap;
     }
-    return (x - x0 + s_ - 1) / s_;
+    return own ? (x - x0) / s_ : (x - x0 + s_ - 1) / s_;    /* (STARTH's callers halve and cut: 0x2e254) */
 }
 
 /* 0x2e598: a string centred on the screen */
