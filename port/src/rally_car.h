@@ -141,10 +141,15 @@ typedef struct {
 } rally_tyre_input;
 int rally_tyre_step(rally_tyre_state *out,const rally_tyre_input *in);
 /* Native private recordings retain the arithmetic used to create them. */
-typedef enum { RALLY_PHYSICS_DOS, RALLY_PHYSICS_OSR_5_7, RALLY_PHYSICS_OSR_8_9, RALLY_PHYSICS_OSR_10 } rally_physics;
+typedef enum { RALLY_PHYSICS_DOS, RALLY_PHYSICS_OSR_5_7, RALLY_PHYSICS_OSR_8_9, RALLY_PHYSICS_OSR_10, RALLY_PHYSICS_OSR_11 } rally_physics;
 static inline int rally_physics_before_v10(rally_physics physics)
 {
     return physics==RALLY_PHYSICS_OSR_5_7 || physics==RALLY_PHYSICS_OSR_8_9;
+}
+/* Route tracking and overlap separation kept fewer x87 intermediates. */
+static inline int rally_physics_before_v12(rally_physics physics)
+{
+    return physics!=RALLY_PHYSICS_DOS;
 }
 int rally_tyre_step_versioned(rally_tyre_state *out,const rally_tyre_input *in,rally_physics physics);
 typedef struct {

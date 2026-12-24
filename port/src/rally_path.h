@@ -19,6 +19,8 @@ int rally_path_distance(const rally_path_metrics *metrics,const rally_path_curso
  * committing a lap or record. Failure leaves the cursor unchanged. */
 int rally_path_forward(const rally_path *path,rally_path_cursor *cursor,float distance);
 int rally_path_track(const rally_path *path,rally_path_cursor *cursor,const float position[3],float road_heading);
+/* legacy reproduces the tracking of private replays up to version 11. */
+int rally_path_track_versioned(const rally_path *path,rally_path_cursor *cursor,const float position[3],float road_heading,int legacy);
 int rally_path_read(const unsigned char *bytes,size_t size,rally_path *out);
 /* Per-driver state of the direction signs in MAPnDIR.SPL. */
 typedef struct {int next,kind;float remaining;} rally_direction;

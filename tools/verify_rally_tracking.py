@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Original Rally path tracking oracle; lap/split services intercepted and tested separately."""
+"""Original Rally path tracking oracle; lap/split services intercepted and tested separately.
+
+The cursor starts on the right half and up to four halves away, so that the
+original also steps along the course. Every value must match exactly."""
 import argparse,ctypes as C,hashlib,json,subprocess,random,struct
 from pathlib import Path
 from unicorn import UC_HOOK_CODE
@@ -20,17 +23,19 @@ for track in range(1,8):
   for node in range(v.count):
    for half in [0,1]:
     out=(C.c_float*3)();assert l.rally_path_sample(C.byref(v),node,half,.37,out)
-    for offset in [-500,0,500]:
-     p=(C.c_float*3)(int(out[0])+offset,int(out[2]),int(out[1])-offset);lap=rng.randrange(4);c=Cursor();c.progress=lap*v.count+node+half*.5;c.laps=lap;c.point[1]=3210
+    for offset,behind in [(-500,0),(0,0),(500,0),(0,.5),(0,1),(-500,1.5),(500,2),(0,-1),(-500,-1.5)]:
+     p=(C.c_float*3)(int(out[0])+offset,int(out[2]),int(out[1])-offset);lap=rng.randrange(4);c=Cursor();c.progress=lap*v.count+max(0,min(v.count-.5,node+half*.5-behind));c.laps=lap;c.point[1]=3210
      o.u.mem_write(o.CAR,bytes(0xcc8));o.i(o.CAR+0xd8,c.point[1]);o.i(o.CAR+0x4a8,lap);o.f(o.CAR+0x4b8,c.progress)
      for k in range(3):o.i(o.CAR+0x4d8+4*k,int(p[k]))
      heading=C.c_float(.7);o.f(o.CAR+0x4c4,heading.value)
+     # The third share of the first forward step is an uninitialised word of this frame.
+     o.f(((o.STACK-24-0x25c)&~7)+0x174,0)
      assert l.rally_path_track(C.byref(v),C.byref(c),p,heading);o.run(0x146f8,max_instructions=1000000)
      assert c.node==o.geti(o.CAR+0xc8) and c.half==o.geti(o.CAR+0xd0),(track,node,half,offset,'node',c.node,o.geti(o.CAR+0xc8))
-     for name,addr,tol in [('progress',0x4b8,.0001),('share',0xcc,.00001),('lateral',0x4c0,.01)]:
-      err=abs(getattr(c,name)-o.getf(o.CAR+addr));errors[name]=max(errors[name],err);assert err<=tol,(track,node,half,offset,name,getattr(c,name),o.getf(o.CAR+addr))
+     for name,addr in [('progress',0x4b8),('share',0xcc),('lateral',0x4c0)]:
+      err=abs(getattr(c,name)-o.getf(o.CAR+addr));errors[name]=max(errors[name],err);assert err==0,(track,node,half,offset,name,getattr(c,name),o.getf(o.CAR+addr))
      for k,addr in enumerate([0xd4,0xd8,0xdc]):
-      err=abs(c.point[k]-o.geti(o.CAR+addr));errors['point']=max(errors['point'],err);assert err<=1,(track,node,half,offset,'point',k,c.point[k],o.geti(o.CAR+addr))
+      err=abs(c.point[k]-o.geti(o.CAR+addr));errors['point']=max(errors['point'],err);assert err==0,(track,node,half,offset,'point',k,c.point[k],o.geti(o.CAR+addr))
      count+=1
  print('PASS track',track,flush=True)
 (a.output/'results.json').write_text(json.dumps({'passed':True,'cases':count,'max_errors':errors,'excluded':['lap/split side effects','scene query fidelity']},indent=2)+'\n');print('PASS',count,errors)

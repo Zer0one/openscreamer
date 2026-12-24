@@ -38,7 +38,7 @@ static int track_car(rally_session*s,int i)
  rally_path_cursor *cursor=s->cursor+i;
  float previous=cursor->progress;
  int previous_height=cursor->point[1];
- if(!rally_path_track(path,cursor,p,d->road_heading))return 0;
+ if(!rally_path_track_versioned(path,cursor,p,d->road_heading,rally_physics_before_v12(d->physics)))return 0;
  if(s->track_observer)s->track_observer(s->track_observer_user,s->frames,i,p,d->road_heading,previous,
                                         previous_height,s->timing[i].split,cursor);
  return 1;

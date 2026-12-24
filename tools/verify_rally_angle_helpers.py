@@ -116,8 +116,8 @@ def compare(name, profile, native, references):
             historical = C.c_float(historical - 2*pi).value
         while historical < -pi:
             historical = C.c_float(historical + 2*pi).value
-        for version in range(5,12):
-            want = expected if version == 11 else historical
+        for version in range(5,13):
+            want = expected if version >= 11 else historical
             assert floats(native.replay_turn(version,a,b)) == floats(want),(name,version,a,b)
         for k in (0.,.25,.875,1.):
             machine.f(machine.CAR,a)
@@ -126,7 +126,7 @@ def compare(name, profile, native, references):
             machine.run(ease)
             assert floats(machine.getf(machine.CAR))==floats(native.ease(a,b,k)),(name,'ease',a,b,k)
             checks+=1
-    report.update(turn=hex(turn),ease=hex(ease),turn_cases=checks//4,ease_cases=checks,half_turn_reversals=half,private_replay_cases=checks//4*7)
+    report.update(turn=hex(turn),ease=hex(ease),turn_cases=checks//4,ease_cases=checks,half_turn_reversals=half,private_replay_cases=checks//4*8)
     return report
 
 

@@ -37,12 +37,13 @@ typedef struct {
  rally_car_setup standard;
 } rally_battle_start;
 int rally_battle_prepare(const rally_profile *,rally_battle_start *);
-enum { RALLY_PRIVATE_REPLAY_VERSION=11 };
+enum { RALLY_PRIVATE_REPLAY_VERSION=12 };
 static inline rally_physics rally_private_physics(unsigned version)
 {
  if(version<8)return RALLY_PHYSICS_OSR_5_7;
  if(version<10)return RALLY_PHYSICS_OSR_8_9;
  if(version==10)return RALLY_PHYSICS_OSR_10;
+ if(version==11)return RALLY_PHYSICS_OSR_11;
  return RALLY_PHYSICS_DOS;
 }
 typedef struct {rally_choice choice;uint32_t frames,content_crc,input_crc;int start_side;unsigned version;int fifth;} rally_replay_info;

@@ -73,34 +73,52 @@ static float projection(const float p[3],const float a[3],const float b[3])
  dot+=(double)b[2]*p[2];
  return (float)(dot/squared);
 }
-static float distance(const float p[3],const float a[3],const float b[3],float sh)
+/* 0x148e0 measures the first three halves and rounds only the X difference
+ * to a float; Y and Z stay on the x87 stack. The two later branches (0x14c47,
+ * 0x14ed8) store all three. At the point shared by two halves this decides
+ * which of two equal distances is the shorter one. */
+static float distance(const float p[3],const float a[3],const float b[3],float sh,int first,float *side)
 {
  double offset[3];
  for(int k=0;k<3;k++){
   float right=(float)((double)b[k]*sh),left=(float)((double)a[k]*(1.-(double)sh));
-  float difference=(float)((double)p[k]-left);
-  offset[k]=(double)difference-right;
+  double difference=(double)p[k]-left;
+  if(!first || k==0)difference=(float)difference;
+  offset[k]=difference-right;
  }
  /* The initial ordering at 0x149bd keeps X and Y on the x87 stack
   * before multiplying by their stored floats. Z is reloaded. */
- float z=(float)offset[2];
+ float z=(float)offset[2];if(side)*side=(float)offset[0];
  return (float)sqrt(offset[1]*(float)offset[1]+offset[0]*(float)offset[0]+(double)z*z);
 }
 int rally_path_track(const rally_path *path,rally_path_cursor *cursor,const float p[3],float road_heading)
+{
+ return rally_path_track_versioned(path,cursor,p,road_heading,0);
+}
+int rally_path_track_versioned(const rally_path *path,rally_path_cursor *cursor,const float p[3],float road_heading,int legacy)
 {
  if(!path || !cursor || !p || path->count<2 || path->count>4096 || !isfinite(cursor->progress) || fabs((double)cursor->progress)>10000000 || cursor->laps< -10000 || cursor->laps>10000 || !isfinite(road_heading))return 0;
  for(int k=0;k<3;k++)if(!isfinite(p[k]))return 0;
  rally_path_cursor c=*cursor;float u=(float)((int)(((double)c.progress-c.laps*path->count)/.5)*.5);
  float q[4][3],share[5]={0},dist[3];int lap=0;
  for(int i=0;i<4;i++)if(!at(path,(float)((double)u+(i-1)*.5),q[i]))return 0;
- for(int i=0;i<3;i++){float t=projection(p,q[i],q[i+1]);share[3]=fminf(1,fmaxf(0,t));share[i]=share[3];dist[i]=distance(p,q[i],q[i+1],share[i]);}
+ for(int i=0;i<3;i++){float t=projection(p,q[i],q[i+1]);share[3]=fminf(1,fmaxf(0,t));share[i]=share[3];dist[i]=distance(p,q[i],q[i+1],share[i],!legacy,NULL);}
+ /* The first forward step reads an uninitialised stack word as the third
+  * share. A DOS race showed zero, or a leftover far above one that only
+  * makes the third half look distant. */
+ if(!legacy)share[3]=0;
+ /* 0x14b52 compares every newly reached end with the middle distance found
+  * at the start: neither step moves the other two distances along. */
  int done=0;
  for(int count=0;count<path->count*8;count++) {
   int direction=dist[0]<dist[1]?-1:dist[2]<dist[1]?1:0;
   if(!direction){done=1;break;}
   u=(float)((double)u+direction*.5);
-  if(direction>0){for(int i=0;i<3;i++){memcpy(q[i],q[i+1],sizeof q[i]);share[i]=share[i+1];}if(!at(path,(float)((double)u+1.),q[3]))return 0;dist[0]=dist[1];dist[1]=dist[2];dist[2]=distance(p,q[2],q[3],share[2]);}
-  else {for(int i=3;i>0;i--){memcpy(q[i],q[i-1],sizeof q[i]);share[i]=share[i-1];}if(!at(path,(float)((double)u-.5),q[0]))return 0;dist[2]=dist[1];dist[1]=dist[0];dist[0]=distance(p,q[0],q[1],share[0]);}
+  if(direction>0){float side;for(int i=0;i<3;i++){memcpy(q[i],q[i+1],sizeof q[i]);share[i]=share[i+1];}if(!at(path,(float)((double)u+1.),q[3]))return 0;if(legacy){dist[0]=dist[1];dist[1]=dist[2];}dist[2]=distance(p,q[2],q[3],share[2],0,&side);
+   /* 0x14e38 leaves this X offset right after the three shares, where a
+    * second forward step in the same call reads its third share. */
+   if(!legacy)share[3]=side;}
+  else {for(int i=3;i>0;i--){memcpy(q[i],q[i-1],sizeof q[i]);share[i]=share[i-1];}if(!at(path,(float)((double)u-.5),q[0]))return 0;if(legacy){dist[2]=dist[1];dist[1]=dist[0];}dist[0]=distance(p,q[0],q[1],share[0],0,NULL);}
   if(u<0){lap=direction;u=(float)((double)path->count+u);}else if(u>=path->count){lap=direction;u=(float)((double)u-path->count);}
  }
  if(!done)return 0;
