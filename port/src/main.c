@@ -7710,7 +7710,7 @@ static void cd_draw(float dt)
     int blink = ((SDL_GetTicks() - born) / 320) & 1;
     for (int i = 0; i < 7; i++) {
         if (i + 1 == g_cd.track && blink) continue;
-        snprintf(buf, sizeof buf, "%d", i + 1);
+        snprintf(buf, sizeof buf, "%d", i + 2);          /* (the disc's track 1 is the game itself) */
         hud_text(0x40 + 13 * i, 0x4e, buf, 5, 9, 1);
     }
     if (g_cd.press != 0.0f) { g_cd.press += dt; if (g_cd.press > 0.5f) g_cd.press = 0.0f; }
@@ -13401,7 +13401,7 @@ static int session(int argc, char **argv)
                     continue;
                 }
             }
-            if (g_cd.on) { cd_key(ev.key.keysym.sym); if (ev.key.keysym.sym == SDLK_F5) fps_toggle(); continue; }
+            if (g_cd.on && ev.key.keysym.sym != SDLK_F12) { cd_key(ev.key.keysym.sym); if (ev.key.keysym.sym == SDLK_F5) fps_toggle(); continue; }
             if (g_intro) {                       /* 0x211d0: ESC, ENTER or SPACE ends it */
                 int k = ev.key.keysym.sym;
                 if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) g_in.st |= 2;
