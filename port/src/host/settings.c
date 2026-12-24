@@ -1,0 +1,185 @@
+/*
+ * settings.c - openscreamer.cfg and the picture's size.  Reading and writing the settings, low
+ * or high resolution with the fall-back after a crash, the volumes.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "engine/content_profile.h"
+#include "host/port.h"
+#include "host/sdl/controls.h"
+#include "host/sdl/window.h"
+#include "host/settings.h"
+#include "common/glide/gpu_backend.h"
+#include "common/picture.h"
+#include "common/sound.h"
+#include "common/view.h"
+#include "launcher/launcher_settings.h"
+
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0 };
+/* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
+static char g_cfg_key[6][40];
+static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
+static const char *const g_detail_word[4] = { "low", "mid", "hi", "ultra" };
+char **g_argv;
+int    g_argc;
+
+static void cfg_load(void)
+{
+    FILE *f = fopen("openscreamer.cfg", "r");
+    if (!f) return;
+    char line[128], val[64];
+    int n;
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "resolution=%63s", val) == 1) g_cfg.res = !strcmp(val, "high");
+        if (sscanf(line, "difficulty=%d", &n) == 1) g_cfg.diff = n < 0 ? 0 : n > 3 ? 3 : n;
+        if (sscanf(line, "laps=%d", &n) == 1) g_cfg.laps = n & 3;
+        if (sscanf(line, "speech=%d", &n) == 1) g_cfg.speech = n != 0;
+        if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
+        if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
+        if (sscanf(line,"backend=%63s",val)==1) {
+            int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:OS_BACKEND_DEFAULT;
+            if(os_gpu_backend_available(b))g_cfg.backend=b;
+        }
+        if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 7 ? n : 1;
+        if (sscanf(line, "detail=%63s", val) == 1)
+            for (int k = 0; k < 4; k++) if (!strcmp(val, g_detail_word[k])) g_cfg.detail = k;
+        if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
+        if (sscanf(line, "volume_fx=%d", &n) == 1) g_cfg.vol_fx = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
+        if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
+        if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
+        if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
+        for (int k = 0; k < 6; k++) {
+            size_t w = strlen(g_cfg_key_word[k]);
+            if (strncmp(line, g_cfg_key_word[k], w) || line[w] != '=') continue;
+            snprintf(g_cfg_key[k], sizeof g_cfg_key[k], "%s", line + w + 1);
+            g_cfg_key[k][strcspn(g_cfg_key[k], "\r\n")] = 0;
+        }
+    }
+    fclose(f);
+}
+
+void cfg_save(void)
+{
+    FILE *f = fopen("openscreamer.cfg", "w");
+    if (!f) return;
+    fprintf(f, "detail=%s\nresolution=%s\ndifficulty=%d\nlaps=%d\nspeech=%d\nmusic=%d\n", g_detail_word[g_cfg.detail & 3],
+            g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
+    fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
+    fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
+    for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
+    if (g_cfg.starting) fprintf(f, "starting_high=1\n");
+    if (g_cfg.game >= 2 && g_cfg.game <= 7) fprintf(f, "game=%d\n", g_cfg.game);
+    if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":"metal");
+    fclose(f);
+}
+
+/* the name of a file of the low set, or of its twin in the high set: the L
+   before the extension (MENU1L.PCX, GAMEL.FNT, IMPLET_L.PKC) becomes an H */
+const char *res_name(const char *low)
+{
+    static char buf[4][600];
+    static int at;
+    char *out = buf[at++ & 3];
+    snprintf(out, 600, "%s", low);
+    if (g_s == 2) {
+        char *dot = strrchr(out, '.');
+        if (dot && dot > out && dot[-1] == 'L') dot[-1] = 'H';
+    }
+    return out;
+}
+
+void res_started(void)
+{
+    if (!g_cfg.starting) return;
+    g_cfg.starting = 0;
+    cfg_save();
+}
+
+/* high cannot be started: back to low, and the program again from the top */
+void res_fail(const char *why)
+{
+    fprintf(stderr, "high resolution: %s -- going back to low\n", why);
+    g_cfg.res = 0; g_cfg.starting = 0;
+    cfg_save();
+    launcher_res_low();
+    setenv("OS_RES", "low", 1);
+    if (g_argv && g_next_part) {             /* the same part again, in low (its arguments copied first: they may be the
+                                                very buffers os_next writes the next part's into) */
+        char a1[768] = "", a2[768] = "";
+        if (g_argc > 1 && g_argv[1]) snprintf(a1, sizeof a1, "%s", g_argv[1]);
+        if (g_argc > 2 && g_argv[2]) snprintf(a2, sizeof a2, "%s", g_argv[2]);
+        os_go(g_argc, g_argc > 1 ? a1 : NULL, g_argc > 2 ? a2 : NULL);
+    }
+    exit(1);
+}
+
+void res_init(void)
+{
+    /* Rally has both sets. Use its high mode for a fresh standalone profile;
+     * an existing per-game configuration or explicit override still wins. */
+    if(os_game()==OS_GAME_RALLY)g_cfg.res=1;
+    cfg_load();
+    os_configure_backend(g_cfg.backend);
+    g_cfg.backend=os_backend();
+    {
+        const char *key[6];
+        for (int k = 0; k < 6; k++) key[k] = g_cfg_key[k];
+        controls_init(key);
+    }
+    int wide = 0;
+    if (getenv("OS_TALL")) g_tall = atoi(getenv("OS_TALL")) ? TALL_ROWS : 0;
+    if (getenv("OS_WIDE")) wide = atoi(getenv("OS_WIDE")) != 0;
+    int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : launcher_res();
+    if (hi) { g_tall = 0; wide = 0; }
+    if (wide) {
+        /* (the high set's flat artwork must be there) */
+        static const char *need[] = {
+            "build/dec/GAME/GAMEH.FNT", "build/dec/GAME/GAMEH.SPR", "build/dec/GAME/IMPLET_H.PKC",
+            "build/dec/GRAF/MENUH.FNT", "build/dec/GRAF/MENUH.SPR", "build/dec/GRAF/MENU1H.PCX",
+        };
+        static const char *need2[] = {                   /* (Screamer 2's: STARTH's) */
+            "build/dec/GAME1/GAMEH.FNT", "build/dec/GAME1/GAMEH.SPR", "build/dec/GAME1/MIRROR_H.PKC",
+            "build/dec/GRAF1/MENUH.FNT", "build/dec/GRAF1/MENUH.SPR",
+        };
+        const char **list = os_game() == 2 ? need2 : need;
+        const size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
+        for (size_t i = 0; i < nlist; i++)
+            if (!os_exists(list[i])) { fprintf(stderr, "a wide picture needs %s: not there\n", list[i]); wide = 0; break; }
+    }
+    if (wide) { g_s = 2; g_yd = 2; FB_W = 640; FB_H = 200; }
+    if (hi && g_cfg.starting && !getenv("OS_RES"))
+        res_fail("the last start in it did not get as far as a picture");
+    if (hi) {
+        static const char *need[] = {
+            "build/dec/GAME/GAMEH.FNT", "build/dec/GAME/GAMEH.SPR", "build/dec/GAME/IMPLET_H.PKC",
+            "build/dec/GRAF/MENUH.FNT", "build/dec/GRAF/MENUH.SPR", "build/dec/GRAF/MENU1H.PCX",
+            "build/dec/MAP1H/MAP1.UNR",
+        };
+        static const char *need2[] = { "build/dec/MAP1H01/MAP1.UNR" };       /* Screamer 2, as far as it goes */
+        static const char *need_rally[] = { "build/dec/MAP11/MAP1H.UNR" };
+        const char **list = os_game() == OS_GAME_RALLY ? need_rally : os_game() == 2 ? need2 : need;
+        size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
+        for (size_t i = 0; i < nlist; i++)
+            if (!os_exists(list[i]) || getenv("OS_RES_TESTFAIL")) {      /* the second: a test of the fall-back */
+                if (getenv("OS_RES")) unsetenv("OS_RES");
+                res_fail("its files are not there");
+            }
+        g_s = 2; FB_W = 640; FB_H = 400;
+        if (!getenv("OS_RES")) { g_cfg.starting = 1; cfg_save(); if (os_once(1)) atexit(res_started); }
+    }
+    g_3dfx_rows = os_renderer() && g_s == 2 && g_argc > 1 ? 80 : 0;
+    FB_H += g_tall + g_3dfx_rows;
+    LAY_MID();
+    g_vh = FB_H; g_cy = EYE_LINE * (float)FB_H;
+    g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H;
+}
+int   g_dev;                /* -d: the developer's keys and modes are on */
+
+void volumes_apply(float fade)
+{
+    snd_masters((float)g_cfg.vol_fx / 24576.0f * fade,
+                (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
+}

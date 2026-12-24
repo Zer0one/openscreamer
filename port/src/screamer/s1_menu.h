@@ -1,0 +1,25 @@
+/* s1_menu.h - Screamer's menu, and today the launcher's pages in it: see s1_menu.c */
+#ifndef OPENSCREAMER_S1_MENU_H
+#define OPENSCREAMER_S1_MENU_H
+
+/*
+ * THE MENU'S PAGES, from the game's own tables (pointers at 0x2de4, items of
+ * 16 bytes: line of MENU.TXT, id, value, highest value):
+ *   page 0  NORMAL GAME / CHAMPIONSHIP / SPECIAL MODES / NETWORK GAME / OPTIONS
+ *   page 1  detail (LOW MID HI, starts HI) / difficulty (ROOKIE NORMAL PRO,
+ *           starts NORMAL) / LAP NUMBER (3 5 10 25, starts 3) / SPEECH (starts
+ *           ON) / MUSIC (starts ON) / VIEW RECORDS
+ *   page 3, 5  NEW / RESUME      page 4  TIME ATTACK / CONE CARNAGE / SLALOM
+ *   page 6  the six tracks (records)
+ * An option's line is its first line + its value.  In the game the words are
+ * 3D objects in the menu scene; here they are a plain list in the menu's own
+ * font, and only what the port can do is offered as working: NORMAL GAME, and
+ * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
+ */
+typedef struct { int line, works, *value, max; } menu_item;
+
+extern char g_menu_text[81][40];
+
+int menu_run(int *track, int *car);
+
+#endif

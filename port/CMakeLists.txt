@@ -17,6 +17,8 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 
 set(OS_SOURCES
   src/main.c
+  src/host/sdl/window.c
+  src/host/settings.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
