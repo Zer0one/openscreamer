@@ -42,6 +42,9 @@ set(OS_SOURCES
   src/screamer2/s2_hud_cockpit.c
   src/screamer2/s2_hud_attract.c
   src/screamer2/s2_pause.c
+  src/screamer2/s2_menu_host.c
+  src/screamer2/s2_save.c
+  src/screamer2/s2_menu_plain.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
