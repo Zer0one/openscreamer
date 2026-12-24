@@ -176,7 +176,7 @@ def verify(name, image, addresses, native, state):
         sparks.clear()
         ref.run(entry, max_instructions=2000000)
         expected = ref.getf(result)
-        assert abs(event.fraction-expected) < .00001, (name, case, event.fraction, expected)
+        assert event.fraction == expected, (name, case, event.fraction, expected)
         assert len(sparks) == int(event.fraction < 2)
         audible = event.affected & (1 << listener) and not attract and not retry
         assert sounds == ([event.sample] if audible else []), (name, case, event.sample, sounds)
@@ -190,12 +190,12 @@ def verify(name, image, addresses, native, state):
             exact = [0xb8]+[0x59c+w*0x70 for w in range(4)]
             for off in rounded+exact:
                 actual = struct.unpack_from('<i', after, record+off)[0]
-                assert abs(actual-ref.geti(base+record+off)) <= int(off in rounded), (name, case, n, hex(off))
+                assert actual == ref.geti(base+record+off), (name, case, n, hex(off))
             for off in [8, 12, 16, 20, 24, 28, 32, 36, 40, 0x4e4, 0x4e8, 0x4ec]+[0x514+4*k for k in range(24)]+[0x588+w*0x70 for w in range(4)]:
                 actual = struct.unpack_from('<f', after, record+off)[0]
                 err = abs(actual-ref.getf(base+record+off))
                 maximum[hex(off)] = max(maximum.get(hex(off), 0), err)
-                assert err < .03, (name, case, n, hex(off), err)
+                assert err == 0, (name, case, n, hex(off), err)
     assert all(totals[k] for k in ('attract_hits', 'sample_15', 'sample_16', 'sample_17'))
     print(name, dict(totals), flush=True)
     return dict(cases=2000, damage_boundaries=damage_cases, original_audio_branches=audio_cases,

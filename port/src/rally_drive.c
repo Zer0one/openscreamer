@@ -276,7 +276,7 @@ int rally_drive_stage_sampled(rally_drive *state,const rally_world *world,
   if(walls[i].outside){float rec[7]={0};walls[i].valid=world->nearest(world->user,1,x,z,rec);walls[i].x=(int)rec[1];walls[i].y=(int)rec[2];walls[i].angle=rec[0];}
   r.wall.vertical_speed[i]=r.suspension.wheel[i].vertical_speed;
  }
- rally_wall_input wallin={b->speed,r.tuning.spec.top_speed,b->slip,r.steering.requested,r.tuning.spec.max_steer,r.road_heading,r.right_way};
+ rally_wall_input wallin={b->speed,r.tuning.spec.top_speed,b->slip,r.steering.requested,r.tuning.spec.max_steer,r.road_heading,r.right_way,r.ai_driver};
  if(!rally_wall_step_versioned(&r.wall,b,walls,&wallin,r.physics) || !read_contacts(&r,world))return 0;
  if(r.wall.touching){r.collisions++;r.collision_time=1;}
  if(r.wall.damage_side>=0 && r.damage_factor>0 &&

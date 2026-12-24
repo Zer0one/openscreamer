@@ -652,6 +652,7 @@ static int body_angles_kernel(rally_body *b,float angle_easing,int legacy_math)
 static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
 {
     int legacy_math=rally_physics_before_v10(physics);
+    const int rounded_length=!rally_physics_before_v12(physics);
     typedef double ld;
     const float dx = (float)rally_sub_i32(b->position[0],b->previous_position[0]);
     const float dz = (float)rally_sub_i32(b->position[2],b->previous_position[2]);
@@ -679,10 +680,15 @@ static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
         }
         if (!(0.0f >= b->correction_time)) {
             float *k7=b->previous_velocity[i];
-            const float own = (float)sqrt((double)((ld)k7[1] * k7[1] + (ld)k7[0] * k7[0] + (ld)k7[2] * k7[2]));
+            /* 0x1bd62..0x1bd98 stores the squares of Y and Z as floats, not that of X. */
+            const float own = rounded_length
+                ? (float)sqrt((ld)k7[0] * k7[0] + (float)((ld)k7[1] * k7[1]) + (float)((ld)k7[2] * k7[2]))
+                : (float)sqrt((double)((ld)k7[1] * k7[1] + (ld)k7[0] * k7[0] + (ld)k7[2] * k7[2]));
             const float cap = own > 3330.0f ? own : 3330.0f;
-            const float m = (float)sqrt((double)((ld)push[1] * push[1] + (ld)push[0] * push[0] + (ld)push[2] * push[2]));
-            if (m > cap) {
+            /* 0x1b917 compares the unrounded length; 0x1b94c stores it for the division. */
+            const double length = sqrt((double)((ld)push[1] * push[1] + (ld)push[0] * push[0] + (ld)push[2] * push[2]));
+            const float m = (float)length;
+            if ((rounded_length ? length : (double)m) > cap) {
                 float u[3] = { 0.0f, 0.0f, 0.0f };
                 if (!float_zero(m)) { const float inv = (float)(1.0L / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)push[k] * inv); }
                 for (uint32_t k = 0; k < 3; k++) push[k] = (float)((ld)u[k] * cap);
@@ -690,9 +696,11 @@ static int body_motion_kernel(rally_body *b,float step,rally_physics physics)
                 for (uint32_t k = 0; k < 3; k++) corner[k] = (float)((ld)was[k] + (float)((ld)push[k] * dt));
                 float d[3];
                 for (uint32_t k = 0; k < 3; k++) d[k] = (float)((ld)corner[k] - old[k]);
-                const float dl = (float)sqrt((double)((ld)d[1] * d[1] + (ld)d[0] * d[0] + (ld)d[2] * d[2]));
-                const float bl = (float)sqrt((double)((ld)best[1] * best[1] + (ld)best[0] * best[0] + (ld)best[2] * best[2]));
-                if (bl < dl) { best[0] = d[0]; best[1] = d[1]; best[2] = d[2]; }
+                /* 0x1bb3f squares Y before its store; 0x1bbda stores only the new length. */
+                const double dy_exact = rounded_length ? (ld)corner[1] - old[1] : d[1];
+                const float dl = (float)sqrt((double)(dy_exact * d[1] + (ld)d[0] * d[0] + (ld)d[2] * d[2]));
+                const double bl = sqrt((double)((ld)best[1] * best[1] + (ld)best[0] * best[0] + (ld)best[2] * best[2]));
+                if ((rounded_length ? bl : (double)(float)bl) < dl) { best[0] = d[0]; best[1] = d[1]; best[2] = d[2]; }
             }
         }
     }
@@ -769,7 +777,11 @@ static int wall_step_kernel(rally_wall_state *state,rally_body *body,
             float forward=(float)((((double)pz-wz)*ex+((double)wx-px)*ez)/denominator);
             if(forward>0) {
                 float target=s.angle;
-                if(in->speed<20.f && fabs((double)in->requested_steer)>in->max_steer*.2) {
+                /* 0x2273d: below 30 a computer driver always turns back along the road. */
+                if(in->ai_driver && in->speed<30.f && !rally_physics_before_v12(physics)) {
+                    if(fabs(rally_physics_difference(physics,s.angle,in->road_heading))>1.570796370506286)
+                        target=(float)rally_physics_difference(physics,s.angle,3.14159274f);
+                } else if(in->speed<20.f && fabs((double)in->requested_steer)>in->max_steer*.2) {
                     int sign=in->requested_steer<0?-1:1;
                     float off=(float)rally_physics_difference(physics,(float)((double)sign*1.57079637f+b.angle[1]),s.angle);
                     if(fabs((double)off)>1.570796370506286)target=(float)rally_physics_difference(physics,s.angle,-3.14159274f);
@@ -782,12 +794,16 @@ static int wall_step_kernel(rally_wall_state *state,rally_body *body,
             float side=(float)rally_physics_difference(physics,(float)((double)ground_angle((float)s.move_x,(float)s.move_y)+3.14159274f),b.angle[1]);
             double across=fabs(sin(rally_physics_difference(physics,ground_angle(b.velocity[s.wheel][0],b.velocity[s.wheel][2]),s.angle)));
             float *push=b.velocity[s.wheel];
-            float magnitude=(float)sqrt((double)push[1]*push[1]+(double)push[0]*push[0]+(double)push[2]*push[2]);
-            s.impact=(float)((double)magnitude*across);
-            if(fabs((double)side)<.7853981852531433){s.damage_side=1;s.damage_share=(float)(fabs((double)side)/.7853981852531433);}
-            else if(fabs((double)side)>2.35619455575943){s.damage_side=3;s.damage_share=(float)(fabs((double)3.14159274f-side)/.7853981852531433);}
-            else if(side<0){s.damage_side=0;s.damage_share=(float)(fabs(-(double)side-1.57079637f)/.7853981852531433);}
-            else {s.damage_side=2;s.damage_share=(float)(fabs((double)side-1.57079637f)/.7853981852531433);}
+            /* 0x229e5 multiplies the unrounded length; the share uses the stored reciprocal of pi/4. */
+            const int legacy=rally_physics_before_v12(physics);
+            double magnitude=sqrt((double)push[1]*push[1]+(double)push[0]*push[0]+(double)push[2]*push[2]);
+            s.impact=(float)((legacy?(double)(float)magnitude:magnitude)*across);
+            double share;
+            if(fabs((double)side)<.7853981852531433){s.damage_side=1;share=fabs((double)side);}
+            else if(fabs((double)side)>2.35619455575943){s.damage_side=3;share=fabs((double)3.14159274f-side);}
+            else if(side<0){s.damage_side=0;share=fabs(-(double)side-1.57079637f);}
+            else {s.damage_side=2;share=fabs((double)side-1.57079637f);}
+            s.damage_share=(float)(legacy?share/.7853981852531433:share*1.2732395093040456);
         }
     }
     double into=-cos((double)b.direction)*s.move_y+sin((double)b.direction)*s.move_x;

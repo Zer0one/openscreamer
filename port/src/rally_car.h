@@ -176,6 +176,7 @@ typedef struct {
 } rally_wall_state;
 typedef struct {
     float speed,top_speed,slip,requested_steer,max_steer,road_heading,right_way;
+    int ai_driver; /* no controls attached: DOS car word 0xb4 is zero */
 } rally_wall_input;
 int rally_wall_step_versioned(rally_wall_state *state,rally_body *body,const rally_wall_sample walls[4],
                               const rally_wall_input *input,rally_physics physics);

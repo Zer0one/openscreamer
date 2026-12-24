@@ -11,7 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EBX, UC_X86_REG_EDX
 class Sample(C.Structure):_fields_=[(n,C.c_int) for n in ('outside','valid','x','y')]+[('angle',C.c_float)]
 class Effect(C.Structure):_fields_=[('emitted',C.c_int),('point',C.c_float*3),('velocity',C.c_float*3),('impulse',C.c_float)]
 class State(C.Structure):_fields_=[(n,C.c_int) for n in ('touching','move_x','move_y','wheel','spin','damage_side')]+[(n,C.c_float) for n in ('angle','spin_target','impact','damage_share')]+[('vertical_speed',C.c_float*4),('effect',Effect),('wheel_move_x',C.c_int*4),('wheel_move_z',C.c_int*4),('wheel_angle',C.c_float*4)]
-class Input(C.Structure):_fields_=[(n,C.c_float) for n in ('speed','top_speed','slip','requested_steer','max_steer','road_heading','right_way')]
+class Input(C.Structure):_fields_=[(n,C.c_float) for n in ('speed','top_speed','slip','requested_steer','max_steer','road_heading','right_way')]+[('ai_driver',C.c_int)]
 ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--image',type=Path,required=True);ap.add_argument('--output',type=Path,default=Path('build/verification/rally-walls'));ap.add_argument('--software-family',action='store_true');ap.add_argument('--include-3dfx',action='store_true');a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'walls.dylib';subprocess.run(['cc','-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/rally_car.c'),'-o',str(lib)],check=True)
@@ -51,8 +51,11 @@ def verify(name,image,addresses):
  maxerr=0
  for case in range(2000):
   b=Body();b.width=1800;b.length=2800;s=State();walls=(Sample*4)();inp=Input(rng.uniform(0,150),150,rng.uniform(-2,2),rng.uniform(-1,1),1.,rng.uniform(-3,3),rng.choice([-1.,1.]))
+  # A computer driver has no controls attached and follows its own rule below 30.
+  inp.ai_driver=int(case%5==2)
+  if case%7<3:inp.speed=rng.uniform(0,35)
   b.angle[1]=rng.uniform(-3,3);b.direction=b.angle[1]+rng.uniform(-1,1)
-  r.u.mem_write(r.CAR,bytes(0xcc8));r.i(r.CAR,100);r.i(r.CAR+0xb4,0x260000)
+  r.u.mem_write(r.CAR,bytes(0xcc8));r.i(r.CAR,100);r.i(r.CAR+0xb4,0 if inp.ai_driver else 0x260000)
   r.f(r.CAR+0x4e8,b.angle[1]);r.f(r.CAR+0x508,b.direction)
   for off,v in [(0x500,inp.speed),(0x5c,inp.top_speed),(0x4d4,inp.slip),(0x660,inp.requested_steer),(0x6c,inp.max_steer),(0x4c4,inp.road_heading),(0x1f0,inp.right_way)]:r.f(r.CAR+off,v)
   mask=case%16
@@ -89,7 +92,7 @@ def verify(name,image,addresses):
   if original_damage:
    [(side,wheel,share,impact)]=original_damage
    assert (side,wheel)==(s.damage_side,s.wheel),(name,case,'damaged part',side,wheel,s.damage_side,s.wheel)
-   assert abs(share-s.damage_share)<.00001 and abs(impact-s.impact)<.01,(name,case,'impact',share,s.damage_share,impact,s.impact)
+   assert share==s.damage_share and impact==s.impact,(name,case,'impact',share,s.damage_share,impact,s.impact)
    damaged+=1
   expected_sample=14 if s.impact>10000 else 13 if s.impact>4000 else 12 if s.impact>500 else None
   audible=s.effect.emitted and listener==100 and mode==0 and expected_sample is not None
@@ -97,12 +100,12 @@ def verify(name,image,addresses):
   sounded+=len(original_sounds)
   if original_sparks:
    contacts+=1
-   point,velocity,impulse=original_sparks[0];assert list(s.effect.point)==point and list(s.effect.velocity)==velocity and abs(s.effect.impulse-impulse)<.002,(case,'spark payload',list(s.effect.point),point,list(s.effect.velocity),velocity,s.effect.impulse,impulse)
+   point,velocity,impulse=original_sparks[0];assert list(s.effect.point)==point and list(s.effect.velocity)==velocity and s.effect.impulse==impulse,(case,'spark payload',list(s.effect.point),point,list(s.effect.velocity),velocity,s.effect.impulse,impulse)
   for n,off in [('touching',0x150),('spin',0x58)]:assert getattr(s,n)==r.geti(r.CAR+off),(case,n,getattr(s,n),r.geti(r.CAR+off))
   for k,off in [(0,0x4d8),(2,0x4e0)]:assert b.position[k]==r.geti(r.CAR+off),(case,'position',b.position[k],r.geti(r.CAR+off))
   if s.touching or mask:
    for n,off in [('spin_target',0x54)]:
-    err=abs(getattr(s,n)-r.getf(r.CAR+off));maxerr=max(maxerr,err);assert err<.002,(case,n,getattr(s,n),r.getf(r.CAR+off))
+    err=abs(getattr(s,n)-r.getf(r.CAR+off));maxerr=max(maxerr,err);assert err==0,(case,n,getattr(s,n),r.getf(r.CAR+off))
  assert contacts and damaged and sounded
  print(name,'walls',contacts,'damage',damaged,'sounds',sounded,flush=True)
  return dict(cases=2000,contacts=contacts,damage_callbacks=damaged,sound_callbacks=sounded,maximum_spin_error=maxerr,
