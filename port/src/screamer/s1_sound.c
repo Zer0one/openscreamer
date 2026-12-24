@@ -16,6 +16,7 @@
 #include "screamer/s1_draw_smoke.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
@@ -89,7 +90,7 @@ static float g_anim_dist[S1_ANIMS_MAX], g_opp_dist[S1_OPP_MAX];
 void s1_comment(int ev, int mode, float delay)              /* 0x2479c */
 {
     if (ev < 0 || ev >= EVENTS || g_nqueue >= QUEUE) return;
-    if (getenv("OS_NOSPEECH")) return;          /* SPEECH OFF (the game's flag at 0x1d2c4) */
+    if (!s1_race_order_now()->speech) return;   /* SPEECH OFF (the game's flag at 0x1d2c4) */
     for (int i = 0; i < g_nqueue; i++) if (g_queue[i].ev == ev) return;
     g_queue[g_nqueue].ev = ev; g_queue[g_nqueue].mode = mode; g_queue[g_nqueue].delay = delay;
     g_nqueue++;
@@ -209,7 +210,7 @@ void s1_sound_load(const char *data, int track)
            nothing (0x21e50), and the song must not be heard at full volume
            for the moment the rest of the loading takes (Danik) */
         volumes_apply(0.0f);
-        if (!getenv("OS_NOMUSIC")) snd_music("build/dec/MUSIC", n);
+        if (s1_race_order_now()->music) snd_music("build/dec/MUSIC", n);
         g_song_now = n;
         volumes_apply(0.0f);
         if (getenv("OS_SNDLOG")) printf("music: track %d plays MUSIC%d.HMP\n", track, n);

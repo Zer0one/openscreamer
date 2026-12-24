@@ -9,6 +9,7 @@
 
 #include "host/port.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_replay.h"
 #include "screamer/s1_sim_player.h"
 
@@ -25,7 +26,7 @@ int s1_replay_write(const char *file, int track)
     FILE *f = fopen(file, "wb");
     if (!f) return 0;
     s1_replay_head h = { "OSRPL01", track, g_reverse, g_spec_now, g_total_laps,
-                      getenv("OS_DIFF") ? atoi(getenv("OS_DIFF")) : 1, g_cheat, g_rpl_n };
+                      s1_race_order_now()->difficulty, g_cheat, g_rpl_n };
     int ok = fwrite(&h, sizeof h, 1, f) == 1 && fwrite(g_rec, sizeof *g_rec, (size_t)g_rpl_n, f) == (size_t)g_rpl_n;
     fclose(f);
     if (!ok) remove(os_path(file));

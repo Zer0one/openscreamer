@@ -28,6 +28,7 @@
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_attack.h"
 #include "screamer/s1_race_camera.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_race_setup.h"
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
@@ -113,7 +114,7 @@ int s1_race_setup(const char *data, int track, path **road, sky *sk)
         snprintf(path_, sizeof path_, "%s/MAP%d%c.DTR", data, track, 'A' + s1_difficulty());
         s1_track_data_load(path_);
         s1_markers_reset();
-        s1_player_car(r, getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 0);
+        s1_player_car(r, s1_race_order_now()->car);
         s1_opponents_init(r, data, track);
         s1_smoke_init(gfxdir);
         s1_props_init(r, data, gfxdir, track);

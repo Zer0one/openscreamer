@@ -18,6 +18,7 @@
 #include "common/text.h"
 #include "screamer/s1_menu_records.h"
 #include "screamer/s1_pause.h"
+#include "screamer/s1_race_order.h"
 
 int   g_dialog_sel, g_rpl_view = -1;
 
@@ -62,7 +63,7 @@ static void s1_cd_close(void)
     cfg_save();
     volumes_apply(1.0f);
     g_song_now = g_cd.track;
-    if (!getenv("OS_NOMUSIC")) snd_music("build/dec/MUSIC", g_song_now);
+    if (s1_race_order_now()->music) snd_music("build/dec/MUSIC", g_song_now);
 }
 
 void s1_cd_key(int key)

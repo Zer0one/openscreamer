@@ -37,6 +37,7 @@
 #include "screamer/s1_menu.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_loading.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
 
 /* a part as the bridge runs it: what every part begins with, then Screamer's own */
@@ -66,6 +67,7 @@ static void sound(os_instance *game, int16_t *frames, int count)
 static void stop(os_instance *game)
 {
     os_flow_stop((os_flow *)game);
+    s1_race_order_end();                    /* an order is for one race: a game started again has none */
 }
 
 const os_engine s1_engine = {
@@ -78,13 +80,14 @@ const os_engine s1_engine = {
 int s1_part(int argc, char **argv)
 {
     /*
-     * With no arguments: the menu.  It hands over to the race by starting the
-     * program again with the track on the command line and the car in OS_CAR
-     * -- a clean slate for the track's own palette, materials and scene --
-     * and the race comes back here the same way when it is left with ESC.
+     * With no arguments: the menu.  It hands over to the race by starting a
+     * part with the track on the command line and its order in Screamer's
+     * kept record (s1_race_order.h) -- a clean slate for the track's own
+     * palette, materials and scene -- and the race comes back here the same
+     * way when it is left with ESC.
      */
     if (argc < 2) {
-        int track = 1, car = 0;
+        s1_race_order order;
         int what = 0;
         if (getenv("OS_CYCLETEST")) {            /* a test: menu -> race -> menu ... n times, then how much memory is held */
             int n = getenv("OS_CYCLE_AT") ? atoi(getenv("OS_CYCLE_AT")) : 0;
@@ -99,28 +102,29 @@ int s1_part(int argc, char **argv)
             setenv("OS_CYCLE_AT", v, 1);
         }
         if (!getenv("OS_INTRO_DONE") && !getenv("OS_NOINTRO") && !getenv("OS_MENU_SHOT")
-            && !getenv("OS_MENU_KEYS") && !getenv("OS_CHAMP") && !getenv("OS_FROM_RACE")
-            && !(os_both_games() && !getenv("OS_GAME_CHOSEN")))      /* (both games: the page that chooses comes first) */
+            && !getenv("OS_MENU_KEYS") && !getenv("OS_FROM_RACE")
+            && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (both games: the page that chooses comes first) */
             what = 2;                            /* 0x10092: the intro comes before the menu */
-        else what = s1_menu_run(&track, &car);
+            s1_race_order_from_options(&order);  /* (no menu has said anything yet) */
+            order.car = 0;
+        } else what = s1_menu_run(&order);
         if (!what) return 0;
+        order.intro = what == 2;
         if (what == 2) {
             /* 0x277af: the track goes round the six, one on every time */
             s1_save_load();
             g_save.intro = (g_save.intro + 1) % 6;
             s1_save_write();
-            track = g_save.intro + 1;
-            setenv("OS_INTRO", "1", 1);
-        } else unsetenv("OS_INTRO");
+            order.track = g_save.intro + 1;
+        }
         setenv("OS_INTRO_DONE", "1", 1);
-        char dir[64], num[16], carnum[16];
+        s1_race_order_give(&order);
+        const int track = order.track;
+        char dir[64], num[16];
         /* 0x2a264: a track over 6 is that track less 6 with the reversed option on */
         snprintf(dir, sizeof dir, "build/dec/MAP%d%s", track > 6 ? track - 6 : track, track > 6 ? "I" : "");
         snprintf(num, sizeof num, "%d", track > 6 ? track - 6 : track);
-        snprintf(carnum, sizeof carnum, "%d", car);
-        setenv("OS_CAR", carnum, 1);
-        setenv("OS_FROM_MENU", "1", 1);
-        if (what != 2 && !s1_loading_show(track > 6 ? track - 6 : track)) return 0;
+        if (what != 2 && !s1_loading_show(track > 6 ? track - 6 : track, order.cheat)) return 0;
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(3, dir, num);
         return 0;

@@ -16,6 +16,7 @@
 #include "screamer/s1_draw.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_attack.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
@@ -107,7 +108,7 @@ void s1_attack_init(int track)
     g_ghost->z = -1.0e7f;
     g_run_now = 0;
     g_have_ghost = 0;
-    if (getenv("OS_GHOST") && s1_attack_load()) {
+    if (s1_race_order_now()->ghost && s1_attack_load()) {
         g_have_ghost = 1;
         printf("time attack: ghost of %.2f s loaded\n", g_run[g_run_now ^ 1].total);
     }

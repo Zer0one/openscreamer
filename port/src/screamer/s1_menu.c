@@ -134,8 +134,9 @@ static const s1_menu_item g_page_records[] = {      /* the game's page 6: a trac
     { 31, 1, NULL, 0 }, { 32, 1, NULL, 0 }, { 33, 1, NULL, 0 }, { 34, 1, NULL, 0 }, { 35, 1, NULL, 0 }, { 36, 1, NULL, 0 },
 };
 
-/* returns 1 with *track (1..6) and *car (row of CARS_DATA) chosen, 0 to quit */
-int s1_menu_run(int *track, int *car)
+/* returns 1 with the order for a race (its track 1..12, its car a row of CARS_DATA), 2 with the
+   intro's, 0 to quit */
+int s1_menu_run(s1_race_order *order)
 {
     static char lines[96][40];
     static uint8_t bg[2][FB_MAXW * FB_MAXH];
@@ -197,22 +198,13 @@ int s1_menu_run(int *track, int *car)
     static uint32_t pal_champ[256];
     int champ_pic = -1;
     s1_champ_texts();
-    if (getenv("OS_REPLAYFILE")) {               /* back from a record's replay: the options as they were */
-        if (getenv("OS_KEEP_DIFF"))  setenv("OS_DIFF", getenv("OS_KEEP_DIFF"), 1);
-        if (getenv("OS_KEEP_LAPS"))  setenv("OS_LAPS", getenv("OS_KEEP_LAPS"), 1);
-        if (getenv("OS_KEEP_CHEAT")) setenv("OS_CHEAT", getenv("OS_KEEP_CHEAT"), 1);
-        unsetenv("OS_REPLAYFILE"); unsetenv("OS_KEEP_CHEAT");
-    }
-    if (getenv("OS_CHAMP")) {                    /* back from a championship race */
+    s1_kept *kept = s1_kept_get();
+    if (kept->back && kept->order.championship) {        /* back from a championship race */
         s1_champ_load();
-        const char *res = getenv("OS_CHAMP_RESULT");
-        int pos = 0, over = 0; float time = 0.0f;
-        if (res && sscanf(res, "%d,%f,%d", &pos, &time, &over) == 3) s1_champ_result(pos, time, over);
-        if (getenv("OS_KEEP_DIFF")) setenv("OS_DIFF", getenv("OS_KEEP_DIFF"), 1);
-        if (getenv("OS_KEEP_LAPS")) setenv("OS_LAPS", getenv("OS_KEEP_LAPS"), 1);
-        unsetenv("OS_CHAMP"); unsetenv("OS_CHAMP_RESULT");
+        if (kept->result.there) s1_champ_result(kept->result.rank, kept->result.time, kept->result.over);
         mode = 2; page = 6;
     }            /* page 0 main, 1 options, -1 = the selection screens */
+    kept->back = 0;
     /* coming back from a race: the options as they were left */
     s1_save_load();
     /* OS_UNLOCK=1: everything open, for testing (not saved) */
@@ -677,8 +669,6 @@ int s1_menu_run(int *track, int *car)
         }
     }
     /* the window stays: it is the program's, not the menu's */
-    *track = pick[0] + 1;
-    *car = pick[1];
     {
         static const char *laps[4] = { "3", "5", "10", "25" };
         if (!shotfile[0] && !getenv("OS_MENU_KEYS")) {
@@ -687,42 +677,51 @@ int s1_menu_run(int *track, int *car)
             g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps; g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music;
             cfg_save();
         }
+        /* THE ORDER for the race, or for the intro: what the pages say */
+        memset(order, 0, sizeof *order);
+        order->track = pick[0] + 1;
+        order->car = pick[1];
+        order->difficulty = g_opt_diff == 3 ? 4 : g_opt_diff;                    /* 0x2a131: the fourth is file E */
+        order->laps = atoi(laps[g_opt_laps & 3]);
+        order->speech = g_opt_speech != 0;
+        order->music = g_opt_music != 0;
+        order->mode = mode == S1_MODE_CONES || mode == S1_MODE_SLALOM || mode == S1_MODE_ATTACK ? mode : 1;
+        order->ghost = mode == S1_MODE_ATTACK && resume;
+        order->cheat = cheat_word;
+        if (mode == 2 && result == 1) {          /* 0x28ef6: three laps, the league's opponents */
+            static const int file[4] = { 0, 1, 2, 4 };
+            order->difficulty = file[s1_champ_stage_at(g_ch.stage).league & 3];
+            order->laps = 3;
+            order->championship = 1;
+        }
+        if (rplfile[0] && result == 1) {         /* a record's replay: the race as it was */
+            order->difficulty = rplhead.diff;
+            order->laps = rplhead.laps;
+            order->cheat = rplhead.cheat;
+            order->replay = 1;
+            snprintf(order->replay_file, sizeof order->replay_file, "%s", rplfile);
+        }
+        /*
+         * STILL WRITTEN TO THE OPTIONS, as at every leaving of the menu until the order: what
+         * the options page and the typed words say, and each page's line.  The menu reads them
+         * back when it comes next, and so far that is how it remembers; the race reads none of
+         * them from there any more.  Another game does -- Screamer 2 takes the words' two turned
+         * pictures and the music switched off -- and what a game leaves for the next one is
+         * ended for the three games together, not here.
+         */
         setenv("OS_FROM_RACE_OPTS", "1", 1);
         char lines[96];
         snprintf(lines, sizeof lines, "%d,%d,%d,%d,%d,%d,%d,%d", sel[0], sel[1], sel[2], sel[3], sel[4], sel[5], sel[6], sel[7]);
         setenv("OS_MENU_LINES", lines, 1);
         setenv("OS_LAPS", laps[g_opt_laps & 3], 1);
         char diff[8];
-        snprintf(diff, sizeof diff, "%d", g_opt_diff == 3 ? 4 : g_opt_diff);     /* 0x2a131: the fourth is file E */
+        snprintf(diff, sizeof diff, "%d", g_opt_diff == 3 ? 4 : g_opt_diff);
         setenv("OS_DIFF", diff, 1);
         if (g_opt_speech) unsetenv("OS_NOSPEECH"); else setenv("OS_NOSPEECH", "1", 1);
         if (g_opt_music) unsetenv("OS_NOMUSIC"); else setenv("OS_NOMUSIC", "1", 1);
-        if (mode == S1_MODE_CONES) setenv("OS_MODE", "cones", 1);
-        else if (mode == S1_MODE_SLALOM) setenv("OS_MODE", "slalom", 1);
-        else if (mode == S1_MODE_ATTACK) setenv("OS_MODE", "attack", 1);
-        else unsetenv("OS_MODE");
-        if (mode == S1_MODE_ATTACK && resume) setenv("OS_GHOST", "1", 1); else unsetenv("OS_GHOST");
-        if (mode == 2 && result == 1) {          /* 0x28ef6: three laps, the league's opponents */
-            static const char *file[4] = { "0", "1", "2", "4" };
-            setenv("OS_KEEP_DIFF", diff, 1);
-            setenv("OS_KEEP_LAPS", laps[g_opt_laps & 3], 1);
-            setenv("OS_DIFF", file[s1_champ_stage_at(g_ch.stage).league & 3], 1);
-            setenv("OS_LAPS", "3", 1);
-            setenv("OS_CHAMP", "1", 1);
-        } else { unsetenv("OS_CHAMP"); unsetenv("OS_KEEP_DIFF"); unsetenv("OS_KEEP_LAPS"); }
         char word[16];
         snprintf(word, sizeof word, "%d", cheat_word);
         setenv("OS_CHEAT", word, 1);
-        if (rplfile[0] && result == 1) {         /* a record's replay: the race as it was */
-            char v[16];
-            setenv("OS_KEEP_DIFF", diff, 1);
-            setenv("OS_KEEP_LAPS", laps[g_opt_laps & 3], 1);
-            setenv("OS_KEEP_CHEAT", word, 1);
-            snprintf(v, sizeof v, "%d", rplhead.diff);  setenv("OS_DIFF", v, 1);
-            snprintf(v, sizeof v, "%d", rplhead.laps);  setenv("OS_LAPS", v, 1);
-            snprintf(v, sizeof v, "%d", rplhead.cheat); setenv("OS_CHEAT", v, 1);
-            setenv("OS_REPLAYFILE", rplfile, 1);
-        } else unsetenv("OS_REPLAYFILE");
     }
     snd_close();
     return result;

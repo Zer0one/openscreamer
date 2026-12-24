@@ -16,10 +16,14 @@
  * font, and only what the port can do is offered as working: NORMAL GAME, and
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
+#include "screamer/s1_race_order.h"
+
 typedef struct { int line, works, *value, max; } s1_menu_item;
 
 extern char g_menu_text[81][40];
 
-int s1_menu_run(int *track, int *car);
+/* the menu, until it is left: 0 = the program is to end, 1 = a race, 2 = the intro (nothing
+   touched for a while).  The order says what was chosen, also for the intro. */
+int s1_menu_run(s1_race_order *order);
 
 #endif

@@ -43,6 +43,7 @@
 #include "screamer/s1_menu_intro.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_race_attack.h"
 #include "screamer/s1_race_camera.h"
 #include "screamer/s1_race_setup.h"
@@ -124,7 +125,7 @@ void s1_race_restart(const path *r)
     g_final_rank = g_game_over = 0;
     g_contact.ready = 0;
     g_swoop.on = 0;
-    if (getenv("OS_LAPS") && atoi(getenv("OS_LAPS")) > 0) g_total_laps = atoi(getenv("OS_LAPS"));
+    if (s1_race_order_now()->laps > 0) g_total_laps = s1_race_order_now()->laps;
     if (g_mode != 1) g_total_laps = 1;
     s1_attack_restart();
     g_perfect = 0; g_gates_done = 0;
@@ -336,7 +337,7 @@ static void s1_race_drive(float dt, int autopilot)
         if ((g_finished || g_game_over) && !g_replay
             && (!autopilot || getenv("OS_REPLAYCHECK"))) {
             g_end_clock += S1_DRIVE_DT;
-            if (g_end_clock >= 5.0f && getenv("OS_CHAMP") && g_finished) {
+            if (g_end_clock >= 5.0f && s1_race_order_now()->championship && g_finished) {
                 run.running = 0;             /* 0x1fe86: the championship goes straight on to its standings */
                 run.phys_acc = 0.0f;
                 break;
@@ -436,21 +437,19 @@ int s1_race(int argc, char **argv)
 {
     const char *data  = (argc > 1) ? argv[1] : "build/dec/MAP1";
     int track         = (argc > 2) ? atoi(argv[2]) : 1;
-    if (getenv("OS_MODE"))                       /* cones | slalom */
-        g_mode = !strcmp(getenv("OS_MODE"), "cones") ? S1_MODE_CONES
-               : !strcmp(getenv("OS_MODE"), "slalom") ? S1_MODE_SLALOM
-               : !strcmp(getenv("OS_MODE"), "attack") ? S1_MODE_ATTACK : 1;
+    const s1_race_order *order = s1_race_order_now();      /* what this race is told (s1_race_order.h) */
+    g_mode = order->mode;                        /* the race, cones, slalom or time attack */
     /* 0x2a264: the lap to beat is the track's record -- in the normal game and
        the championship; the special modes get 0 */
     s1_save_load();
-    g_intro = getenv("OS_INTRO") != NULL;
+    g_intro = order->intro;
     if (g_intro) {                               /* 0x27710: mode 0x100, no options, LOGOL.SPR for sprites */
         g_mode = 1;
         g_spr_file = "build/dec/GRAF/LOGOL.SPR";
         g_fnt_file = "build/dec/GRAF/ATTRL.FNT";      /* the credits have their own font file */
     }
-    if (getenv("OS_CHEAT") && !g_intro) g_cheat = atoi(getenv("OS_CHEAT"));
-    run.records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !getenv("OS_REPLAYFILE") && !g_intro;   /* the robot's laps are not records */
+    if (!g_intro) g_cheat = order->cheat;
+    run.records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !order->replay && !g_intro;   /* the robot's laps are not records */
     g_record_lap = g_record_shown = (g_mode == 1 && track >= 1 && track <= 6) ? g_save.t[track - 1].lap[0] : 0.0f;
     const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
                         ? argv[4] : NULL;
@@ -494,7 +493,7 @@ int s1_race(int argc, char **argv)
     /* a record's replay, chosen in VIEW RECORDS (0x291f7): the race is set up
        as it was and run from the file; when it runs out, back to the menu */
     if (g_intro) s1_intro_init(data, track);
-    if (!g_intro && getenv("OS_REPLAYFILE") && s1_replay_read(getenv("OS_REPLAYFILE"))) {
+    if (!g_intro && order->replay && s1_replay_read(order->replay_file)) {
         g_rpl_file = 1; g_replay = 1; g_rpl_view = -1;
         s1_race_restart(r);
     }
@@ -598,18 +597,17 @@ int s1_race(int argc, char **argv)
     /* (the window stays for the next part) */
     snd_close();
     /* started from the menu and left with ESC (not by closing the window): back to it */
-    if (getenv("OS_FROM_MENU") && !g_window_closed && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) {
-        unsetenv("OS_FROM_MENU");
-        unsetenv("OS_INTRO");
-        unsetenv("OS_CAR");
-        if (getenv("OS_CHAMP")) {                /* 0x29acc: nothing is recorded for a race that was left */
-            char res[64];
-            if (g_finished || g_game_over) {
-                snprintf(res, sizeof res, "%d,%.2f,%d", g_final_rank ? g_final_rank : g_player_rank,
-                         g_total_time, g_game_over && !g_finished);
-                setenv("OS_CHAMP_RESULT", res, 1);
-            } else unsetenv("OS_CHAMP_RESULT");
+    if (order->from_menu && !g_window_closed && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) {
+        s1_race_result result = { 0 };
+        if (order->championship && (g_finished || g_game_over)) {      /* 0x29acc: nothing is recorded for a race that was left */
+            char hundredths[32];                 /* (the time went to the menu as text with two decimals, and is still cut so) */
+            snprintf(hundredths, sizeof hundredths, "%.2f", g_total_time);
+            result.there = 1;
+            result.rank = g_final_rank ? g_final_rank : g_player_rank;
+            result.time = strtof(hundredths, NULL);
+            result.over = g_game_over && !g_finished;
         }
+        s1_race_order_done(&result);
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(1, NULL, NULL);                  /* the menu next */
     }

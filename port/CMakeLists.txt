@@ -53,6 +53,7 @@ set(OS_SOURCES
   src/screamer/s1_sim_markers.c
   src/screamer/s1_sim_player.c
   src/screamer/s1_race.c
+  src/screamer/s1_race_order.c
   src/screamer/s1_race_setup.c
   src/screamer/s1_engine.c
   src/screamer/s1_test.c

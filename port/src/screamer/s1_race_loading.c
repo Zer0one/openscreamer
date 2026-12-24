@@ -32,7 +32,7 @@
  * would be a flicker.  OS_LOAD_SHOT=<file> saves it.  Returns 0 when the
  * window was closed meanwhile.
  */
-int s1_loading_show(int track)
+int s1_loading_show(int track, int cheat)
 {
     static uint8_t pic[FB_MAXW * FB_MAXH];
     uint32_t pal[256];
@@ -43,7 +43,6 @@ int s1_loading_show(int track)
     if (!pcx_load(file, pic, pal)) return 1;
     memcpy(g_pal, pal, sizeof g_pal);
     pic_put(pic, 0);
-    int cheat = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0;
     if (cheat & 0x10)
         for (int y = 0; y < FB_H; y++)
             for (int x = 0; x < FB_W / 2; x++) {

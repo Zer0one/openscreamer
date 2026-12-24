@@ -20,6 +20,7 @@
 #include "common/view.h"
 #include "screamer/s1_draw.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_order.h"
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
@@ -39,11 +40,11 @@ s1_opponent g_opp[S1_OPP_MAX];
  * MAPnA.DTR .. MAPnE.DTR (0x13251: 'A' + difficulty) -- each with its own
  * OPPONENTS rows (top speed 14000 / 15000 / 16800 on track 1) and its own
  * bonus_time (50 / 40 / 35 s).  Above 2 every opponent drives car 12, the
- * Bullet (0x14373).  OS_DIFF sets it; the menu passes it.
+ * Bullet (0x14373).  The race's order says it (OS_DIFF without a menu).
  */
 int s1_difficulty(void)
 {
-    int d = (getenv("OS_DIFF") && !g_intro) ? atoi(getenv("OS_DIFF")) : 1;       /* the intro: NORMAL (0x2777f) */
+    int d = g_intro ? 1 : s1_race_order_now()->difficulty;       /* the intro: NORMAL (0x2777f) */
     return d < 0 ? 0 : d > 4 ? 4 : d;
 }
 
