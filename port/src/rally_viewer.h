@@ -899,7 +899,7 @@ static int rally_viewer(int argc,char **argv)
             if (!os_highcolor())
                 rally_attract_blank(ren,tex,"after-emblem");
             rally_ui->attract=0;
-            rally_ui->attract_index=(rally_ui->attract_index+1)%3;
+            rally_dos_store(rally_ui->profile.scores.data+0x68,(rally_ui_attract_index(rally_ui)+1)%3);
             rally_ui->from_menu=0;
             rally_ui->name_needed=1;
             os_next(1,NULL,NULL);

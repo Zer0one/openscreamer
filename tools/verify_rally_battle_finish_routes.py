@@ -8,6 +8,11 @@ import subprocess
 import tempfile
 
 
+def lasting(raw):
+    """Profile without CHOICE word 0x68 and the CRC: each demo selects the next circuit."""
+    return raw[:6244]+raw[6248:-4]
+
+
 def route(binary,out,game,resolution,backend):
     case=out/f'{game}-{resolution}-{backend}'
     case.mkdir(exist_ok=True)
@@ -47,7 +52,7 @@ def route(binary,out,game,resolution,backend):
             assert max(int(frame) for frame,_,_ in cameras)==int(group[-1])
         assert re.findall(r'Rally Battle result: exit_flags=(\d+)',trace)==['1','3']
         assert 'page=21' in trace.split('Rally Battle result: exit_flags=3')[-1]
-        assert saved==(home/'openscreamer.rally.profile').read_bytes()
+        assert lasting(saved)==lasting((home/'openscreamer.rally.profile').read_bytes())
         assert not list(home.glob('*.rpl')) and 'Rally frontend: results' not in trace
         return dict(profile=case.name,finishes=groups,exit_flags=[1,3],return_page='Multiplayer')
 

@@ -24,7 +24,7 @@ typedef struct {
  int race_side,roster_fifth,name_needed;int loaded,profile_error,from_menu,replaying,result,reported,league,champ_status,continuing;
  int ghost_present;int places[RALLY_ENTRANTS];float times[RALLY_ENTRANTS],best_lap;unsigned frames;
  int variant_set,renderer,highcolor;
- int startup_seen,attract,attract_index,name_player_after_demo;
+ int startup_seen,attract,name_player_after_demo;
  float race_mesh_phase;
  size_t script_at;char message[128];
 } rally_ui_state;
@@ -239,6 +239,13 @@ static int rally_ui_battle_launch(rally_ui_state *ui)
  ui->battle_active=0;
  return 0;
 }
+/* STARTL 0x31e7e and 0x31f77 keep the next demo circuit in word 0x68 of the
+ * CHOICE block, so the rotation continues from the previous session. */
+static unsigned rally_ui_attract_index(const rally_ui_state *ui)
+{
+ unsigned index = (unsigned)rally_dos_word(ui->profile.scores.data + 0x68);
+ return index < 3 ? index : 0;
+}
 /* STARTL 0x31e44 prepares a separate race description. Player profile and
  * championship state must survive every iteration of the attract loop. */
 static int rally_ui_attract_launch(rally_ui_state *ui)
@@ -246,7 +253,7 @@ static int rally_ui_attract_launch(rally_ui_state *ui)
  static const int tracks[] = {3, 4, 5};
  rally_choice race = ui->profile.choice;
  race.mode = RALLY_ARCADE;
- race.track = tracks[ui->attract_index];
+ race.track = tracks[rally_ui_attract_index(ui)];
  /* 0x31ea5 selects the first SKILLS row regardless of the player profile. */
  race.difficulty = 0;
  race.team = race.car = race.condition = 0;

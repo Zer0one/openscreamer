@@ -15,6 +15,10 @@ parser.add_argument('--window',action='store_true',help='run the two 3Dfx config
 args=parser.parse_args()
 args.output.mkdir(parents=True,exist_ok=True)
 
+def lasting(raw):
+    """Profile without CHOICE word 0x68 and the CRC: each demo selects the next circuit."""
+    return raw[:6244]+raw[6248:-4]
+
 def run(home,keys,log):
     env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',OS_ONETHREAD='1',
              OS_NOINTRO='1',OS_MENU_KEYS='E',OS_RALLY_MENU_SCRIPT=keys,
@@ -65,12 +69,12 @@ for game,high,backend in profiles:
         assert 'colours=%s renderer=%s backend=%s'%fmt in data
         _,restart=run(home,'XE'+'RRREEEQ',case/'restart.log')
         contains(restart,[(17,1,'ONE','ONE','TWO',0),(17,2,'TWO','ONE','TWO',0)])
-        assert (home/'openscreamer.rally.profile').read_bytes()==saved
+        assert lasting((home/'openscreamer.rally.profile').read_bytes())==lasting(saved)
         if game==5 and high==0:
             data,idle=run(home,'XERRREEE'+'.'*1600+'XQ',case/'idle.log')
             assert data.count('end=1 entrants=6 mode=80')==2
             assert idle.count((17,2,'TWO','ONE','TWO',0))==2, idle
-            assert (home/'openscreamer.rally.profile').read_bytes()==saved
+            assert lasting((home/'openscreamer.rally.profile').read_bytes())==lasting(saved)
         report.append(dict(game=game,high=high,backend=fmt[-1],route=True,restart=True))
         print(game,high,fmt[-1],flush=True)
 (args.output/'results.json').write_text(json.dumps(report,indent=2)+'\n')

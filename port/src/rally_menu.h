@@ -158,7 +158,6 @@ static void rally_menu_launcher(void)
  rally_ui->name_player_after_demo=0;
  rally_ui->startup_seen=0;
  rally_ui->random_state=1;
- rally_ui->attract_index=0;
  rally_ui->variant_set=0;
  os_return_to_launcher();
 }
@@ -257,7 +256,7 @@ static int rally_menu(void)
   rally_cd_request(k->profile.choice.music && !k->cd_tray_open?k->menu_cd_track:0,1);
  }
  rally_record_page records;unsigned record_blink_origin=0;
- if(getenv("OS_RALLY_ATTRACT_TRACE"))printf("Rally frontend: page=%d next_demo=%d\n",page,k->attract_index);
+ if(getenv("OS_RALLY_ATTRACT_TRACE"))printf("Rally frontend: page=%d next_demo=%u\n",page,rally_ui_attract_index(k));
  const int menu_height=FB_H;
  rally_menu_bkk background={.owner=-1};
  unsigned geometry_banks=0;
