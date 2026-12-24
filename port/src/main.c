@@ -9774,12 +9774,16 @@ static void launcher_settings_save(void)
  if(fclose(f))failed=1;
  if(!failed && rename(temporary,path))perror("launcher preferences");
 }
+/* Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
+ * has its own columns at the right, so that the words at the left stay where they are. */
+#define LAUNCH_VALUE_AT 7
+#define LAUNCH_OPTIONS_DEPTH 4500.0f
 static void launcher_options_text(void)
 {
- snprintf(g_menu_text[74],40,"RESOLUTION: %8s",g_launch.res?"640X400":"320X200");
- snprintf(g_menu_text[75],40,"COLORS:     %8s",g_launch.colors?"65K":"256");
- snprintf(g_menu_text[76],40,"RENDER:     %8s",g_launch.renderer?"3DFX":"SOFTWARE");
- snprintf(g_menu_text[77],40,"BACKEND:    %8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+ snprintf(g_menu_text[74],40,"SCREEN %8s",g_launch.res?"640X400":"320X200");
+ snprintf(g_menu_text[75],40,"COLORS %8s",g_launch.colors?"65K":"256");
+ snprintf(g_menu_text[76],40,"RENDER %8s",g_launch.renderer?"3DFX":"SOFTWARE");
+ snprintf(g_menu_text[77],40,"BACKEND%8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
  strcpy(g_menu_text[78],"BACK");
 }
 static int launcher_entries(void)
@@ -10246,11 +10250,11 @@ static void ms_options_update(void)
     for(int row=0;row<5;row++) {
         const char *text=g_menu_text[74+row];
         int length=(int)strlen(text),changed=0;
-        for(int k=12;k<length;k++)
+        for(int k=LAUNCH_VALUE_AT;k<length;k++)
             if(g_ml[first+k].next_code!=(unsigned char)text[k]-0x20)changed=1;
         if(changed) {
             int order=0;
-            for(int k=12;k<length;k++) {
+            for(int k=LAUNCH_VALUE_AT;k<length;k++) {
                 ms_letter *letter=&g_ml[first+k];
                 int code=(unsigned char)text[k]-0x20;
                 if(code || letter->next_code) {
@@ -10916,7 +10920,7 @@ static int menu_run(int *track, int *car)
                 camera c = ms_cam_port();
                 /* Centre the launcher below the original logos without shrinking its rows. */
                 if(page==PAGE_GAME)c.z=0.0f;
-                if(page==PAGE_LAUNCH_OPTIONS){c.y=6500.0f;c.z=0.0f;}
+                if(page==PAGE_LAUNCH_OPTIONS){c.y=LAUNCH_OPTIONS_DEPTH;c.z=0.0f;}
                 view_setup(&c);
                 ms_letters_draw(&c);
                 for (int k = 0; k < steps; k++) ms_logos(dt);
@@ -10943,7 +10947,7 @@ static int menu_run(int *track, int *car)
                     float best=32.0f;int row=-1;
                     for(int k=0;k<MS_LETTERS;k++)if(g_ml[k].used) {
                         const ms_letter *letter=&g_ml[k];
-                        float depth=(page==PAGE_LAUNCH_OPTIONS?6500.0f:4100.0f)-letter->pos[2];
+                        float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:4100.0f)-letter->pos[2];
                         if(depth<=0)continue;
                         float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*720.0f;
                         float distance=fabsf(my-y);
