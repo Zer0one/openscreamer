@@ -3438,6 +3438,9 @@ static void render_scene(const camera *cam, const sky *s)
     MISTER_MARK(2);
     raster_flush();
     g_tri_listing = 0;
+    /* The last column stays black in the STRT3FX pictures, seen in DOSBox-X. */
+    if (g_rally_paint_world && !g_mirror_pass && g_rally_race_projection == RALLY_PROJECT_GLIDE)
+        for (int y = 0; y < g_vh; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
     g_rally_paint_world = 0;
     if (g_show_edges) draw_guides();
     MISTER_MARK(5);
@@ -11782,6 +11785,8 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
         for (int i = 0; i < m; i++) draw_object(&obj[i], (room && g_s2m_have_scene ? g_s2m_scene.count : 0) + i, pass, &cam);
     g_scene = keep_scene;
     raster_flush();
+    if (room && g_rally_race_projection == RALLY_PROJECT_GLIDE)
+        for (int y = 0; y < FB_H; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
     g_rally_menu_depth = 0;
     g_cy = keep_cy; g_vh = keep_vh;
 }
