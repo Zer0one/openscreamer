@@ -2,7 +2,7 @@
  * s1_draw_smoke.c - the smoke of Screamer's tyres and crashes.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

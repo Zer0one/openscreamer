@@ -4,7 +4,7 @@
  * after another until it is left.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

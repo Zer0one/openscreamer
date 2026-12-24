@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_RASTER_H
 #define OPENSCREAMER_RASTER_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include "host/port.h"

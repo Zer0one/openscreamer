@@ -1,7 +1,7 @@
 #ifndef OS_RALLY_ANGLES_H
 #define OS_RALLY_ANGLES_H
 #include "screamerrally/sr_sim_car.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 
 /* Rally's stored-angle easing: keep its asymmetric float-rounding points. */

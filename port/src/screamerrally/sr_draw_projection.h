@@ -1,7 +1,7 @@
 #ifndef OS_RALLY_PROJECTION_H
 #define OS_RALLY_PROJECTION_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 
 /* The high-resolution material writers check the signed packed Y span

@@ -3,7 +3,7 @@
 #include "engine/render_format.h"
 #include "screamerrally/sr_draw_glide.h"
 #include "screamer2/s2_draw_glide.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 #include <string.h>
 

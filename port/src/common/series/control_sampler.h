@@ -2,7 +2,7 @@
 #define RALLY_CONTROL_SAMPLER_H
 
 #include <stdint.h>
-#include <math.h>
+#include "common/maths.h"
 
 typedef struct {
     int32_t enabled, axis_binding, kind, slot, axis, polarity, value;

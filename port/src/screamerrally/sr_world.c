@@ -2,7 +2,7 @@
  * MMP pointers on disk are file offsets. UNR vertex offsets are object-relative,
  * while the collision face list and its entries are relative to the first block. */
 #include "screamerrally/sr_world.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 
 static uint16_t sr_word(const uint8_t *p)

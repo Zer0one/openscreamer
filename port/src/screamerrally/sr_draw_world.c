@@ -3,7 +3,7 @@
  * of a polygon.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdlib.h>
 

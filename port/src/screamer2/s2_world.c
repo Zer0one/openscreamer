@@ -2,7 +2,7 @@
  * s2_world.c - what Screamer 2's routines ask of the track.  Its ground and its walls.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 
 #include "host/port.h"

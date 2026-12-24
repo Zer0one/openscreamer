@@ -6,7 +6,7 @@
 #include <OpenGL/OpenGL.h>
 #include <OpenGL/gl3.h>
 #include <OpenGL/gl3ext.h>
-#include <math.h>
+#include "common/maths.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>

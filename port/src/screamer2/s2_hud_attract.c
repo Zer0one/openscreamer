@@ -2,7 +2,7 @@
  * s2_hud_attract.c - the texts over Screamer 2's attract race.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <string.h>
 

@@ -8,7 +8,7 @@
 #ifndef OS_S2_MEM_H
 #define OS_S2_MEM_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -59,7 +59,7 @@ typedef int64_t  longlong;
  * the x87 stack, whatever the variables are, and only what is stored in a float is cut to
  * one.  Where a place is made a whole number by cutting the fraction off (0x1c7f8) that
  * decides which whole number.  So the routines write every step out in `double`, which is
- * those 53 bits on every processor; no x87 is asked for.
+ * those 53 bits on every processor (common/maths.h); no x87 is asked for.
  */
 typedef double float10;
 #ifndef __cplusplus

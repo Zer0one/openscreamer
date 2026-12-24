@@ -1,6 +1,6 @@
 /* Native Rally race rules. Original record addresses exist only in test tools. */
 #include "screamerrally/sr_sim_laps.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 #include <limits.h>
 static int sr_valid_time(float t){return isfinite(t) && t>=0 && t<=10000000;}

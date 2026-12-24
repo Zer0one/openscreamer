@@ -3,7 +3,7 @@
  * and the trackside cameras.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

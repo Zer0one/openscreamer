@@ -10,7 +10,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <locale.h>
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

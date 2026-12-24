@@ -1,7 +1,7 @@
 #include "screamerrally/sr_sim_sparks.h"
 #include "screamerrally/sr_sim_random.h"
 #include "screamerrally/sr_sim_car.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 int sr_sparks_emit_state(sr_spark*out,const float point[3],const float velocity[3],float impulse,int group,uint32_t seed,uint32_t *state)
 {

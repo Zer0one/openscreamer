@@ -1,5 +1,5 @@
 #include "screamerrally/sr_sim_frame.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 static void sr_wall_event(sr_frame_result*r,const sr_drive*car,int id){if(car->wall.effect.emitted && r->wall_count<18){r->wall[r->wall_count]=car->wall;r->wall_car[r->wall_count++]=id;}}
 int sr_frame_step(sr_drive*cars,int count,const sr_world*w,const sr_frame_input*input,float step,float elapsed,sr_frame_result*out)

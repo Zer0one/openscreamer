@@ -1,7 +1,7 @@
 #ifndef OS_RALLY_SCREEN_CLIP_H
 #define OS_RALLY_SCREEN_CLIP_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <string.h>
 

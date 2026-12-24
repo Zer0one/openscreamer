@@ -1,7 +1,7 @@
 #ifndef OS_RALLY_TRANSFORM_H
 #define OS_RALLY_TRANSFORM_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 
 typedef struct { int32_t axis[3][3]; } sr_rotation;

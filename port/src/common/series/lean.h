@@ -2,7 +2,7 @@
 #define OS_VEHICLE_LEAN_H
 /* Shared S2/Rally body load transfer. No game record layout or host state.
  * The caller supplies its own spring parameters and easing table. */
-#include <math.h>
+#include "common/maths.h"
 typedef struct {float goal[4],pitch,roll;} vehicle_lean;
 typedef struct {float rest,travel;} vehicle_lean_spring;
 /* Body load transfer from 0x1a394. Goal lengths persist when a load is

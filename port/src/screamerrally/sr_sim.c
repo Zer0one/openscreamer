@@ -1,7 +1,7 @@
 #include "screamerrally/sr_sim.h"
 #include "screamerrally/sr_sim_collision.h"
 #include "screamerrally/sr_sim_frame.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,5 +1,5 @@
 #include "screamerrally/sr_sim_grid.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 int sr_roster_models(int models[6],int selected,int mode,int league,int fifth,int difficulty)
 {

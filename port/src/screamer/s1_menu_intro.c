@@ -2,7 +2,7 @@
  * s1_menu_intro.c - Screamer's introduction race with its credits.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

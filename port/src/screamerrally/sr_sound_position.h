@@ -1,7 +1,7 @@
 #ifndef OS_RALLY_POSITIONAL_SOUND_H
 #define OS_RALLY_POSITIONAL_SOUND_H
 
-#include <math.h>
+#include "common/maths.h"
 #include "screamerrally/sr_sim_car.h"
 
 /* Driver parameters from RALLY 0xa9278. The host keeps the

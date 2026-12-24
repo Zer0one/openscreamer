@@ -2,7 +2,7 @@
  * needle.c - the needles of the dials.  Used by the three games' dashboards.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdlib.h>
 

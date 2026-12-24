@@ -3,7 +3,7 @@
  * its bonus, the bends' commentary.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

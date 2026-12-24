@@ -425,14 +425,36 @@ After 1, 20 and 60 stops of a Rally race it finds no lost memory at the program'
 blocks in use each time (4,024 or 4,025, 72.7 MB). The memory the system counts for the process goes
 from 184 MB to 189 MB by the twentieth stop and stays there up to the sixtieth: it does not grow
 with the stops.
-That build's pictures are not the reference's in 16 of the set's 30 scenarios, a few pictures
-each and in Screamer and Screamer 2 alone; the code from before the bridge, built the same way,
-differs in the same 16 by the same counts. The cause is the last bit of some sums, not memory:
-the checker makes the compiler join other products and sums into one operation, and ask for a
-sine and a cosine apart. To use the checker with a reference, build both programs with
-`-ffp-contract=off -fno-builtin-sin -fno-builtin-cos -fno-builtin-sinf -fno-builtin-cosf`: then
-they agree in every picture, sound and file. The normal build is to have one rounding too, right
-after A4 (roadmap, "One rounding on every system").
+Since the numbers are the same in every build (below), the checker's build gives the reference's
+pictures, sound and files as it is, with no option of its own.
+
+**The same numbers on every system.** A race driven again from its controls, a kept state and a
+game over a network hold only if every sum comes out the same to the last bit, whatever compiler,
+processor or C library works it out. What could differ, and what holds it:
+
+| What | Held by |
+|---|---|
+| A product and a sum joined into one operation, which rounds once (ARM always could, x86 since FMA) | `-ffp-contract=off` for the whole program (`port/CMakeLists.txt`); a pragma in `common/maths.h` for clang and MSVC when a file is compiled alone |
+| Sine, cosine, tangent, their inverses, powers, exponentials, logarithms: each C library rounds its own way | `common/maths.h`: the program's own, from FreeBSD's msun (Sun's fdlibm, a permissive licence), made of exact operations. Every file includes it in place of `<math.h>` and keeps the names of C. A float's function is the double's, rounded, as the games' programs did it. Square root, `floor`, `fmod`, `lrint`, `ldexp` are exact everywhere and stay the library's |
+| The width a sum is worked out in: `long double` is 53, 64 or 113 bits | The games' x87 ran at 53 bits (control word 0x127f): their sums are written in `double`. No `long double` is left, and no x87 option |
+| `rand()`, the sign of a plain `char`, a `long` of 32 bits on Windows, equal elements in `qsort` | Each game's own draw; `-fsigned-char`; `int32_t` where a value could pass 31 bits; every order ends on a number of its own |
+| The decoders' SIMD paths (the CD's songs as MP3) | The plain C path alone (`DR_MP3_NO_SIMD`) |
+
+Not covered: a GPU's pictures (Metal, OpenGL), whose rounding is the card's; what is worked out
+before a picture reaches the GPU is. `port/tests/maths.c` (`maths` in ctest) holds the functions to
+their bits without any game data. After a change, this must print nothing that is not exact:
+`nm -u openscreamer | grep -E ' _?(sin|cos|tan|atan|atan2|acos|exp|exp2|log|pow|hypot|rand)f?$'`.
+
+**Not under Rosetta with AVX.** Rosetta (macOS 26.5.1) works out a run of instructions wrongly
+that clang writes for the engine step of Rally with `-mavx` or `-march=haswell`: after `vminsd` and
+`vcvtsd2ss` a register loaded again keeps its old value, and the car's engine turns at another
+speed. Ten instructions alone show it, and a jump put between them that does nothing makes it right.
+An x86_64 build for this check is therefore the plain one, without AVX; an AVX build has to be
+checked on a real x86 processor.
+
+What rule to follow in new code: include `common/maths.h`, never `<math.h>`; write a sum of a game's
+program in `double` and round it to a float where the program stores one; `common/maths.h` refuses to
+compile under `-ffast-math`.
 
 The bridge is in one file so that it can go: a loop that has become a step returns to the host by
 itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
@@ -542,7 +564,7 @@ hardware is not available. The Libretro host needs most of it too.
 | **Sound** | 44100 Hz stereo, mixed by the program. The music chip is in the FPGA: the host takes the register writes of `fmchip_write`, each with its place inside the block being mixed (in 44.1 kHz frames), and a loudness; the software chip is then silent. |
 | **Input and rumble** | One controller with named buttons, analog steering, throttle and brake. Menu confirm and back are buttons of their own, apart from accelerate and brake. Rumble has off, on and strong (1.75 times). |
 | **Options and messages from outside** | Picture size, rumble, cheats (some are switches, some act once) and the rate lock come from the core's own menu and can change at any picture; the host is told which game runs, to hide the lines of the other. The game is chosen before the program starts. Missing or damaged files must be reported as a short text, and the program ends with a code the launcher reads: end, choose again, start again. |
-| **32-bit ARM, two processors** | `long` and pointers of 32 bits, `long double` of 53: the ordered sums of Screamer 2 and Rally keep `-fno-fast-math`, the rest was built with `-O3 -marm -ffast-math`. The triangle filler's second thread runs on the processor the main thread is not on. Budget: 16.7 ms a picture, all included. |
+| **32-bit ARM, two processors** | `long` and pointers of 32 bits, `long double` of 53: the ordered sums of Screamer 2 and Rally kept `-fno-fast-math`, the rest was built with `-O3 -marm -ffast-math`, which `common/maths.h` no longer allows: the whole program's sums are ordered now (3.3). The triangle filler's second thread runs on the processor the main thread is not on. Budget: 16.7 ms a picture, all included. |
 | **Memory and start** | Few and small buffers: the memory bus is shared by both processors and was the limit, more than the sums. Files come from an SD card, so only what is needed is unpacked at the start. |
 | **State between parts** | SDL is linked into the program, so putting *all* data back between a menu and a race would break it: the build renamed the port's own data sections and restored those only. With the state as an instance (A6) this is not needed. |
 

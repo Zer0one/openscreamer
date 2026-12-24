@@ -1,4 +1,4 @@
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

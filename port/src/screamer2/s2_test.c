@@ -3,7 +3,7 @@
  * car routines run by themselves; a race run for a while before one picture; the sprites' sheet.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

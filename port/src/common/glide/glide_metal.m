@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
+#include "common/maths.h"
 #include "common/glide/glide_gpu_internal.h"
 #include "glide_shaders.h"
 _Static_assert(sizeof(os_glide_state)==448,"Glide state ABI");

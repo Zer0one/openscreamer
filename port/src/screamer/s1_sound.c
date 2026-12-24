@@ -2,7 +2,7 @@
  * s1_sound.c - Screamer's sounds.  Engines, tyres, knocks, scenery, and the commentary.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

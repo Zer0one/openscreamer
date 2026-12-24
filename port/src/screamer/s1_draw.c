@@ -2,7 +2,7 @@
  * s1_draw.c - Screamer's walk through the scene, and the cars' models.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

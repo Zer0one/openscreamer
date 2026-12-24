@@ -1,7 +1,7 @@
 #include "screamerrally/sr_menu_scene.h"
 #include "screamerrally/sr_sim_angles.h"
 #include "screamerrally/sr_sim_random.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <string.h>
 static int32_t sr_word(const unsigned char*p){uint32_t u=(uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;int32_t v;memcpy(&v,&u,4);return v;}

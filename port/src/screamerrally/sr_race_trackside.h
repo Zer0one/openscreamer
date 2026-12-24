@@ -2,7 +2,7 @@
 #define OS_RALLY_TRACKSIDE_H
 #include "screamerrally/sr_sim_drive.h"
 #include "screamerrally/sr_sim_angles.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 
 /* CAMERASn.MCM, STARTL loader 0x14270. The embedded table in the original

@@ -1,7 +1,7 @@
 #ifndef OS_SERIES_SHADOW_H
 #define OS_SERIES_SHADOW_H
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 
 /* Planar 3Dfx shadow placement in S2 (0x2cfd0) and Rally (0x2d0bc).

@@ -1,7 +1,7 @@
 #include "screamerrally/sr_sim_angles.h"
 /* Rally 0x1e9f4 swept gate; typed geometry, no emulated records. */
 #include "screamerrally/sr_sim_collision.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 static int sr_zero(float x){return x==0;}
 static float sr_collision_gate_of(int legacy,const float p1[3],const float p2[3],const float p3[3],const float p4[3],const float p5[3],const float p6[3])

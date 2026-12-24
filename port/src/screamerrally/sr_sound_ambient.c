@@ -2,7 +2,7 @@
 #include "screamerrally/sr_sim_car.h"
 #include <stdint.h>
 #include <string.h>
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 #include <ctype.h>
 static uint32_t sr_word(const unsigned char*p){return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}

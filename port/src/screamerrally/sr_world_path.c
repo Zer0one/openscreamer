@@ -1,6 +1,6 @@
 #include "screamerrally/sr_world_path.h"
 #include <stdint.h>
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>

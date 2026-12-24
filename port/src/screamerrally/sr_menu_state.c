@@ -1,6 +1,6 @@
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_sim_random.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 /* Italian STARTL tables at 0x112dcc / 0x112f64; data, not S2 assumptions. */
 const int sr_league[4][7]={{4,1,0,1,2,1,3},{5,2,0,2,1,1,2},{6,3,0,3,0,1,2},{7,4,1,0,0,0,2}};

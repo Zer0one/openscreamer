@@ -10,6 +10,10 @@ endif()
 
 # -fno-math-errno: sqrtf() and the like as the processor's own instruction
 add_compile_options(-Wall -Wextra -O2 -fno-math-errno)
+# THE SAME NUMBERS ON EVERY SYSTEM (src/common/maths.h, docs/ENGINE_ARCHITECTURE.md 3.3): a product
+# and a sum stay two operations -- joined they round once, and only some processors join them -- and
+# a plain char is signed, as on the x86 (gcc for ARM takes it the other way)
+add_compile_options(-ffp-contract=off -fsigned-char)
 # Where a routine happens to begin costs or gains up to 4 % of a race: an unrelated change moved
 # them, and the same instructions took more cycles.  On a boundary of their own they stay equal.
 add_compile_options(-falign-functions=32)
@@ -241,26 +245,20 @@ if(S2_REFERENCE)
   target_compile_definitions(openscreamer PRIVATE S2_REFERENCE)
   target_sources(openscreamer PRIVATE src/screamer2/routines/s2_exe.c)   # (the menu's data out of the player's STARTL.EXE: the reference's alone)
 endif()
-# the Linux release: pow / exp / log in their first versions, for glibc 2.27 (src/host/glibc_227.h)
-option(OS_GLIBC_227 "Link pow, exp and log to their oldest glibc versions (the Linux release)" OFF)
-if(OS_GLIBC_227)
-  target_compile_options(openscreamer PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/src/host/glibc_227.h)
-endif()
 # the game's words are read both as floats and as whole numbers (F32 / I32 of one address): the
 # compiler must not assume the two never meet (it moved a read of a word before the write of it)
-set(S2_OPTS "-fno-strict-aliasing")
-if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
-  # Preserve the explicitly ordered sums; an FMA rounds only once.
-  list(APPEND S2_OPTS "-ffp-contract=off")
-endif()
-set_source_files_properties(src/screamer2/s2_sim.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
-# Rally's standalone simulation service also uses explicitly ordered double sums.
-set_source_files_properties(src/screamerrally/sr_sim_car.c src/screamerrally/sr_sim_drive.c src/screamerrally/sr_sim_laps.c src/screamerrally/sr_world_path.c src/screamerrally/sr_sim_ai.c src/screamerrally/sr_sim.c src/screamerrally/sr_sim_competition.c src/screamerrally/sr_sim_collision.c src/screamerrally/sr_menu_scene.c src/screamerrally/sr_sim_sparks.c src/screamerrally/sr_draw_glide.c src/screamer2/s2_draw_glide.c src/screamerrally/sr_sim_grid.c src/screamerrally/sr_sim_frame.c src/screamerrally/sr_world.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
+set_source_files_properties(src/screamer2/s2_sim.c PROPERTIES COMPILE_OPTIONS "-fno-strict-aliasing")
 
 # Standalone platform checks: no game data, SDL device or frontend is needed.
-option(OS_PLATFORM_TESTS "Build Darwin platform regression checks" OFF)
-if(OS_PLATFORM_TESTS AND APPLE)
+option(OS_PLATFORM_TESTS "Build the platform regression checks (all but `maths`: macOS alone)" OFF)
+if(OS_PLATFORM_TESTS)
   enable_testing()
+  add_executable(os_maths_test tests/maths.c)
+  target_include_directories(os_maths_test PRIVATE src)
+  target_link_libraries(os_maths_test PRIVATE m)
+  add_test(NAME maths COMMAND os_maths_test)
+endif()
+if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/common/glide/render_3dfx_stub.c)
   target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)

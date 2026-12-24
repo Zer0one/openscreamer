@@ -1,7 +1,7 @@
 /* STARTL 0x3af88 with the easing helper at 0x110b8 and needle at 0x3cc44. */
 #ifndef OPENSCREAMER_SR_HUD_INSTRUMENTS_H
 #define OPENSCREAMER_SR_HUD_INSTRUMENTS_H
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 
 typedef struct { float speed, revs; } sr_instruments;

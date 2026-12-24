@@ -2,7 +2,7 @@
  * s1_sim_props.c - the objects beside the road that can be hit, and the moving scenery.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

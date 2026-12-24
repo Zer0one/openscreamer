@@ -2,7 +2,7 @@
  * s2_hud_cockpit.c - the dashboard of Screamer 2's view from inside.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>

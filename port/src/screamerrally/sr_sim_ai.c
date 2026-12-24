@@ -1,6 +1,6 @@
 #include "screamerrally/sr_sim_angles.h"
 #include "screamerrally/sr_sim_ai.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 static float sr_heading(float x,float z){float a=z==0?1.57079637f:(float)atan(fabs((double)x/z));if(z>0)a=(float)((double)3.14159274f-a);if(x<0)a=(float)((double)6.28318548f-a);return a;}
 static float sr_norm(float x,float z){return (float)sqrt((double)x*x+(double)z*z);}

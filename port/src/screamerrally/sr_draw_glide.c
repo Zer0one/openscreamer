@@ -1,6 +1,6 @@
 #include "screamerrally/sr_draw_glide.h"
 #include "engine/render_format.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 
 static unsigned sr_dimension(unsigned value)

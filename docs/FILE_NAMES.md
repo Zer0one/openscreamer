@@ -20,7 +20,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `drive.h` | `screamer/s1_sim_drive.h` |
 | `fmchip.c` | `common/fmchip.c` |
 | `fmchip.h` | `common/fmchip.h` |
-| `glibc_227.h` | `host/glibc_227.h` |
+| `glibc_227.h` | removed: the program has its own `pow`, `exp` and `log` (`common/maths.h`) |
 | `glide_gpu.c` | `common/glide/glide_gpu.c` |
 | `glide_gpu.h` | `common/glide/glide_gpu.h` |
 | `glide_gpu_internal.h` | `common/glide/glide_gpu_internal.h` |

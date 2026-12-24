@@ -2,7 +2,7 @@
  * world queries are services, not calls into S2 or a renderer. */
 #include "screamerrally/sr_sim_drive.h"
 #include "screamerrally/sr_race_camera.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>

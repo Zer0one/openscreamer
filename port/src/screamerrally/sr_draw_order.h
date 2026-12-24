@@ -2,7 +2,7 @@
 #define OS_RALLY_SCENE_ORDER_H
 
 #include "screamerrally/sr_draw_transform.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 
 /* STRT3FX 0x821fb..0x8225b. The list stores squared world distance

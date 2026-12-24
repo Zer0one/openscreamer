@@ -1,6 +1,6 @@
 #include "screamer2/s2_draw_glide.h"
 #include "engine/render_format.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 
 static unsigned s2_dimension(unsigned value)

@@ -167,6 +167,7 @@ port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
 port/src/screamer/s1_sim_drive.c     the player's car (header comment lists every game routine)
 port/src/common/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nuked OPL3, LGPL)
+port/src/common/maths.h   sin, cos, pow ... of the program's own, in place of <math.h>: the same bits on every system (docs/ENGINE_ARCHITECTURE.md 3.3)
 port/src/host/host.h controls.h frame.h  window, picture, events, keys held; the car's controls; a race picture's turn: no SDL
 port/src/host/clock.h sound.h log.h     the one clock (fixed with OS_CLOCK), the sound device, OS_HOSTLOG: no SDL
 port/src/host/sdl/   window.c keys.c controls.c clock.c sound.c: SDL's answer to them (controls.c: keys, CONTROLS.CFG, controllers)

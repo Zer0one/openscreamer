@@ -20,7 +20,7 @@
 #include "common/sound_sb16.h"
 
 #include <ctype.h>
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <strings.h>
 #include <stdio.h>

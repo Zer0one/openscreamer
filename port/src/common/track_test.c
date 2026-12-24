@@ -4,7 +4,7 @@
  * small flat pieces, drivable faces one over another, holes in the drivable area, and a map of it.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 

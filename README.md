@@ -125,6 +125,9 @@ code for it: its last state here is the tag `archive/mister`.
 - Written by Danik with Claude (Anthropic); the first day's groundwork with DeepSeek.
 - The music's FM chip is [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT
   (`port/src/nuked/`, LGPL 2.1 or later).
+- The sine, cosine and power functions (`port/src/common/maths.h`) are those of FreeBSD's
+  [msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun), once Sun's fdlibm, under
+  Sun's permissive licence: the same numbers on every system.
 - *Screamer 2*'s music files are read with [stb_vorbis](https://github.com/nothings/stb) by Sean
   Barrett and [dr_mp3 / dr_wav](https://github.com/mackron/dr_libs) by David Reid
   (`port/src/third_party/`, public domain or MIT-0).

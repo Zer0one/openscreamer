@@ -3,7 +3,7 @@
  * level of detail.
  */
 
-#include <math.h>
+#include "common/maths.h"
 
 #include "common/picture.h"
 #include "common/raster.h"

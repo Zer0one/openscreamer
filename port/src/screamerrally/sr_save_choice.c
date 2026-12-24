@@ -1,6 +1,6 @@
 /* SR STARTL 0x2a51c, 0x2a8e4 and the row insertion in 0x2ce80. */
 #include "screamerrally/sr_save_choice.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 
 enum { SCORES_OFFSET=0x9f4, TOTAL_GROUPS=3*7*4, GROUPS=TOTAL_GROUPS+3*7,

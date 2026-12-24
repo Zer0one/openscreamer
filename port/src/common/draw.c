@@ -2,7 +2,7 @@
  * draw.c - an object of the scene: placed, turned, its faces sent to the filler.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

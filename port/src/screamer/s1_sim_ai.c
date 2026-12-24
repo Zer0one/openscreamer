@@ -2,7 +2,7 @@
  * s1_sim_ai.c - the opponents.  Their splines, their speeds, the running order.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

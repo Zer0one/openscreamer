@@ -1,6 +1,6 @@
 #include "screamerrally/sr_sim_competition.h"
 #include "screamerrally/sr_sim_car.h"
-#include <math.h>
+#include "common/maths.h"
 #include <string.h>
 #include <ctype.h>
 static int sr_section(const char*text,size_t size,const char*name,float*out,int count)

@@ -4,7 +4,7 @@
  * see-through table, the scene, the cars, and everything the race itself begins with.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

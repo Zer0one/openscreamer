@@ -2,7 +2,7 @@
  * s1_menu_scene.c - the three-dimensional room of Screamer's menu, its letters made of cubes.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

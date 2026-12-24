@@ -1,6 +1,6 @@
 #ifndef OS_REFLECTION_UV_H
 #define OS_REFLECTION_UV_H
-#include <math.h>
+#include "common/maths.h"
 enum { OS_REFLECTION_LOCAL, OS_REFLECTION_S2_MAP, OS_REFLECTION_RALLY, OS_REFLECTION_S2_GLIDE_MAP, OS_REFLECTION_RALLY_SOFTWARE };
 
 /* STRT3FX 0xbb6f0 rotates each stored float normal using the published

@@ -1,7 +1,7 @@
 #ifndef OS_S2_POSITIONAL_SOUND_H
 #define OS_S2_POSITIONAL_SOUND_H
 
-#include <math.h>
+#include "common/maths.h"
 
 /* Driver parameters from S2 0xaf168. The host keeps the
  * previous horizontal distance for each playing voice. */

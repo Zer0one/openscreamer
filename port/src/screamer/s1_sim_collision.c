@@ -2,7 +2,7 @@
  * s1_sim_collision.c - cars against cars, and the four wheels on the ground.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdio.h>
 #include <stdlib.h>
 

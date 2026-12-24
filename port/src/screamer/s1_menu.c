@@ -3,7 +3,7 @@
  * what they say and do is in launcher/launcher_pages.c.
  */
 
-#include <math.h>
+#include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

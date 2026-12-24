@@ -4,7 +4,7 @@
 #define OS_RALLY_DOS_REPLAY_H
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_sim_clock.h"
-#include <math.h>
+#include "common/maths.h"
 #include <stdlib.h>
 #include <string.h>
 
