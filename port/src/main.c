@@ -799,6 +799,25 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
         os_pixels_fill(fb, pal_near(0xff00ff), (size_t)FB_W * FB_H);
         return;
     }
+    /* Screamer 2 has the same backdrop service as Rally in all four programs: the instructions of
+     * STARTL, STARTH, START65L and S2_3DFX 0x7cc48 differ from Rally's in addresses alone. A wide
+     * picture (g_yd 2) has no original and keeps the port's own way below. */
+    if (os_game() == 2 && s->w == 512 && s->h == 256 && s->pix && g_yd == 1) {
+        const int heading = (int)lrintf((yaw + 1.57079637f) * (1024.f / (float)M_PI));
+        const int angle = (int)lrintf(pitch * (1024.f / (float)M_PI));
+        if (os_renderer() && g_3dfx_rows && !g_mirror_pass && s->highcolor) {
+            /* its 400 logical rows are 480 on the screen */
+            const int rows = (int)((float)g_vh / video_y_scale() + 0.5f);
+            g_rally_backdrop_view = rally_glide_backdrop_view(heading, angle, (int)(rows * EYE_LINE), rows, 0, 1);
+            g_rally_backdrop_pixels = s->pix;
+            g_rally_backdrop_pending = 1;
+            os_pixels_fill(fb, os_pixel565(0), (size_t)FB_W * FB_H);
+            return;
+        }
+        const os_pixel ground = g_ground_colour >= 0 ? (os_pixel)g_ground_colour : pal_near(COL_GROUND);
+        rally_software_backdrop(fb, FB_W, g_vh, (int)g_cy, s->pix, s->highcolor, heading, angle, ground);
+        return;
+    }
     if(g_rally_race_projection==RALLY_PROJECT_GLIDE && (!s->pix || (s->w==512 && s->h==256 && s->highcolor))){
         int heading=(int)lrintf((yaw+1.57079637f)*(1024.f/(float)M_PI));
         int angle=(int)lrintf(pitch*(1024.f/(float)M_PI));

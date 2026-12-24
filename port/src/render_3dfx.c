@@ -62,7 +62,7 @@ int os_3dfx_begin(os_3dfx *r, const uint32_t *b, size_t n)
 }
 int os_3dfx_rally_backdrop(os_3dfx *r,const os_3dfx_backdrop *view,const uint8_t *bck,uint16_t ground)
 {
-    if(!r || !r->active || r->profile!=OS_3DFX_PROFILE_RALLY || !view)return -1;
+    if(!r || !r->active || r->profile==OS_3DFX_PROFILE_GENERIC || !view)return -1;
     if(bck && r->backdrop_pixels!=bck){
         /* STRT3FX 0x54458 keeps the first 565 word of each pair. */
         for(unsigned i=0;i<256*256;i++)
@@ -118,7 +118,7 @@ int os_3dfx_rally_backdrop(os_3dfx *r,const os_3dfx_backdrop *view,const uint8_t
 static int texture(os_3dfx *r, const os_3dfx_material *m)
 {
     unsigned at = 0;
-    unsigned slots = r->profile==OS_3DFX_PROFILE_RALLY ? CACHE-1 : CACHE;
+    unsigned slots = r->profile!=OS_3DFX_PROFILE_GENERIC ? CACHE-1 : CACHE; /* the last one is the backdrop's */
     for (unsigned i = 0; i < slots; ++i) {
         if (r->cache[i].pixels == m->indices && r->cache[i].palette == m->palette &&
             r->cache[i].texture_quality==m->texture_quality && r->cache[i].type == m->type && r->cache[i].bank_key==m->bank_key && r->cache[i].revision == m->revision && r->cache[i].width == m->width && r->cache[i].height == m->height && r->cache[i].extent_u==m->extent_u && r->cache[i].extent_v==m->extent_v) {
