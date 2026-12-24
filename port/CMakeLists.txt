@@ -29,6 +29,7 @@ set(OS_SOURCES
   src/common/backdrop.c
   src/common/path.c
   src/common/track.c
+  src/common/track_test.c
   src/common/splines.c
   src/common/shadows.c
   src/common/rumble.c
