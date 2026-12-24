@@ -1701,6 +1701,8 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
     /* RGB565 routine 256 has half-transparent texels 240..255. They
      * must reach the blend branch, even on clear daytime tracks. */
     const int   ordered_vehicle = id >= 0 && g_obj_painter[id].vehicle;
+    /* smoke over a car: the program paints whole objects, the nearer by its own order last */
+    const int   smoke_order = sprite && id >= 0 && os_game() == 2 && !os_renderer();
     const int   layered_glass = m->type == 256 && pm->highcolor && id >= 0 &&
                                 g_obj_painter[id].layered;
     const int   plain = !glass && !(m->type == 256 && pm->highcolor) &&
@@ -1838,6 +1840,8 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
                     own_glass = offset < avail && page[offset] >= 240;
                 }
                 if ((ordered_vehicle && idb[pi] == id) || own_glass || mine > there * 2.0f) { }
+                else if (smoke_order && idb[pi] >= 0 && g_obj_painter[idb[pi]].layered &&
+                         g_obj_painter[id].weight >= g_obj_painter[idb[pi]].weight) { }
                 else {
                     const int other = idb[pi];
                     const int co = other >= 0 ? g_obj_carpet[other] : 0;

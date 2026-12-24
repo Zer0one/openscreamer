@@ -1594,10 +1594,12 @@ static int s2_dash_of(int car)
     return model == 4 ? I32(ENTRY(car)) + 4 : model;
 }
 
+static double s2_hundredths;
 int s2_race_start(int track, int condition, int ncars, const int *team, const int *model)
 {
     char file[96];
     if (!s2_reset()) return 0;
+    s2_hundredths = 0.0;
     s2_gen_tables();
     s2_nobject = 0;
     s2_found[0] = s2_found[1] = 0;
@@ -2131,6 +2133,11 @@ void s2_frame(float step)
 {
     S2_FPU_IN;
     F32(0x133350) = step; F32(0x133354) = s2_raw_step >= 0.0f ? s2_raw_step : step;
+    /* the program's clock of hundredths, which its timer runs: the race takes from it the side a
+       puff is scattered to (0x204af) and the sparks' chances (0x2aeb9).  It goes by the race's own
+       frames from the start of the race, so that a replay finds the same. */
+    s2_hundredths += (double)F32(0x133354) * 100.0;
+    U32(0x4ce0a) = (uint32_t)s2_hundredths;
     /* the frame of the game's main loop (0x2b9b1): the race, the obstacles that are flying,
        the sparks, [the track's animations 0x2cee4: not yet], and every car near the
        player's against the obstacles */
