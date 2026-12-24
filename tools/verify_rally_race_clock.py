@@ -14,8 +14,8 @@ from source_tree import SourceTree
 
 def clock_source(tmp):
     tree=SourceTree(tmp)
-    tree.replace('Uint64 now=race_ticks+4;',
-                     'Uint64 now=race_ticks+(sr_ui && sr_ui->replaying?7:probe_ticks(frames));')
+    tree.replace('uint64_t now=race_ticks+4;',
+                     'uint64_t now=race_ticks+(sr_ui && sr_ui->replaying?7:probe_ticks(frames));')
     tree.replace('1,trace,4,0,', '1,trace,probe_ticks(n),0,')
     tree.replace('1,trace,0,0,','1,trace,probe_ticks(sr_race_session.frames),0,')
     tree.replace('if(!demo && sr_ui && sr_ui->from_menu && getenv("OS_RALLY_FAST_RACE")){',
@@ -33,7 +33,8 @@ def clock_source(tmp):
           sr_easing_row(sr_race_session.time.step),camera_ease[50],
           sr_attack.session.clock,sr_attack.session.frames);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g''')
-    tree.prepend('if(pause_screen.active)sr_pause_paint','''static unsigned probe_ticks(unsigned n){
+    tree.prepend('if(pause_screen.active)sr_pause_paint','''#include <stdlib.h>
+static unsigned probe_ticks(unsigned n){
       static const unsigned pattern[]={1,2,3,4,6,2,5,3,2,1,4};
       if(getenv("RALLY_STEADY"))return 4;
       if(n<5)return 100;

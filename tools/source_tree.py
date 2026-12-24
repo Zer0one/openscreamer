@@ -44,6 +44,8 @@ class SourceTree:
         return found[0]
 
     def write(self, name, text):
+        # a switch of the check's own: from the environment, not from the program's options (OS_ alone)
+        text=re.sub(r'(?<!\w)getenv\((?="(?!OS_|OPENSCREAMER_))','(getenv)(',text)
         self.text[name]=self.changed[name]=text
 
     def replace(self, anchor, new, every=False):
