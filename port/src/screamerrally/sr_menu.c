@@ -140,22 +140,20 @@ static void rally_garage_panel_draw(const rally_garage *garage,const rally_profi
  }
 }
 
-static void rally_present_menu(SDL_Renderer *renderer,SDL_Texture *texture,const os_pixel *pixels)
+static void rally_present_menu(const os_pixel *pixels)
 {
- show_pixels(texture,pixels,FB_H);
- SDL_RenderClear(renderer);
- SDL_RenderCopy(renderer,texture,NULL,NULL);
- SDL_RenderPresent(renderer);
+ show_pixels(pixels,FB_H);
+ host_present();
 }
 
 /* STARTL 0x2d414 presents one cleared page. STRT3FX 0x3e534
  * clears and swaps twice to leave both Voodoo buffers black. */
-static void rally_menu_clear_pages(SDL_Renderer *renderer,SDL_Texture *texture)
+static void rally_menu_clear_pages(int shown)
 {
  os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);
- if(texture){
-  rally_present_menu(renderer,texture,fb);
-  if(os_renderer())rally_present_menu(renderer,texture,fb);
+ if(shown){
+  rally_present_menu(fb);
+  if(os_renderer())rally_present_menu(fb);
  }
 }
 
@@ -275,9 +273,9 @@ int rally_menu(void)
  fb=malloc(sizeof *fb*FB_MAXW*(FB_MAXH+TALL_ROWS));if(!fb)return 1;
  memset(rally_strings,0,sizeof rally_strings);rally_load_local_text("build/dec/LOCAL/STRINGS.TXT",rally_strings,260);
  g_fnt_file="build/dec/GRAF2/MENUL.FNT";g_spr_file="build/dec/GRAF2/MENUL.SPR";hud_load_format(1);if(!g_nfont)return 1;
- SDL_Renderer*ren=NULL;SDL_Window*win=NULL;SDL_Texture*tex=NULL;
+ int shown=0;                             /* there is a window with a picture in it */
  int shot=getenv("OS_RALLY_MENU_SHOT")!=NULL;int headless=getenv("OS_RALLY_MENU_SCRIPT") && getenv("SDL_VIDEODRIVER") && !strcmp(getenv("SDL_VIDEODRIVER"),"dummy");
- if(!shot && !headless){win=sys_window(&ren);if(!win||!ren)return 1;tex=sys_texture(FB_W,FB_H);if(!tex)return 1;SDL_SetWindowTitle(win,"OpenScreamer - Screamer Rally - Menu");}
+ if(!shot && !headless){if(!host_window() || !host_window_there())return 1;shown=host_picture(FB_W,FB_H);if(!shown)return 1;host_title("OpenScreamer - Screamer Rally - Menu");}
  controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(SDLK_RETURN,SDLK_ESCAPE);
  const char*script=getenv("OS_RALLY_MENU_SCRIPT");
  int menu_audio=!shot && (!script || getenv("OS_SNDWAV"));
@@ -329,7 +327,7 @@ int rally_menu(void)
    sel=previous_selection;
   }else{
    if(departing){
-    rally_menu_clear_pages(ren,tex);
+    rally_menu_clear_pages(shown);
     if(page==RALLY_MENU_DISPATCH){
      if(!rally_menu_geometry_list(&geometry_banks,rally_banks_for_page(previous_page)->exit_release,0))return 1;
      free(background.picture.pixels);
@@ -344,9 +342,9 @@ int rally_menu(void)
   }
   if(name_commit==2){
    float shade=rally_menu_fade_step(&name_opacity,menu_step,3,1);
-   if(tex){
+   if(shown){
     const os_pixel *shaded=rally_faded_menu(RALLY_FADE_BLACK,shade);
-    rally_present_menu(ren,tex,shaded);
+    rally_present_menu(shaded);
     if(os_renderer()){
      size_t bytes=(size_t)FB_W*FB_H*sizeof *fb;
      memcpy(fb,name_front,bytes);
@@ -354,9 +352,9 @@ int rally_menu(void)
     }
    }
    if(menu_audio)snd_render(elapsed_ticks*.01f);
-   if(tex){SDL_PumpEvents();if(SDL_HasEvent(SDL_QUIT))return 0;}
+   if(shown){SDL_PumpEvents();if(SDL_HasEvent(SDL_QUIT))return 0;}
    if(name_opacity<1.f)continue;
-   rally_menu_clear_pages(ren,tex);
+   rally_menu_clear_pages(shown);
    if(name_action==NAME_QUIT || name_action==NAME_ATTRACT){
     if(!rally_menu_geometry_list(&geometry_banks,rally_banks_for_page(17)->exit_release,0))return 1;
     free(background.picture.pixels);
@@ -389,9 +387,9 @@ int rally_menu(void)
   int glide_selector=os_renderer() && FB_W==640;
   int height=glide_selector?480:menu_height;
   if(height!=FB_H){
-   if(tex){
-    tex=sys_texture(FB_W,height);
-    if(!tex)return 1;
+   if(shown){
+    shown=host_picture(FB_W,height);
+    if(!shown)return 1;
    }
    FB_H=height;
    g_clip[3]=height;
@@ -671,8 +669,8 @@ int rally_menu(void)
                  (scene==8 && (next_scene==0 || next_scene==RALLY_MENU_MULTIPLAYER)) ||
                  (scene==20 && next_scene==0) || (scene==4 && next_scene==20) || (scene==10 && next_scene==0);
    if(immediate)exit_opacity=1.f;
-   if(tex){
-    rally_present_menu(ren,tex,shade>0?rally_faded_menu(RALLY_FADE_BLACK,shade):fb);
+   if(shown){
+    rally_present_menu(shade>0?rally_faded_menu(RALLY_FADE_BLACK,shade):fb);
     SDL_PumpEvents();
     if(SDL_HasEvent(SDL_QUIT))return 0;
    }
@@ -683,21 +681,21 @@ int rally_menu(void)
   if(script && !name_commit && getenv("OS_RALLY_MENU_SCREENSHOTS")){char name[1200];snprintf(name,sizeof name,"%s/%03zu-page%d.ppm",getenv("OS_RALLY_MENU_SCREENSHOTS"),k->script_at,page);write_ppm(name);}
   if(name_commit){
    float shade=rally_menu_fade_step(&name_opacity,menu_step,2,0);
-   if(tex){
+   if(shown){
     const os_pixel *shaded=rally_faded_menu(RALLY_FADE_WHITE,shade);
-    rally_present_menu(ren,tex,shaded);
+    rally_present_menu(shaded);
     if(os_renderer() && name_opacity>=1.f)
      memcpy(name_front,shaded,(size_t)FB_W*FB_H*sizeof *fb);
    }
    if(name_opacity>=1.f){
-    if(tex && os_renderer())
+    if(shown && os_renderer())
      memcpy(fb,rally_faded_menu(RALLY_CLEAR_WHITE,1.f),(size_t)FB_W*FB_H*sizeof *fb);
     else os_pixels_fill(fb,os_pixel565(0xffff),(size_t)FB_W*FB_H);
     name_commit=2;name_opacity=0;
    }
    continue;
   }
-  if(tex){rally_present_menu(ren,tex,fb);res_started();}
+  if(shown){rally_present_menu(fb);res_started();}
   int key=0;SDL_Event event;
   if(script){char ch=script[k->script_at];if(!ch)return 0;k->script_at++;key=ch=='D'?SDLK_DOWN:ch=='U'?SDLK_UP:ch=='E'?SDLK_RETURN:ch=='R'?SDLK_RIGHT:ch=='L'?SDLK_LEFT:ch=='X'?SDLK_ESCAPE:ch=='Q'?SDLK_F10:ch=='.'?0:ch;}
   else while(controls_poll(&event)){if(event.type==SDL_QUIT)return 0;if(event.type==SDL_KEYDOWN && !event.key.repeat){key=event.key.keysym.sym;break;}}
@@ -706,7 +704,7 @@ int rally_menu(void)
    key=controls_rally_menu_key(&g_player[0],key,accept_accelerator);
   }
   if(key==SDLK_F10)return 0;
-  if(key==SDLK_F11){SDL_SetWindowFullscreen(win,SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN_DESKTOP?0:SDL_WINDOW_FULLSCREEN_DESKTOP);key=0;}
+  if(key==SDLK_F11){host_full_screen();key=0;}
   if(page==17){
    int nav=key==SDLK_LEFT?RALLY_NAV_LEFT:key==SDLK_RIGHT?RALLY_NAV_RIGHT:
            key==SDLK_UP?RALLY_NAV_UP:key==SDLK_DOWN?RALLY_NAV_DOWN:

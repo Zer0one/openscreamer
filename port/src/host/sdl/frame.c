@@ -9,8 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "host/sdl/frame.h"
-#include "host/sdl/window.h"
+#include "host/frame.h"
+#include "host/host.h"
 #include "host/settings.h"
 #include "common/picture.h"
 
@@ -65,12 +65,6 @@ int frame_title_turn(void)
     return (tick++ % 6) == 0;
 }
 
-void frame_full_screen(SDL_Window *win)
-{
-    Uint32 fs = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
-    SDL_SetWindowFullscreen(win, fs ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
-}
-
 /* the tests that keep pictures as they are shown; 1: the run ends with this one */
 int frame_shots(void)
 {
@@ -91,13 +85,11 @@ int frame_shots(void)
 }
 
 /* the picture to the screen, and the wait for it */
-void frame_show(SDL_Texture *tex, SDL_Renderer *ren)
+void frame_show(void)
 {
-    show_picture(tex);
+    show_picture();
     const double worked = (double)(SDL_GetPerformanceCounter() - g_frame_began) * g_frame_tick;
-    SDL_RenderClear(ren);
-    SDL_RenderCopy(ren, tex, NULL, NULL);
-    SDL_RenderPresent(ren); res_started();
+    host_present(); res_started();
     /* no vsync (software renderer, some drivers)?  do not spin flat out.  (This was "under
        4 ms: wait 8", made with 60 Hz screens in mind: on a 180 Hz one a frame is 5.6 ms
        and any that came back a little early was made to miss the next one or two -- the
@@ -123,7 +115,7 @@ void frame_show(SDL_Texture *tex, SDL_Renderer *ren)
 
 /* a race is left: picture and sound down in half a second, the picture standing as it is
    (Screamer's 0x21d8c) */
-void frame_fade_out(SDL_Texture *tex, SDL_Renderer *ren)
+void frame_fade_out(void)
 {
     Uint32 t0 = SDL_GetTicks();
     for (;;) {
@@ -131,10 +123,8 @@ void frame_fade_out(SDL_Texture *tex, SDL_Renderer *ren)
         if (f <= 0.0f) break;
         g_show_fade = f;                         /* (the palette's: the picture stands as it is) */
         volumes_apply(f);
-        show_picture(tex);
-        SDL_RenderClear(ren);
-        SDL_RenderCopy(ren, tex, NULL, NULL);
-        SDL_RenderPresent(ren);
+        show_picture();
+        host_present();
         SDL_PumpEvents();
     }
 }

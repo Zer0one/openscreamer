@@ -1,4 +1,3 @@
-#include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +15,7 @@
 
 /* Indexed originals publish a black surface before restoring the palette and
  * drawing sprite 2. Switching to the name scene blanks the video again. */
-void rally_attract_blank(SDL_Renderer *renderer, SDL_Texture *texture, const char *stage)
+void rally_attract_blank(int shown, const char *stage)
 {
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
     g_show_to_k = 0;
@@ -27,11 +26,9 @@ void rally_attract_blank(SDL_Renderer *renderer, SDL_Texture *texture, const cha
         snprintf(path, sizeof path, "%s/%s.ppm", captures, stage);
         write_ppm(path);
     }
-    if (texture) {
-        show_picture(texture);
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
-        SDL_RenderPresent(renderer);
+    if (shown) {
+        show_picture();
+        host_present();
     }
 }
 

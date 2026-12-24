@@ -1,0 +1,51 @@
+/*
+ * host.h - what the games ask of the machine they run on: a window with one picture in it, the
+ * keys, the mouse and what else happens to the window, and the way on to the program's next part.
+ *
+ * Nothing here names SDL.  host/sdl/ answers it for a computer with a window (window.c); another
+ * host -- a Libretro core, the MiSTer -- answers the same calls in its own way.  The controls a
+ * car is driven with are in host/controls.h, a picture's turn in a race in host/frame.h,
+ * directories and files in host/port.h.
+ */
+#ifndef OPENSCREAMER_HOST_H
+#define OPENSCREAMER_HOST_H
+
+#include <setjmp.h>
+#include <stdint.h>
+
+#include "engine/player_input.h"
+#include "engine/render_format.h"
+
+/* the place on the screen, in units of a window HOST_SCREEN_W x HOST_SCREEN_H, whatever size it
+   really is and however fine the picture in it is */
+enum { HOST_SCREEN_W = 960, HOST_SCREEN_H = 720 };
+
+extern player_input g_player[OS_PLAYERS];
+extern jmp_buf *g_next_part;
+extern int g_window_closed;
+
+/* The window is made once and outlives the parts of the program.  1: it is there -- but on a
+   machine that cannot draw in it nothing is seen, and only host_window_there says so. */
+int  host_window(void);
+int  host_window_there(void);           /* there is one that shows pictures (it is not made here) */
+void host_window_close(void);
+void host_title(const char *text);
+void host_full_screen(void);            /* to the full screen, or back from it */
+
+/* The picture: its size (1: there is one), what is in it, and showing it.  `palette` is the 256
+   colours as they are shown now; the picture's own pixels come as they are, so that a host whose
+   screen has a palette can keep the two apart (show_pixel puts one through it). */
+int  host_picture(int width, int height);
+void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_t *palette);
+void host_present(void);
+/* where the picture is in the window: x, y, width, height; 0: the host cannot tell */
+int  host_picture_place(int window[2], int picture[4]);
+
+/* on with another part of the program (argc, its arguments a1, a2); does not come back */
+void os_go(int argc, const char *a1, const char *a2);
+
+/* the frames a second, at the top left of whatever is on the screen */
+void fps_toggle(void);
+void fps_draw(void);
+
+#endif

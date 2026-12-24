@@ -26,7 +26,7 @@
 #define COL_GROUND       0xFF23282Eu
 #define COL_FOG          0xFF2A2434u
 #define FB_BYTES ((size_t)(FB_W * FB_H) * sizeof *fb)
-#define show_picture(tex) show_pixels((tex), fb, FB_H)
+#define show_picture() show_pixels(fb, FB_H)
 #define write_ppm(path) write_ppm_of((path), fb, FB_H)
 
 extern int FB_W, FB_H;
@@ -54,6 +54,7 @@ uint8_t pal_near(uint32_t rgb);
 const uint8_t *pal_darker(float share);
 uint32_t show_pixel(os_pixel p, const uint32_t *pal);
 const uint32_t *show_palette(void);
+void show_pixels(const os_pixel *pixels, int rows);
 void pic_put(const uint8_t *pic, int scene);
 uint32_t mix(uint32_t a, uint32_t b, float t);
 os_pixel high_fade(uint16_t c, const uint8_t *fade);

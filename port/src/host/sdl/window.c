@@ -12,6 +12,7 @@
 
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "host/sdl/controls.h"
 #include "host/sdl/window.h"
@@ -67,14 +68,14 @@ player_input g_player[OS_PLAYERS];       /* what each player's controls keep fro
 jmp_buf *g_next_part;           /* where os_go() jumps back to: the loop in main() */
 
 
-SDL_Window *sys_window(SDL_Renderer **ren)
+int host_window(void)
 {
     SDL_Window *win = os_slot(0);
     if (!win) {
-        if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return NULL; }
+        if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 0; }
         /* 4:3, as 320x200 was always meant to be shown; resizable, letterboxed */
         win = SDL_CreateWindow("OpenScreamer", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                               960, 720, SDL_WINDOW_RESIZABLE);
+                               HOST_SCREEN_W, HOST_SCREEN_H, SDL_WINDOW_RESIZABLE);
         int driver=-1;
         if(os_gpu_backend_available(os_backend())) {
             const char *name=os_backend()==OS_BACKEND_OPENGL?"opengl":"metal";
@@ -91,14 +92,37 @@ SDL_Window *sys_window(SDL_Renderer **ren)
         if (r && SDL_GetRendererInfo(r, &info) == 0)
             printf("display: %s, vsync %s\n", info.name,
                    (info.flags & SDL_RENDERER_PRESENTVSYNC) ? "on" : "NOT given by the driver");
-        if (r) SDL_RenderSetLogicalSize(r, 960, 720);
+        if (r) SDL_RenderSetLogicalSize(r, HOST_SCREEN_W, HOST_SCREEN_H);
         os_slot_set(0, win); os_slot_set(1, r);
     }
-    if (ren) *ren = os_slot(1);
-    return win;
+    return win != NULL;
 }
 
-SDL_Texture *sys_texture(int w, int h)
+int host_window_there(void)
+{
+    return os_slot(1) != NULL;
+}
+
+void host_window_close(void)
+{
+    SDL_DestroyTexture(os_slot(2)); SDL_DestroyRenderer(os_slot(1)); SDL_DestroyWindow(os_slot(0));
+    os_slot_set(2, NULL); os_slot_set(1, NULL); os_slot_set(0, NULL);
+}
+
+void host_title(const char *text)
+{
+    SDL_SetWindowTitle(os_slot(0), text);
+}
+
+void host_full_screen(void)
+{
+    SDL_Window *win = os_slot(0);
+    if (!win) return;
+    const Uint32 full = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+    SDL_SetWindowFullscreen(win, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+}
+
+int host_picture(int w, int h)
 {
     SDL_Texture *tex = os_slot(2);
     int tw = 0, th = 0;
@@ -115,19 +139,41 @@ SDL_Texture *sys_texture(int w, int h)
 #endif
     }
     os_slot_set(2, tex);
-    return tex;
+    return tex != NULL;
 }
 
-/* the picture (`rows` of fb's width from `pixels`) to the screen, through the palette as shown
-   (show_palette); the fades asked for are put back after it.  Through 32 bits into the
-   texture. */
-void show_pixels(SDL_Texture *tex, const os_pixel *pixels, int rows)
+/* through 32 bits into the texture */
+void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_t *palette)
 {
-    const uint32_t *const pal = show_palette();
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
-    for (int i = 0; i < FB_W * rows; i++) rgb[i] = show_pixel(pixels[i], pal);
-    SDL_UpdateTexture(tex, NULL, rgb, FB_W * (int)sizeof(uint32_t));
-    g_show_fade = 1.0f; g_show_to_k = 0.0f;
+    for (int i = 0; i < width * rows; i++) rgb[i] = show_pixel(pixels[i], palette);
+    SDL_UpdateTexture(os_slot(2), NULL, rgb, width * (int)sizeof(uint32_t));
+}
+
+void host_present(void)
+{
+    SDL_Renderer *ren = os_slot(1);
+    SDL_RenderClear(ren);
+    SDL_RenderCopy(ren, os_slot(2), NULL, NULL);
+    SDL_RenderPresent(ren);
+}
+
+int host_picture_place(int window[2], int picture[4])
+{
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+    SDL_Window *win = os_slot(0);
+    SDL_Renderer *ren = os_slot(1);
+    if (win && ren) {
+        int x1, y1, lw, lh;
+        SDL_GetWindowSize(win, &window[0], &window[1]);
+        SDL_RenderGetLogicalSize(ren, &lw, &lh);
+        SDL_RenderLogicalToWindow(ren, 0, 0, &picture[0], &picture[1]);
+        SDL_RenderLogicalToWindow(ren, (float)lw, (float)lh, &x1, &y1);
+        picture[2] = x1 - picture[0]; picture[3] = y1 - picture[1];
+        return 1;
+    }
+#endif
+    return 0;
 }
 
 /* run another part of the program next (a1 / a2: its arguments), from a clean

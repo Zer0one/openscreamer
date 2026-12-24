@@ -36,8 +36,7 @@ int loading_show(int track)
     static uint8_t pic[FB_MAXW * FB_MAXH];
     uint32_t pal[256];
     char file[64];
-    SDL_Renderer *ren = os_slot(1);
-    SDL_Texture *tex = ren ? sys_texture(FB_W, FB_H) : NULL;
+    const int shown = host_window_there() && host_picture(FB_W, FB_H);
     if (!fb || !g_nfont) return 1;
     snprintf(file, sizeof file, "build/dec/GRAF/LOAD%dL.PCX", track);
     if (!pcx_load(file, pic, pal)) return 1;
@@ -58,15 +57,13 @@ int loading_show(int track)
             }
     hud_text_centred(0x50, g_menu_text[47], 3, 0);
     if (getenv("OS_LOAD_SHOT")) { write_ppm(getenv("OS_LOAD_SHOT")); printf("saved %s\n", getenv("OS_LOAD_SHOT")); }
-    if (!ren || !tex) return 1;
+    if (!shown) return 1;
     float hold = getenv("OS_LOADHOLD") ? (float)atof(getenv("OS_LOADHOLD")) : 1.0f;
     Uint32 t0 = SDL_GetTicks();
     do {
         fps_draw();
-        show_picture(tex);
-        SDL_RenderClear(ren);
-        SDL_RenderCopy(ren, tex, NULL, NULL);
-        SDL_RenderPresent(ren);
+        show_picture();
+        host_present();
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) if (ev.type == SDL_QUIT) return 0;
         SDL_Delay(5);

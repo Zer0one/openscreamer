@@ -35,7 +35,7 @@
 #include "screamerrally/sr_hud_instruments.h"
 
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
-static SDL_Texture *g_s2m_tex;                       /* (... and its picture while it runs) */
+static int g_s2m_shown;                              /* (... and its picture is on the screen) */
 
 /*
  * SCREAMER 2'S OWN MENU: THE SCREEN ITS ROUTINES DRAW ON.  The menu's routines are the game's
@@ -47,7 +47,6 @@ static SDL_Texture *g_s2m_tex;                       /* (... and its picture whi
  */
 static uint32_t g_s2m_hw[256];                 /* the palette as last set (0x51664): what is shown */
 static uint8_t  g_s2m_base[768];               /* the game's palette as g_pal has it now */
-static SDL_Renderer *g_s2m_ren;
 static int g_s2m_closed;
 static os_key_state g_s2m_keys;
 static uint8_t g_s2m_key[128];                 /* the keys down, by the PC's scancode (0x4cc25's table) */
@@ -397,12 +396,10 @@ int s2m_show(void)
         memcpy(all + g_s2m_band * FB_W, fb, FB_BYTES);
         os_pixels_fill(all + g_s2m_band * FB_W + FB_W * FB_H, black, (size_t)(g_s2m_band * FB_W));
     }
-    if (g_s2m_tex) {
-        show_pixels(g_s2m_tex, all, FB_H + 2 * g_s2m_band);
+    if (g_s2m_shown) {
+        show_pixels(all, FB_H + 2 * g_s2m_band);
         g_show_src = g_s2m_hw;
-        SDL_RenderClear(g_s2m_ren);
-        SDL_RenderCopy(g_s2m_ren, g_s2m_tex, NULL, NULL);
-        SDL_RenderPresent(g_s2m_ren);
+        host_present();
         res_started();                       /* (a picture shown: this size starts -- the mark for the next start goes) */
     }
     if (getenv("OS_S2MSHOT")) {                       /* a test: OS_S2MSHOT=<frame>,<file>: that frame written, and the end */
@@ -488,9 +485,8 @@ int s2_menu3d(void)
     if (!fb || !zb || !idb) return 0;
     static scene empty;                      /* (draw_object looks at the scene's count) */
     g_scene = &empty;
-    SDL_Window *win = sys_window(&g_s2m_ren);
-    if (!win || !g_s2m_ren) return 0;
-    SDL_SetWindowTitle(win, "OpenScreamer");
+    if (!host_window() || !host_window_there()) return 0;
+    host_title("OpenScreamer");
     /* A TALLER PICTURE (240 rows): the menu is the game's 200 rows (400 in the H set), drawn as
        they are, and shown in the middle of the screen with black rows above and below (s2m_show;
        tall_follow changes only those) */
@@ -499,7 +495,7 @@ int s2_menu3d(void)
        stretched from 400, the letters keep their own height */
     if (os_renderer() && FB_W == 640 && FB_H == 400) { FB_H = 480; g_rally_glide_hud = 1; g_focal_y *= 1.2f; }
     g_clip[3] = FB_H;
-    g_s2m_tex = sys_texture(FB_W, FB_H + 2 * g_s2m_band);
+    g_s2m_shown = host_picture(FB_W, FB_H + 2 * g_s2m_band);
     g_s2m_closed = 0; g_s2m_ticks = 0; g_s2m_nmesh = 0; g_s2m_nmlb = 0;
     if (getenv("OS_CULL")) g_cull = atoi(getenv("OS_CULL"));     /* (a test, as in a race) */
     memset(g_s2m_base, 0xff, sizeof g_s2m_base);

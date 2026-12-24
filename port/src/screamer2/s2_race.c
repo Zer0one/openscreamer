@@ -14,7 +14,7 @@
 #include "engine/render_format.h"
 #include "host/port.h"
 #include "host/sdl/controls.h"
-#include "host/sdl/frame.h"
+#include "host/frame.h"
 #include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
@@ -382,7 +382,7 @@ static int s2_race_shot(const char *shot, const path *r, const sky *sk, float t0
 }
 
 /* a key; 1: the race is left */
-static int s2_race_key(viewer *v, SDL_Window *win, SDL_Keycode k)
+static int s2_race_key(viewer *v, SDL_Keycode k)
 {
     if (g_s2_pz.on) {                            /* the race's pause screen (0x49f8e) takes the keys */
         if (k != SDLK_F12 && k != SDLK_F11 && k != SDLK_F5) return s2_pause_key(k) != 0;
@@ -430,7 +430,7 @@ static int s2_race_key(viewer *v, SDL_Window *win, SDL_Keycode k)
         break;
     case SDLK_F11:
         if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in a replay the game's: the next car, 0x2d7c0) */
-        frame_full_screen(win);
+        host_full_screen();
         break;
     case SDLK_F12: viewer_shot(v, shot_report); break;
     default: viewer_key(v, k); break;
@@ -468,10 +468,8 @@ int s2_race(int argc, char **argv)
 
     if (shot) return s2_race_shot(shot, r, &sk, t0, cam_height, base_pitch);
 
-    SDL_Renderer *ren = NULL;
-    SDL_Window *win = sys_window(&ren);
-    if (!win || !ren) return 1;
-    SDL_Texture *tex = sys_texture(FB_W, FB_H);
+    if (!host_window() || !host_window_there()) return 1;
+    host_picture(FB_W, FB_H);
 
     viewer_help_drive();
     if (os_once(5))
@@ -509,7 +507,7 @@ int s2_race(int argc, char **argv)
             if (ev.type == SDL_QUIT) { running = 0; g_window_closed = 1; }
             viewer_event(&v, &ev);
             if (ev.type != SDL_KEYDOWN) continue;
-            if (s2_race_key(&v, win, ev.key.keysym.sym)) running = 0;
+            if (s2_race_key(&v, ev.key.keysym.sym)) running = 0;
         }
         viewer_keys(&v, dt);
 
@@ -552,7 +550,7 @@ int s2_race(int argc, char **argv)
                     os_renderer() ? " (3DFX)" : os_highcolor() ? " (65K)" : "",
                     (s2_mode & 0x80) ? " - DEMO" : "");
             else viewer_title(&v, title, sizeof title);
-            SDL_SetWindowTitle(win, title);
+            host_title(title);
         }
 
         /* the animation clock: 0.3 a second, wrapping at 1 (Screamer's rate, 0x1fcc4) */
@@ -586,7 +584,7 @@ int s2_race(int argc, char **argv)
         fps_draw();
         if (viewer_walk_test_done(&v)) break;
         if (frame_shots()) running = 0;
-        frame_show(tex, ren);
+        frame_show();
     }
 
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
@@ -596,7 +594,7 @@ int s2_race(int argc, char **argv)
         c->nres = s2_results(c->res);
         c->report = 1;
     }
-    if (!g_window_closed && !getenv("OS_DEMO")) frame_fade_out(tex, ren);
+    if (!g_window_closed && !getenv("OS_DEMO")) frame_fade_out();
     SDL_SetRelativeMouseMode(SDL_FALSE);
     /* (the window stays for the next part) */
     snd_close();

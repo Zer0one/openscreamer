@@ -5,7 +5,6 @@
  * stand and what a choice on them does.
  */
 
-#include <SDL.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -135,10 +134,7 @@ int launcher_enter(int page, int row, const menu_item *it)
     setenv("OS_RES",g_launch.res?"high":"low",1);
     os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
                        profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
-    if(g_launch.backend!=os_backend()) {
-        SDL_DestroyTexture(os_slot(2));SDL_DestroyRenderer(os_slot(1));SDL_DestroyWindow(os_slot(0));
-        os_slot_set(2,NULL);os_slot_set(1,NULL);os_slot_set(0,NULL);
-    }
+    if(g_launch.backend!=os_backend())host_window_close();
     os_select_backend(g_launch.backend);
     os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
     os_select_game(profile->game);

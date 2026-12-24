@@ -105,7 +105,7 @@ static int rally_read_backdrop(const char *file)
 
 /* Upload the 2D game surface before the main track geometry is read. The
  * window keeps displaying it while the race resources replace the menu banks. */
-static int rally_race_loading(int track,int category,SDL_Renderer *renderer,const char *capture)
+static int rally_race_loading(int track,int category,int window,const char *capture)
 {
  char path[96],records[2][32];
  rally_text_line texts[22];
@@ -143,12 +143,9 @@ static int rally_race_loading(int track,int category,SDL_Renderer *renderer,cons
   }
  }
  if(ok && capture)write_ppm(capture);
- if(ok && renderer){
-  SDL_Texture *texture=sys_texture(FB_W,FB_H);
-  if(texture){
-   SDL_SetTextureColorMod(texture,255,255,255);
-   show_picture(texture);SDL_RenderClear(renderer);SDL_RenderCopy(renderer,texture,NULL,NULL);SDL_RenderPresent(renderer);
-  }else ok=0;
+ if(ok && window){
+  if(host_picture(FB_W,FB_H)){show_picture();host_present();}
+  else ok=0;
  }
  FB_H=height;
  return ok;
@@ -308,21 +305,21 @@ int rally_viewer(int argc,char **argv)
     idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     if(!fb||!zb||!idb)return 1;
     g_focal_x=112.f*g_s;g_focal_y=g_focal_x/g_yd*video_y_scale();
-    SDL_Renderer *ren=NULL;SDL_Window *win=NULL;SDL_Texture *tex=NULL;
+    int window=0;
     if(!shot && !demo_headless && !capture_headless && !(rally_ui && rally_ui->from_menu && !demo && !battle && getenv("OS_RALLY_FAST_RACE"))){
-        win=sys_window(&ren);
-        if(!win || !ren)return 1;
+        window=host_window() && host_window_there();
+        if(!window)return 1;
     }
     const char *loading_capture=getenv("OS_RALLY_LOADING_CAPTURE");
     if(!demo && rally_ui && rally_ui->from_menu && !rally_ui->replaying
-        && (ren || loading_capture)){
+        && (window || loading_capture)){
         int category=battle?4:championship?0:arcade?1:rally_ui->race.mode==RALLY_TIME_ATTACK?2:3;
-        if(!rally_race_loading(track,category,ren,loading_capture)){
+        if(!rally_race_loading(track,category,window,loading_capture)){
             fprintf(stderr,"Rally: failed to load track %d presentation\n",track);
             return 1;
         }
     }
-    if(ren && !(tex=sys_texture(FB_W,FB_H)))return 1;
+    if(window && !host_picture(FB_W,FB_H))return 1;
     if(!rally_load_visibility()){fprintf(stderr,"Rally: unreadable VIS.TAB\n");return 1;}
     os_rally_paths paths;
     if(!os_rally_content_paths(&paths,track,detail!=0,os_highcolor()?2:1,car+1,condition))return 1;
@@ -521,7 +518,7 @@ int rally_viewer(int argc,char **argv)
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
     int timed=rally_session_on && !shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
-    Uint64 last=SDL_GetPerformanceCounter(),race_ticks=win?SDL_GetTicks64()/10:0;
+    Uint64 last=SDL_GetPerformanceCounter(),race_ticks=window?SDL_GetTicks64()/10:0;
     float replay_target=rally_race_session.clock;
     uint32_t effect_origin=0;
     float replay_step=0;
@@ -534,23 +531,23 @@ int rally_viewer(int argc,char **argv)
         if(timed){
             Uint64 now=race_ticks+4;
             if(capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
-            else if(!demo_script && !capture_headless && win){
+            else if(!demo_script && !capture_headless && window){
                 while((now=SDL_GetTicks64()/10)==race_ticks)SDL_Delay(1);
             }
             Uint64 delta=now-race_ticks;
             ticks=delta>UINT32_MAX?UINT32_MAX:(unsigned)delta;
             race_ticks=now;
         }
-        else race_ticks=win?SDL_GetTicks64()/10:race_ticks+4;
+        else race_ticks=window?SDL_GetTicks64()/10:race_ticks+4;
         if(rally_session_on && rally_ui){
-            int synthetic=!win || demo_script || capture_headless;
+            int synthetic=!window || demo_script || capture_headless;
             uint32_t delta=(uint32_t)(race_ticks-previous_race_ticks);
             rally_cd_poll(synthetic?rally_ui->cd_clock+delta:(uint32_t)race_ticks);
         }
         if(demo)attract_step=rally_race_clock(attract_step,timed?ticks:4).step;
         Uint64 now=SDL_GetPerformanceCounter();float dt=(float)((double)(now-last)/SDL_GetPerformanceFrequency());last=now;
         if(dt>.1f)dt=.1f;
-        if(capture_headless || (!win && getenv("OS_RALLY_FAST_RACE")))dt=capture_dt;
+        if(capture_headless || (!window && getenv("OS_RALLY_FAST_RACE")))dt=capture_dt;
         if(demo_script){
             char ch=demo_script[rally_ui->script_at];
             if(!ch)break;
@@ -727,7 +724,7 @@ int rally_viewer(int argc,char **argv)
                 if(key==SDLK_m)mirror_press=1;
                 if(key==SDLK_F11){
                     if(rally_ui && rally_ui->replaying && !(ev.key.keysym.mod&KMOD_GUI))follow_press=1;
-                    else if(win)SDL_SetWindowFullscreen(win,SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN_DESKTOP?0:SDL_WINDOW_FULLSCREEN_DESKTOP);
+                    else if(window)host_full_screen();
                 }
                 if(key==SDLK_F12){char name[64];snprintf(name,sizeof name,"rally_viewer_%03d.ppm",frames);write_ppm(name);}
                 if(!(rally_ui && rally_ui->from_menu) && (key==SDLK_PAGEUP||key==SDLK_PAGEDOWN||(key==SDLK_c && !drive_mode) || (rally_session_on && (key==SDLK_n || key==SDLK_l)))) {
@@ -917,7 +914,7 @@ int rally_viewer(int argc,char **argv)
                        rally_race_session.count,rally_race_session.mode);fflush(stdout);
             }
             if (overlay.finish && !os_highcolor())
-                rally_attract_blank(ren,tex,"before-emblem");
+                rally_attract_blank(window,"before-emblem");
             rally_attract_draw(&overlay,credits);
             const char *captures=getenv("OS_RALLY_ATTRACT_CAPTURES");
             if(captures && (overlay.finish || (demo_script && demo_script[rally_ui->script_at-1]=='P'))){
@@ -952,14 +949,14 @@ int rally_viewer(int argc,char **argv)
         }
         if(pause_screen.active)rally_pause_paint(&pause_screen,rally_ui->volume,(Uint32)race_ticks);
         if(shot){write_ppm(shot);if(trace)fclose(trace);if(rally_world_log){fclose(rally_world_log);rally_world_log=NULL;}rally_host_close();glide_close();return 0;}
-        if(tex){show_picture(tex);SDL_RenderClear(ren);SDL_RenderCopy(ren,tex,NULL,NULL);SDL_RenderPresent(ren);res_started();}
+        if(window){show_picture();host_present();res_started();}
         else {g_show_to_k=0;g_show_fade=1;}
         char title[200];snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - CONTENT VIEWER - Track %d / Car %d - %s",track,car+1,os_gpu_backend_name(os_backend()));if(drive_mode)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - FREE DRIVE R2 - %.0f km/h - Gear %d - %s",drive.body.speed,drive.engine.gear,physics_error?"R TO RESET":paused?"PAUSED":os_gpu_backend_name(os_backend()));if(rally_session_on)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - RACE - Lap %d/%d - Pos %d/%d - %.0f km/h - %s",(rally_race_session.timing[0].laps<0?1:rally_race_session.timing[0].laps>=rally_race_session.rules.target_laps?rally_race_session.rules.target_laps:rally_race_session.timing[0].laps+1),rally_race_session.rules.target_laps,rally_race_session.place[0],rally_race_session.count,drive.body.speed,physics_error?"R TO RESET":paused?"PAUSED":(rally_race_session.timing[0].flags&1)?"FINISHED":os_gpu_backend_name(os_backend()));
         if(demo)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - Attract - %s",os_gpu_backend_name(os_backend()));
-        if(win)SDL_SetWindowTitle(win,title);
+        if(window)host_title(title);
         if(demo_done){
             if (!os_highcolor())
-                rally_attract_blank(ren,tex,"after-emblem");
+                rally_attract_blank(window,"after-emblem");
             rally_ui->attract=0;
             rally_dos_store(rally_ui->profile.scores.data+0x68,(rally_ui_attract_index(rally_ui)+1)%3);
             rally_ui->from_menu=0;
@@ -970,17 +967,10 @@ int rally_viewer(int argc,char **argv)
         if(++frames && (!getenv("OS_RALLY_BATTLE_CAPTURE") || battle) && getenv("OS_RALLY_FRAMES") && frames>=atoi(getenv("OS_RALLY_FRAMES"))){
             if(race_capture || battle_capture)write_ppm(race_capture?race_capture:battle_capture);
             if(battle_capture){
-#if SDL_VERSION_ATLEAST(2,0,18)
-                if(win && ren){
-                    int w,h,x0,y0,x1,y1,lw,lh;
-                    SDL_GetWindowSize(win,&w,&h);
-                    SDL_RenderGetLogicalSize(ren,&lw,&lh);
-                    SDL_RenderLogicalToWindow(ren,0,0,&x0,&y0);
-                    SDL_RenderLogicalToWindow(ren,(float)lw,(float)lh,&x1,&y1);
+                int size[2],at[4];
+                if(window && host_picture_place(size,at))
                     printf("Rally Battle screen: frame=%dx%d window=%dx%d image=%d,%d,%d,%d\n",
-                           FB_W,FB_H,w,h,x0,y0,x1-x0,y1-y0);
-                }
-#endif
+                           FB_W,FB_H,size[0],size[1],at[0],at[1],at[2],at[3]);
                 for(int i=0;i<2;i++){
                     const rally_drive *d=rally_race_session.car+i;
                     printf("Rally Battle view: player=%d car=%d automatic=%d entrants=%d position=%d,%d,%d frames=%u camera=%d\n",

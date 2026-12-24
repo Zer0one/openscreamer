@@ -241,13 +241,10 @@ int menu_run(int *track, int *car)
         turn = getenv("OS_MENU_TURN") ? (float)atof(getenv("OS_MENU_TURN")) : 0.9f;
     }
 
-    SDL_Window *win = NULL; SDL_Renderer *ren = NULL; SDL_Texture *tex = NULL;
     if (!shotfile[0]) {
-        win = sys_window(&ren);
-        if (!win) return 0;
-        SDL_SetWindowTitle(win, "OpenScreamer");
-        tex = sys_texture(FB_W, FB_H);
-        if (g_s == 2 && (!win || !ren || !tex)) res_fail("the window for it could not be made");
+        if (!host_window()) return 0;
+        host_title("OpenScreamer");
+        if (!host_picture(FB_W, FB_H) && g_s == 2) res_fail("the window for it could not be made");
         /* the menu has its own nine samples, MENU.DTR's SOUND_FX (smenu1..9); the
            numbers below are the ones the game passes to 0x1f708 */
         snd_init("build/dec/SOUND", "build/dec/GEN/MENU.DTR");
@@ -356,7 +353,7 @@ int menu_run(int *track, int *car)
             memcpy(frozen, fb, FB_BYTES); \
             if (fade < 1.0f) g_show_fade = fade; \
             fps_draw(); \
-            show_picture(tex); } while (0)
+            show_picture(); } while (0)
         /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records */
         int want = page == 6 ? 5 : page == 8 ? 6 : page == -2 ? 4 : page == -1 ? (screen == 0 ? 3 : 2) : 0;
         /* 0x27f9c: the pages left alone for 30 s (0xedc) give way to the intro again */
@@ -386,9 +383,7 @@ int menu_run(int *track, int *car)
                 MENU_SHOW();
                 memcpy(frozen, fb, 0);
                 fade = keep;
-                SDL_RenderClear(ren);
-                SDL_RenderCopy(ren, tex, NULL, NULL);
-                SDL_RenderPresent(ren); res_started();
+                host_present(); res_started();
                 SDL_Event ev;
                 while (SDL_PollEvent(&ev)) if (ev.type == SDL_QUIT) { result = 0; fade = 0.0f; }
                 if (scr_shown != 0) {            /* the still picture is kept undimmed for the next frame */
@@ -431,9 +426,7 @@ int menu_run(int *track, int *car)
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
-            SDL_RenderClear(ren);
-            SDL_RenderCopy(ren, tex, NULL, NULL);
-            SDL_RenderPresent(ren); res_started();
+            host_present(); res_started();
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) result = 0;
@@ -490,9 +483,7 @@ int menu_run(int *track, int *car)
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
-            SDL_RenderClear(ren);
-            SDL_RenderCopy(ren, tex, NULL, NULL);
-            SDL_RenderPresent(ren); res_started();
+            host_present(); res_started();
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) result = 0;
@@ -551,9 +542,7 @@ int menu_run(int *track, int *car)
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
-            SDL_RenderClear(ren);
-            SDL_RenderCopy(ren, tex, NULL, NULL);
-            SDL_RenderPresent(ren); res_started();
+            host_present(); res_started();
             launcher_shown(page, sel[page], n);
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
@@ -607,8 +596,7 @@ int menu_run(int *track, int *car)
                                   else { result = 0; os_return_to_launcher(); }
                                   break;
                 case SDLK_F11:
-                    SDL_SetWindowFullscreen(win, (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP)
-                                                 ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+                    host_full_screen();
                     break;
                 case SDLK_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
                 default: break;
@@ -653,9 +641,7 @@ int menu_run(int *track, int *car)
         }
         if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
         MENU_SHOW();
-        SDL_RenderClear(ren);
-        SDL_RenderCopy(ren, tex, NULL, NULL);
-        SDL_RenderPresent(ren); res_started();
+        host_present(); res_started();
         turn += 0.012f;
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
@@ -686,8 +672,7 @@ int menu_run(int *track, int *car)
             case SDLK_ESCAPE: if (mode == 2) page = 6; else if (screen == 1) screen = 0;
                               else { page = -2; next_page = -1; next_screen = 0; } break;
             case SDLK_F11:
-                SDL_SetWindowFullscreen(win, (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP)
-                                             ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+                host_full_screen();
                 break;
             case SDLK_F12: {
                 static int shots = 0;
@@ -701,7 +686,7 @@ int menu_run(int *track, int *car)
             }
         }
     }
-    (void)tex; (void)ren; (void)win;         /* the window stays: it is the program's, not the menu's */
+    /* the window stays: it is the program's, not the menu's */
     *track = pick[0] + 1;
     *car = pick[1];
     {

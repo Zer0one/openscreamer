@@ -37,13 +37,11 @@ static int s2_champ_race(s2_champ_t *c)
     return track;
 }
 
-static void s2_menu_show(SDL_Renderer *ren, SDL_Texture *tex)
+static void s2_menu_show(void)
 {
     fps_draw();
-    show_picture(tex);
-    SDL_RenderClear(ren);
-    SDL_RenderCopy(ren, tex, NULL, NULL);
-    SDL_RenderPresent(ren);
+    show_picture();
+    host_present();
 }
 
 /*
@@ -53,7 +51,7 @@ static void s2_menu_show(SDL_Renderer *ren, SDL_Texture *tex)
  * teams' badges); this is the port's plain one with the same lines.
  * 1 = on to the next race, 0 = the league is over, -1 = the window was closed.
  */
-static int s2_champ_report(s2_champ_t *c, SDL_Renderer *ren, SDL_Texture *tex, char str[][40], int nstr)
+static int s2_champ_report(s2_champ_t *c, char str[][40], int nstr)
 {
     static const int points_of[4] = { 10, 6, 3, 0 };
     int order[4] = { 0, 1, 2, 3 }, phase = 0, won = 0;
@@ -97,7 +95,7 @@ static int s2_champ_report(s2_champ_t *c, SDL_Renderer *ren, SDL_Texture *tex, c
         }
         s2_text_centred(178, t_go, 3, 1, -1);
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return -1; }
-        s2_menu_show(ren, tex);
+        s2_menu_show();
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (ev.type == SDL_QUIT) return -1;
@@ -133,7 +131,7 @@ static const char *s2_caps(const char *t)
     return o;
 }
 /* CAR CUSTOMIZATION: 0 when left, -1 when the window is closed */
-static int s2_customize(SDL_Renderer *ren, SDL_Texture *tex, char (*str)[40], int nstr, int team, int car, int which)
+static int s2_customize(char (*str)[40], int nstr, int team, int car, int which)
 {
     static const int item_of[6] = { 0, 5, 2, 1, 3, 4 };       /* (0x3e161's items -> the six numbers) */
     const char *title = "CAR CUSTOMIZATION", *item[8] = { "HANDLING", "BRAKES", "TIRE TYPE", "TIRE PRESSURE", "FRONT SUSPENSIONS", "REAR SUSPENSIONS", "SAVE", "EXIT" };
@@ -161,7 +159,7 @@ static int s2_customize(SDL_Renderer *ren, SDL_Texture *tex, char (*str)[40], in
             s2_text_centred(y, line, 3, k == sel ? 1 : 3, -1);
         }
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return -1; }
-        s2_menu_show(ren, tex);
+        s2_menu_show();
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (ev.type == SDL_QUIT) return -1;
@@ -227,13 +225,11 @@ int s2_menu(void)
     int sel = 0, pal_of = -1;
     s2_splits_forget();                              /* (0x3f7a3: a free run's best lap is this visit's) */
 
-    SDL_Renderer *ren = NULL;
-    SDL_Window *win = sys_window(&ren);
-    if (!win) return 0;
-    SDL_SetWindowTitle(win, "OpenScreamer");
-    SDL_Texture *tex = sys_texture(FB_W, FB_H);
+    if (!host_window()) return 0;
+    host_title("OpenScreamer");
+    const int shown = host_picture(FB_W, FB_H);
     if (!fb) fb = malloc(sizeof *fb * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (!ren || !tex || !fb) return 0;
+    if (!shown || !fb) return 0;
     g_fnt_file = "build/dec/GAME1/GAMEL.FNT";
     g_spr_file = "build/dec/GAME1/GAMEL.SPR";
     hud_load();
@@ -245,7 +241,7 @@ int s2_menu(void)
     }
     /* back from a league's race: its report, and on to the next */
     if (champ && champ->on && champ->report) {
-        const int go = s2_champ_report(champ, ren, tex, str, nstr);
+        const int go = s2_champ_report(champ, str, nstr);
         if (go < 0) return 0;
         if (go > 0) return s2_champ_race(champ);
         league = champ->league < champ->open_league ? champ->league + 1 : champ->league;
@@ -293,7 +289,7 @@ int s2_menu(void)
         for (int k = 0; k < NLINE; k++) s2_text_centred(40 + k * 18, line[show[k]], 3, k == sel ? 1 : 3, -1);
         s2_text_centred(40 + NLINE * 18 + 8, "ENTER   START        ESC   QUIT", 3, 3, -1);
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return 0; }
-        s2_menu_show(ren, tex);
+        s2_menu_show();
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (ev.type == SDL_QUIT) return 0;
@@ -312,7 +308,7 @@ int s2_menu(void)
                 else v[at] = (v[at] + step + most[at]) % most[at];
             }
             if ((k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) && at == L_SETUP && own_setup && v[L_SETUP]) {
-                if (s2_customize(ren, tex, str, nstr, v[L_TEAM], v[L_CAR], v[L_SETUP] - 1) < 0) return 0;
+                if (s2_customize(str, nstr, v[L_TEAM], v[L_CAR], v[L_SETUP] - 1) < 0) return 0;
                 continue;
             }
             if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {

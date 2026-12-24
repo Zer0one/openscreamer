@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/picture.h"
 #include "common/raster.h"
@@ -150,6 +151,14 @@ const uint32_t *show_palette(void)
         out[i] = c;
     }
     return out;
+}
+
+/* the picture (`rows` of fb's width from `pixels`) to the host, through the palette as shown
+   (show_palette); the fades asked for are put back after it.  host_present shows it */
+void show_pixels(const os_pixel *pixels, int rows)
+{
+    host_picture_put(pixels, FB_W, rows, show_palette());
+    g_show_fade = 1.0f; g_show_to_k = 0.0f;
 }
 
 /* a whole-screen picture (200 rows) put in the middle of the screen */

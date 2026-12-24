@@ -15,7 +15,7 @@
 #include "engine/render_format.h"
 #include "host/port.h"
 #include "host/sdl/controls.h"
-#include "host/sdl/frame.h"
+#include "host/frame.h"
 #include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
@@ -193,7 +193,7 @@ static struct {
 } run;
 
 /* a key; 1: the race is left */
-static int s1_race_key(viewer *v, SDL_Window *win, SDL_Keycode k)
+static int s1_race_key(viewer *v, SDL_Keycode k)
 {
     path *r = run.r;
     if (g_cd.on && k != SDLK_F12) { cd_key(k); if (k == SDLK_F5) fps_toggle(); return 0; }
@@ -268,7 +268,7 @@ static int s1_race_key(viewer *v, SDL_Window *win, SDL_Keycode k)
     case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4:
         if (v->mode == VIEWER_DRIVE && !g_swoop.on) view_change((k - SDLK_F1) % PLAYER_VIEWS);
         break;
-    case SDLK_F11: frame_full_screen(win); break;
+    case SDLK_F11: host_full_screen(); break;
     case SDLK_F12: viewer_shot(v, s1_test_report); break;
     default: viewer_key(v, k); break;
     }
@@ -482,10 +482,8 @@ int s1_race(int argc, char **argv)
         return 0;
     }
 
-    SDL_Renderer *ren = NULL;
-    SDL_Window *win = sys_window(&ren);
-    if (!win || !ren) return 1;
-    SDL_Texture *tex = sys_texture(FB_W, FB_H);
+    if (!host_window() || !host_window_there()) return 1;
+    host_picture(FB_W, FB_H);
 
     viewer_help_drive();
     viewer_help_dev();
@@ -531,7 +529,7 @@ int s1_race(int argc, char **argv)
             if (ev.type == SDL_QUIT) { run.running = 0; g_window_closed = 1; }
             viewer_event(&v, &ev);
             if (ev.type != SDL_KEYDOWN) continue;
-            if (s1_race_key(&v, win, ev.key.keysym.sym)) run.running = 0;
+            if (s1_race_key(&v, ev.key.keysym.sym)) run.running = 0;
         }
         viewer_keys(&v, dt);
         if (v.changed) { g_chase.init = 0; g_swoop.on = 0; }
@@ -558,7 +556,7 @@ int s1_race(int argc, char **argv)
                          g_pc.spin ? "  SPIN" : g_pc.slide > 0 ? "  skid" : "",
                          g_pat);
             else viewer_title(&v, title, sizeof title);
-            SDL_SetWindowTitle(win, title);
+            host_title(title);
         }
 
         /* the animation clock (0x1fcc4): 0.3 a second, wrapping at 1 */
@@ -590,11 +588,11 @@ int s1_race(int argc, char **argv)
         if (ddemo && s1_test_log(ddemo)) break;
         if (viewer_walk_test_done(&v)) break;
         if (frame_shots()) run.running = 0;
-        frame_show(tex, ren);
+        frame_show();
     }
 
     if (run.records_ok) records_enter(track);        /* 0x2a1a8, 0x28f42 */
-    if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) frame_fade_out(tex, ren);      /* 0x21d8c */
+    if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) frame_fade_out();      /* 0x21d8c */
     SDL_SetRelativeMouseMode(SDL_FALSE);
     /* (the window stays for the next part) */
     snd_close();
