@@ -12,6 +12,7 @@ const char *res_name(const char *low);
 void res_started(void);
 void res_fail(const char *why);
 void res_init(void);
+void part_begin(int argc, char **argv);   /* what every part of every game begins with */
 void volumes_apply(float fade);
 
 #endif

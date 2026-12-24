@@ -314,6 +314,58 @@ Nothing a game does changed, and the calls to SDL come in the order they came be
 reference set records them). The events are still asked for by the loops themselves, and the
 clock is still asked, not told: both wait for the loops to become steps (A5).
 
+**The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
+longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
+`frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,
+over Rally's two parts alone; `sound` is the mixer's routine; the save entries wait for A6.
+Screamer, Screamer 2 and the chooser, whose pages are still Screamer's menu, share one table
+in `main.c` until each has its own. Leaving a game for the chooser, or the chooser for a game,
+now goes through the host when Rally is on either side: `frame` says which game is next
+(`OS_FRAME_GAME`), the host stops the one and starts the other. The calls are the ones that were
+made between two parts before, in the same order.
+
+What Rally's table had to change in Rally: its two requests to be called at the program's end
+(`atexit`, to close the sound), which were made again in every part. Stop closes the sound. A
+game that ends the program from inside (`exit(1)` where something cannot be loaded, three places
+in the common code) is not stopped, so the host closes the sound device at the end itself.
+
+Leaving each game and the chooser by the menus' own keys gives the pictures and the sound of the
+code before, and the program ends; so does a closed window, which is how every scenario of the
+reference set ends, in a menu, a race or a replay. In a real window (macOS, Metal, the sound
+off) each game's menu and a race ran seven seconds and ended in order when the window closed;
+what the window showed was not looked at.
+
+`OS_RESTART=<pictures>,<times>` checks stop and start: the game is stopped where it stands and
+started again. Twenty times in one process, from the menu and from a race, each of the three
+games ends in order; what a game keeps between its own parts (Rally: the menu's choices) stays
+over a stop, as the contract says.
+
+A race takes the processor time, cycles and instructions it took before, in the three games
+(seven alternated runs each, old, new and old again). The program's end has one cost more: the
+last game is stopped like any other, so the program's data, 55 MB, are put back once more,
+about 27 million instructions.
+
+**The model for the other two.** For Screamer and for Screamer 2, one commit each:
+
+1. a table `<game>_engine` in `<game>_engine.c`, its entries the bridge's over that game's parts
+   alone (`1u << OS_GAME_...`), its part beginning with `part_begin`;
+2. the game's `atexit(snd_close)` removed (`s1_sound.c`, `s2_race.c`);
+3. `engine_of` in `main.c` answers with it, and the shared table loses the game. The chooser
+   stays with Screamer's table as long as its pages are Screamer's menu;
+4. the short reference set, `OS_RESTART` from the menu and from a race, then the full set.
+
+Still open after that, in A4: the Content entry (the check of a game's files is still in
+`host/port.c`), the launcher as an engine, the three `exit(1)` of the common code, and the sound
+device opened by the host instead of by the game's first sound.
+
+**Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
+reference set and the twenty stops and starts of each game, from the menu and from a race,
+report no error. It cannot look for leaks on macOS: the highest memory in use after 60 stops of
+a Rally race is 220 MB, against 210 MB after one, and where the 10 MB go was not looked for.
+That build's pictures are not the reference's in 16 of the set's 30 scenarios, a few pictures
+each and in Screamer and Screamer 2 alone; the code from before the bridge, built the same way,
+differs in the same 16 by the same counts (roadmap).
+
 The bridge is in one file so that it can go: a loop that has become a step returns to the host by
 itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
 removed, and only Screamer 2's own menu keeps a coroutine, inside its engine.
@@ -469,7 +521,8 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   launcher, behind the bridge of 3.3. Its stack is 8 MB, the size of a program's first thread on
   macOS and Linux, of which only what is used becomes real memory. Measured with `OS_FLOWLOG=1`
   over twenty seconds of each game's menu and of a race, under the reference set's recorder:
-  31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally.
+  31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally. In a real window, drawn by Metal: 66 KB
+  in Screamer and in Screamer 2, 140 KB in Rally.
 
 ## 4. The Libretro decision, looked at again
 

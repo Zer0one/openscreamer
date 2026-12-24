@@ -11,7 +11,7 @@ typedef struct {int enabled,handle,sample;} sr_menu_audio;
 
 extern struct sr_sound {int sample,rate,volume;} sr_sound[128];
 extern int sr_engine_voice[SR_ENTRANTS];
-extern int sr_sound_on,sr_audio_registered,sr_trace_contacts;
+extern int sr_sound_on,sr_trace_contacts;
 extern int sr_fx_master;
 
 void sr_set_fx_master(int level);

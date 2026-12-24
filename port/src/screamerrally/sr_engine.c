@@ -1,23 +1,88 @@
 /*
- * sr_engine.c - Screamer Rally's parts, one after another.  The memory the game asks for and
- * its race tables first; then with no arguments the menu, with a track on the command line or
- * a test switch the race.
+ * sr_engine.c - Screamer Rally as a host knows it: the entries of the contract
+ * (engine/engine.h), and behind them the game's parts, one after another.
+ *
+ * THE ENTRIES.  The menu (sr_menu) and the race (sr_viewer) are still loops that show their
+ * own pictures, so start, frame and stop are the bridge's (engine/flow.h): the parts run on a
+ * coroutine and `frame` goes on to the next picture.  A part that asks for another game's part
+ * -- the way back to the chooser -- ends the flow, and `frame` tells the host which game.
+ *
+ *   start   nothing runs yet; the first frame begins the first part
+ *   frame   to the next picture of the menu or the race in hand
+ *   sound   the mixer's frames (common/sound.c), which is where Rally's voices and CD music are
+ *   save    not yet (stage A6)
+ *   stop    the bridge's: sound closed, the pictures on the graphics card let go, the program's
+ *           memory and variables put back.  So nothing here asks to be called at the program's
+ *           end (atexit), and nothing here ends the program.
+ *
+ * What stays over a stop is what Rally keeps between its own parts: the choices of its menu
+ * (sr_ui, sr_save_host.c) and the options.  A start after a stop finds them, as the menu after
+ * a race does.
+ *
+ * A PART.  The memory the game asks for and its race tables first; then with no arguments the
+ * menu, with a track on the command line or a test switch the race.
  */
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <strings.h>
 
 #include "engine/content_profile.h"
+#include "engine/engine.h"
+#include "engine/flow.h"
 #include "engine/render_format.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/settings.h"
 #include "common/picture.h"
 #include "common/raster.h"
+#include "common/sound.h"
 #include "screamerrally/sr_engine.h"
 #include "screamerrally/sr_menu.h"
 #include "screamerrally/sr_race.h"
 #include "screamerrally/sr_race_host.h"
+
+/* a part as the bridge runs it: the DOS program's two memory switches are taken and dropped,
+   then what every part begins with, then Rally's own */
+static int part(int argc, char **argv)
+{
+    while(argc>1 && (!strcasecmp(argv[1],"/NOCHECKMEM") || !strcasecmp(argv[1],"/8MEGS"))){
+        argc--;argv++;
+    }
+    part_begin(argc, argv);
+    return sr_part(argc, argv);
+}
+
+static os_instance *start(const os_start *how)
+{
+    return (os_instance *)os_flow_start(part, 1u << OS_GAME_RALLY, how);
+}
+
+static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
+{
+    (void)in;                               /* (the loops ask the clock themselves and always draw: engine.h) */
+    os_flow_frame((os_flow *)game, out);
+}
+
+static void sound(os_instance *game, int16_t *frames, int count)
+{
+    (void)game;
+    snd_frames(frames, count);
+}
+
+static void stop(os_instance *game)
+{
+    os_flow_stop((os_flow *)game);
+}
+
+const os_engine sr_engine = {
+    OS_GAME_RALLY, "Screamer Rally",
+    start, frame, sound,
+    NULL, NULL, NULL,
+    stop
+};
 
 int sr_part(int argc, char **argv)
 {

@@ -285,7 +285,6 @@ int sr_menu(void)
   snd_init_rally("build/dec/SOUND");
   for(int i=0;i<128;i++)sr_sound[i].sample=-1;
   sr_audio_table("build/dec/SOUND/MENU.DTR");
-  if(!sr_audio_registered){atexit(snd_close);sr_audio_registered=1;}
   snd_masters(k->volume[1]/32767.f,1);
   sr_cd_volume(k->volume[0]);
   sr_cd_request(k->profile.choice.music && !k->cd_tray_open?k->menu_cd_track:0,1);

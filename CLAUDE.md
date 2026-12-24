@@ -158,7 +158,7 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
-port/src/main.c      main(): the start and the host's one loop (a picture's worth of the game, the picture shown); session(): a part's beginning
+port/src/main.c      main(): the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
                      (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`)
 port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, on a coroutine (coroutine.c), until they are steps
 port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
@@ -196,7 +196,7 @@ own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `s
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
 painter's sort; fixed 50 Hz physics; triangles filled by two threads.
 Lens: `screen = centre + coord × 128 / (depth + 128)` (not Rally's), eye line 65 % down. 1 m = 328 units.
-One process: `main()` has the one loop that shows pictures; behind it (`engine/flow.c`) `session()` runs part after part, and parts hand over with `os_next` / `os_go`.
+One process: `main()` has the one loop that shows pictures; behind it (`engine/flow.c`) a game's parts run one after another, and parts hand over with `os_next` / `os_go`.
 Data directory: `-data`, `$OPENSCREAMER_DATA`, `./screamer`, … ; home: `-home`,
 `$OPENSCREAMER_HOME`, cwd if it holds the port's files, else `~/.config/openscreamer`
 (`%APPDATA%\openscreamer`). Files: `openscreamer.cfg`, `.records`, `.champ`,
@@ -214,7 +214,7 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 `OS_PITCH`, `OS_OVERHEAD`, `OS_INSPECT`, `OS_ANIMCLOCK`, `OS_SNDWAV=<file>`, `OS_SNDLOG`,
 `OS_MUSIC=n`, `OS_MUSICVOL`, `OS_SFXVOL`, `OS_SFXLP`, `OS_MUSICLOG`, `OS_PADTEST`,
 `OS_REPLAYCHECK`, `OS_CYCLETEST`, `OS_LOAD_SHOT`, `OS_FRAMELOG=1` (frames a second and the port's work on one),
-`OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`; off-switches `OS_NOCARS NOOPP NOHUD
+`OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`, `OS_RESTART=<pictures>,<times>` (the game stopped and started again), `OS_FLOWLOG=1` (stack used by the parts); off-switches `OS_NOCARS NOOPP NOHUD
 NOTIMER NOPROPS NOANIMS NOSOUND NOMUSIC NOSPEECH NOREPLAY NOCRASH NOLEAN NOSNAP NOTIE
 NORUMBLE`; dumps `OS_WALLCHECK HOLES TRACKMASK WHATAT HITDUMP GROUNDDUMP OPPDUMP PROPDUMP
 MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.

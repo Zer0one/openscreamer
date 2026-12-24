@@ -29,7 +29,7 @@ static sr_ambient sr_ambient_state;
  * the original dispatchers can address the same logical slot. */
 typedef struct {int handle,sample;float distance;} sr_effect_voice;
 static sr_effect_voice sr_effects[9+SR_AMBIENT_MAX];
-int sr_sound_on,sr_audio_registered,sr_trace_contacts;
+int sr_sound_on,sr_trace_contacts;
 static int sr_trace_ambient;
 int sr_fx_master;
 void sr_set_fx_master(int level)
@@ -103,7 +103,6 @@ void sr_audio_start(int track)
  sr_trace_contacts=getenv("OS_RALLY_CONTACT_TRACE")!=NULL;
  for(int i=0;i<128;i++)sr_sound[i].sample=-1;
  for(int i=0;i<SR_ENTRANTS;i++)sr_engine_voice[i]=-1;
- if(!sr_audio_registered){atexit(snd_close);sr_audio_registered=1;}
  snd_init_rally("build/dec/SOUND");sr_audio_table("build/dec/SOUND/GAME.DTR");
  char file[128];snprintf(file,sizeof file,"build/dec/SOUND/AMBIENT%d.DTR",track-1);sr_audio_table(file);
  sr_sound_on=snd_open();

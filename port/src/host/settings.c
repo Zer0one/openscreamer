@@ -178,6 +178,15 @@ void res_init(void)
 }
 int   g_dev;                /* -d: the developer's keys and modes are on */
 
+/* What every part begins with, whichever the game: its arguments where the common code looks
+   for them, the developer's switch, then the settings file and the picture's size. */
+void part_begin(int argc, char **argv)
+{
+    g_argv = argv; g_argc = argc;
+    g_dev = os_dev();
+    res_init();
+}
+
 void volumes_apply(float fade)
 {
     snd_masters((float)g_cfg.vol_fx / 24576.0f * fade,
