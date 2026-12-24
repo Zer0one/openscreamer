@@ -25,6 +25,13 @@ extern player_input g_player[OS_PLAYERS];
 extern jmp_buf *g_next_part;
 extern int g_window_closed;
 
+/* what the machine is: its memory in megabytes, 0 if it does not say */
+int  host_memory_mb(void);
+/* The tests run without a screen: is this run one of them -- asked for at the start, and in fact,
+   once there is a window */
+int  host_no_screen_asked(void);
+int  host_no_screen(void);
+
 /* The window is made once and outlives the parts of the program.  1: it is there -- but on a
    machine that cannot draw in it nothing is seen, and only host_window_there says so. */
 int  host_window(void);

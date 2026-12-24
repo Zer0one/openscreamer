@@ -2,7 +2,7 @@
  * s1_hud.c - Screamer's race screen.
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>

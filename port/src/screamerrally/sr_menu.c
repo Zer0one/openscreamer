@@ -275,7 +275,7 @@ int rally_menu(void)
  memset(rally_strings,0,sizeof rally_strings);rally_load_local_text("build/dec/LOCAL/STRINGS.TXT",rally_strings,260);
  g_fnt_file="build/dec/GRAF2/MENUL.FNT";g_spr_file="build/dec/GRAF2/MENUL.SPR";hud_load_format(1);if(!g_nfont)return 1;
  int shown=0;                             /* there is a window with a picture in it */
- int shot=getenv("OS_RALLY_MENU_SHOT")!=NULL;int headless=getenv("OS_RALLY_MENU_SCRIPT") && getenv("SDL_VIDEODRIVER") && !strcmp(getenv("SDL_VIDEODRIVER"),"dummy");
+ int shot=getenv("OS_RALLY_MENU_SHOT")!=NULL;int headless=getenv("OS_RALLY_MENU_SCRIPT") && host_no_screen_asked();
  if(!shot && !headless){if(!host_window() || !host_window_there())return 1;shown=host_picture(FB_W,FB_H);if(!shown)return 1;host_title("OpenScreamer - Screamer Rally - Menu");}
  controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
  const char*script=getenv("OS_RALLY_MENU_SCRIPT");

@@ -280,14 +280,13 @@ int rally_viewer(int argc,char **argv)
     rally_battle_choice=0;rally_battle_blink_origin=SDL_GetTicks();
     int battle_result_input=0;
     const char *demo_script=demo && getenv("OS_RALLY_ATTRACT_TRACE")?getenv("OS_RALLY_MENU_SCRIPT"):NULL;
-    const char *video_driver=getenv("SDL_VIDEODRIVER");
     const char *battle_capture=battle?getenv("OS_RALLY_BATTLE_CAPTURE"):NULL;
     const char *race_capture=!demo && rally_ui && rally_ui->from_menu?getenv("OS_RALLY_RACE_CAPTURE"):NULL;
-    const int capture_headless=(battle_capture || race_capture) && video_driver && !strcmp(video_driver,"dummy");
+    const int capture_headless=(battle_capture || race_capture) && host_no_screen_asked();
     const char *race_keys=capture_headless?getenv("OS_RALLY_RACE_KEYS"):NULL;
     /* Legacy CSV traces still use a fixed-step accumulator. */
     const float capture_dt=capture_headless && getenv("OS_RALLY_CAPTURE_BATCH")?nextafterf(.08f,1.f):.04f;
-    const int demo_headless=demo_script && video_driver && !strcmp(video_driver,"dummy");
+    const int demo_headless=demo_script && host_no_screen_asked();
     rally_attract attract={0};
     rally_text_line credits[160];
     int credit_count=0,skip_demo=0;

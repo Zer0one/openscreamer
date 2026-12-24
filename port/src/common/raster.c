@@ -529,6 +529,21 @@ int g_lanes = 4;                          /* how many are in use: OS_LANES (2, 3
 static const unsigned char g_lane_rows[9][8] = { {0}, {0xff}, {0x55, 0xaa}, {0x49, 0x92, 0x24}, {0x11, 0x22, 0x44, 0x88}, {0}, {0}, {0}, {1, 2, 4, 8, 16, 32, 64, 128} };
 #define ROWS_ALL 0xff
 
+/* the thread that fills with this one, by SDL (raster.h: LANES) */
+typedef struct {
+    SDL_sem *wake, *done;
+    const tri_job *list;
+    SDL_atomic_t listed, closed, busy, at[LANES];
+    SDL_SpinLock lane[LANES];
+    SDL_Thread *thread;
+    /* before any filling, the helper paints the backdrop and clears the
+       depths (it has nothing else to do while the first triangles are being
+       worked out): 1 = asked for, 2 = done */
+    SDL_atomic_t before;
+    float yaw, pitch, roll, focal_x, focal_y;
+    const sky *backdrop;
+} tri_helper;
+
 void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y)
 {
     sky_paint(yaw, pitch, roll, s, focal_x, focal_y);
@@ -615,7 +630,7 @@ static int tri_helper_run(void *arg)
     return 0;
 }
 
-tri_helper *tri_helper_get(void)
+static tri_helper *tri_helper_get(void)
 {
     static tri_helper *known;                            /* (put back with a part's statics; found again in the slot) */
     if (os_renderer()) return NULL;
@@ -631,6 +646,26 @@ tri_helper *tri_helper_get(void)
         known = h;
     }
     return h;
+}
+
+/* a scene begins: the backdrop and the cleared depths, by the helper if there is one while the
+   first triangles are being worked out */
+void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y)
+{
+    tri_helper *h = tri_helper_get();
+    if (h && !SDL_AtomicGet(&h->busy)) {
+        sky_ready(s);
+        h->yaw = yaw; h->pitch = pitch; h->roll = roll;
+        h->focal_x = focal_x; h->focal_y = focal_y; h->backdrop = s;
+        h->list = g_tri;
+        SDL_AtomicSet(&h->listed, 0);
+        SDL_AtomicSet(&h->closed, 0);
+        for (int k = 0; k < LANES; k++) SDL_AtomicSet(&h->at[k], 0);
+        SDL_AtomicSet(&h->before, 1);
+        SDL_AtomicSet(&h->busy, 1);
+        SDL_SemPost(h->wake);
+    } else
+        frame_clear(yaw, pitch, roll, s, focal_x, focal_y);
 }
 
 static int glide_order(const void *left, const void *right)

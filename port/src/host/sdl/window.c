@@ -64,6 +64,25 @@ player_input g_player[OS_PLAYERS];       /* what each player's controls keep fro
 jmp_buf *g_next_part;           /* where os_go() jumps back to: the loop in main() */
 
 
+int host_memory_mb(void)
+{
+    const int megabytes = SDL_GetSystemRAM();
+    return megabytes > 0 ? megabytes : 0;
+}
+
+/* SDL's "dummy" screen */
+int host_no_screen_asked(void)
+{
+    const char *driver = getenv("SDL_VIDEODRIVER");
+    return driver && !strcmp(driver, "dummy");
+}
+
+int host_no_screen(void)
+{
+    const char *driver = SDL_GetCurrentVideoDriver();
+    return driver && !strcmp(driver, "dummy");
+}
+
 int host_window(void)
 {
     SDL_Window *win = os_slot(0);

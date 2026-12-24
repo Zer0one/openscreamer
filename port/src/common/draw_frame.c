@@ -3,7 +3,6 @@
  * walks it.
  */
 
-#include <SDL.h>
 #include <stdlib.h>
 
 #include "engine/content_profile.h"
@@ -42,20 +41,7 @@ static void render_scene(const camera *cam, const sky *s)
     {
         const int want = getenv("OS_LANES") ? atoi(getenv("OS_LANES")) : 4;
         g_lanes = (want == 2 || want == 3 || want == 8) ? want : 4;
-        tri_helper *h = tri_helper_get();
-        if (h && !SDL_AtomicGet(&h->busy)) {
-            sky_ready(s);
-            h->yaw = cam->yaw; h->pitch = cam->pitch; h->roll = cam->roll;
-            h->focal_x = g_focal_x; h->focal_y = g_focal_y; h->backdrop = s;
-            h->list = g_tri;
-            SDL_AtomicSet(&h->listed, 0);
-            SDL_AtomicSet(&h->closed, 0);
-            for (int k = 0; k < LANES; k++) SDL_AtomicSet(&h->at[k], 0);
-            SDL_AtomicSet(&h->before, 1);
-            SDL_AtomicSet(&h->busy, 1);
-            SDL_SemPost(h->wake);
-        } else
-            frame_clear(cam->yaw, cam->pitch, cam->roll, s, g_focal_x, g_focal_y);
+        raster_begin(cam->yaw, cam->pitch, cam->roll, s, g_focal_x, g_focal_y);
     }
     view_setup(cam);
     if (!g_scene) { raster_flush(); return; }

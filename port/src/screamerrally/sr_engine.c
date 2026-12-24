@@ -4,13 +4,13 @@
  * a test switch the race.
  */
 
-#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "engine/content_profile.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/picture.h"
 #include "common/raster.h"
@@ -21,7 +21,7 @@
 
 int sr_part(int argc, char **argv)
 {
-    int megabytes=SDL_GetSystemRAM();
+    int megabytes=host_memory_mb();
     uint64_t memory_bytes=megabytes>0 ? (uint64_t)megabytes*1048576 : UINT64_MAX;
     g_rally_memory_profile=os_rally_memory_profile(memory_bytes,g_s==1 && !os_highcolor() && !os_renderer(),os_startup_argument());
     if(g_rally_memory_profile==RALLY_MEMORY_INSUFFICIENT){

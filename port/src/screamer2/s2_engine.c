@@ -4,11 +4,11 @@
  * the next (os_next) and ends; main() begins that one from the program's untouched state.
  */
 
-#include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "host/host.h"
 #include "host/port.h"
 #include "screamer2/s2_engine.h"
 #include "screamer2/s2_menu_host.h"
@@ -31,8 +31,8 @@ int s2_part(int argc, char **argv)
         char dir[64], num[16];
         int track = getenv("OS_TRACK") ? atoi(getenv("OS_TRACK")) : 1;
         const int straight = getenv("OS_NOMENU") || getenv("OS_S2PHYS") || getenv("OS_S2ROBOT") || getenv("OS_S2SCRIPT") || getenv("OS_SNDWAV")
-                          || getenv("OS_FRAMELOG") || getenv("OS_SNDLOG") || !strcmp(SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "", "dummy")
-                          || (getenv("SDL_VIDEODRIVER") && !strcmp(getenv("SDL_VIDEODRIVER"), "dummy") && !getenv("OS_S2MENU_SHOT"));
+                          || getenv("OS_FRAMELOG") || getenv("OS_SNDLOG") || host_no_screen()
+                          || (host_no_screen_asked() && !getenv("OS_S2MENU_SHOT"));
         const char *m3 = getenv("OS_S2MENU3D");
         if ((m3 && atoi(m3) != 0) || (!straight && !getenv("OS_S2PLAINMENU") && !(m3 && atoi(m3) == 0))) { s2_menu3d(); return 0; }
         if (straight) { if (getenv("OS_FROM_RACE")) return 0; }

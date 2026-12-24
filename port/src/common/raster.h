@@ -2,7 +2,6 @@
 #ifndef OPENSCREAMER_RASTER_H
 #define OPENSCREAMER_RASTER_H
 
-#include <SDL.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -71,19 +70,6 @@ typedef struct {
  * (the audio, say).
  */
 #define LANES    8
-typedef struct {
-    SDL_sem *wake, *done;
-    const tri_job *list;
-    SDL_atomic_t listed, closed, busy, at[LANES];
-    SDL_SpinLock lane[LANES];
-    SDL_Thread *thread;
-    /* before any filling, the helper paints the backdrop and clears the
-       depths (it has nothing else to do while the first triangles are being
-       worked out): 1 = asked for, 2 = done */
-    SDL_atomic_t before;
-    float yaw, pitch, roll, focal_x, focal_y;
-    const sky *backdrop;
-} tri_helper;
 
 extern int g_tie_rule;
 extern unsigned char g_obj_ground[4096 + MAX_OBJS + 8];
@@ -121,7 +107,7 @@ extern int g_lanes;
 void glide_close(void);
 void raster_tri(const vtx *a, const vtx *b, const vtx *c, const material *m, int id);
 void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);
-tri_helper *tri_helper_get(void);
+void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);
 void glide_fail(const char *why);
 void glide_prepare_target(void);
 void raster_flush(void);

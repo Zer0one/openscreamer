@@ -5,7 +5,7 @@
  * Rally's in screamerrally/sr_engine.c.
  */
 
-#include <SDL.h>
+#include <SDL_main.h>          /* on Windows the program starts in SDL, which calls main() */
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
