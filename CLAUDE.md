@@ -1,5 +1,7 @@
 # OpenScreamer — porting *Screamer* (1995, MS-DOS) to Linux, Windows and the MiSTer
 
+@AGENTS.md
+
 Reverse-engineering + reimplementation. A native SDL2 port (Linux x86/ARM, Windows), and
 a MiSTer hybrid core (game on the ARM, FPGA for 15 kHz video / audio / input / FM chip).
 
