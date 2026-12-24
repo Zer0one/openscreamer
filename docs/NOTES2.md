@@ -2753,3 +2753,23 @@ answers both games now.
   order above is drawn over it in software too.
 - **CD player in the pause:** the screen is darkened twice and the pause list is not drawn.
 - **As in the original:** cyan edges on Finland's trees in 3Dfx (the colour key, filtered).
+
+### macOS fork: the menus beside the original — 2026-12-24
+
+The pages of S2_3DFX.EXE looked at beside the port's: team, name, options room, arcade, leagues,
+welcome, league circuit, car, set-ups, Time Attack, settings, high scores, multiplayer. START65H's
+arcade path and Time Attack too.
+
+- **480 rows in 3Dfx:** the menu has the race's rows: a place's row at `(int)(row * 1.2 + .499)`,
+  sprites and pictures stretched, letters at their own height, dark boxes at 159 of 255. The port
+  showed 400 rows stretched, so its letters were a fifth too tall.
+- **Order of the faces:** a menu object's blocks have the sixteen rows of face order too. The
+  circuit maps need them: their houses, towers and obelisks are drawn over the ground that crosses
+  them. With the depth test alone the ground hid their lower part, in every edition.
+- **No network:** `0xb66e0` answers other than 0 when the network cannot be opened, and the page
+  writes the program's own message for five seconds. The port answered "opened" and waited.
+- **Two players on one machine:** `0x4f6c4` gives the rows and the eye's line of the view (96 and
+  49), and `0x134794` is moved on 102 rows for the lower half. The port drew one set of emblems
+  across both halves. The players' controls and the split screen are still not there.
+- **The port's own:** the RESOLUTION line of the settings page.
+- **Not looked at:** the league report beside DOS, the set-up editor, a real network.
