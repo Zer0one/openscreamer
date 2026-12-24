@@ -37,25 +37,32 @@
 
 #define FPS 50.0f
 
-static float s1_damp(int i)
+/* The program works a sum out at 53 bits on the x87 (control word 0x127f) and rounds it to a
+   float where it is stored: written so, the table and the two easings below give its numbers to
+   the last bit (checked against its own routines; in float sums up to one in twelve was another). */
+static float s1_damp(int i)                                    /* 0x1571c */
 {
-    return powf(0.5f + (float)i * 0.005f, 50.0f / (FPS + 1.0f));
+    static float table[100];
+    if (table[0] == 0.0f)
+        for (int n = 0; n < 100; n++)
+            table[n] = (float)pow((double)(float)((double)n * 0.005f + 0.5), 50.0 / ((double)FPS + 1.0));
+    return table[i];
 }
 
 float s1_drive_damp(int i) { return s1_damp(i); }
 
 static void s1_approach(float *v, float target, int i)        /* 0x22b60 */
 {
-    *v = (*v - target) * s1_damp(i) + target;
+    *v = (float)(((double)*v - target) * s1_damp(i) + target);
 }
 
 /* 0x220fc: the same for an angle -- near the target it eases through a sine */
 static void s1_approach_angle(float *v, float target, int i)
 {
-    if (fabsf(target - *v) < 1.5707963f)
-        *v = sinf(*v - target) * s1_damp(i) + target;
+    if (fabs((double)target - *v) < 1.5707963f)
+        *v = (float)(sin((double)*v - target) * s1_damp(i) + target);
     else
-        *v = (*v - target) * s1_damp(i) + target;
+        s1_approach(v, target, i);
 }
 
 static float s1_sqrt0(float x) { return x < 0.0f ? 0.0f : sqrtf(x); }   /* 0x22bcc */
