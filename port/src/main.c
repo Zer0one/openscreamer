@@ -1447,6 +1447,7 @@ typedef uint32_t __attribute__((may_alias)) depth_bits;       /* a depth read as
 typedef struct {
     int count, min_x, max_x;
     rally_column_vertex vertex[RALLY_CLIP_CAPACITY];
+    double inv_z, inv_z_x, inv_z_y;     /* the face's 1/z over the screen */
 } rally_soft_face;
 
 typedef struct {
@@ -1519,30 +1520,33 @@ static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
 static void rally_raster_columns(const tri_job *j, int rows)
 {
     const rally_soft_face *face = j->soft_face;
-    const int glass = j->m->type == 256;
-    const material *map = !glass && g_env_mat >= 0 ? &g_mat[g_env_mat] : j->m;
-    int frame = glass ? map->levels * (j->tex_phase & 0x3fff) >> 14 : map->levels * j->env_phase >> 16;
+    const int glass = j->m->type == 256, reflection = j->m->type == 160, cut_out = j->m->type == 64;
+    const int writer = glass ? RALLY_COLUMN_GLASS : reflection ? RALLY_COLUMN_REFLECTION : RALLY_COLUMN_TEXTURE;
+    const material *map = reflection && g_env_mat >= 0 ? &g_mat[g_env_mat] : j->m;
+    int frame = reflection ? map->levels * j->env_phase >> 16 : map->levels * (j->tex_phase & 0x3fff) >> 14;
     if (frame < 0 || frame >= map->levels) frame = 0;
     const int indexed = !map->highcolor;
     const uint8_t *page = map->frame[frame];
     if (!page) return;
     int start = face->min_x < 0 ? 0 : face->min_x;
     int end = face->max_x >= FB_W ? FB_W-1 : face->max_x;
+    const int tail = rally_column_tail(j->m->type,map->highcolor,FB_W == 640);
+    const float zbias = (glass || cut_out ? 1.002f : reflection ? 0.998f : 1.0f) * j->zbias;
     for (int x = start; x <= end; ++x) {
         rally_column_span span;
-        if (!rally_reflection_column(face->vertex,face->count,x,face->max_x,glass,&span)) continue;
+        if (!rally_reflection_column(face->vertex,face->count,x,face->max_x,writer,&span)) continue;
         int top = span.top < 0 ? 0 : span.top;
-        /* STARTL cc517 repeats the last texel on the bottom scanline. */
-        int bottom = span.bottom + indexed;
+        int bottom = span.bottom + tail;
         if (bottom > g_vh) bottom = g_vh;
         for (int y = top; y < bottom; ++y) {
             if (!(rows & (1 << (y & 7)))) continue;
-            int k = (y == span.bottom ? y-1 : y) - span.top;
-            unsigned t = rally_column_texel(&span,k,glass);
+            int k = (y < span.bottom ? y : span.bottom-1) - span.top;
+            unsigned t = rally_column_texel(&span,k,writer);
             int pixel = y*FB_W + x;
             if (t >= map->frame_avail[frame]) continue;
             unsigned index = page[t];
-            float depth = (span.inv_z + k*span.depth_step) * ((glass ? 1.002f : 0.998f)*j->zbias);
+            if (cut_out && !index) continue;
+            float depth = (float)(face->inv_z + x*face->inv_z_x + (span.top+k)*face->inv_z_y) * zbias;
             if (!g_rally_paint_world && !(j->id >= 0 && g_obj_painter[j->id].vehicle && idb[pixel] == j->id) &&
                 !depth_keep(depth,zb[pixel],idb[pixel],j->id,j->id>=0 && g_obj_carpet[j->id],
                             j->sprite,g_tie_rule,y+0.5f,j->ground_vy,j->eye_h)) continue;
@@ -2451,11 +2455,12 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
     j.m = m; j.id = id;
     j.flat = g_flat_colour; j.sprite = g_obj_over; j.zbias = g_obj_zbias; j.fade = g_fade_row; j.ground_vy = g_obj_ground_vy; j.eye_h = g_obj_eye_h;
     j.tex_phase = g_tex_phase; j.env_phase = g_env_phase;
-    if ((m->type == 160 || (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
+    if ((m->type == 160 || ((m->type == 16 || m->type == 64) && g_rally_race_projection) ||
+         (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
         os_game() == OS_GAME_RALLY && !os_renderer() &&
         nc <= RALLY_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
-        static rally_soft_face faces[128];
+        static rally_soft_face faces[2048];
         static size_t next;
         if (next == sizeof faces / sizeof faces[0]) { raster_flush(); next = 0; }
         rally_soft_face *face = &faces[next++];
@@ -2465,9 +2470,27 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
         for (int k = 0; k < nc; ++k)
             face->vertex[k] = (rally_column_vertex){(int)lrintf(prj[k][0]),(int)lrintf(prj[k][1]),
                 (int)floorf(in[k].u*8),(int)floorf(in[k].v*8),prj[k][2]};
+        /* The writer's edges are rounded to rows; the depth test needs the plane. */
+        double widest = 0;
+        face->inv_z = prj[0][2]; face->inv_z_x = face->inv_z_y = 0;
+        for (int k = 2; k < nc; ++k) {
+            double ax = (double)prj[k-1][0]-prj[0][0], ay = (double)prj[k-1][1]-prj[0][1], az = (double)prj[k-1][2]-prj[0][2];
+            double bx = (double)prj[k][0]-prj[0][0], by = (double)prj[k][1]-prj[0][1], bz = (double)prj[k][2]-prj[0][2];
+            double area = ax*by - ay*bx;
+            if (fabs(area) <= widest) continue;
+            widest = fabs(area);
+            face->inv_z_x = (az*by - ay*bz)/area;
+            face->inv_z_y = (ax*bz - az*bx)/area;
+            face->inv_z = prj[0][2] - prj[0][0]*face->inv_z_x - prj[0][1]*face->inv_z_y;
+        }
         j.soft_face = face;
         raster_list(&j);
         return;
+    }
+    if (g_rally_race_projection && g_rally_race_projection != RALLY_PROJECT_GLIDE) {
+        /* The DOS writers sample at whole columns and rows, ends included,
+         * where the loops below test the centre of each pixel. */
+        for (int k = 0; k < nc; k++) { prj[k][0] += .5f; prj[k][1] += .5f; }
     }
     j.ax = prj[0][0]; j.ay = prj[0][1]; j.ia = prj[0][2]; j.au = in[0].u; j.av = in[0].v;
     for (int k = 1; k + 1 < nc; k++) {

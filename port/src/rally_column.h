@@ -12,12 +12,13 @@ typedef struct {
 
 typedef struct {
     int y, u, v;
-    float inv_z;
 } rally_column_edge;
+
+/* Which of the DOS column writers steps the texture. */
+enum { RALLY_COLUMN_REFLECTION, RALLY_COLUMN_GLASS, RALLY_COLUMN_TEXTURE };
 
 typedef struct {
     int top, bottom, u, v, du, dv;
-    float inv_z, depth_step;
     uint32_t packed_start, packed_step;
 } rally_column_span;
 
@@ -40,8 +41,7 @@ static inline rally_column_edge rally_edge_at(const rally_column_vertex *a,
     return (rally_column_edge){
         a->y + (int)(((int64_t)(b->y - a->y) * r * step) >> 16),
         (int)(a->u8 * factor + u_step * step),
-        (int)(a->v8 * factor + v_step * step),
-        a->inv_z + (b->inv_z - a->inv_z) * ((float)step / width)
+        (int)(a->v8 * factor + v_step * step)
     };
 }
 
@@ -65,10 +65,12 @@ static inline int rally_reflection_column(const rally_column_vertex *vertices, i
     *out = (rally_column_span){
         top.y, bottom.y, top.u >> 7, top.v >> 7,
         ((bottom.u - top.u) >> 7) / height, ((bottom.v - top.v) >> 7) / height,
-        top.inv_z, (bottom.inv_z - top.inv_z) / height, 0, 0
+        0, 0
     };
     if (glass) {
-        /* START65H da564..da59f uses the table initialized to 32767 / h. */
+        /* START65H da564..da59f uses the table initialized to 32767 / h. The
+         * solid and cut-out writers first clear four bits (d87e0, bbdb0). */
+        if (glass == RALLY_COLUMN_TEXTURE) { top.u &= ~15; top.v &= ~15; }
         int r = 32767 / height;
         uint32_t product = (uint32_t)((int64_t)(bottom.u - top.u) * r);
         uint32_t rotated = (product << 9) | (product >> 23);
@@ -93,6 +95,15 @@ static inline unsigned rally_column_texel(const rally_column_span *s, int row, i
     unsigned u = ((s->u + row*s->du) >> 8) & 127;
     unsigned v = ((s->v + row*s->dv) >> 8) & 127;
     return v*256 + u;
+}
+
+/* Rows written under the last sampled one, with its texel again: every indexed
+ * writer closes with one (STARTL bbe6a, cc517), the 65K solid and cut-out
+ * writers too, and START65H d88d0 adds a second below solid textures. */
+static inline int rally_column_tail(int type, int highcolour, int high_resolution)
+{
+    if (!highcolour || type == 64) return 1;
+    return type == 16 ? 1 + (high_resolution != 0) : 0;
 }
 
 #endif
