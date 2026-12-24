@@ -10,7 +10,7 @@ keeps its address for a name and works on the game's own memory layout -- one bl
 bytes standing for the program's data object (0x110000 up), in which the car records sit at
 the addresses they have in the game.  An address is a number, never a C pointer; MP(a) is
 the byte it names.  What the routines call outside the set (the track, sound, the keys,
-files) is left as a call to a HOOK the port answers (port/src/s2_hooks.c).
+files) is left as a call to a HOOK the port answers (port/src/screamer2/s2_sim.c).
 
 Input: build/decomp2/f_<entry>.c as tools/DecompRange.java writes them (parameters as plain
 ints, a `// GLOBAL` line for every global with its type, constants annotated by
@@ -465,7 +465,7 @@ voids = set()
 for e, t in texts.items():
     for m in re.finditer(r"^static void (FUN_[0-9a-f]{8})\(", t, re.M): voids.add(m.group(1))
 #   (and the routines written by hand that give nothing back)
-_hand = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "port", "src", "s2r_car.h")
+_hand = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "port", "src", "screamer2/routines/s2_routines.h")
 if os.path.exists(_hand):
     for m in re.finditer(r"^static void (FUN_[0-9a-f]{8})\(", open(_hand).read(), re.M): voids.add(m.group(1))
 def unvoid(t):
@@ -547,8 +547,8 @@ for t in texts.values():
 
 with open(out, "w") as f:
     f.write("/* MADE BY tools/s2c.py FROM THE GAME'S ROUTINES -- do not edit: change the tool, its\n"
-            "   fix file (tools/s2c_fix.txt) or the hooks (s2_hooks.c).  See the tool's header. */\n"
-            '#include "s2_mem.h"\n\n')
+            "   fix file (tools/s2c_fix.txt) or the hooks (s2_sim.c).  See the tool's header. */\n"
+            '#include "screamer2/s2_sim_mem.h"\n\n')
     for e in sorted(externs):
         f.write(f"#ifndef HOOK_{e:05x}\nextern uint32_t FUN_{e:08x}();\n#endif\n")
     f.write("\n")

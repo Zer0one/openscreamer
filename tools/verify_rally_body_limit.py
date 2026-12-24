@@ -74,7 +74,7 @@ def main():
     names = ['STARTH', 'START65L', 'START65H', 'rally-3dfx'] if args.all_programs else []
     with tempfile.TemporaryDirectory() as tmp:
         dll = Path(tmp)/'body.dylib'
-        subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', 'port/src/rally_car.c', '-o', dll], check=True)
+        subprocess.run(['cc','-Iport/src', '-dynamiclib', '-O2', '-ffp-contract=off', 'port/src/rally/rally_sim_car.c', '-o', dll], check=True)
         lib = C.CDLL(str(dll))
         lib.rally_body_motion.argtypes = [C.POINTER(Body), C.c_float]
         reports = {}

@@ -85,7 +85,7 @@ if __name__=='__main__':
     opt=p.parse_args()
     with tempfile.TemporaryDirectory() as t:
         root=Path(t);src=root/'project.c';lib=root/'project.dylib'
-        src.write_text('#include "rally_projection.h"\n'
+        src.write_text('#include "rally/rally_draw_projection.h"\n'
             'void project(float x,float y,float z,int k,int s,int c,int hi,float *out){rally_project_software(x,y,z,k,s,c,hi,out);}\n'
             'int near(float a,float b,int zi,int zo){return (int)rally_near_coordinate(a,b,zi,zo);}\n')
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',src,'-o',lib],check=True)

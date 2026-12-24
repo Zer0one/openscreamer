@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "mesh.h"
+#include "common/mesh.h"
 
 /* Host services for the optional private-content check; no frontend needed. */
 FILE *os_fopen(const char *path, const char *mode) { return fopen(path, mode); }

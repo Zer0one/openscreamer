@@ -13,11 +13,12 @@ from unicorn.x86_const import UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_ESI
 from rally_f0_page_routes import profiles
 from rally_f0_replays import indexed, match
 from verify_rally_car import Original
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 
 def collect_probe(build,tmp):
-    src=Path('port/src/rally_drive.c').read_text()
+    source_copy(tmp)
+    src=Path('port/src/rally/rally_sim_drive.c').read_text()
     marker=next(line for line in src.splitlines() if 'if(!rally_lean_step(&r.lean' in line)
     capture='''
  if(r.frames%13==0) {
@@ -35,9 +36,9 @@ def collect_probe(build,tmp):
   if(fwrite(angles,sizeof angles,1,trace)!=1)abort();
  }
 '''
-    probe=tmp/'drive.c'
+    probe=tmp/'rally/rally_sim_drive.c'
     probe.write_text(src.replace(marker,'rally_lean before=r.lean;\n'+marker+capture))
-    return link_probe(build,tmp,'rally_drive',probe)
+    return link_probe(build,tmp,'rally/rally_sim_drive',probe)
 
 
 def render_probe(build,tmp):

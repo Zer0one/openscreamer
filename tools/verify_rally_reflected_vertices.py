@@ -62,7 +62,7 @@ if __name__=='__main__':
         path=Path(d)
         source=path/'test.c'
         source.write_text(WRAPPER+"""
-#include "reflection_uv.h"
+#include "common/reflection_uv.h"
 void uv(const int *point,const float *normal,const int *original,const int *slide,int *out)
 {
     float m[4][3]={{0}},direction[2];

@@ -15,8 +15,8 @@ from verify_rally_solo_finish import entries
 CB=C.CFUNCTYPE(None,C.c_int,C.c_int,C.c_int,C.c_int,C.c_int,C.c_int,C.c_char_p)
 shim=r'''
 #include <stdio.h>
-#include "rally_choice_disk.h"
-#include "rally_instruments.h"
+#include "rally/rally_save_choice.h"
+#include "rally/rally_hud_instruments.h"
 static void (*send)(int,int,int,int,int,int,const char*);
 static int g_s,clip;
 static char rally_game_text[64][40];
@@ -26,9 +26,9 @@ static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int font,int colour,int gap){send(2,x,y,font,colour,clip,t);}
 static void rally_result_clip(int t,int b){clip=t;}
 static void hud_sprite_draw(int x,int y,int id){send(3,x,y,id,clip,0,"");}
-#include "rally_session.h"
-#include "rally_champ_finish.h"
-#include "rally_score_board.h"
+#include "rally/rally_sim.h"
+#include "rally/rally_hud_champ_result.h"
+#include "rally/rally_hud_scores.h"
 static rally_choice_disk disk;
 void start(int scale,void *out){
     g_s=scale;send=out;
@@ -114,7 +114,7 @@ def compare(name,pc,lib,arcade):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as t:
         src=Path(t)/'board.c';dll=Path(t)/'board.dylib';src.write_text(shim)
-        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/rally_choice_disk.c','-o',dll],check=True)
+        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/rally/rally_save_choice.c','-o',dll],check=True)
         lib=C.CDLL(str(dll));lib.frame.argtypes=[C.c_int]*5+[C.c_float]*2+[C.POINTER(C.c_int),C.POINTER(C.c_float)]
         result={name+'-'+label:compare(name,pcs[index],lib,index==0) for name,pcs in entries.items() for index,label in [(0,'arcade'),(2,'attack')]}
     out=Path('build/verification/rally-f2/solo-results');out.mkdir(parents=True,exist_ok=True)

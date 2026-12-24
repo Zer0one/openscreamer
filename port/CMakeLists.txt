@@ -17,36 +17,36 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 
 set(OS_SOURCES
   src/main.c
-  src/mesh.c
-  src/unr.c
-  src/scene.c
-  src/drive.c
-  src/sound.c
-  src/cdaudio.c
-  src/third_party/decoders.c
-  src/music.c
-  src/fmchip.c
-  src/nuked/opl3.c
-  src/port.c
-  src/controls.c
-  src/s2_hooks.c
-  src/rally_car.c
-  src/rally_drive.c
-  src/rally_world.c
-  src/rally_race.c
-  src/rally_path.c
-  src/rally_ai.c
-  src/rally_session.c
-  src/rally_collision.c
-  src/rally_menu_scene.c
-  src/rally_particles.c
-  src/rally_grid.c
-  src/rally_battle.c
-  src/rally_frame.c src/rally_ambient.c
-  src/rally_competition.c
-  src/rally_race_tables.c
-  src/rally_frontend.c
-  src/rally_choice_disk.c
+  src/common/mesh.c
+  src/common/unr.c
+  src/common/scene.c
+  src/screamer/s1_sim_drive.c
+  src/common/sound.c
+  src/common/cdaudio.c
+  src/common/third_party/decoders.c
+  src/common/music.c
+  src/common/fmchip.c
+  src/common/nuked/opl3.c
+  src/host/port.c
+  src/host/sdl/controls.c
+  src/screamer2/s2_sim.c
+  src/rally/rally_sim_car.c
+  src/rally/rally_sim_drive.c
+  src/rally/rally_world.c
+  src/rally/rally_sim_laps.c
+  src/rally/rally_world_path.c
+  src/rally/rally_sim_ai.c
+  src/rally/rally_sim.c
+  src/rally/rally_sim_collision.c
+  src/rally/rally_menu_scene.c
+  src/rally/rally_sim_sparks.c
+  src/rally/rally_sim_grid.c
+  src/rally/rally_race_battle.c
+  src/rally/rally_sim_frame.c src/rally/rally_sound_ambient.c
+  src/rally/rally_sim_competition.c
+  src/rally/rally_sim_tables.c
+  src/rally/rally_menu_state.c
+  src/rally/rally_save_choice.c
 )
 
 add_executable(openscreamer ${OS_SOURCES})
@@ -58,7 +58,8 @@ add_custom_target(os_version
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/os_version.h)
 add_dependencies(openscreamer os_version)
 
-target_include_directories(openscreamer PRIVATE ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
+# headers are named by their path from src: "rally/rally_sim.h"
+target_include_directories(openscreamer PRIVATE src ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_link_directories(openscreamer PRIVATE ${SDL2_LIBRARY_DIRS})
 target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
 
@@ -66,14 +67,14 @@ target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
 option(OS_3DFX "Build Screamer 2's native Glide GPU renderers" ${APPLE})
 if(OS_3DFX AND APPLE)
   enable_language(OBJC)
-  set(GLIDE_LAYOUT "${CMAKE_CURRENT_SOURCE_DIR}/src/glide_state_layout.h")
-  set(GLIDE_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/macos/glide_shader.metal")
-  set(GLIDE_RGB565 "${CMAKE_CURRENT_SOURCE_DIR}/src/glide_rgb565.inc")
+  set(GLIDE_LAYOUT "${CMAKE_CURRENT_SOURCE_DIR}/src/common/glide/glide_state_layout.h")
+  set(GLIDE_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/common/glide/glide_shader.metal")
+  set(GLIDE_RGB565 "${CMAKE_CURRENT_SOURCE_DIR}/src/common/glide/glide_rgb565.inc")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${GLIDE_LAYOUT} ${GLIDE_SHADER} ${GLIDE_RGB565})
   file(READ ${GLIDE_RGB565} RGB565_SOURCE)
   file(READ ${GLIDE_LAYOUT} SHADER_LAYOUT)
   file(READ ${GLIDE_SHADER} SHADER_SOURCE)
-  string(REPLACE "#include \"glide_rgb565.inc\"" "${RGB565_SOURCE}" SHADER_SOURCE "${SHADER_SOURCE}")
+  string(REPLACE "#include \"common/glide/glide_rgb565.inc\"" "${RGB565_SOURCE}" SHADER_SOURCE "${SHADER_SOURCE}")
   set(SHADER_TEXT "${SHADER_LAYOUT}\n${SHADER_SOURCE}")
   string(REPLACE "\\" "\\\\" SHADER_TEXT "${SHADER_TEXT}")
   string(REPLACE "\"" "\\\"" SHADER_TEXT "${SHADER_TEXT}")
@@ -100,10 +101,10 @@ if(OS_3DFX AND APPLE)
     else()
       set(GL_EXT frag)
     endif()
-    set(GL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/opengl/glide.${GL_EXT}")
+    set(GL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/common/glide/glide.${GL_EXT}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${GL_PATH})
     file(READ ${GL_PATH} GL_SOURCE)
-    string(REPLACE "#include \"glide_rgb565.inc\"" "${RGB565_SOURCE}" GL_SOURCE "${GL_SOURCE}")
+    string(REPLACE "#include \"common/glide/glide_rgb565.inc\"" "${RGB565_SOURCE}" GL_SOURCE "${GL_SOURCE}")
     set(GL_SOURCE "${GL_PREFIX}${GL_SOURCE}")
     string(REPLACE "\\" "\\\\" GL_SOURCE "${GL_SOURCE}")
     string(REPLACE "\"" "\\\"" GL_SOURCE "${GL_SOURCE}")
@@ -111,13 +112,12 @@ if(OS_3DFX AND APPLE)
     string(APPEND GL_HEADER "static const char os_glide_gl_${GL_STAGE}[] = \"${GL_SOURCE}\";\n")
   endforeach()
   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/glide_gl_shaders.h" "${GL_HEADER}")
-  set(GLIDE_GPU_SOURCES src/render_3dfx.c src/rally_glide.c src/s2_glide.c src/glide_gpu.c src/macos/glide_metal.m src/macos/glide_opengl.c)
+  set(GLIDE_GPU_SOURCES src/common/glide/render_3dfx.c src/rally/rally_draw_glide.c src/screamer2/s2_draw_glide.c src/common/glide/glide_gpu.c src/common/glide/glide_metal.m src/common/glide/glide_opengl.c)
   target_sources(openscreamer PRIVATE ${GLIDE_GPU_SOURCES})
   target_compile_definitions(openscreamer PRIVATE OS_NATIVE_GLIDE=1)
-  target_include_directories(openscreamer PRIVATE src)
   target_link_libraries(openscreamer PRIVATE "-framework Foundation" "-framework Metal" "-framework OpenGL")
 else()
-  target_sources(openscreamer PRIVATE src/render_3dfx_stub.c)
+  target_sources(openscreamer PRIVATE src/common/glide/render_3dfx_stub.c)
 endif()
 if(WIN32)
   # WINDOWS (MinGW-w64, tools/release_windows.sh): no console window, and
@@ -129,25 +129,25 @@ endif()
 
 # the decoders of the CD's songs as files (src/third_party: stb_vorbis, dr_mp3, dr_wav) are
 # others' code, taken as it is: their warnings are not ours to mend
-set_source_files_properties(src/third_party/decoders.c PROPERTIES COMPILE_OPTIONS "-w")
-# Screamer 2's race and menu routines: the game's own, written by hand (src/s2r_car.h, docs/NOTES2.md
+set_source_files_properties(src/common/third_party/decoders.c PROPERTIES COMPILE_OPTIONS "-w")
+# Screamer 2's race and menu routines: the game's own, written by hand (src/screamer2/routines/s2_routines.h, docs/NOTES2.md
 # S2-8), the sums done on the x87 as the game's are.  S2_REFERENCE (the developer's): instead the
-# routines converted to C from the game's program (src/s2_gen.inc, made by tools/s2c.py -- NOT in
+# routines converted to C from the game's program (src/screamer2/routines/s2_gen.inc, made by tools/s2c.py -- NOT in
 # the repository, never published), the reference the hand-written ones are checked against.
-option(S2_REFERENCE "Screamer 2 from the converted routines (src/s2_gen.inc, the developer's reference)" OFF)
+option(S2_REFERENCE "Screamer 2 from the converted routines (src/screamer2/routines/s2_gen.inc, the developer's reference)" OFF)
 target_compile_definitions(openscreamer PRIVATE S2_CONVERTED)
 if(S2_REFERENCE)
-  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/s2_gen.inc")
-    message(FATAL_ERROR "S2_REFERENCE needs src/s2_gen.inc (tools/s2c.py)")
+  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/screamer2/routines/s2_gen.inc")
+    message(FATAL_ERROR "S2_REFERENCE needs src/screamer2/routines/s2_gen.inc (tools/s2c.py)")
   endif()
-  message(STATUS "Screamer 2: the reference -- the routines converted to C (src/s2_gen.inc)")
+  message(STATUS "Screamer 2: the reference -- the routines converted to C (src/screamer2/routines/s2_gen.inc)")
   target_compile_definitions(openscreamer PRIVATE S2_REFERENCE)
-  target_sources(openscreamer PRIVATE src/s2_exe.c)   # (the menu's data out of the player's STARTL.EXE: the reference's alone)
+  target_sources(openscreamer PRIVATE src/screamer2/routines/s2_exe.c)   # (the menu's data out of the player's STARTL.EXE: the reference's alone)
 endif()
-# the Linux release: pow / exp / log in their first versions, for glibc 2.27 (src/glibc_227.h)
+# the Linux release: pow / exp / log in their first versions, for glibc 2.27 (src/host/glibc_227.h)
 option(OS_GLIBC_227 "Link pow, exp and log to their oldest glibc versions (the Linux release)" OFF)
 if(OS_GLIBC_227)
-  target_compile_options(openscreamer PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/src/glibc_227.h)
+  target_compile_options(openscreamer PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/src/host/glibc_227.h)
 endif()
 # the game's words are read both as floats and as whole numbers (F32 / I32 of one address): the
 # compiler must not assume the two never meet (it moved a read of a word before the write of it)
@@ -159,15 +159,15 @@ endif()
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i[3-6]86")
   list(APPEND S2_OPTS "-mfpmath=387" "-fexcess-precision=standard")
 endif()
-set_source_files_properties(src/s2_hooks.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
+set_source_files_properties(src/screamer2/s2_sim.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
 # Rally's standalone simulation service also uses explicitly ordered double sums.
-set_source_files_properties(src/rally_car.c src/rally_drive.c src/rally_race.c src/rally_path.c src/rally_ai.c src/rally_session.c src/rally_competition.c src/rally_collision.c src/rally_menu_scene.c src/rally_particles.c src/rally_glide.c src/s2_glide.c src/rally_grid.c src/rally_frame.c src/rally_world.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
+set_source_files_properties(src/rally/rally_sim_car.c src/rally/rally_sim_drive.c src/rally/rally_sim_laps.c src/rally/rally_world_path.c src/rally/rally_sim_ai.c src/rally/rally_sim.c src/rally/rally_sim_competition.c src/rally/rally_sim_collision.c src/rally/rally_menu_scene.c src/rally/rally_sim_sparks.c src/rally/rally_draw_glide.c src/screamer2/s2_draw_glide.c src/rally/rally_sim_grid.c src/rally/rally_sim_frame.c src/rally/rally_world.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
 
 # Standalone platform checks: no game data, SDL device or frontend is needed.
 option(OS_PLATFORM_TESTS "Build Darwin platform regression checks" OFF)
 if(OS_PLATFORM_TESTS AND APPLE)
   enable_testing()
-  add_executable(os_macos_platform_test tests/macos_platform.c src/render_3dfx_stub.c)
+  add_executable(os_macos_platform_test tests/macos_platform.c src/common/glide/render_3dfx_stub.c)
   target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)
   add_dependencies(os_macos_platform_test os_version)
@@ -175,28 +175,29 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_render_formats_test tests/render_formats.c)
   target_include_directories(os_render_formats_test PRIVATE src)
   add_test(NAME render_formats COMMAND os_render_formats_test)
-  add_executable(os_mesh_reach_test tests/mesh_reach.c src/mesh.c)
+  add_executable(os_mesh_reach_test tests/mesh_reach.c src/common/mesh.c)
   target_include_directories(os_mesh_reach_test PRIVATE src)
   add_test(NAME mesh_reach COMMAND os_mesh_reach_test)
   add_executable(os_player_input_test tests/player_input.c)
+  target_include_directories(os_player_input_test PRIVATE src)
   target_compile_options(os_player_input_test PRIVATE -UNDEBUG)
   add_test(NAME player_input COMMAND os_player_input_test)
-  add_executable(os_rally_car_test tests/rally_car.c src/rally_car.c)
+  add_executable(os_rally_car_test tests/rally_car.c src/rally/rally_sim_car.c)
   target_include_directories(os_rally_car_test PRIVATE src)
   add_test(NAME rally_car COMMAND os_rally_car_test)
-  add_executable(os_rally_drive_test tests/rally_drive.c src/rally_car.c src/rally_drive.c)
+  add_executable(os_rally_drive_test tests/rally_drive.c src/rally/rally_sim_car.c src/rally/rally_sim_drive.c)
   target_include_directories(os_rally_drive_test PRIVATE src)
   add_test(NAME rally_drive COMMAND os_rally_drive_test)
-  add_executable(os_rally_race_test tests/rally_race.c src/rally_race.c)
+  add_executable(os_rally_race_test tests/rally_race.c src/rally/rally_sim_laps.c)
   target_include_directories(os_rally_race_test PRIVATE src)
   add_test(NAME rally_race COMMAND os_rally_race_test)
-  add_executable(os_rally_path_test tests/rally_path.c src/rally_path.c)
+  add_executable(os_rally_path_test tests/rally_path.c src/rally/rally_world_path.c)
   target_include_directories(os_rally_path_test PRIVATE src)
   add_test(NAME rally_path COMMAND os_rally_path_test)
-  add_executable(os_rally_frontend_test tests/rally_frontend.c src/rally_frontend.c src/rally_choice_disk.c)
+  add_executable(os_rally_frontend_test tests/rally_frontend.c src/rally/rally_menu_state.c src/rally/rally_save_choice.c)
   target_include_directories(os_rally_frontend_test PRIVATE src)
   add_test(NAME rally_frontend COMMAND os_rally_frontend_test)
-  add_executable(os_rally_session_test tests/rally_session.c src/rally_car.c src/rally_drive.c src/rally_path.c src/rally_race.c src/rally_ai.c src/rally_session.c src/rally_competition.c src/rally_collision.c src/rally_particles.c src/rally_frame.c)
+  add_executable(os_rally_session_test tests/rally_session.c src/rally/rally_sim_car.c src/rally/rally_sim_drive.c src/rally/rally_world_path.c src/rally/rally_sim_laps.c src/rally/rally_sim_ai.c src/rally/rally_sim.c src/rally/rally_sim_competition.c src/rally/rally_sim_collision.c src/rally/rally_sim_sparks.c src/rally/rally_sim_frame.c)
   target_include_directories(os_rally_session_test PRIVATE src)
   add_test(NAME rally_session COMMAND os_rally_session_test)
   add_executable(os_rally_turns_test tests/rally_turns.c)

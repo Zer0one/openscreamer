@@ -7,7 +7,7 @@ import struct
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 def stage_probe(source):
     """Observe the same boundaries as the STARTL reference debugger."""
@@ -50,7 +50,8 @@ def main(args):
         root=Path(work)
         bridge=Path('port/tests/rally_reference_bridge.c').read_text()
         adapter=bridge[bridge.index('void export_record('):bridge.index('void export_roads(')]
-        host=(src/'rally_host.h').read_text()
+        source_copy(root)
+        host=(src/'rally/rally_race_host.h').read_text()
         if args.ai_trace:
             sampling='rally_race_session.frames%25'
             assert host.count(sampling)==1
@@ -94,7 +95,7 @@ def main(args):
  }
 '''+site)
         if args.ghost:
-            attack=(src/'rally_attack_host.h').read_text()
+            attack=(src/'rally/rally_race_attack.h').read_text()
             site='  return rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);'
             assert attack.count(site)==1
             attack=attack.replace(site,'''  int ok=rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);
@@ -127,18 +128,18 @@ def main(args):
     if(!tail || fwrite(raw,sizeof raw,1,tail)!=1 || fclose(tail))abort();
     tail_at++;
    }''')
-            (root/'rally_attack_host.h').write_text(attack)
-            host=host.replace(adapter+'\n','').replace('#include "rally_attack_host.h"',adapter+'\n#include "rally_attack_host.h"')
-        (root/'rally_host.h').write_text(host)
-        for name in ('main.c','rally_viewer.h'):
+            (root/'rally/rally_race_attack.h').write_text(attack)
+            host=host.replace(adapter+'\n','').replace('#include "rally/rally_race_attack.h"',adapter+'\n#include "rally/rally_race_attack.h"')
+        (root/'rally/rally_race_host.h').write_text(host)
+        for name in ('main.c','rally/rally_race.h'):
             shutil.copyfile(src/name,root/name)
         probes={'main':root/'main.c'}
         if args.stage_window:
             first,last=args.stage_window
             if not 1<=first<=last<=args.count:
                 raise ValueError('Stage window is outside the requested capture')
-            probes['rally_frame']=root/'rally_frame.c'
-            probes['rally_frame'].write_text(stage_probe((src/'rally_frame.c').read_text()))
+            probes['rally/rally_sim_frame']=root/'rally/rally_sim_frame.c'
+            probes['rally/rally_sim_frame'].write_text(stage_probe((src/'rally/rally_sim_frame.c').read_text()))
         binary=link_probes(args.build.resolve(),root,probes)
         home=root/'home'
         home.mkdir()

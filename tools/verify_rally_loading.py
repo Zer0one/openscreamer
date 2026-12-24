@@ -111,8 +111,8 @@ def exercise(name,native,scores):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as path:
         lib=Path(path)/'loading.dylib'
-        cmd=['cc','-shared','-Iport/src','port/src/rally_choice_disk.c','-x','c','-','-o',lib]
-        subprocess.run(cmd,input='#include "rally_loading.h"\nint records(const rally_choice_disk *s,int c,int t,int n,char r[2][32]){return rally_loading_records(s,c,t,n,r);}',text=True,check=True)
+        cmd=['cc','-shared','-Iport/src','port/src/rally/rally_save_choice.c','-x','c','-','-o',lib]
+        subprocess.run(cmd,input='#include "rally/rally_race_loading.h"\nint records(const rally_choice_disk *s,int c,int t,int n,char r[2][32]){return rally_loading_records(s,c,t,n,r);}',text=True,check=True)
         draw=C.CDLL(str(lib)).records
         draw.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_void_p]
         data=fixture()

@@ -3,7 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdint.h>
-#include "rally_race.h"
+#include "rally/rally_sim_laps.h"
 int main(void)
 {
  rally_race_car c;rally_race_init(&c);

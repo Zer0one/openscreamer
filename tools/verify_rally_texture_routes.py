@@ -35,7 +35,7 @@ DRAW = r'''
 '''
 
 def instrument(build,tmp):
-    filename=Path('port/src/render_3dfx.c')
+    filename=Path('port/src/common/glide/render_3dfx.c')
     source=filename.read_text()
     marker='        upload_w=info.width;'
     draw='    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
@@ -43,7 +43,7 @@ def instrument(build,tmp):
     probe=tmp/filename.name
     preamble='#include <stdio.h>\n#include <stdlib.h>\nstatic FILE *upload_trace(void){static FILE *f;if(!f)f=fopen(getenv("RALLY_UPLOADS"),"ab");if(!f)abort();return f;}\n'
     probe.write_text(preamble+source.replace(marker,UPLOAD+marker).replace(draw,DRAW+draw))
-    return link_probe(build,tmp,'render_3dfx',probe)
+    return link_probe(build,tmp,'common/glide/render_3dfx',probe)
 
 
 def colour444(c):

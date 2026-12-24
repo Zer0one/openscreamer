@@ -12,7 +12,7 @@ import tempfile
 from compare_rally_ranked_driver import ROSTER
 from verify_rally_champ_board import verify
 from verify_rally_solo_finish import entries
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 # Capture only commands issued by the results page, forwarding each call to
 # the real renderer. Normalize button anchors to the centre expected by DOS.
@@ -50,15 +50,16 @@ static void board_emblem(int x,int y,int id){
 
 
 def instrument(build, tmp):
+    source_copy(tmp)
     src=Path('port/src')
-    for name in ('main.c','rally_viewer.h','rally_effects.h'):
+    for name in ('main.c','rally/rally_race.h','rally/rally_draw_effects.h'):
         shutil.copyfile(src/name,tmp/name)
-    prefix,body=(src/'rally_score_board.h').read_text().split('static void rally_champ_score_board(')
+    prefix,body=(src/'rally/rally_hud_scores.h').read_text().split('static void rally_champ_score_board(')
     for normal,wrapped in [('s2_sprite_centred','board_sprite'),('rally_hud_shade','board_panel'),
                            ('s2_text','board_text'),('hud_sprite_draw','board_emblem')]:
         body=body.replace(normal+'(',wrapped+'(')
     body=body.replace('    static const int points','    board_begin(saved,circuit,replay,choice,ticks);\n    static const int points')
-    (tmp/'rally_score_board.h').write_text(prefix+PROBE+'\nstatic void rally_champ_score_board('+body)
+    (tmp/'rally/rally_hud_scores.h').write_text(prefix+PROBE+'\nstatic void rally_champ_score_board('+body)
     return link_probe(build,tmp,'main',tmp/'main.c')
 
 

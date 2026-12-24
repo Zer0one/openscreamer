@@ -94,7 +94,7 @@ if __name__=='__main__':
         assert all(v[mode]['traces']==report['rally'][mode]['traces'] for n,v in report.items() if n!='s2')
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp)/'menu.dylib'
-        shim = """#include "rally_clock.h"
+        shim = """#include "rally/rally_sim_clock.h"
 void race(float previous, unsigned ticks, float *out) {
     rally_clock_sample s=rally_race_clock(previous,ticks);
     out[0]=s.step;
@@ -102,7 +102,7 @@ void race(float previous, unsigned ticks, float *out) {
 }
 """
         subprocess.run(['cc','-shared','-fPIC','-ffp-contract=off','-Iport/src','-x','c','-',
-                        'port/src/rally_menu_scene.c','-lm','-o',str(target)],input=shim,text=True,check=True)
+                        'port/src/rally/rally_menu_scene.c','-lm','-o',str(target)],input=shim,text=True,check=True)
         lib=ctypes.CDLL(str(target))
         menu=lib.rally_menu_clock_step
         menu.argtypes=[ctypes.c_float,ctypes.c_uint]

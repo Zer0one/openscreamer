@@ -5,8 +5,8 @@
 #include <float.h>
 #include <stdint.h>
 #include <string.h>
-#include "port.c"
-#include "key_state.h"
+#include "host/port.c"
+#include "engine/key_state.h"
 static volatile int initialized = 17;
 static volatile int zeroed;
 volatile int common_value;

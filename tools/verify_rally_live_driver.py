@@ -36,7 +36,7 @@ def main():
     report = {}
     with tempfile.TemporaryDirectory() as work:
         wrapper = Path(work) / 'voice.c'
-        wrapper.write_text('#include "rally_positional_sound.h"\n'
+        wrapper.write_text('#include "rally/rally_sound_position.h"\n'
                            'rally_voice_levels voice(float *prev,int x,int z,float yaw,int range,'
                            'float oct,int rate,int gain){return rally_positional_sound('
                            'prev,x,z,yaw,range,oct,rate,gain);}\n')

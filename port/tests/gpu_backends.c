@@ -5,8 +5,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "glide_gpu.h"
-#include "render_format.h"
+#include "common/glide/glide_gpu.h"
+#include "engine/render_format.h"
 static CGLContextObj host;
 static void restored(void) { assert(CGLGetCurrentContext()==host); }
 static void overlapping_rally_writes(os_glide_gpu *g)

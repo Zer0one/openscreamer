@@ -11,8 +11,8 @@ from rally_f0_replays import Original, indexed, match
 from rally_f0_page_routes import stack, profiles
 
 BRIDGE='''
-#include "controls.h"
-#include "port.h"
+#include "host/sdl/controls.h"
+#include "host/port.h"
 #include <stdlib.h>
 #include <string.h>
 static Uint8 keys[SDL_NUM_SCANCODES];
@@ -78,7 +78,7 @@ def main():
         dylib=directory/'bindings.dylib'
         flags=shlex.split(subprocess.check_output(['sdl2-config','--cflags','--libs'],text=True))
         subprocess.run(['cc','-shared','-O2','-DOS_PORT_IMPL','-DSDL_GetKeyboardState=test_keyboard','-Iport/src',
-                        'port/src/controls.c',str(source),*flags,'-o',str(dylib)],check=True)
+                        'port/src/host/sdl/controls.c',str(source),*flags,'-o',str(dylib)],check=True)
         native=C.CDLL(str(dylib))
         os.environ['RALLY_TEST_BINDINGS']=str(directory/'CONTROLS.CFG')
         cases={'installed':bindings}

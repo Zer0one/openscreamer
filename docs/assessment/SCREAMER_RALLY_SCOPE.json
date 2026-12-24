@@ -31,8 +31,8 @@
           "criterion": "Apply the mapped common services/adapters and Rally deltas in the real multi-car frame, including countdown and one contact retry",
           "closed": true,
           "evidence": [
-            "port/src/rally_host.h",
-            "port/src/rally_frame.c",
+            "port/src/rally/rally_race_host.h",
+            "port/src/rally/rally_sim_frame.c",
             "build/verification/rally-grid/results.json",
             "build/verification/rally-initializer/results.json",
             "build/verification/rally-coupled-frame/results.json",
@@ -81,9 +81,9 @@
           "criterion": "Integrate all mapped opponent policies using original content fields and correct per-car ordering",
           "closed": true,
           "evidence": [
-            "port/src/rally_ai.c",
-            "port/src/rally_session.c",
-            "port/src/rally_car.c",
+            "port/src/rally/rally_sim_ai.c",
+            "port/src/rally/rally_sim.c",
+            "port/src/rally/rally_sim_car.c",
             "build/verification/rally-g2-signed-engine/results.json"
           ]
         },
@@ -131,9 +131,9 @@
           "criterion": "Use the verified swept response, damage, single retry, separation and every supplied-content contact trigger",
           "closed": true,
           "evidence": [
-            "port/src/rally_frame.c",
-            "port/src/rally_collision.c",
-            "port/src/rally_session.c"
+            "port/src/rally/rally_sim_frame.c",
+            "port/src/rally/rally_sim_collision.c",
+            "port/src/rally/rally_sim.c"
           ]
         },
         {
@@ -178,9 +178,9 @@
           "criterion": "Integrate original effect lifecycles and presentation ordering, positional ambience and impact events; document host rendering/mixing adaptations",
           "closed": true,
           "evidence": [
-            "port/src/rally_drive.c",
-            "port/src/rally_effects.h",
-            "port/src/rally_audio.h",
+            "port/src/rally/rally_sim_drive.c",
+            "port/src/rally/rally_draw_effects.h",
+            "port/src/rally/rally_sound.h",
             "port/tests/rally_drive.c",
             "build/verification/rally-g4-presentation/results.json"
           ]
@@ -231,8 +231,8 @@
           "criterion": "Integrate original single-player page choices, scene placement, slots, component editor and transition/report behavior",
           "closed": true,
           "evidence": [
-            "port/src/rally_menu_scene_host.h",
-            "port/src/rally_menu.h",
+            "port/src/rally/rally_menu_scene_host.h",
+            "port/src/rally/rally_menu.h",
             "build/verification/rally-accepted-bundle-frontend/results.json"
           ]
         },
@@ -280,8 +280,8 @@
           "criterion": "Integrate Arcade, championship resume/progression, Time Attack isolated-input ghost and free driving",
           "closed": true,
           "evidence": [
-            "port/src/rally_frontend.c",
-            "port/src/rally_attack_host.h"
+            "port/src/rally/rally_menu_state.c",
+            "port/src/rally/rally_race_attack.h"
           ]
         },
         {
@@ -315,8 +315,8 @@
           "criterion": "Explicitly distinguish native persistence from original DOS structures; define migration and compatibility rules",
           "closed": true,
           "evidence": [
-            "port/src/rally_frontend.c",
-            "port/src/rally_frontend.h"
+            "port/src/rally/rally_menu_state.c",
+            "port/src/rally/rally_menu_state.h"
           ]
         },
         {
@@ -324,8 +324,8 @@
           "criterion": "Atomic versioned profile/record/setup/replay/ghost files, with other-game namespace isolation",
           "closed": true,
           "evidence": [
-            "port/src/rally_frontend_host.h",
-            "port/src/rally_attack_host.h",
+            "port/src/rally/rally_save_host.h",
+            "port/src/rally/rally_race_attack.h",
             "build/verification/rally-g2-live/captures.json",
             "build/assessment/rally-re/group-g2-g7-frontend.log"
           ]
@@ -360,8 +360,8 @@
           "closed": true,
           "evidence": [
             "docs/MACOS_ARM64.md",
-            "port/src/rally_drive.h",
-            "port/src/rally_session.h"
+            "port/src/rally/rally_sim_drive.h",
+            "port/src/rally/rally_sim.h"
           ]
         },
         {
@@ -369,7 +369,7 @@
           "criterion": "Expose indexed/65K/3Dfx Rally variants and last Backend row through restart; no core or unrelated project changes",
           "closed": true,
           "evidence": [
-            "port/src/launcher_profile.h",
+            "port/src/launcher/launcher_profile.h",
             "tools/verify_rally_launcher.py"
           ]
         },

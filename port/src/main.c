@@ -26,28 +26,28 @@
 #include <sys/stat.h>
 #include <ctype.h>
 
-#include "series_shadow.h"
-#include "scene.h"
-#include "drive.h"
-#include "sound.h"
-#include "port.h"
-#include "key_state.h"
-#include "render_format.h"
-#include "render_3dfx.h"
+#include "common/series/shadow.h"
+#include "common/scene.h"
+#include "screamer/s1_sim_drive.h"
+#include "common/sound.h"
+#include "host/port.h"
+#include "engine/key_state.h"
+#include "engine/render_format.h"
+#include "common/glide/render_3dfx.h"
 #ifdef OS_NATIVE_GLIDE
-#include "s2_glide.h"
+#include "screamer2/s2_draw_glide.h"
 #endif
-#include "reflection_uv.h"
-#include "rally_column.h"
-#include "rally_drive.h"
-#include "rally_projection.h"
-#include "rally_screen_clip.h"
-#include "rally_scene_order.h"
-#include "rally_visibility.h"
-#include "rally_backdrop.h"
-#include "rally_indexed.h"
-#include "s2_port.h"
-#include "controls.h"
+#include "common/reflection_uv.h"
+#include "rally/rally_draw_column.h"
+#include "rally/rally_sim_drive.h"
+#include "rally/rally_draw_projection.h"
+#include "rally/rally_draw_clip.h"
+#include "rally/rally_draw_order.h"
+#include "rally/rally_draw_visibility.h"
+#include "rally/rally_draw_backdrop.h"
+#include "rally/rally_draw_indexed.h"
+#include "screamer2/s2_sim.h"
+#include "host/sdl/controls.h"
 static player_input g_player[OS_PLAYERS];       /* what each player's controls keep from step to step */
 #include <setjmp.h>
 
@@ -100,7 +100,7 @@ static int g_3dfx_rows;
 /* Set while the race screens of the original 3Dfx programs are drawn (Rally and
  * Screamer 2). Their services present directly into 480 rows, with separate
  * placement rules for glyphs and sprites. */
-#include "rally_instruments.h"
+#include "rally/rally_hud_instruments.h"
 static int g_rally_glide_hud, g_rally_race_text;
 static int g_mirror_pass;
 static float video_y_scale(void) { return 1.0f + (float)g_3dfx_rows / (float)ART_H; }
@@ -664,7 +664,7 @@ static float g_focal_x, g_focal_y;
 /* The engine of Screamer and Screamer 2 divides by the depth + 128 and cuts at depth 0: PERSP01.TAB,
  * read from its entry 65536 (STARTL 0x4cdce), holds -2^23 / (128 + depth), and a cut corner is divided
  * by the -128 at 0x829ac (0xd7497; Screamer 2: S2_3DFX 0xcbce1 with the word at 0x7b8fc).
- * Rally has its own (rally_projection.h). */
+ * Rally has its own (rally_draw_projection.h). */
 static float g_lens_back, g_near_z = 24.0f;
 static void lens_set(int behind, float focal)
 {
@@ -2583,7 +2583,7 @@ static void draw_object(const scene_object *so, int id, int pass,
         }
         if (os_game() == 2 && (os_renderer() || !piece)) {
             /* Screamer 2 sorts its objects as Rally's program does (S2_3DFX 0x83c2b,
-             * rally_scene_order.h): by the distance less the model's own bias, what moves 300
+             * rally_draw_order.h): by the distance less the model's own bias, what moves 300
              * nearer.  The software picture has a depth test instead and asks this order only
              * where smoke meets a car (raster_job). */
             const scene_object *at = so->shadow_owner ? so->shadow_owner : so;
@@ -3774,7 +3774,7 @@ static int track_under(float x, float y, int want_height, float *out)
     return 0;
 }
 
-/* SCREAMER 2's routines ask what is under a wheel (the hook for 0x28ce6, s2_hooks.c): the
+/* SCREAMER 2's routines ask what is under a wheel (the hook for 0x28ce6, s2_sim.c): the
    same search, and besides the height the surface's normal -- turned to point UP, as the
    wheel routine wants it (0x19cac pushes the car along its level part) -- and the piece's
    road kind */
@@ -4076,7 +4076,7 @@ static void cars_load(const char *gfxdir)
 static mesh     g_s2_car[S2_CARS];
 static car_pose g_s2_pose[S2_CARS];
 static scene_object *g_s2_obj[S2_CARS];
-static int      g_s2_on;                 /* the game's own race routines are running (s2_hooks.c) */
+static int      g_s2_on;                 /* the game's own race routines are running (s2_sim.c) */
 /*
  * HOW FAR A CAR'S REFLECTIONS HAVE SLID (0xb0040, every time the engine draws the object): its
  * move since it was last drawn, turned into the camera's axes, times 0xb04a8 (s2_env_rate) is
@@ -4148,7 +4148,7 @@ static scene_object *g_s2_obst[S2_OBST];
    flying cone would jump from place to place on a faster screen. */
 static struct { int on; s2_spark s; } g_s2_spark_was[S2_SPARKS], g_s2_spark_is[S2_SPARKS];
 static struct { int on; s2_obstacle s; } g_s2_obst_was[S2_OBST], g_s2_obst_is[S2_OBST];
-/* the track's animations (birds ...): s2_hooks.c says which are to be seen and where */
+/* the track's animations (birds ...): s2_sim.c says which are to be seen and where */
 #define S2_ANIMS 24
 static scene_object *g_s2_anim[S2_ANIMS];
 static int g_s2_nanimobj;
@@ -4424,7 +4424,7 @@ static void s2_race_begin(int track, const char *gfxdir)
         }
     }
     if (getenv("OS_DIFF")) s2_level = atoi(getenv("OS_DIFF")) < 0 ? 0 : atoi(getenv("OS_DIFF")) > 2 ? 2 : atoi(getenv("OS_DIFF"));   /* 0 pro, 1 normal, 2 rookie (the port starts in rookie) */
-    /* the sound: the game's own calls are answered by the port's mixer (s2_hooks.c) */
+    /* the sound: the game's own calls are answered by the port's mixer (s2_sim.c) */
     s2_sound_start(track);
     volumes_apply(1.0f);
     if (os_once(2)) atexit(snd_close);
@@ -4645,7 +4645,7 @@ static void s2_race_show_cars(float t)
     }
 }
 
-/* the view as the game's camera routine has it (s2_hooks.c s2_view): its place, and its
+/* the view as the game's camera routine has it (s2_sim.c s2_view): its place, and its
    three angles -- the heading is a car's (forward = (sin, -cos)), down is negative, and
    the lean is the car's own, the other way round from the port's camera (checked on a
    bank: the ground under the car comes out level in view 2).  From inside the car (views
@@ -4688,7 +4688,7 @@ static void s2_camera_show(camera *cam, float t)
 }
 
 /*
- * THE MIRROR (s2_hooks.c s2_mirror has what the game does).  The port draws the mirror's
+ * THE MIRROR (s2_sim.c s2_mirror has what the game does).  The port draws the mirror's
  * scene first, into the top rows of the picture, keeps it squeezed and turned round, draws
  * the picture itself, and then lays the kept strip and its frame over it.  R turns it on and
  * off (OS_S2MIRROR=1 starts with it on); the game has it as an option of its menu.
@@ -4756,7 +4756,7 @@ static int path_nearest(const path *r, float x, float y)
 /* ------------------------------------------------------------ the player */
 
 /*
- * The player's car.  drive.c is the game's own model of how it moves; what
+ * The player's car.  s1_sim_drive.c is the game's own model of how it moves; what
  * follows is the part that ties it to the track, from the game as well:
  *
  *   ground      player_contact(): the four wheels on the drivable surface
@@ -9156,7 +9156,7 @@ static void sound_world(float lx, float ly, int over)
  *    is jolted by up to 15 units, up or down, from the wheel's own x + z --
  *    so the car shudders as it moves -- and a FRONT wheel on grass raises the
  *    flag that makes hard braking spin the car and tugs at the steering
- *    (drive.c);
+ *    (s1_sim_drive.c);
  *  - the car's height is the plain average of the four (jolts and all), with
  *    no smoothing; nose-up is atan((front right - rear right) / wheelbase)
  *    and lean atan((front left - front right) / track) -- one side and one
@@ -9602,7 +9602,7 @@ static int g_opt_detail = 2, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g
 /* THE PORT'S OWN: with both games found and no -game, the menu starts on a page of two lines that
    chooses the game -- SCREAMER goes on to its intro and menu, SCREAMER 2 to its own (os_select_game);
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
-#include "launcher_profile.h"
+#include "launcher/launcher_profile.h"
 #define PAGE_GAME 9
 #define PAGE_LAUNCH_OPTIONS 10
 static menu_item g_page_game[5];
@@ -11351,7 +11351,7 @@ static int loading_show(int track)
  * Returns the track, or 0 to leave.
  */
 /*
- * THE CHAMPIONSHIP, the port's side (the game's: s2_hooks.c).  What is being driven is kept
+ * THE CHAMPIONSHIP, the port's side (the game's: s2_sim.c).  What is being driven is kept
  * in a slot that outlives the port's parts; what has been WON -- the leagues and tracks
  * opened, the teams that have their fifth car -- in openscreamer.s2champ.  As the game
  * starts: league 1 only, the first three tracks of the menu's order (0x128a14 + 3 of
@@ -11431,7 +11431,7 @@ static void s2_menu_show(SDL_Renderer *ren, SDL_Texture *tex)
 
 /*
  * SCREAMER 2'S OWN MENU: THE SCREEN ITS ROUTINES DRAW ON.  The menu's routines are the game's
- * (s2r_car.h, from 0x38540); the engine calls they make are answered in s2_menu_hooks.h, the
+ * (s2_routines.h, from 0x38540); the engine calls they make are answered in s2_menu.h, the
  * drawing ones by these.  The game draws into a picture of palette numbers and shows it through
  * the hardware palette, which the fades change (0x512f1 -> 0x51664); the port draws into its
  * own picture of palette numbers too (fb), and shows that through the palette last set.
@@ -11583,7 +11583,7 @@ void s2m_clear(uint8_t idx, int row, int rows)
     os_pixels_fill(fb + y * FB_W, idx, (size_t)FB_W * (size_t)(end - y));
 }
 
-/* the engine's objects in its draw list (0x753a0), as s2_menu_hooks.h finds them, drawn by the
+/* the engine's objects in its draw list (0x753a0), as s2_menu.h finds them, drawn by the
    port's renderer over what is on the screen.  Meshes by container and name, loaded once;
    their materials are the library the container had when the object was loaded. */
 #define S2M_MESHES 160
@@ -11868,7 +11868,7 @@ float s2m_elapsed(void)
 }
 int s2m_hundredths(void) { return (int)g_s2m_hundredths; }
 
-/* the menu's race (s2_menu_hooks.h s2m_race): the race part, as the plain menu starts it, and
+/* the menu's race (s2_menu.h s2m_race): the race part, as the plain menu starts it, and
    back to the menu when it is left */
 void s2m_race_go(int track)
 {
@@ -12254,8 +12254,8 @@ static int s2_menu(void)
     }
 }
 
-#include "rally_viewer.h"
-#include "rally_menu.h"
+#include "rally/rally_race.h"
+#include "rally/rally_menu.h"
 
 static int session(int argc, char **argv)
 {
@@ -13480,7 +13480,7 @@ static int session(int argc, char **argv)
                 }
                 g_race_clock += DRIVE_DT;
                 g_race_on = (g_race_clock >= RACE_HOLD);
-                g_pc.waiting = !g_race_on;       /* the pedal still works: it revs the engine (drive.c) */
+                g_pc.waiting = !g_race_on;       /* the pedal still works: it revs the engine (s1_sim_drive.c) */
                 if (g_time_out && !getenv("OS_NOTIMER")) {
                     in.throttle = 0.0f;
                     /* 0x18a04: out of time AND stopped = the race is over */

@@ -161,7 +161,7 @@ def main():
     dispatch=json.loads(Path('build/verification/rally-f0/material-selectors.json').read_text())['profiles']
     with tempfile.TemporaryDirectory() as tmp:
         source=Path(tmp)/'edge.c'
-        source.write_text('''#include "rally_projection.h"
+        source.write_text('''#include "rally/rally_draw_projection.h"
 void cross(int type,int rgb,int far,int scale,int mirror,int centre,int su,int sv,int glide,
            int x,int y,int z,int u,int v,int qx,int qy,int qz,int qu,int qv,int *out) {
     int distance=far-z,span=qz-z;

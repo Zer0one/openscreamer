@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
-#include "rally_path.h"
+#include "rally/rally_world_path.h"
 static void word(unsigned char*p,int32_t v){uint32_t u=(uint32_t)v;for(int i=0;i<4;i++)p[i]=(unsigned char)(u>>(8*i));}
 int main(void)
 {

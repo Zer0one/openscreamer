@@ -14,7 +14,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_EDX, UC
 from rally_f0_page_routes import decode, profiles
 from verify_rally_car import Original
 from verify_rally_dos_profile_routes import crypt
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 PROFILES=[('rally','low','256','metal'),('STARTH','high','256','metal'),
           ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -22,11 +22,12 @@ PROFILES=[('rally','low','256','metal'),('STARTH','high','256','metal'),
 
 
 def instrument(build,root):
+    source_copy(root)
     src=Path('port/src')
     # The quoted includes of copied translation units resolve in this directory.
-    for name in ('main.c','rally_host.h','rally_viewer.h'):
+    for name in ('main.c','rally/rally_race_host.h','rally/rally_race.h'):
         (root/name).write_bytes((src/name).read_bytes())
-    sound=(src/'sound.c').read_text()+'''
+    sound=(src/'common/sound.c').read_text()+'''
 void audit_engine(int handle){
  voice *v=voice_of(handle);
  if(!v || !g_rally_sb16)abort();
@@ -34,7 +35,7 @@ void audit_engine(int handle){
         (int)lroundf(v->gain*32767.f),32768+(int)lroundf(v->pan*32768.f));
 }
 '''
-    audio=(src/'rally_audio.h').read_text()
+    audio=(src/'rally/rally_sound.h').read_text()
     anchor='  rally_audio_position(voice,rally_engine_sample[i],&rally_engine_distance[i],'
     assert audio.count(anchor)==1
     audio=audio.replace(anchor,'''  float previous=rally_engine_distance[i];
@@ -47,9 +48,9 @@ void audit_engine(int handle){
          eye->position[0],eye->position[2],eye->yaw,second->position[0],second->position[2],second->yaw,
          source[0],source[2],d->engine.rpm,d->tuning.spec.max_rpm,previous);
   audit_engine(voice);''')
-    (root/'rally_audio.h').write_text('void audit_engine(int);\n'+audio)
-    (root/'sound.c').write_text(sound)
-    return link_probes(build.resolve(),root,{k:root/(k+'.c') for k in ('main','sound')})
+    (root/'rally/rally_sound.h').write_text('void audit_engine(int);\n'+audio)
+    (root/'common/sound.c').write_text(sound)
+    return link_probes(build.resolve(),root,{k:root/(k+'.c') for k in ('main','common/sound')})
 
 
 class Engine:

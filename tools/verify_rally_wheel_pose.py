@@ -105,7 +105,7 @@ void eye_position(const int *actor, const int *eye, const int *block, int *out)
 """)
         libfile = root/'wheel.dylib'
         subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-Iport/src', source,
-                        'port/src/rally_car.c', 'port/src/rally_drive.c', '-o', libfile], check=True)
+                        'port/src/rally/rally_sim_car.c', 'port/src/rally/rally_sim_drive.c', '-o', libfile], check=True)
         lib = C.CDLL(str(libfile))
         lib.rally_wheel_block_pose.argtypes = [C.c_int, C.POINTER(C.c_float), C.c_int, C.c_float, C.c_float,
                                                C.POINTER(C.c_int), C.POINTER(C.c_int)]

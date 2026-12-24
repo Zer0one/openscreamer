@@ -131,7 +131,7 @@ def main():
         dylib=tmp/'input.dylib'
         flags=shlex.split(subprocess.check_output(['sdl2-config','--cflags','--libs'],text=True))
         subprocess.run(['cc','-dynamiclib','-O2','-DOS_PORT_IMPL','-DSDL_GetKeyboardState=test_keyboard',
-                        '-Iport/src','port/src/controls.c',src,*flags,'-o',dylib],check=True)
+                        '-Iport/src','port/src/host/sdl/controls.c',src,*flags,'-o',dylib],check=True)
         native=C.CDLL(str(dylib))
         path=tmp/'CONTROLS.CFG'
         os.environ['RALLY_TEST_BINDINGS']=str(path)

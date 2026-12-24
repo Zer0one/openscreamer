@@ -94,7 +94,7 @@ def main():
     cases['mixed'] = b'\r\n*comment\r\n#\r\n \t*literal\nA\rB\tC\n' + b'D' * 255 + b'\nlast unterminated'
     with tempfile.TemporaryDirectory() as work:
         native = Path(work) / 'local-text'
-        code = '''#include "rally_local_text.h"
+        code = '''#include "rally/rally_menu_text.h"
 #include <string.h>
 int main(void){
     static rally_text_line lines[512];

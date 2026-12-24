@@ -2,8 +2,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "render_format.h"
-#include "series_shadow.h"
+#include "engine/render_format.h"
+#include "common/series/shadow.h"
 int main(void)
 {
     /* Visible car/shadow pairs in an original S2 3Dfx DOSBox-X race snapshot. */

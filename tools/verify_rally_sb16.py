@@ -12,7 +12,7 @@ import wave
 from verify_rally_spring_reach import link_probes
 
 PROBE = '''
-#include "sound.h"
+#include "common/sound.h"
 #include <stdlib.h>
 int main(int argc,char **argv){
     if(argc<5 || (argc-2)%3 || snd_init_rally(argv[1])<0 || !snd_open())return 1;

@@ -57,7 +57,7 @@ def check(lib):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as temp:
         src=Path(temp)/'rows.c';dll=src.with_suffix('.dylib')
-        src.write_text('#include "rally_instruments.h"\nint y(int r){return rally_glide_hud_y(r);}\n'
+        src.write_text('#include "rally/rally_hud_instruments.h"\nint y(int r){return rally_glide_hud_y(r);}\n'
                        'int row(int r,int h,int n){return rally_glide_sprite_row(r,h,n);}\n')
         subprocess.run(['cc','-shared','-Iport/src',src,'-o',dll],check=True)
         result=check(C.CDLL(str(dll)))

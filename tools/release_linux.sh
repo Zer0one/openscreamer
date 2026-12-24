@@ -42,7 +42,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e OS_VERSION_IS="$V" -v "$R
 
 cp $W/game/openscreamer "dist/$NAME/"
 cp LICENSE "dist/$NAME/LICENSE.txt"
-cp port/src/nuked/opl3.h "dist/$NAME/LICENSE-nuked-opl3.txt"
+cp port/src/common/nuked/opl3.h "dist/$NAME/LICENSE-nuked-opl3.txt"
 sed "s/@VERSION@/$V/" tools/release_linux_readme.txt > "dist/$NAME/README.txt"
 tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
 echo "what it needs:"

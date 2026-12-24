@@ -395,7 +395,7 @@
       "s2_reference_entry": "0x1c4fb",
       "rally_entry": "0x1a394",
       "comparison_class": "common_service",
-      "reuse_decision": "Reuse vehicle_lean.h in both adapters; 5000 original-vs-original cases and 10000 S2 C regression cases have zero compared-field differences.",
+      "reuse_decision": "Reuse lean.h in both adapters; 5000 original-vs-original cases and 10000 S2 C regression cases have zero compared-field differences.",
       "group": "G4",
       "evidence": [
         "build/verification/rally-lean/results.json"
@@ -459,7 +459,7 @@
       "comparison_class": "shared_dispatch_with_view_deltas",
       "reuse_decision": "Six view kinds, five trackside submodes. Native player kinds 2/4/6/3 now exposed through F1/F2/F3/F4 and C cycling. Original trackside selection, rear-view composition and replay lifecycle remain open.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_viewer.h",
+      "native_source": "port/src/rally/rally_race.h",
       "evidence": [
         "build/verification/scope-reconciliation/camera-dispatch.log",
         "build/verification/scope-reconciliation/s2-camera-dispatch.log"
@@ -476,7 +476,7 @@
       "comparison_class": "view_role_logic_delta",
       "reuse_decision": "Dispatch view 6 in S2 0x13cbd follows the body at height +300; Rally 0x1373c uses a near chase at distance1040 with aim240. Reuse the Rally far-chase structure with these verified parameters; do not copy S2 view6 by ordinal.",
       "classification_evidence_level": "original_instruction_fixtures",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "evidence": [
         "build/verification/rally-camera/editions.json",
         "build/verification/rally-camera/integrated.json",
@@ -494,7 +494,7 @@
       "comparison_class": "common_algorithm_precision_adapter",
       "reuse_decision": "100 consecutive identical-input far-view frames: positions, pitch, roll and distance exactly equal; heading differs by at most1.4901161193847656e-8 radians in one frame. Preserve caller-owned camera state and rounding boundaries; full dispatch and integration coverage remains open.",
       "classification_evidence_level": "both_original_instruction_fixtures",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "evidence": [
         "build/verification/rally-camera/editions.json",
         "build/verification/rally-camera/integrated.json",
@@ -514,7 +514,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Native content adapter and original activation comparison exist; add the owning initialization and activation services to the full dependency audit.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_ambient.c",
+      "native_source": "port/src/rally/rally_sound_ambient.c",
       "evidence": [
         "tools/verify_rally_ambient.py"
       ],
@@ -530,7 +530,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Rally original activation fixture covers seven supplied catalogues. S2 mapping and complete audio dispatch remain to reconcile.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_ambient.c",
+      "native_source": "port/src/rally/rally_sound_ambient.c",
       "evidence": [
         "tools/verify_rally_ambient.py"
       ],
@@ -546,7 +546,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -563,7 +563,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Original connection and multiplayer selection behavior is outside the agreed single-player scope. Native standalone utilities replace this destination; shared return/name routes still require explicit reconciliation.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -598,7 +598,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -615,7 +615,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "original_component_selection_and_slot_write_executed",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log",
@@ -636,7 +636,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -653,7 +653,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -670,7 +670,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -687,7 +687,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -704,7 +704,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -721,7 +721,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log",
@@ -739,7 +739,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -756,7 +756,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -773,7 +773,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_REUSE.md",
         "build/verification/scope-reconciliation/menu-callback-decomp.log"
@@ -790,7 +790,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_attack_host.h",
+      "native_source": "port/src/rally/rally_race_attack.h",
       "evidence": [
         "tools/verify_rally_ghost_clock.py",
         "docs/assessment/SCREAMER_RALLY_REUSE.md"
@@ -807,7 +807,7 @@
       "comparison_class": "s2_alignment_pending",
       "reuse_decision": "Owning entry recovered from original callback/reference evidence. Native owner identified; per-branch parity, S2 alignment and required integrated cases remain under review.",
       "classification_evidence_level": "scoped_review",
-      "native_source": "port/src/rally_attack_host.h",
+      "native_source": "port/src/rally/rally_race_attack.h",
       "evidence": [
         "tools/verify_rally_ghost_clock.py",
         "docs/assessment/SCREAMER_RALLY_REUSE.md"
@@ -909,7 +909,7 @@
       "classification_evidence_level": "both_original_instruction_fixtures",
       "alignment_evidence": "Pinned images; original helper execution on 1000 identical explicit states, including 16 signed-zero combinations.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "evidence": [
         "tools/verify_series_camera_modes.py",
         "build/verification/scope-reconciliation/camera-modes-cross-original.json",
@@ -928,7 +928,7 @@
       "classification_evidence_level": "both_original_instruction_fixtures",
       "alignment_evidence": "Pinned images; original helper execution on 1000 identical explicit states, including 16 signed-zero combinations.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "evidence": [
         "tools/verify_series_camera_modes.py",
         "build/verification/scope-reconciliation/camera-modes-cross-original.json",
@@ -947,7 +947,7 @@
       "classification_evidence_level": "both_original_instruction_fixtures",
       "alignment_evidence": "Pinned images; original helper execution on 1000 identical explicit states, including 16 signed-zero combinations.",
       "reuse_decision": "Shared in-car helper implements original mirror pose; Rally mirror composition remains unimplemented.",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "evidence": [
         "tools/verify_series_camera_modes.py",
         "build/verification/scope-reconciliation/camera-modes-cross-original.json"
@@ -1074,7 +1074,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13bab",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1091,7 +1091,7 @@
       "group": "G4",
       "s2_reference_entry": "0x14200",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1108,7 +1108,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13e1a",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Shared in-car helper implements original mirror pose; Rally mirror composition remains unimplemented.",
@@ -1210,7 +1210,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13bab",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1227,7 +1227,7 @@
       "group": "G4",
       "s2_reference_entry": "0x14200",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1244,7 +1244,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13e1a",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Shared in-car helper implements original mirror pose; Rally mirror composition remains unimplemented.",
@@ -1346,7 +1346,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13bab",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1363,7 +1363,7 @@
       "group": "G4",
       "s2_reference_entry": "0x14200",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1380,7 +1380,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13e1a",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Shared in-car helper implements original mirror pose; Rally mirror composition remains unimplemented.",
@@ -1482,7 +1482,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13bab",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1499,7 +1499,7 @@
       "group": "G4",
       "s2_reference_entry": "0x14200",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Share caller-owned in-car calculation with S2; preserve Rally attached-view trig/rounding. Integrated as F1/F2.",
@@ -1516,7 +1516,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13e1a",
       "comparison_class": "common_algorithm_layout_adapter",
-      "native_source": "port/src/rally_camera.h",
+      "native_source": "port/src/rally/rally_race_camera.h",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus 1000 same-state original executions; full pose/phase bytes equal to base software, viewport scale checked separately.",
       "reuse_decision": "Shared in-car helper implements original mirror pose; Rally mirror composition remains unimplemented.",
@@ -1533,7 +1533,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13cbd",
       "comparison_class": "view_role_logic_delta",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "Dispatch view 6 in S2 0x13cbd follows the body at height +300; Rally 0x1373c uses a near chase at distance1040 with aim240. Reuse the Rally far-chase structure with these verified parameters; do not copy S2 view6 by ordinal.",
@@ -1550,7 +1550,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13f38",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "100 consecutive identical-input far-view frames: positions, pitch, roll and distance exactly equal; heading differs by at most1.4901161193847656e-8 radians in one frame. Preserve caller-owned camera state and rounding boundaries; full dispatch and integration coverage remains open.",
@@ -1567,7 +1567,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13cbd",
       "comparison_class": "view_role_logic_delta",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "Dispatch view 6 in S2 0x13cbd follows the body at height +300; Rally 0x1373c uses a near chase at distance1040 with aim240. Reuse the Rally far-chase structure with these verified parameters; do not copy S2 view6 by ordinal.",
@@ -1584,7 +1584,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13f38",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "100 consecutive identical-input far-view frames: positions, pitch, roll and distance exactly equal; heading differs by at most1.4901161193847656e-8 radians in one frame. Preserve caller-owned camera state and rounding boundaries; full dispatch and integration coverage remains open.",
@@ -1601,7 +1601,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13cbd",
       "comparison_class": "view_role_logic_delta",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "Dispatch view 6 in S2 0x13cbd follows the body at height +300; Rally 0x1373c uses a near chase at distance1040 with aim240. Reuse the Rally far-chase structure with these verified parameters; do not copy S2 view6 by ordinal.",
@@ -1618,7 +1618,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13f38",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "100 consecutive identical-input far-view frames: positions, pitch, roll and distance exactly equal; heading differs by at most1.4901161193847656e-8 radians in one frame. Preserve caller-owned camera state and rounding boundaries; full dispatch and integration coverage remains open.",
@@ -1635,7 +1635,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13cbd",
       "comparison_class": "view_role_logic_delta",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "Dispatch view 6 in S2 0x13cbd follows the body at height +300; Rally 0x1373c uses a near chase at distance1040 with aim240. Reuse the Rally far-chase structure with these verified parameters; do not copy S2 view6 by ordinal.",
@@ -1652,7 +1652,7 @@
       "group": "G4",
       "s2_reference_entry": "0x13f38",
       "comparison_class": "common_algorithm_precision_adapter",
-      "native_source": "port/src/rally_drive.c",
+      "native_source": "port/src/rally/rally_sim_drive.c",
       "classification_evidence_level": "cross_variant_original_instruction_fixtures",
       "alignment_evidence": "Dispatcher call position plus original consecutive DOSBox-X poses replayed across all five pinned profiles; exact pose and distance, viewport scale checked.",
       "reuse_decision": "100 consecutive identical-input far-view frames: positions, pitch, roll and distance exactly equal; heading differs by at most1.4901161193847656e-8 radians in one frame. Preserve caller-owned camera state and rounding boundaries; full dispatch and integration coverage remains open.",
@@ -1671,7 +1671,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Loads CARS, CRUSCOTTI and MISC sections. Dashboard data are original requirements; compact native HUD does not restore this consumer.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1688,7 +1688,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_viewer.h",
+      "native_source": "port/src/rally/rally_race.h",
       "reuse_decision": "Original loader references track geometry, arrows, smoke, shadows and attract sprite resources; consumer coverage is incomplete.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1705,7 +1705,7 @@
       "s2_reference_entry": "0x32696",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Opens replays/<name>.rpl, snapshots original state blocks and writes file content. Native OSR is a substitution requiring semantic reconciliation.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1727,7 +1727,7 @@
       "s2_reference_entry": "0x327a1",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Reads and validates original replay state blocks and error paths. Original file read is not implemented by native OSR reader.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1749,7 +1749,7 @@
       "s2_reference_entry": "0x32d07",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Loads CONFIG/CHOICE.DAT or initializes original defaults and ranked tables with 15 entries. Native single-record catalog differs.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1770,7 +1770,7 @@
       "s2_reference_entry": "0x33190",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Writes 0x2140 encoded 32-bit words. Same word count and arithmetic observed in all five SR profiles; native CRC profile has different layout and policy.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1791,7 +1791,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_viewer.h",
+      "native_source": "port/src/rally/rally_race.h",
       "reuse_decision": "Loads load_<...>.bkk from GRAF2 and displays stored records before the race. Requires original display/lifetime choreography.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1808,7 +1808,7 @@
       "s2_reference_entry": "0x35367",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_ranking_and_replay_archival_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original temp.rpl and REP naming/policy tied to rankings; native one-latest-per-track storage is not equivalent. Detailed branch acceptance still open.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1831,7 +1831,7 @@
       "s2_reference_entry": "0x444db",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original menu font/sprite/background references use GRAF2 in all five SR images. The initial SR06 allegation is corrected; exact state/lifetime remains to be reconciled.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1851,7 +1851,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu_scene_host.h",
+      "native_source": "port/src/rally/rally_menu_scene_host.h",
       "reuse_decision": "Original conditional release of page assets. Native room lifetime needs comparison beyond successful page entry.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1868,7 +1868,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Original overlay contains mode/camera/state-dependent presentation beyond compact POS/LAP/clock. Reuse S2 only after adapting the verified data contract.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1885,7 +1885,7 @@
       "s2_reference_entry": "0x46aca",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_instruction_draw_call_trace",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Restore the SR caller with dial sprite 22, its speed and gear font colours and view gates. S2 uses 26 and a separate view-6 cockpit branch. Verify shared drawing services during integration.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1906,7 +1906,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original two-car result/dialog branch with per-player timing and continuation. Native single-player frontend does not implement this path.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1923,7 +1923,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_viewer.h",
+      "native_source": "port/src/rally/rally_race.h",
       "reuse_decision": "Original per-mode post-race owner referencing replay temp state. Full branch mapping remains open; name is a domain anchor, not full semantic equivalence.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1940,7 +1940,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_viewer.h",
+      "native_source": "port/src/rally/rally_race.h",
       "reuse_decision": "Original per-mode post-race owner referencing replay temp state. Full branch mapping remains open; name is a domain anchor, not full semantic equivalence.",
       "evidence": [
         "build/verification/rally-f0/persistence.log",
@@ -1957,7 +1957,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original replay allocation/registration under REPLAY; native OSR buffer allocation is a host replacement with unverified original lifetime contract.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1974,7 +1974,7 @@
       "s2_reference_entry": null,
       "comparison_class": "original_owner_identified_alignment_pending",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original replay release through engine resource service. Caller/lifetime parity remains open.",
       "evidence": [
         "build/verification/rally-f0/owners.log",
@@ -1991,7 +1991,7 @@
       "s2_reference_entry": "0x444db",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original menu font/sprite/background references use GRAF2 in all five SR images. The initial SR06 allegation is corrected; exact state/lifetime remains to be reconciled.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2011,7 +2011,7 @@
       "s2_reference_entry": "0x32d07",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Loads CONFIG/CHOICE.DAT or initializes original defaults and ranked tables with 15 entries. Native single-record catalog differs.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2032,7 +2032,7 @@
       "s2_reference_entry": "0x33190",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Writes 0x2140 encoded 32-bit words. Same word count and arithmetic observed in all five SR profiles; native CRC profile has different layout and policy.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2053,7 +2053,7 @@
       "s2_reference_entry": "0x32696",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Opens replays/<name>.rpl, snapshots original state blocks and writes file content. Native OSR is a substitution requiring semantic reconciliation.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2075,7 +2075,7 @@
       "s2_reference_entry": "0x327a1",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Reads and validates original replay state blocks and error paths. Original file read is not implemented by native OSR reader.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2097,7 +2097,7 @@
       "s2_reference_entry": "0x35367",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_ranking_and_replay_archival_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original temp.rpl and REP naming/policy tied to rankings; native one-latest-per-track storage is not equivalent. Detailed branch acceptance still open.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2120,7 +2120,7 @@
       "s2_reference_entry": "0x46aca",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_instruction_draw_call_trace",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Restore the SR caller with dial sprite 22, its speed and gear font colours and view gates. S2 uses 26 and a separate view-6 cockpit branch. Verify shared drawing services during integration.",
       "evidence": [
         "build/verification/rally-f0/STARTH-owners.log",
@@ -2141,7 +2141,7 @@
       "s2_reference_entry": "0x444db",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original menu font/sprite/background references use GRAF2 in all five SR images. The initial SR06 allegation is corrected; exact state/lifetime remains to be reconciled.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2161,7 +2161,7 @@
       "s2_reference_entry": "0x32d07",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Loads CONFIG/CHOICE.DAT or initializes original defaults and ranked tables with 15 entries. Native single-record catalog differs.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2182,7 +2182,7 @@
       "s2_reference_entry": "0x33190",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Writes 0x2140 encoded 32-bit words. Same word count and arithmetic observed in all five SR profiles; native CRC profile has different layout and policy.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2203,7 +2203,7 @@
       "s2_reference_entry": "0x32696",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Opens replays/<name>.rpl, snapshots original state blocks and writes file content. Native OSR is a substitution requiring semantic reconciliation.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2225,7 +2225,7 @@
       "s2_reference_entry": "0x327a1",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Reads and validates original replay state blocks and error paths. Original file read is not implemented by native OSR reader.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2247,7 +2247,7 @@
       "s2_reference_entry": "0x35367",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_ranking_and_replay_archival_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original temp.rpl and REP naming/policy tied to rankings; native one-latest-per-track storage is not equivalent. Detailed branch acceptance still open.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2270,7 +2270,7 @@
       "s2_reference_entry": "0x46aca",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_instruction_draw_call_trace",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Restore the SR caller with dial sprite 22, its speed and gear font colours and view gates. S2 uses 26 and a separate view-6 cockpit branch. Verify shared drawing services during integration.",
       "evidence": [
         "build/verification/rally-f0/START65L-owners.log",
@@ -2291,7 +2291,7 @@
       "s2_reference_entry": "0x444db",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original menu font/sprite/background references use GRAF2 in all five SR images. The initial SR06 allegation is corrected; exact state/lifetime remains to be reconciled.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2311,7 +2311,7 @@
       "s2_reference_entry": "0x32d07",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Loads CONFIG/CHOICE.DAT or initializes original defaults and ranked tables with 15 entries. Native single-record catalog differs.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2332,7 +2332,7 @@
       "s2_reference_entry": "0x33190",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Writes 0x2140 encoded 32-bit words. Same word count and arithmetic observed in all five SR profiles; native CRC profile has different layout and policy.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2353,7 +2353,7 @@
       "s2_reference_entry": "0x32696",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Opens replays/<name>.rpl, snapshots original state blocks and writes file content. Native OSR is a substitution requiring semantic reconciliation.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2375,7 +2375,7 @@
       "s2_reference_entry": "0x327a1",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Reads and validates original replay state blocks and error paths. Original file read is not implemented by native OSR reader.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2397,7 +2397,7 @@
       "s2_reference_entry": "0x35367",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_ranking_and_replay_archival_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original temp.rpl and REP naming/policy tied to rankings; native one-latest-per-track storage is not equivalent. Detailed branch acceptance still open.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2420,7 +2420,7 @@
       "s2_reference_entry": "0x46aca",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_instruction_draw_call_trace",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Restore the SR caller with dial sprite 22, its speed and gear font colours and view gates. S2 uses 26 and a separate view-6 cockpit branch. Verify shared drawing services during integration.",
       "evidence": [
         "build/verification/rally-f0/START65H-owners.log",
@@ -2441,7 +2441,7 @@
       "s2_reference_entry": "0x444db",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "static_owner_and_reference_review",
-      "native_source": "port/src/rally_menu.h",
+      "native_source": "port/src/rally/rally_menu.h",
       "reuse_decision": "Original menu font/sprite/background references use GRAF2 in all five SR images. The initial SR06 allegation is corrected; exact state/lifetime remains to be reconciled.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2461,7 +2461,7 @@
       "s2_reference_entry": "0x32d07",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Loads CONFIG/CHOICE.DAT or initializes original defaults and ranked tables with 15 entries. Native single-record catalog differs.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2482,7 +2482,7 @@
       "s2_reference_entry": "0x33190",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "instruction_file_roundtrip_memory_io",
-      "native_source": "port/src/rally_frontend.c",
+      "native_source": "port/src/rally/rally_menu_state.c",
       "reuse_decision": "Writes 0x2140 encoded 32-bit words. Same word count and arithmetic observed in all five SR profiles; native CRC profile has different layout and policy.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2503,7 +2503,7 @@
       "s2_reference_entry": "0x32696",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Opens replays/<name>.rpl, snapshots original state blocks and writes file content. Native OSR is a substitution requiring semantic reconciliation.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2525,7 +2525,7 @@
       "s2_reference_entry": "0x327a1",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_replay_layout_and_io_branches_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Reads and validates original replay state blocks and error paths. Original file read is not implemented by native OSR reader.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2547,7 +2547,7 @@
       "s2_reference_entry": "0x35367",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_ranking_and_replay_archival_tested",
-      "native_source": "port/src/rally_frontend_host.h",
+      "native_source": "port/src/rally/rally_save_host.h",
       "reuse_decision": "Original temp.rpl and REP naming/policy tied to rankings; native one-latest-per-track storage is not equivalent. Detailed branch acceptance still open.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -2570,7 +2570,7 @@
       "s2_reference_entry": "0x46aca",
       "comparison_class": "role_owners_identified_equivalence_open",
       "classification_evidence_level": "original_instruction_draw_call_trace",
-      "native_source": "port/src/rally_effects.h",
+      "native_source": "port/src/rally/rally_draw_effects.h",
       "reuse_decision": "Restore the SR caller with dial sprite 22, its speed and gear font colours and view gates. S2 uses 26 and a separate view-6 cockpit branch. Verify shared drawing services during integration.",
       "evidence": [
         "build/verification/rally-f0/rally-3dfx-owners.log",
@@ -3635,7 +3635,7 @@
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "closure": "Specified data fields matched bit for bit. Integrated caller and timing remain open.",
       "s2_reference_build": "s2_italian_reference",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "evidence": [
         "tools/verify_rally_race.py",
         "build/verification/rally-f0/fixtures-race/results.json"
@@ -3654,7 +3654,7 @@
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "closure": "Specified data fields matched bit for bit. Integrated caller and timing remain open.",
       "s2_reference_build": "s2_italian_reference",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "evidence": [
         "tools/verify_rally_race.py",
         "build/verification/rally-f0/fixtures-race/results.json"
@@ -3735,7 +3735,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3754,7 +3754,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3773,7 +3773,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3792,7 +3792,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3811,7 +3811,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3830,7 +3830,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3849,7 +3849,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [
@@ -3868,7 +3868,7 @@
       "s2_reference_build": "s2_italian_reference",
       "classification_evidence_level": "original_instruction_fixtures",
       "comparison_class": "native_state_fields_passed_s2_role_only",
-      "native_source": "port/src/rally_race.c",
+      "native_source": "port/src/rally/rally_sim_laps.c",
       "alignment_evidence": "Same SR fixtures and current native source on each pinned image. S2 route tracker 0x153c6 calls 0x1ffcc and 0x201ee; cross-title identity of results is untested.",
       "reuse_decision": "Keep the tested native state updates. Reconcile original frame times and camera, formatting, event and persistence side effects.",
       "evidence": [

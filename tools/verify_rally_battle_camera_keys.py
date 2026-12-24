@@ -77,7 +77,7 @@ def keyboard_shim(directory,binary):
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include "rally_camera.h"
+#include "rally/rally_race_camera.h"
 int choose(unsigned keys,int player,unsigned mode,unsigned flags){return rally_camera_key_view(keys,player,mode,flags);}
 static const Uint8 *keyboard(int *count){
     int n;

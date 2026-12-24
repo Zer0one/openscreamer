@@ -83,7 +83,7 @@ def main():
     report={}
     with tempfile.TemporaryDirectory() as tmp:
         lib=Path(tmp)/'selector.dylib'
-        subprocess.run(['cc','-shared','-O2','-ffp-contract=off','port/src/rally_menu_scene.c',
+        subprocess.run(['cc','-Iport/src','-shared','-O2','-ffp-contract=off','port/src/rally/rally_menu_scene.c',
                         '-o',str(lib)],check=True)
         native=C.CDLL(str(lib))
         for name,r in read('menu-slot-variants').items():

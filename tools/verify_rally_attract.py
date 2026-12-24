@@ -131,7 +131,7 @@ def compare(profile, entry, native, schedules=None):
 
 def overlay_library(tmp):
     lib=Path(tmp)/'attract.dylib'
-    source='#include "rally_attract.h"\nrally_attract_frame step(rally_attract*s,float dt,int key,const rally_text_line *t,int n){return rally_attract_step(s,dt,key,t,n);}'
+    source='#include "rally/rally_menu_attract.h"\nrally_attract_frame step(rally_attract*s,float dt,int key,const rally_text_line *t,int n){return rally_attract_step(s,dt,key,t,n);}'
     subprocess.run(['cc','-shared','-Iport/src','-x','c','-','-o',str(lib)],input=source+'\nfloat timer(float p,unsigned t){return rally_race_clock(p,t).step;}',text=True,check=True)
     dylib=C.CDLL(str(lib))
     timer=dylib.timer

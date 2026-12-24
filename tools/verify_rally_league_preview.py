@@ -123,7 +123,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as d:
         tmp=Path(d)
         lib=tmp/'scene.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','port/src/rally_menu_scene.c','-o',lib],check=True)
+        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','port/src/rally/rally_menu_scene.c','-o',lib],check=True)
         native=ctypes.CDLL(str(lib)).rally_league_preview_event
         native.argtypes=[ctypes.POINTER(Dialog),ctypes.c_int,ctypes.c_uint]
         report={'events':{},'routes':{},'binary_sha256':hashlib.sha256(args.binary.read_bytes()).hexdigest()}

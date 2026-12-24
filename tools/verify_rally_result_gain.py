@@ -62,7 +62,7 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         source=Path(work)/'fx.c'
-        source.write_text('#include "rally_pause.h"\nint gain(int level,float step){return rally_result_master(level,step);}\n')
+        source.write_text('#include "rally/rally_pause.h"\nint gain(int level,float step){return rally_result_master(level,step);}\n')
         lib=source.with_suffix('.dylib')
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'-o',lib],check=True)
         gain=ctypes.CDLL(str(lib)).gain

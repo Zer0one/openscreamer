@@ -91,7 +91,7 @@ for walk in itertools.product(STATES,(0,4,8),repeat=4):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'chord.dylib'
-        source=shim+'''\n#include "rally_control_sampler.h"
+        source=shim+'''\n#include "common/series/control_sampler.h"
 int nav(unsigned keys,unsigned makes,unsigned *consumed,int *held){
     *consumed&=~makes;
     return rally_navigation_mask(NULL,NULL,rally_live_keys(keys,consumed),0,held);

@@ -9,11 +9,12 @@ import tempfile
 
 from verify_rally_cd_drive import fixture
 from verify_rally_cd_player import PROFILES
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 
 def instrument(build, root):
-    source=Path('port/src/cdaudio.c').read_text()
+    source_copy(root)
+    source=Path('port/src/common/cdaudio.c').read_text()
     marker='    rally_cd_toc toc;\n    /* STARTL'
     assert source.count(marker)==1
     source=source.replace(marker,'''    const char *fault=getenv("CD_TEST_FAULT");
@@ -31,9 +32,9 @@ def instrument(build, root):
 '''+marker)
     marker='    toc.last=previous.last;'
     source=source.replace(marker,marker+'\n    printf("CD_RETAIN %d %d\\n",toc.first,toc.last);')
-    path=root/'cdaudio.c'
+    path=root/'common/cdaudio.c'
     path.write_text('#include <unistd.h>\n'+source)
-    return link_probe(build.resolve(),root,'cdaudio',path)
+    return link_probe(build.resolve(),root,'common/cdaudio',path)
 
 
 def verify(args,root):

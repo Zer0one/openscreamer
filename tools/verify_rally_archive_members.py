@@ -113,7 +113,7 @@ def originals(name):
 def native(root):
     exe=root/'pack-reader'
     c='''
-#include "port.c"
+#include "host/port.c"
 int main(int argc,char **argv){
     static keep state; K=&state; K->packed=1;
     snprintf(K->dir_data,sizeof K->dir_data,"%s",argv[1]);

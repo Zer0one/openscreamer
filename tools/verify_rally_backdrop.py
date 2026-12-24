@@ -124,7 +124,7 @@ def main():
         (opt.scene/'installed/visible-sky.json').write_text(json.dumps(mask,indent=2)+'\n')
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'paint.dylib'
-        code='''#include "rally_backdrop.h"
+        code='''#include "rally/rally_draw_backdrop.h"
 int sine(int angle){ return rally_turn_table[angle][0]; }
 void paint(void *raw,const uint8_t *src,int w,int h,int centre,int high,int heading,int pitch,int ground){
   static os_pixel fb[640*400];

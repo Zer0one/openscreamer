@@ -6,9 +6,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 def inject(build,tmp,candidates):
+    source_copy(tmp)
     main=Path('port/src/main.c').read_text()
     at=main.index('static void emit_face(')
     main=main[:at]+'''static int vis_survey,vis_id,vis_set,vis_unresolved,vis_poses[2];
@@ -47,7 +48,7 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
     mark='        draw_object(so,id,0,cam);'
     assert main.count(mark)==1
     main=main.replace(mark,'        vis_id=so->v;\n'+mark)
-    viewer=Path('port/src/rally_viewer.h').read_text()
+    viewer=Path('port/src/rally/rally_race.h').read_text()
     mark='        if(shot){write_ppm(shot);'
     assert viewer.count(mark)==1
     viewer=viewer.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
@@ -89,7 +90,7 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
             vis_survey=g_rally_paint_world=0;
         }
 '''+mark)
-    (tmp/'rally_viewer.h').write_text(viewer)
+    (tmp/'rally/rally_race.h').write_text(viewer)
     (tmp/'main.c').write_text(main)
     return link_probe(build,tmp,'main',tmp/'main.c')
 

@@ -51,7 +51,7 @@ def native_pixel():
     with tempfile.TemporaryDirectory() as t:
         source = Path(t)/'probe.c'
         lib = Path(t)/'probe.dylib'
-        source.write_text('#include "render_format.h"\nuint16_t pixel(uint16_t s,uint16_t t,unsigned a,int b)'
+        source.write_text('#include "engine/render_format.h"\nuint16_t pixel(uint16_t s,uint16_t t,unsigned a,int b)'
                           '{return b?os_brighten565(s,a):os_mix565(s,t,a);}\n')
         subprocess.run(['cc','-O2','-shared','-fPIC','-Iport/src',source,'-o',lib],check=True)
         pixel = ctypes.CDLL(str(lib)).pixel

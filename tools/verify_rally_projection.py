@@ -16,7 +16,7 @@ from verify_rally_car import Original
 
 IMAGE_SHA256 = 'a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154'
 WRAPPER = """
-#include "rally_projection.h"
+#include "rally/rally_draw_projection.h"
 static int mirror;
 void rear(int selected){mirror=selected;}
 void project(float x, float y, float z, float *screen) {

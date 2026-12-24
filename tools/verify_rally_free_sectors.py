@@ -15,12 +15,12 @@ from rally_f0_replays import Original, indexed, match, u32
 
 shim=r'''
 #include <string.h>
-#include "rally_instruments.h"
-#include "rally_race.h"
+#include "rally/rally_hud_instruments.h"
+#include "rally/rally_sim_laps.h"
 static int g_s,g_hud_native;
 static void (*s2_text)(int,int,const char*,int,int,int);
 static void s2_text_centred(int y,const char*s,int f,int c,int gap){}
-#include "rally_timing_hud.h"
+#include "rally/rally_hud_timing.h"
 static rally_timing_hud hud;
 static rally_race_rules rules;
 static rally_race_car car;
@@ -155,7 +155,7 @@ def verify(name,lib,baseline):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/'sectors.c';dll=Path(tmp)/'sectors.dylib';src.write_text(shim)
-        subprocess.run(['cc','-shared','-Iport/src',src,'port/src/rally_race.c','-o',dll],check=True)
+        subprocess.run(['cc','-shared','-Iport/src',src,'port/src/rally/rally_sim_laps.c','-o',dll],check=True)
         lib=C.CDLL(str(dll));baseline=indexed('rally')
         report={name:verify(name,lib,baseline) for name in profiles if name!='s2'}
     out=Path('build/verification/rally-f2/free-sectors')

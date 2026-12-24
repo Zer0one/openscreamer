@@ -67,7 +67,7 @@ def verify(name, native, baseline):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'navigation.dylib'
-        src='#include "rally_control_sampler.h"\nint nav(const rally_binding *b,const int32_t *v,unsigned keys,int gas,int *held){return rally_navigation_mask(b,v,keys,gas,held);}'
+        src='#include "common/series/control_sampler.h"\nint nav(const rally_binding *b,const int32_t *v,unsigned keys,int gas,int *held){return rally_navigation_mask(b,v,keys,gas,held);}'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',path],text=True,input=src,check=True)
         nav=C.CDLL(str(path)).nav
         nav.argtypes=[C.c_char_p,C.POINTER(C.c_int32),C.c_uint,C.c_int,C.POINTER(C.c_int)]

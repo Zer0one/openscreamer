@@ -129,7 +129,7 @@ def main():
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         lib=Path(temp)/'road.dylib'
-        source='''#include "rally_drive.h"
+        source='''#include "rally/rally_sim_drive.h"
 rally_tyre_sound cue(float grip,float ground,float speed,int rolling,int skid){
  rally_surface surface={.rolling_sound=rolling,.skid_sound=skid};
  return rally_tyre_cue(grip,ground,speed,&surface);

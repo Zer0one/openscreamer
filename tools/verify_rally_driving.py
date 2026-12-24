@@ -13,7 +13,7 @@ a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 r=Original(image);md=Cs(CS_ARCH_X86,CS_MODE_32);root=Path(__file__).resolve().parents[1]
 library=a.output.resolve()/'bridge.dylib'
-subprocess.run(['cc','-shared','-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/rally_car.c'),str(root/'port/src/rally_drive.c'),str(root/'port/tests/rally_reference_bridge.c'),'-o',str(library)],check=True)
+subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/rally/rally_sim_car.c'),str(root/'port/src/rally/rally_sim_drive.c'),str(root/'port/tests/rally_reference_bridge.c'),'-o',str(library)],check=True)
 l=C.CDLL(str(library));l.create.argtypes=[C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_char_p,C.c_size_t,C.c_int];l.create.restype=C.c_void_p;l.tick.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_float];l.export_record.argtypes=[C.c_void_p,C.c_void_p];l.export_roads.argtypes=[C.c_void_p,C.c_void_p];l.release.argtypes=[C.c_void_p];l.rally_easing_coefficients.argtypes=[C.c_int,C.POINTER(C.c_float)]
 
 data=a.data;c=(data/'GAME/CARS.DTR').read_bytes();t=(data/'MAP1/MAP1DAT.DTR').read_bytes();m=(data/'CARS101/AUTO1.3DX').read_bytes()

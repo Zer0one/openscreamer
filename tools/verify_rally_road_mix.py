@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from verify_rally_race_sound import Cue, Road
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 PROFILES = [('rally','low','256','metal'),('STARTH','high','256','metal'),
             ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -19,7 +19,7 @@ PROFILES = [('rally','low','256','metal'),('STARTH','high','256','metal'),
 
 def native_cue(root):
     path=root/'cue.c'
-    path.write_text('#include "rally_drive.h"\nrally_tyre_sound calc(float g,float w,float v,int r,int s){'
+    path.write_text('#include "rally/rally_sim_drive.h"\nrally_tyre_sound calc(float g,float w,float v,int r,int s){'
                     'rally_surface surface={.rolling_sound=r,.skid_sound=s};return rally_tyre_cue(g,w,v,&surface);}\n')
     lib=path.with_suffix('.dylib')
     subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',path,'-o',lib],check=True)
@@ -30,17 +30,18 @@ def native_cue(root):
 
 
 def instrument(build,root):
+    source_copy(root)
     src=Path('port/src')
-    for name in ('main.c','rally_viewer.h','rally_host.h'):
+    for name in ('main.c','rally/rally_race.h','rally/rally_race_host.h'):
         (root/name).write_bytes((src/name).read_bytes())
-    drive=(src/'rally_drive.c').read_text()
+    drive=(src/'rally/rally_sim_drive.c').read_text()
     at=' frame->audio.tyre=rally_tyre_cue('
     assert drive.count(at)==1
     drive=drive.replace(at,''' printf("TYRE %a %a %a %d %d\\n",r.grip,r.suspension.grounded,b->speed,
         r.track.surface[r.contact[2].kind].rolling_sound,r.track.surface[r.contact[2].kind].skid_sound);
 '''+at)
-    (root/'rally_drive.c').write_text('#include <stdio.h>\n'+drive)
-    audio=(src/'rally_audio.h').read_text()
+    (root/'rally/rally_sim_drive.c').write_text('#include <stdio.h>\n'+drive)
+    audio=(src/'rally/rally_sound.h').read_text()
     at=' for(int i=0;i<roads;i++)rally_road_voice(i,s->surface_audio[i].tyre);'
     assert audio.count(at)==1
     audio=audio.replace(at,''' printf("TICK %u %d %u %d\\n",s->frames,s->count,s->audio_retry_mask,roads);
@@ -54,16 +55,16 @@ def instrument(build,root):
     audio=audio.replace(at,at+'''
  printf("ROAD %d %d %d ",entrant,voice->sample,cue.volume);
  audit_road(voice->handle);''')
-    (root/'rally_audio.h').write_text('void audit_road(int);\n'+audio)
-    sound=(src/'sound.c').read_text()+'''
+    (root/'rally/rally_sound.h').write_text('void audit_road(int);\n'+audio)
+    sound=(src/'common/sound.c').read_text()+'''
 void audit_road(int h){
     voice *v=voice_of(h);
     if(!v)abort();
     printf("%s %d\\n",v->s->name,(int)lroundf(v->gain*32767.f));
 }
 '''
-    (root/'sound.c').write_text(sound)
-    return link_probes(build.resolve(),root,{n:root/(n+'.c') for n in ('main','rally_drive','sound')})
+    (root/'common/sound.c').write_text(sound)
+    return link_probes(build.resolve(),root,{n:root/(n+'.c') for n in ('main','rally/rally_sim_drive','common/sound')})
 
 
 def main():

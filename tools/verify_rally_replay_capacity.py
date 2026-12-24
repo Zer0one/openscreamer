@@ -13,10 +13,10 @@ from rally_f0_page_routes import stack
 from rally_f0_replays import Original, indexed, match, u32
 from verify_rally_dos_profile_routes import crypt, rows
 from verify_rally_recorded_race import race_profile
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 BRIDGE = """
-#include "rally_dos_replay.h"
+#include "rally/rally_replay_dos.h"
 void fill(unsigned char *storage, unsigned available, int attack, unsigned *out) {
     unsigned slots = rally_dos_slots(available);
     rally_dos_recording record = rally_dos_begin(storage, slots, attack);
@@ -70,10 +70,11 @@ def boundary(lib, edition, baseline):
 
 
 def race(args,root):
+    source_copy(root)
     src=Path('port/src')
-    for name in ('main.c','rally_viewer.h','rally_host.h'):
+    for name in ('main.c','rally/rally_race.h','rally/rally_race_host.h'):
         shutil.copyfile(src/name,root/name)
-    host=(src/'rally_frontend_host.h').read_text()
+    host=(src/'rally/rally_save_host.h').read_text()
     needle='rally_dos_slots(3000000)'
     allocation='malloc((size_t)slots*RALLY_DOS_FRAME)'
     assert host.count(needle)==host.count(allocation)==1
@@ -81,11 +82,11 @@ def race(args,root):
     host=host.replace(allocation,'(getenv("TEST_RESERVE_FAIL")?NULL:'+allocation+')')
     host=host.replace('if(rally_record_storage)rally_storage_slots=slots;',
                       'if(rally_record_storage){puts("reserve DOS buffer");rally_storage_slots=slots;}')
-    release=(root/'rally_host.h').read_text()
+    release=(root/'rally/rally_race_host.h').read_text()
     assert release.count('free(rally_record_storage);')==1
-    (root/'rally_host.h').write_text(release.replace('free(rally_record_storage);',
+    (root/'rally/rally_race_host.h').write_text(release.replace('free(rally_record_storage);',
                                     'if(rally_record_storage)puts("release DOS buffer");free(rally_record_storage);'))
-    (root/'rally_frontend_host.h').write_text(host)
+    (root/'rally/rally_save_host.h').write_text(host)
     binary=link_probes(args.build.resolve(),root,{'main':root/'main.c'})
     game=root/'game';game.mkdir()
     for child in args.data.resolve().iterdir():

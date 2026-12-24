@@ -9,13 +9,14 @@ from types import SimpleNamespace
 import shutil
 
 from verify_rally_ranked_glass import run
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 
 def instrument(build,work):
+    source_copy(work)
     src=Path('port/src/main.c').read_text()
-    view=Path('port/src/rally_viewer.h').read_text()
-    menu=Path('port/src/rally_menu_scene_host.h').read_text()
+    view=Path('port/src/rally/rally_race.h').read_text()
+    menu=Path('port/src/rally/rally_menu_scene_host.h').read_text()
     mark='        g_hide=drive_mode'
     assert view.count(mark)==1
     view=view.replace(mark,'        reflection_observer_record=rally_ranked_cursor.index;\n'+mark)
@@ -44,9 +45,9 @@ def instrument(build,work):
                                       (int)os_reflection_texel(q_ref[vi][1],env_v,128,OS_REFLECTION_RALLY_SOFTWARE),
                                       (int)env_u,(int)env_v);
                                 }''')
-    for name,value in [('main.c',src),('rally_viewer.h',view),('rally_menu_scene_host.h',menu)]:
+    for name,value in [('main.c',src),('rally/rally_race.h',view),('rally/rally_menu_scene_host.h',menu)]:
         (work/name).write_text(value)
-    shutil.copyfile('port/src/rally_menu.h',work/'rally_menu.h')
+    shutil.copyfile('port/src/rally/rally_menu.h',work/'rally/rally_menu.h')
     return link_probe(build.resolve(),work,'main',work/'main.c')
 
 

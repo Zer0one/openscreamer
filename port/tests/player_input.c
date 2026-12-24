@@ -1,7 +1,7 @@
 /* What a player's controls become, and that two players keep nothing in common. */
 #include <assert.h>
 #include <string.h>
-#include "../src/player_input.h"
+#include "engine/player_input.h"
 
 int main(void)
 {

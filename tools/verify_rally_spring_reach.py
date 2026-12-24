@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 
 
 def instrument(build, tmp):
-    source=Path('port/src/rally_car.c').read_text()
+    source=Path('port/src/rally/rally_sim_car.c').read_text()
     lookup='w->length=(float)(((double)w->length-w->rest)*in->easing[in->spring_rate[i]]+w->rest);'
     assert source.count(lookup)==1
     # Count only actual reads by compressed wheels. Compile and link the same
@@ -30,7 +31,12 @@ __attribute__((destructor)) static void emit_reads(void) {
     if(fclose(out)) abort();
 }
 ''' + source.replace(lookup,'hits[rally_easing_row(in->step)][in->spring_rate[i]]++;\n                '+lookup))
-    return link_probe(build,tmp,'rally_car',probe)
+    return link_probe(build,tmp,'rally/rally_sim_car',probe)
+
+
+def source_copy(folder):
+    """All of port/src in folder: a header changed there is found before the original."""
+    shutil.copytree('port/src',folder,dirs_exist_ok=True)
 
 
 def link_probe(build,tmp,module,probe):
@@ -47,8 +53,8 @@ def link_probes(build,tmp,probes):
         obj=f'CMakeFiles/openscreamer.dir/src/{name}.c.o'
         settings=re.search(r'^# Custom options: '+re.escape(obj)+r'_OPTIONS = (.*)$',flags,re.M)
         extra=settings[1].split(';') if settings else []
-        built=tmp/(name+'-measured.o')
-        subprocess.run([link[0],*option('C_DEFINES'),*option('C_INCLUDES'),*option('C_FLAGS'),*extra,
+        built=tmp/(name.replace('/','-')+'-measured.o')
+        subprocess.run([link[0],'-I'+str(tmp),*option('C_DEFINES'),*option('C_INCLUDES'),*option('C_FLAGS'),*extra,
                         '-I'+str(Path('port/src').resolve()),'-c',source,'-o',built],cwd=build,check=True)
         assert link.count(obj)==1
         link[link.index(obj)]=str(built)

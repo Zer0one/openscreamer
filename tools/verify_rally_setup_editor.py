@@ -106,7 +106,7 @@ def main():
     args=p.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     lib=args.output.resolve()/'editor.dylib'
-    subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/rally_frontend.c','port/src/rally_choice_disk.c','-o',lib],check=True)
+    subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','-o',lib],check=True)
     library=C.CDLL(str(lib))
     native=library.rally_setup_editor_event
     advance=library.rally_setup_editor_tick

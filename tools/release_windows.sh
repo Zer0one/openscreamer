@@ -35,7 +35,7 @@ x86_64-w64-mingw32-strip $W/game/openscreamer.exe
 
 cp $W/game/openscreamer.exe "$P/bin/SDL2.dll" "dist/$NAME/"
 cp LICENSE "dist/$NAME/LICENSE.txt"
-cp port/src/nuked/opl3.h "dist/$NAME/LICENSE-nuked-opl3.txt"
+cp port/src/common/nuked/opl3.h "dist/$NAME/LICENSE-nuked-opl3.txt"
 cp "$ROOT/$W/$SDL/LICENSE.txt" "dist/$NAME/LICENSE-SDL2.txt"
 sed "s/@VERSION@/$V/" tools/release_windows_readme.txt | sed 's/$/\r/' > "dist/$NAME/README.txt"
 rm -f "dist/$NAME.zip"

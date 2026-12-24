@@ -13,7 +13,7 @@ from rally_f0_page_routes import profiles,stack
 from rally_f0_replays import Original,indexed,match
 
 BRIDGE="""
-#include "rally_dos_replay.h"
+#include "rally/rally_replay_dos.h"
 int encode(const unsigned char *banks,int pilot,float gas,float brake,float steer,
            int analog,int left,int right,int up,int down,int *words) {
     rally_car_input input={gas,brake,up,down};

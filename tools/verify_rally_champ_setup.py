@@ -12,7 +12,7 @@ from verify_rally_battle_grid import entries
 from verify_rally_dos_profile_routes import crypt
 
 BRIDGE = """
-#include "rally_frontend.h"
+#include "rally/rally_menu_state.h"
 int player_setup(const unsigned char *disk, int slot, int out[8])
 {
     rally_profile p;
@@ -102,8 +102,8 @@ def main():
         source=tmp/'setup.c'
         source.write_text(BRIDGE)
         binary=tmp/'setup.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src', source, 'port/src/rally_frontend.c',
-                        'port/src/rally_choice_disk.c','-o',binary],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src', source, 'port/src/rally/rally_menu_state.c',
+                        'port/src/rally/rally_save_choice.c','-o',binary],check=True)
         native=ctypes.CDLL(str(binary)).player_setup
         native.argtypes=[ctypes.c_char_p,ctypes.c_int,ctypes.POINTER(ctypes.c_int)]
         results={name:verify(name,entry,reference,raw,native) for name,entry in entries.items()}

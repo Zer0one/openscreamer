@@ -134,7 +134,7 @@ def award_return(name, blob, profile, stores):
 def s2_port_graph(stores):
     """Compare the Italian page graph with the compiled S2 port source's dispatch cases."""
     import re
-    source = Path('port/src/s2r_car.h').read_text()
+    source = Path('port/src/screamer2/routines/s2_routines.h').read_text()
     source = re.sub(r'/\*.*?\*/|//[^\n]*',' ',source,flags=re.S)
     original = sorted({int(r['destination'],16) for r in stores.values()}-{0})
     native = {int(k,16) for k,v in re.findall(r'case (0x[\da-f]+)u:\s*FUN_([\da-f]+)\(\);\s*break;',source)

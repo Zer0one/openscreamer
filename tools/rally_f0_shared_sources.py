@@ -9,15 +9,15 @@ from rally_f0_page_routes import directory, read
 # Assign a review responsibility, not semantic equivalence. Pairing individual
 # symbols with their direct ingress keeps diagnostic and conditional paths visible.
 file_groups={
-    'codec and FM device implementation':('third_party/dr_mp3.h','third_party/dr_wav.h','third_party/stb_vorbis.c','nuked/opl3.c','fmchip.c'),
-    'standalone filesystem, content or configuration':('port.c','content_profile.h'),
-    'audio event, mixing and transport contract':('sound.c','cdaudio.c','music.c'),
-    'input sampling and player bindings':('controls.c',),
-    'render backend and GPU state contract':('macos/glide_metal.m','macos/glide_opengl.c','render_3dfx.c','glide_gpu.c'),
-    'geometry, transform and resource contract':('scene.c','scene.h','unr.c','mesh.c','mesh.h'),
-    'pixel and reflection contract':('render_format.h','reflection_uv.h','series_shadow.h'),
-    'body pose contract':('vehicle_lean.h',),
-    'S2 implementation with caller-dependent selection':('s2_glide.c','s2_hooks.c','s2_mem.h'),
+    'codec and FM device implementation':('common/third_party/dr_mp3.h','common/third_party/dr_wav.h','common/third_party/stb_vorbis.c','common/nuked/opl3.c','common/fmchip.c'),
+    'standalone filesystem, content or configuration':('host/port.c','engine/content_profile.h'),
+    'audio event, mixing and transport contract':('common/sound.c','common/cdaudio.c','common/music.c'),
+    'input sampling and player bindings':('host/sdl/controls.c',),
+    'render backend and GPU state contract':('common/glide/glide_metal.m','common/glide/glide_opengl.c','common/glide/render_3dfx.c','common/glide/glide_gpu.c'),
+    'geometry, transform and resource contract':('common/scene.c','common/scene.h','common/unr.c','common/mesh.c','common/mesh.h'),
+    'pixel and reflection contract':('engine/render_format.h','common/reflection_uv.h','common/series/shadow.h'),
+    'body pose contract':('common/series/lean.h',),
+    'S2 implementation with caller-dependent selection':('screamer2/s2_draw_glide.c','screamer2/s2_sim.c','screamer2/s2_sim_mem.h'),
 }
 main_groups={
     'track materials and scene resources':'rally_load_visibility car_ground fade_for lane_work lanes_done layer_wanted mesh_rebase mlb_add mlb_load mlb_read over_ground pal_darker pal_load pal_near path_at path_build path_drape place s2_track_data sky_load sky_ready surface_pick surface_z track_under under_index',

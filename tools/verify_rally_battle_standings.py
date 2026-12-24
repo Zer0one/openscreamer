@@ -23,7 +23,7 @@ static int s2_text(int x,int y,const char*s,int f,int c,int gap){
     return text(x,y,s,f,c,gap);
 }
 static void hud_sprite_px(int x,int y,int id){sprite(x,y,id);}
-#include "rally_split_hud.h"
+#include "rally/rally_hud_split.h"
 void init(int scale,void *draw,void *icon){g_s=scale;text=draw;sprite=icon;}
 void row(int player,int lap,int target,int place,int flags){rally_battle_standing(player,lap,target,place,flags);}
 '''

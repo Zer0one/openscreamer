@@ -14,7 +14,7 @@ from verify_rally_car import Original
 from verify_rally_textured_clip import vertex_segments
 
 WRAPPER='''
-#include "rally_scene_order.h"
+#include "rally/rally_draw_order.h"
 int candidate(int x,int y,int z,int *eye,int *bounds,unsigned cutoff,unsigned *result){
     rally_scene_axis xs={.world_low=bounds[0],.world_high=bounds[3]};
     rally_scene_axis zs={.world_low=bounds[2],.world_high=bounds[5]};

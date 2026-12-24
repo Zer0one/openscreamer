@@ -9,7 +9,7 @@ class Token(C.Structure):
  _fields_=[(n,C.c_float*3) for n in ['position','target','angle','turn','velocity']]+[(n,C.c_float) for n in ['delay','phase']]+[(n,C.c_int) for n in ['selected','kind','flying']]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-menu-tokens'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 b=a.image.read_bytes();sha=hashlib.sha256(b).hexdigest();assert sha=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'tokens.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/rally_menu_scene.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_menu_token_step.argtypes=[C.POINTER(Token),C.c_float,C.c_float]
+lib=a.output.resolve()/'tokens.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/rally/rally_menu_scene.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_menu_token_step.argtypes=[C.POINTER(Token),C.c_float,C.c_float]
 o=Original(b)
 def ignore(u,addr,size,_):
  sp=u.reg_read(UC_X86_REG_ESP);ret=o.geti(sp);u.reg_write(UC_X86_REG_ESP,sp+4);u.reg_write(UC_X86_REG_EIP,ret)

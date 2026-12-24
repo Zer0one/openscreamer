@@ -207,8 +207,13 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 | `port/src/rally/` | Rally |
 | `port/src/launcher/` | Game choice, options, the CONTROLS page; standalone only |
 
-File names are `<game>_<task>`: prefixes `s1_`, `s2_`, `rally_`, `launcher_`; tasks from one
-list, the same in each folder:
+**In place since stage A1** (24 December 2026), for the files that existed; the old names are in
+[FILE_NAMES.md](FILE_NAMES.md). `main.c` holds what stage A2 distributes.
+
+File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
+(`rally_sim_drive.c`, `rally_draw_projection.h`, `s1_sim_drive.c`): prefixes `s1_`, `s2_`, `rally_`,
+`launcher_`; tasks from one list, the same in each folder. An `#include` names a header by its path
+from `port/src` (`"rally/rally_sim.h"`), so that what a file depends on can be read in it:
 
 | Task name | Content | Today's code that becomes it |
 | --- | --- | --- |
@@ -225,8 +230,12 @@ list, the same in each folder:
 | `save` | Settings, records, progress | `save_*`, Screamer 2's four files, Rally's profile |
 | `test` | The test switches of that game | the `OS_...` diagnostics inside `session` and the Rally headers |
 
-One clash to settle in the first move: `rally_race.c` is today Rally's lap and split rules; it
-becomes part of `sim` under another name.
+The one clash is settled: Rally's lap and split rules, once `rally_race.c`, are `rally_sim_laps.c`, and
+`rally_race.h` is the race's flow, once `rally_viewer.h`.
+
+Left for the later stages, because a move changes no code: `common/sound.c` and
+`host/port.c` still mix host and services; the contents of `rally_draw_effects.h` (scene and
+instruments) are cut in A2; functions keep their names until then.
 
 ### 3.5 What changes for each engine
 

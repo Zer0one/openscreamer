@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 PROFILES=[('STARTL','low','256','metal'),('STARTH','high','256','metal'),
           ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -28,9 +28,10 @@ SELECTORS={
 
 
 def instrument(build,root):
+    source_copy(root)
     src=Path('port/src')
     (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    menu=(src/'rally_menu.h').read_text()
+    menu=(src/'rally/rally_menu.h').read_text()
     point='   float shade=rally_menu_fade_step(&exit_opacity,menu_step,rate,'
     assert menu.count(point)==1
     menu=menu.replace(point,'''   static FILE *audit_clock;
@@ -53,7 +54,7 @@ def instrument(build,root):
     }
     puts("MATCHED DOS FADE");
    }''')
-    (root/'rally_menu.h').write_text(menu)
+    (root/'rally/rally_menu.h').write_text(menu)
     return link_probes(build.resolve(),root,{'main':root/'main.c'})
 
 

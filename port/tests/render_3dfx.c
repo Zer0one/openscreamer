@@ -2,9 +2,9 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "render_3dfx.h"
-#include "rally_glide.h"
-#include "render_format.h"
+#include "common/glide/render_3dfx.h"
+#include "rally/rally_draw_glide.h"
+#include "engine/render_format.h"
 
 /* Replay the observed back buffer through the real renderer and compare the
  * entire GPU result, including the uncovered last column. */

@@ -42,7 +42,7 @@ def original(dos, condition, view):
 
 
 def instrument(build, root):
-    path = Path('port/src/render_3dfx.c')
+    path = Path('port/src/common/glide/render_3dfx.c')
     source = path.read_text()
     marker = '    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
     assert source.count(marker) == 1
@@ -61,7 +61,7 @@ def instrument(build, root):
 """
     probe = root / path.name
     probe.write_text('#include <stdio.h>\n' + source.replace(marker, observer + marker))
-    return link_probe(build, root, 'render_3dfx', probe)
+    return link_probe(build, root, 'common/glide/render_3dfx', probe)
 
 
 def night_replay(root, args, probe, image):

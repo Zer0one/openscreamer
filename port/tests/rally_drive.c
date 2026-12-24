@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "rally_drive.h"
+#include "rally/rally_sim_drive.h"
 typedef struct {int queries,fail;} terrain;
 static int ground(void *user,int only,int x,int z,int *h,int n[3],int *kind)
 {terrain*t=user;t->queries++;(void)only;(void)x;(void)z;*h=0;n[0]=n[2]=0;n[1]=16384;*kind=t->fail==2?-1:3;return t->fail!=1;}

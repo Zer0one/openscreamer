@@ -98,7 +98,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         dll = Path(tmp)/'separate.dylib'
         subprocess.run(['cc','-dynamiclib','-DRALLY_TEST_SEPARATION','-O2','-ffp-contract=off','-Iport/src',
-                        '-Iport/tests','port/src/rally_car.c','port/src/rally_drive.c','port/src/rally_collision.c',
+                        '-Iport/tests','port/src/rally/rally_sim_car.c','port/src/rally/rally_sim_drive.c','port/src/rally/rally_sim_collision.c',
                         'port/tests/rally_collision_bridge.c','-o',dll],check=True)
         lib = C.CDLL(str(dll))
         lib.create.restype = C.c_void_p

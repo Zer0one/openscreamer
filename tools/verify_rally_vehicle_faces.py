@@ -13,8 +13,8 @@ from rally_f0_replays import Original, STOP, u32
 from rally_f0_page_routes import directory, profiles, read, stack
 
 WRAPPER = """
-#include "mesh.h"
-#include "rally_visibility.h"
+#include "common/mesh.h"
+#include "rally/rally_draw_visibility.h"
 static mesh model;
 int load(const char *file){mesh_drop(&model);return mesh_load_rally_vehicle(&model,file);}
 int packet(int bank,int index,const int eye[3],int output[],int capacity)
@@ -132,7 +132,7 @@ if __name__=='__main__':
         wrap.write_text(WRAPPER)
         lib=root/'rows.dylib'
         flags=subprocess.check_output(['pkg-config','--cflags','sdl2'],text=True).split()
-        subprocess.run(['cc','-dynamiclib','-O2','-DOS_PORT_IMPL','-Iport/src',*flags,'port/src/mesh.c',wrap,'-o',lib],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-DOS_PORT_IMPL','-Iport/src',*flags,'port/src/common/mesh.c',wrap,'-o',lib],check=True)
         result=verify(ctypes.CDLL(str(lib)),args.data)
         args.output.write_text(json.dumps(result,indent=2)+'\n')
         print(result)

@@ -16,7 +16,7 @@ from verify_rally_spring_reach import link_probe
 def original_keys(folder, captured):
     library=folder/'mesh.dylib'
     sdl=subprocess.check_output(['pkg-config','--cflags','sdl2'],text=True).split()
-    subprocess.run(['cc','-dynamiclib','-DOS_PORT_IMPL','-Iport/src',*sdl,'port/src/mesh.c','-o',library],check=True)
+    subprocess.run(['cc','-dynamiclib','-DOS_PORT_IMPL','-Iport/src',*sdl,'port/src/common/mesh.c','-o',library],check=True)
     lib=ctypes.CDLL(str(library))
     count=0
     for sample in json.loads(captured.read_text()):

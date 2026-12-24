@@ -134,7 +134,7 @@ def main():
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         dll=Path(work)/'world.dylib'
-        subprocess.run(['cc','-O2','-ffp-contract=off','-dynamiclib','port/src/rally_world.c','-o',dll],check=True)
+        subprocess.run(['cc','-Iport/src','-O2','-ffp-contract=off','-dynamiclib','port/src/rally/rally_world.c','-o',dll],check=True)
         lib=C.CDLL(str(dll))
         lib.rally_world_map_init.argtypes=[C.POINTER(Map),Bytes,Bytes]
         baseline=indexed('rally')

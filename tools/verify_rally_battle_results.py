@@ -16,8 +16,8 @@ entries = {'rally':0x3b434,'STARTH':0x3b7c4,'START65L':0x3c0ec,
            'START65H':0x3c484,'rally-3dfx':0x4c654}
 shim = r'''
 #include <stdio.h>
-#include "rally_session.h"
-#include "rally_instruments.h"
+#include "rally/rally_sim.h"
+#include "rally/rally_hud_instruments.h"
 static char rally_game_text[64][40];
 static void (*emit)(int,int,int,int,const char*,int,int,int);
 static void s2_text_centred(int y,const char*t,int font,int bank,int gap){
@@ -28,7 +28,7 @@ static void s2_text(int x,int y,const char*t,int font,int bank,int gap){
     emit(1,x-80,y,160,t,font,bank,gap);
 }
 static void rally_hud_shade(int x,int y,int w,int h){emit(2,x,y,w,"",h,0,0);}
-#include "rally_battle_result.h"
+#include "rally/rally_hud_battle_result.h"
 void init(void *cb){emit=cb;}
 void label(int index,const char*s){snprintf(rally_game_text[index],40,"%s",s);}
 int run(int mask,int *sel,int event,int blink,int first,int second){

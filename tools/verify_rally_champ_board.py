@@ -124,7 +124,7 @@ def verify(name,pc,lib,frames=None,labels=None):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/'champ.c';dylib=src.with_suffix('.dylib');src.write_text(shim+adapter)
-        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/rally_choice_disk.c','-o',dylib],check=True)
+        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/rally/rally_save_choice.c','-o',dylib],check=True)
         lib=C.CDLL(str(dylib))
         report={k:verify(k,v[1],lib) for k,v in entries.items()}
     out=Path('build/verification/rally-f2/solo-results/champ-standings.json');out.parent.mkdir(parents=True,exist_ok=True)

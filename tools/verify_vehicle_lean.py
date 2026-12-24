@@ -7,17 +7,17 @@ import ctypes as C,hashlib,json,random,struct,subprocess,re
 from pathlib import Path
 out=Path('build/verification/vehicle-lean');out.mkdir(parents=True,exist_ok=True);(out/'results.json').unlink(missing_ok=True)
 # Keep the baseline explicit and reproducible even after this source is edited.
-baseline=subprocess.check_output(['git','show','HEAD:port/src/s2r_car.h']).decode()
+baseline=subprocess.check_output(['git','show','HEAD:port/src/screamer2/routines/s2_routines.h']).decode()
 def function(s):
  a=re.search(r'static void FUN_0001c4fb\(int car\)\s*\{',s).start();start=s.index('{',a);depth=1;end=start+1
  while depth:
   depth+=(s[end]=='{')-(s[end]=='}');end+=1
  return s[a:end]
-old=function(baseline).replace('FUN_0001c4fb','old_lean');new=function(Path('port/src/s2r_car.h').read_text()).replace('FUN_0001c4fb','new_lean')
+old=function(baseline).replace('FUN_0001c4fb','old_lean');new=function(Path('port/src/screamer2/routines/s2_routines.h').read_text()).replace('FUN_0001c4fb','new_lean')
 source='''#include <math.h>
 #include <stdint.h>
 #include <string.h>
-#include "vehicle_lean.h"
+#include "common/series/lean.h"
 static unsigned char mem[0x200000];
 #define F32(x) (*(float*)(mem+(uint32_t)(x)))
 #define I32(x) (*(int32_t*)(mem+(uint32_t)(x)))

@@ -13,7 +13,7 @@ from rally_f0_page_routes import decode, profiles
 from verify_rally_car import Original
 from verify_rally_battle_camera_keys import keyboard_shim
 from verify_rally_dos_profile_routes import crypt
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 SLOW, FAST = 0x3b03126f, 0x3cf5c28f
 
@@ -53,8 +53,9 @@ def original(name):
 
 
 def instrument(build,folder):
+    source_copy(folder)
     src=Path('port/src')
-    viewer=(src/'rally_viewer.h').read_text()
+    viewer=(src/'rally/rally_race.h').read_text()
     helper='''static void audit_rates(const char *route,int eye){
         for(int i=0;i<rally_race_session.count;i++)
             printf("rate %s %d %d %d %a\\n",route,eye,i,rally_race_session.car[i].contact[2].kind,
@@ -67,7 +68,7 @@ def instrument(build,folder):
         assert viewer.count(anchor)==1
         eye='player' if route=='battle' else '0'
         viewer=viewer.replace(anchor,f'audit_rates("{route}",{eye}), '+anchor)
-    (folder/'rally_viewer.h').write_text(viewer)
+    (folder/'rally/rally_race.h').write_text(viewer)
     main=folder/'main.c';main.write_bytes((src/'main.c').read_bytes())
     return link_probe(build,folder,'main',main)
 

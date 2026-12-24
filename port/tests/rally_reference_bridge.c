@@ -1,5 +1,5 @@
 /* Developer-only original-record adapter. Never linked into openscreamer. */
-#include "rally_drive.h"
+#include "rally/rally_sim_drive.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -122,7 +122,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         adapter = Path(tmp)/'uv.c'
         lib = Path(tmp)/'uv.dylib'
-        adapter.write_text('''#include "reflection_uv.h"
+        adapter.write_text('''#include "common/reflection_uv.h"
 void vertex(float x,float y,float z,float nx,float ny,float nz,int u,int v,float *out){
     float d[2]; os_reflection_direction(x,y,z,nx,ny,nz,1,0,OS_REFLECTION_RALLY,d);
     out[0]=2*os_reflection_texel(d[0],u,128,OS_REFLECTION_RALLY);

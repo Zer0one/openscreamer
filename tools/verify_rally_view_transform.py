@@ -60,7 +60,7 @@ def check(name, meta, rotation, trig):
 
 
 if __name__=='__main__':
-    source='''#include "rally_transform.h"
+    source='''#include "rally/rally_draw_transform.h"
 #include <string.h>
 int trig(int angle,int component){return rally_turn_table[angle][component];}
 void matrix(const int a[3],int f[9],int inv[9]){

@@ -10,16 +10,17 @@ import subprocess
 import tempfile
 import time
 
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 PROFILES = [(r,c,'metal') for c in ('256','65k') for r in ('low','high')]
 PROFILES += [('high','3dfx',b) for b in ('metal','opengl')]
 
 
 def instrument(build,root):
+    source_copy(root)
     src=Path('port/src')
     (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'rally_viewer.h').read_text()
+    viewer=(src/'rally/rally_race.h').read_text()
     marker='        if(pause_screen.active)rally_pause_paint'
     assert viewer.count(marker)==1
     viewer=viewer.replace(marker,'''        if(rally_session_on && !demo){
@@ -29,7 +30,7 @@ def instrument(build,root):
              snd_cd_track(),snd_cd_paused(),rally_ui->volume[0],rally_ui->volume[1],rally_fx_master,(int)(32767.*rally_race_session.time.step));
         }
 '''+marker)
-    (root/'rally_viewer.h').write_text(viewer)
+    (root/'rally/rally_race.h').write_text(viewer)
     return link_probes(build.resolve(),root,{'main':root/'main.c'})
 
 

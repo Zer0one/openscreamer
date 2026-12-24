@@ -69,7 +69,7 @@ def check(name, meta):
 
 
 NATIVE = r'''
-#include "sound.h"
+#include "common/sound.h"
 #include <assert.h>
 int main(int argc,char **argv){
     if(argc!=2 || snd_init_rally(argv[1])<0 || !snd_open())return 1;

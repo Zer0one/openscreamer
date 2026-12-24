@@ -26,7 +26,7 @@ def main():
     if digest!='a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154':
         p.error('requires the pinned Italian Rally STRT3FX relocated image')
     wrapper=out/'uv.c'
-    wrapper.write_text('#include "reflection_uv.h"\n'
+    wrapper.write_text('#include "common/reflection_uv.h"\n'
         'float native_uv(float d,float s,unsigned n,int legacy){return os_reflection_texel(d,s,n,legacy)/(float)n;}\n'
         'void native_vector(float x,float y,float z,float nx,float ny,float nz,float *uv) {'
         'float d[2];os_reflection_direction(x,y,z,nx,ny,nz,1,0,OS_REFLECTION_RALLY,d);'

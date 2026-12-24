@@ -16,7 +16,7 @@ from rally_f0_page_routes import decode, profiles, read, stack
 from rally_f0_replays import Original, u32
 from verify_rally_dos_profile_routes import crypt
 from verify_rally_menu_banks import LOADERS
-from verify_rally_spring_reach import link_probe
+from verify_rally_spring_reach import link_probe, source_copy
 
 
 class Preview:
@@ -119,8 +119,9 @@ class Preview:
 
 
 def measured(build,tmp):
+    source_copy(tmp)
     src=Path('port/src')
-    scene=(src/'rally_menu_scene_host.h').read_text()
+    scene=(src/'rally/rally_menu_scene_host.h').read_text()
     at='  rally_draw_menu_objects(objects,count,&cam);'
     assert scene.count(at)==1
     scene=scene.replace(at,'''  if(page==9){
@@ -130,14 +131,14 @@ def measured(build,tmp):
    printf("\\n");
   }
 '''+at)
-    (tmp/'rally_menu_scene_host.h').write_text(scene)
-    menu=(src/'rally_menu.h').read_text()
+    (tmp/'rally/rally_menu_scene_host.h').write_text(scene)
+    menu=(src/'rally/rally_menu.h').read_text()
     a='   hud_sprite_draw(216,0,87+sel);'
     assert menu.count(a)==1
     menu=menu.replace('   hud_sprite_draw(4,2,10);\n'+a,
                       '   printf("PREVIEW-UI %u %d\\n",circuit_ticks,n);\n   observe_preview_sprites=1;\n   hud_sprite_draw(4,2,10);\n'+a)
     menu=menu.replace('if(sel+1<n)hud_sprite_draw(298,172,137);\n   }','if(sel+1<n)hud_sprite_draw(298,172,137);\n   }\n   observe_preview_sprites=0;')
-    (tmp/'rally_menu.h').write_text(menu)
+    (tmp/'rally/rally_menu.h').write_text(menu)
     main=(src/'main.c').read_text().replace('static void hud_sprite_px(int x, int y, int n)\n{',
       'static int observe_preview_sprites;\nstatic void hud_sprite_px(int x, int y, int n)\n{\n    if(observe_preview_sprites)printf("PREVIEW-SPRITE %d %d %d\\n",x,y,n);')
     (tmp/'main.c').write_text(main)

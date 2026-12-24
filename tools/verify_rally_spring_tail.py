@@ -126,7 +126,7 @@ def compare(name,lib,assets,live):
 
 def build_reference(tmp):
     src=Path(tmp)/'spring.c'
-    src.write_text('''#include "rally_drive.c"
+    src.write_text('''#include "rally/rally_sim_drive.c"
 int tail(const char *data,size_t size,float out[200]){
  rally_track t;
  if(!rally_track_read(data,size,&t))return 0;
@@ -136,7 +136,7 @@ int tail(const char *data,size_t size,float out[200]){
 }
 ''')
     dll=Path(tmp)/'spring.dylib'
-    subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src',src,'port/src/rally_car.c','-o',dll],check=True)
+    subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src',src,'port/src/rally/rally_sim_car.c','-o',dll],check=True)
     lib=C.CDLL(str(dll))
     lib.tail.argtypes=[C.c_char_p,C.c_size_t,C.POINTER(C.c_float)]
     lib.rally_suspension_step.argtypes=[C.POINTER(Suspension),C.POINTER(Contact),C.POINTER(SuspensionInput)]

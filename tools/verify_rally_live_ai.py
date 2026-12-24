@@ -14,7 +14,7 @@ class Output(C.Structure):_fields_=[(n,C.c_float) for n in ['steering','accelera
 class Vehicle(C.Structure):_fields_=[('position',C.c_int*3)]+[(n,C.c_int) for n in ['width','length','controlled']]+[(n,C.c_float) for n in ['speed','distance','lateral']]+[('flags',C.c_uint)]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--traces',type=Path,nargs='+',required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-live-ai'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 b=a.image.read_bytes();sha=hashlib.sha256(b).hexdigest();assert sha=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'live.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','-Iport/tests','port/src/rally_car.c','port/src/rally_drive.c','port/tests/rally_live_ai_bridge.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.live_drive_size.restype=C.c_size_t;l.live_export.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p]
+lib=a.output.resolve()/'live.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','-Iport/tests','port/src/rally/rally_sim_car.c','port/src/rally/rally_sim_drive.c','port/tests/rally_live_ai_bridge.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.live_drive_size.restype=C.c_size_t;l.live_export.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p]
 o=Original(b);o.run(0x25fca,0x2603c,max_instructions=3000000);expected_pace=0.;pace_error=0.
 def prescribed_target(u,addr,size,_):
  global pace_error

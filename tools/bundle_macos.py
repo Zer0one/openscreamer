@@ -87,9 +87,9 @@ def main():
                       'CFBundleName': 'OpenScreamer', 'CFBundleDisplayName': 'OpenScreamer',
                       'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version.rstrip('b'),
                       'CFBundleVersion': version.rstrip('b'), 'NSHighResolutionCapable': True}, out)
-    shutil.copy2(root / 'port/src/third_party/pod_glide/LICENSE', resources / 'licenses' / 'POD-Glide-MIT.txt')
+    shutil.copy2(root / 'port/src/common/third_party/pod_glide/LICENSE', resources / 'licenses' / 'POD-Glide-MIT.txt')
     shutil.copy2(root / 'LICENSE', resources / 'licenses' / 'OpenScreamer-GPL-3.0.txt')
-    shutil.copy2(root / 'port/src/nuked/opl3.h', resources / 'licenses' / 'Nuked-OPL3.txt')
+    shutil.copy2(root / 'port/src/common/nuked/opl3.h', resources / 'licenses' / 'Nuked-OPL3.txt')
     for package, name in [('sdl2', 'libSDL2-2.0.0.dylib'), ('sdl3', 'libSDL3.dylib')]:
         if name not in copied:
             continue

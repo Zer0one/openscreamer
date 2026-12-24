@@ -32,8 +32,8 @@ def compile_adapter(out):
     slide = source[source.index('static void car_reflection_slide('):source.index('static void s2_env_slide(const camera *cam)\n{')]
     rally_slide = source[source.index('static void view_direction('):source.index('static void to_view(')]
     (out/'adapter.c').write_text('''
-#include "reflection_uv.h"
-#include "rally_transform.h"
+#include "common/reflection_uv.h"
+#include "rally/rally_draw_transform.h"
 #include <string.h>
 typedef struct {int last[3];float sum[2],rate;} rally_reflection_motion;
 typedef struct {float x,y,z; rally_reflection_motion *rally_reflection;} scene_object;

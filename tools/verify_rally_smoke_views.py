@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from verify_rally_fog_sequence import fixtures, MENU, replay_media
-from verify_rally_spring_reach import link_probes
+from verify_rally_spring_reach import link_probes, source_copy
 
 PROFILES = [('low','256','metal'),('high','256','metal'),('low','65k','metal'),
             ('high','65k','metal'),('high','3dfx','metal'),('high','3dfx','opengl')]
@@ -39,8 +39,9 @@ def clock_table(reference):
 
 
 def probe(build, root, reference):
+    source_copy(root)
     src = Path('port/src')
-    host = (src/'rally_host.h').read_text()
+    host = (src/'rally/rally_race_host.h').read_text()
     rows = clock_table(reference)
     initializer = ',\n'.join('[%d][%d]={%d,%du,%du}'%(frame,car,*values)
                              for (frame,car),values in rows.items())
@@ -72,12 +73,12 @@ def probe(build, root, reference):
    }
   }
 '''+marker)
-    (root/'rally_host.h').write_text(host)
+    (root/'rally/rally_race_host.h').write_text(host)
     (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'rally_viewer.h').read_text()
+    viewer=(src/'rally/rally_race.h').read_text()
     marker='for(int i=0;i<rally_race_session.count;i++)rally_drive_publish_pose'
     assert viewer.count(marker)==1
-    (root/'rally_viewer.h').write_text(viewer.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker))
+    (root/'rally/rally_race.h').write_text(viewer.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker))
     return link_probes(build.resolve(),root,{'main':root/'main.c'})
 
 

@@ -61,9 +61,10 @@ def main():
 
     seed = random.Random(0xa9278)
     tested = 0
+    folder = {'s2': 'screamer2', 'rally': 'rally'}[engine]
     with TemporaryDirectory() as temp:
         wrapper = Path(temp) / 'levels.c'
-        wrapper.write_text(f'#include "{engine}_positional_sound.h"\n'
+        wrapper.write_text(f'#include "{folder}/{engine}_sound_position.h"\n'
                            f'{engine}_voice_levels measure(float *p,int x,int z,float h,int range,float oct,int f,int v)'
                            '{return '+engine+'_positional_sound(p,x,z,h,range,oct,f,v);}\n')
         library = wrapper.with_suffix('.dylib')

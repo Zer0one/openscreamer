@@ -121,7 +121,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         tmp=Path(d)
         wrapper=tmp/'view.c'
-        wrapper.write_text('''#include "mesh.h"
+        wrapper.write_text('''#include "common/mesh.h"
 static mesh vehicle;
 static mesh *lod(int b) { return b ? vehicle.detail+b-1 : &vehicle; }
 int load(const char *path) { return mesh_load_rally_vehicle(&vehicle,path); }
@@ -132,7 +132,7 @@ int face(int b,int i,int s,int f) { mesh *m=lod(b); return m->ordered_faces[m->f
         sdl=subprocess.check_output(['pkg-config','--cflags','sdl2'],text=True).split()
         lib=tmp/'views.dylib'
         subprocess.run(['cc','-shared','-fPIC','-DOS_PORT_IMPL','-Iport/src',*sdl,
-                        'port/src/mesh.c',wrapper,'-o',lib],check=True)
+                        'port/src/common/mesh.c',wrapper,'-o',lib],check=True)
         audit(ctypes.CDLL(str(lib)),tmp)
 
 

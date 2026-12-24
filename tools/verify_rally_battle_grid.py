@@ -96,8 +96,8 @@ def verify(name,pc,lib,base):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         dylib=Path(tmp)/'battle.dylib'
-        subprocess.run(['cc','-shared','-O2','port/src/rally_grid.c','port/src/rally_battle.c',
-                        'port/src/rally_frontend.c','port/src/rally_choice_disk.c','-o',str(dylib)],check=True)
+        subprocess.run(['cc','-Iport/src','-shared','-O2','port/src/rally/rally_sim_grid.c','port/src/rally/rally_race_battle.c',
+                        'port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','-o',str(dylib)],check=True)
         lib=C.CDLL(str(dylib))
         base=indexed('rally')[entries['rally']]
         report={}
