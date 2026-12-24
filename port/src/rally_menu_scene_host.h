@@ -221,8 +221,9 @@ static int rally_room_draw(int page,int selection,const rally_choice*choice,floa
  }
  g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;
  int count=group==2?1:group?4+rally_ui->profile.fifth[choice->team]:5;
- if(group==1){
-  /* 0x324a7: under each car its shadow, 30 units lower and away from the eye. */
+ if(group==1 && (os_highcolor() || os_renderer())){
+  /* 0x324a7: under each car its shadow, 30 units lower and away from the eye.
+   * The pages of STARTL and STARTH show none. Why is not established. */
   for(int i=0;i<count;i++){
    s2m_item*o=objects+count+i;const int*car=layout->target[i];*o=objects[i];
    strcpy(o->cont,"MENU11");strcpy(o->name,"ASHADOW");strcpy(o->lib,"MENU11/MAP1");
