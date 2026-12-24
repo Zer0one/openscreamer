@@ -20,7 +20,8 @@
  * The host layout for keyboard-only profiles is: left stick = the steering axis,
  * triggers = accelerate / brake axes, with the game's own treatment of an
  * axis (0x24e1c..): scaled to +-0x3ff, nothing under 0x66.  Buttons A / B and
- * the d-pad are switches, as keys are.
+ * the d-pad are switches, as keys are.  The first controller is the first
+ * player's, the next one the second's; the first works the menus.
  */
 #include <stdio.h>
 #include <string.h>
@@ -43,12 +44,19 @@ typedef struct {
 
 static controls_bindings g_bind[OS_PLAYERS];
 static SDL_GameController *g_pad[OS_PLAYERS];
+static int g_players = 1;                  /* how many are read: each has the next controller */
 static int g_ready, g_menu = 1;
 static rally_control_file g_rally_bindings;
 static int g_rally_custom[2], g_rally_menu_held, g_rally_menu_bindings, g_rally_menu_active;
 static int g_rally_have_bank, g_rally_menu_device;
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
 static SDL_Keycode g_start_key = SDLK_RETURN, g_back_key = SDLK_ESCAPE;   /* START and BACK (controls_start_back) */
+
+/* a DOS configuration with a joystick in it: that file says which player has which */
+static int pads_by_dos(void)
+{
+    return g_rally_custom[0] || g_rally_custom[1];
+}
 
 /* PC keyboard scan code -> SDL's, with the twin of the keys the PC cannot tell apart */
 static void scan_to_sdl(int scan, SDL_Scancode out[2])
@@ -103,7 +111,8 @@ void controls_init(const char *const key[6])
     /* DEFCTRL.CFG's six, for when there is no file */
     static const int def[6] = { 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d };
     const int rally = os_game() == OS_GAME_RALLY;
-    /* STARTL 0x29c24 reads two consecutive six-record keyboard/joystick banks. */
+    /* Rally's STARTL 0x29c24 reads two consecutive six-record keyboard/joystick banks; Screamer 2's
+       file has the same two, Screamer's one. */
     static const int rally_defaults[2][6] = {
         {0x48, 0x50, 0x4b, 0x4d, 0x36, 0x1d},
         {0x11, 0x2d, 0x1e, 0x20, 0x03, 0x02}
@@ -114,10 +123,12 @@ void controls_init(const char *const key[6])
     if (!f) f = os_config_open("DEFCTRL.CFG");
     g_rally_have_bank = g_rally_menu_active = g_rally_menu_held = g_rally_menu_bindings = 0;
     memset(g_rally_custom, 0, sizeof g_rally_custom);
+    g_players = 1;
     memset(g_bind, 0, sizeof g_bind);
     for (int p = 0; p < OS_PLAYERS; p++) pad_layout(&g_bind[p]);
     if (f) {
-        have = fread(rec, sizeof rec[0], rally ? 2 : 1, f) == (rally ? 2u : 1u);
+        have = (int)fread(rec, sizeof rec[0], os_game() == OS_GAME_SCREAMER ? 1 : 2, f);
+        if (rally && have < 2) have = 0;
         if (rally && have) {
             memcpy(g_rally_bindings.bank, rec, sizeof rec);
             g_rally_have_bank = 1;
@@ -144,12 +155,14 @@ void controls_init(const char *const key[6])
                 scan_to_sdl(scan, g_bind[player].key[i]);
             }
         }
+        if (os_game() == OS_GAME_SCREAMER2) scan_to_sdl(rally_defaults[1][i], g_bind[1].key[i]);
         /* a record that is a key, in use, counting on its positive side */
-        if (!rally && have && rec[0][i][0] == 1 && rec[0][i][2] == 1 && rec[0][i][5] == 1) {
-            SDL_Scancode k[2];
-            scan_to_sdl(rec[0][i][6], k);
-            if (k[0] != SDL_SCANCODE_UNKNOWN) { first[0] = k[0]; first[1] = k[1]; }
-        }
+        for (int player = 0; !rally && player < have; player++)
+            if (rec[player][i][0] == 1 && rec[player][i][2] == 1 && rec[player][i][5] == 1) {
+                SDL_Scancode k[2];
+                scan_to_sdl(rec[player][i][6], k);
+                if (k[0] != SDL_SCANCODE_UNKNOWN) memcpy(g_bind[player].key[i], k, sizeof k);
+            }
         if (key && key[i] && key[i][0]) {
             SDL_Scancode k = SDL_GetScancodeFromName(key[i]);
             if (k != SDL_SCANCODE_UNKNOWN) { first[0] = k; first[1] = SDL_SCANCODE_UNKNOWN; }
@@ -168,7 +181,7 @@ void controls_init(const char *const key[6])
         }
         g_rally_menu_device = enabled != 0;
     }
-    if (g_rally_custom[0] || g_rally_custom[1]) pad_find();
+    if (pads_by_dos()) pad_find();
     g_ready = 1;
 }
 
@@ -185,10 +198,9 @@ static int pad_player(SDL_JoystickID id)
     return -1;
 }
 
-/* how many controllers are taken, each player the next one */
 static int pads_wanted(void)
 {
-    return g_rally_custom[0] || g_rally_custom[1] ? 2 : 1;
+    return pads_by_dos() ? 2 : g_players;
 }
 
 static void pad_find(void)
@@ -200,6 +212,14 @@ static void pad_find(void)
     for (int p = 0; p < pads_wanted(); p++)
         for (int i = 0; !g_pad[p] && i < SDL_NumJoysticks(); i++)
             if (SDL_IsGameController(i) && pad_player(SDL_JoystickGetDeviceInstanceID(i)) < 0) g_pad[p] = SDL_GameControllerOpen(i);
+}
+
+/* a player above the first is there from the first time it is read */
+static void player_joins(int player)
+{
+    if (player < g_players) return;
+    g_players = player + 1;
+    pad_find();
 }
 
 void controls_menu_mode(int on) { g_menu = on; }
@@ -221,6 +241,7 @@ int controls_pad(int player, int sw[6])
         for (int k = 0; k < 6; k++) sw[k] = (bits >> k) & 1;
         return 1;
     }
+    player_joins(player);
     if (!g_pad[player]) pad_find();
     if (!g_pad[player]) return 0;
     SDL_GameControllerUpdate();
@@ -364,6 +385,14 @@ SDL_Keycode controls_rally_menu_key(player_input *me, SDL_Keycode event, int all
     return keys || g_rally_menu_held ? 0 : event;
 }
 
+static int key_free(SDL_Scancode key)
+{
+    for (int p = 0; p < g_players; p++)
+        for (int i = 0; i < 6; i++)
+            if (g_bind[p].key[i][0] == key) return 0;
+    return 1;
+}
+
 /* what a player holds now: the keys, and the controller with them */
 static void host_sample(int player, player_sample *now)
 {
@@ -374,16 +403,10 @@ static void host_sample(int player, player_sample *now)
     for (int i = 0; i < 6; i++) sw[i] = key_down(keys, b->key[i]);
     /* A and Z as well, when they are nobody's: Alt is a poor gear lever under a window manager */
     if (player == 0 && os_game() != OS_GAME_RALLY) {
-        int a_free = 1, z_free = 1;
-        for (int i = 0; i < 6; i++) {
-            if (b->key[i][0] == SDL_SCANCODE_A) a_free = 0;
-            if (b->key[i][0] == SDL_SCANCODE_Z) z_free = 0;
-        }
-        if (a_free && keys[SDL_SCANCODE_A]) sw[4] = 1;
-        if (z_free && keys[SDL_SCANCODE_Z]) sw[5] = 1;
+        if (keys[SDL_SCANCODE_A] && key_free(SDL_SCANCODE_A)) sw[4] = 1;
+        if (keys[SDL_SCANCODE_Z] && key_free(SDL_SCANCODE_Z)) sw[5] = 1;
     }
-    /* (Rally's second player: the keys alone, or what its DOS configuration says) */
-    if (player == 0 && g_pad[player]) {
+    if (g_pad[player] && (player == 0 || !pads_by_dos())) {
         for (int i = 0; i < 6; i++) sw[i] |= pad_button(player, i);
         now->stick = player_axis(SDL_GameControllerGetAxis(g_pad[player], b->steer));
         now->gas   = player_axis(SDL_GameControllerGetAxis(g_pad[player], b->gas));
@@ -401,6 +424,7 @@ static void host_sample(int player, player_sample *now)
 void controls_read(int player, player_input *me, controls_state *out)
 {
     if (!g_ready) controls_init(NULL);
+    player_joins(player);
     if (player < 2 && g_rally_custom[player]) {
         rally_custom_input(player, me, out, SDL_GetKeyboardState(NULL));
         me->sampled_kind_plus_one = g_rally_bindings.bank[player][2].kind + 1;

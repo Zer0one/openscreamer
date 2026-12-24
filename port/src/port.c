@@ -656,6 +656,7 @@ static void os_help(const char *me)
 "  left stick     steer                   right / left trigger   accelerate / brake\n"
 "  d-pad          steer                   A / B                  accelerate / brake\n"
 "  shoulders      gear up (right) / down (left)      Y  change view\n"
+"  a second controller is the second player's, in Screamer Rally's Battle\n"
 "  START = ENTER, BACK = ESC; in the menus the d-pad or stick moves, A chooses, B goes back\n"
 "  BACKSPACE      back onto the road     ESC leave the race (it asks first)\n"
 #ifdef MISTER_HYBRID

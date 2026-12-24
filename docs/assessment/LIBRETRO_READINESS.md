@@ -148,7 +148,8 @@ Already funnelled (read):
 
 - Events: every `SDL_PollEvent` in `main.c` is `poll_event` (`main.c:59-61`, `10502`), and the
   controller's buttons arrive as keys (`controls.c:554`).
-- The race's six controls: `controls_state` (`controls.h:16-25`), one read per step.
+- The race's six controls: `controls_state` (`player_input.h`), one read per player and step. B1 was
+  done on 24 December 2026: a core fills a `player_sample` per port and needs nothing of `controls.c`.
 - Present: for MiSTer the three renderer calls are already macros (`main.c:435-437`).
 - Clock: for MiSTer `SDL_GetTicks` is already replaced by a count of fields (`port.h:84`,
   `mister.h` "the clock").

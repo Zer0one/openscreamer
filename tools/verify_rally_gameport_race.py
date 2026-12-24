@@ -22,8 +22,11 @@ static int devices_count(void){
         if(!attach(0) || !attach(1))abort();
         int swap=atoi(getenv("RALLY_TEST_AXIS"));
         const int angle=swap?20480:-20480;
-        const int axes[4]={28672,angle,28672,-angle};
-        if(!move(2,axes,0))abort();
+        const int dos[4]={28672,angle,28672,-angle};
+        /* the port's own layout: the left stick and A, on each controller */
+        const int own[4]={angle,0,-angle,0};
+        const int port=getenv("RALLY_TEST_OWN_LAYOUT")!=NULL;
+        if(!move(2,port?own:dos,port?5:0))abort();
     }
     return SDL_NumJoysticks();
 }
@@ -48,7 +51,7 @@ def prepare(directory,binary,source=SRC):
     return lib
 
 
-def run(binary,data):
+def run(binary,data,own=False):
     with tempfile.TemporaryDirectory() as tmp:
         tmp=Path(tmp)
         media=tmp/'media'
@@ -59,7 +62,8 @@ def run(binary,data):
         config.mkdir()
         for f in (data/'CONFIG').iterdir():
             if f.name.upper()!='CONTROLS.CFG':(config/f.name).symlink_to(f)
-        (config/'CONTROLS.CFG').write_bytes(bindings(0,10,0))
+        # Without the file DEFCTRL.CFG's two key banks count, and each player has a controller.
+        if not own:(config/'CONTROLS.CFG').write_bytes(bindings(0,10,0))
         lib=prepare(tmp,binary)
         result={}
         for edition,backend in [('rally','metal'),('STARTH','metal'),('START65L','metal'),
@@ -76,6 +80,7 @@ def run(binary,data):
                              OS_RALLY_MENU_SCRIPT='XERRREEEEEEEEE',OS_RALLY_ATTRACT_TRACE='1',
                              OS_RALLY_BATTLE_CAPTURE=str(shot),OS_RALLY_SESSION_TRACE=str(trace),
                              OS_RALLY_CAPTURE_BATCH='1',OS_RALLY_FRAMES='100')
+                    if own:env['RALLY_TEST_OWN_LAYOUT']='1'
                     flags=['-res','low' if edition in ('rally','START65L') else 'high']
                     flags+=['-renderer','3dfx'] if edition=='rally-3dfx' else ['-colors','256' if edition in ('rally','STARTH') else '65k']
                     p=subprocess.run([binary,'-game','3','-data',media,'-home',home,'-backend',backend,*flags],
@@ -102,7 +107,8 @@ if __name__=='__main__':
     p.add_argument('--binary',type=Path,required=True)
     p.add_argument('--data',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--own-layout',action='store_true',help="the port's controller layout instead of a DOS joystick configuration")
     a=p.parse_args()
-    result=run(a.binary.resolve(),a.data.resolve())
+    result=run(a.binary.resolve(),a.data.resolve(),a.own_layout)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(result,indent=2)+'\n')

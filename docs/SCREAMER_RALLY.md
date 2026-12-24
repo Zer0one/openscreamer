@@ -49,8 +49,10 @@ races render at 640x480; high software/menu artwork is 640x400. `-colors 65k` se
 | Escape | Open the pause menu during a frontend race. In Arcade, choose Exit to return to the current circuit in Circuit Selection. Escape in the pause menu resumes the race. |
 
 Existing content bindings are honored. The shared controller adapter accepts
-left stick/D-pad, triggers or A/B and shoulder shift buttons; physical gamepad
-operation has not been verified. Physics runs at 25 Hz with interpolated drawing.
+left stick/D-pad, triggers or A/B and shoulder shift buttons. In Battle the first
+controller is player 1's and the second is player 2's, beside the two sets of keys; a
+DOS joystick configuration in `CONTROLS.CFG` decides instead when there is one.
+Physical gamepad operation has not been verified. Physics runs at 25 Hz with interpolated drawing.
 A rejected physical step pauses safely; R restarts.
 
 In menus use arrows and Enter; select Arcade/Championship/Time Attack, configure
