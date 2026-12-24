@@ -47,7 +47,7 @@ for resolution, renderer, backend in profiles:
         frames,=struct.unpack_from('<I',header,72)
         assert len(header)==96+frames*24
         # Native regression for this input sequence, distinct from a DOS trace.
-        expected_frames={7:6826,9:6864,10:6848,11:6848,12:6848}
+        expected_frames={7:6826,9:6864,10:6848,11:6848,12:6848,13:6848}
         assert frames==expected_frames[version],(version,frames)
         # Fixed inputs used by versions 5 to 7 of the standalone container.
         files=['GAME/CARS.DTR','GAME/MISC.DTR','MAP3/MAP3DAT.DTR','MAP3/MAP3OPP.SPL',

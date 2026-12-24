@@ -523,7 +523,9 @@ static float tyre_math(rally_tyre_state *out, const rally_tyre_input *in,rally_p
         if (float_bits(len) < 0x43960000) A[0] = A[1] = A[2] = 0.0f;
         else if (float_bits(len) < 0x447a0000) {
             const float f = !(1.0L >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
-            const float om2 = (float)(1.0L - f);
+            /* 0x194ec..0x1950b leaves 1 - f on the x87 stack and multiplies
+             * the three components by it; only the products are stored. */
+            const double om2 = rally_physics_before_v13(physics) ? (float)(1.0L - f) : 1.0 - f;
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * om2);
         }
     }

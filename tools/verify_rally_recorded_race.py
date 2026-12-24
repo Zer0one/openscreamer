@@ -72,7 +72,7 @@ def main(args):
             assert struct.unpack_from('<I',raw,344+0x158)[0]==1
             assert struct.unpack_from('<6i',raw,344+36)==((1,3,1,4,0,1) if args.custom else (2,2,-1,2,2,2))
             private=(home/'openscreamer.rally.replay3.osr').read_bytes()
-            assert struct.unpack_from('<I',private,8)[0]==12 and (private[7]>>1)==args.fifth
+            assert struct.unpack_from('<I',private,8)[0]==13 and (private[7]>>1)==args.fifth
             assert f'{saved.name} rank=1 records={count}' in race
             with digital.open() as control:
                 for at in range(count):

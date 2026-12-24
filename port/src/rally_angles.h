@@ -41,7 +41,7 @@ static inline float rally_angle_difference(float a,float b)
 static inline float rally_physics_difference(rally_physics physics,float a,float b)
 {
     double difference=(double)a-b;
-    return rally_wrap_difference(physics==RALLY_PHYSICS_DOS || physics==RALLY_PHYSICS_OSR_11?difference:(float)difference);
+    return rally_wrap_difference(physics==RALLY_PHYSICS_DOS || physics==RALLY_PHYSICS_OSR_11 || physics==RALLY_PHYSICS_OSR_12?difference:(float)difference);
 }
 
 /* STARTL 0x2ae40. Distance squares wrap as 32-bit integers. The heading
