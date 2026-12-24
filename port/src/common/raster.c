@@ -12,6 +12,7 @@
 
 #include "engine/content_profile.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
@@ -699,7 +700,11 @@ static int glide_order(const void *left, const void *right)
     return a < b ? -1 : a != b;
 }
 void glide_fail(const char *why)
-{ fprintf(stderr, "%s (3Dfx): %s\n", os_content_name(os_game()), why); glide_close(); exit(1); }
+{
+    char text[700];
+    snprintf(text, sizeof text, "%s (3Dfx): %s\n", os_content_name(os_game()), why);
+    os_fail(text);
+}
 void glide_prepare_target(void)
 {
     if (g_glide && (g_glide_w != (unsigned)FB_W || g_glide_h != (unsigned)FB_H)) glide_close();

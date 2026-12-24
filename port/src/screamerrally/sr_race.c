@@ -294,9 +294,9 @@ int sr_viewer(int argc,char **argv)
     if(sr_ui && sr_ui->from_menu)sr_ui_env(&sr_ui->race);
     int track=argc>2?atoi(argv[2]):getenv("OS_TRACK")?atoi(getenv("OS_TRACK")):1;
     int car=getenv("OS_CAR")?atoi(getenv("OS_CAR")):0;
-    if(track<1||track>7||car<0||car>4){fprintf(stderr,"Rally viewer: track 1..7 and OS_CAR=0..4 required\n");return 1;}
+    if(track<1||track>7||car<0||car>4){host_error("Rally viewer: track 1..7 and OS_CAR=0..4 required\n",NULL);return 1;}
     int condition=getenv("OS_COND")?atoi(getenv("OS_COND")):0;
-    if(condition<0 || condition>2){fprintf(stderr,"Rally: condition 0..2 required\n");return 1;}
+    if(condition<0 || condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
     const char *shot=argc>4&&!strcmp(argv[3],"--shot")?argv[4]:NULL;
     float at=argc>5?(float)atof(argv[5]):10.f;
     int detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->from_menu?sr_ui->race.detail:2;
@@ -315,12 +315,12 @@ int sr_viewer(int argc,char **argv)
         && (window || loading_capture)){
         int category=battle?4:championship?0:arcade?1:sr_ui->race.mode==SR_TIME_ATTACK?2:3;
         if(!sr_race_loading(track,category,window,loading_capture)){
-            fprintf(stderr,"Rally: failed to load track %d presentation\n",track);
+            char why[80];snprintf(why,sizeof why,"Rally: failed to load track %d presentation\n",track);host_error(why,NULL);
             return 1;
         }
     }
     if(window && !host_picture(FB_W,FB_H))return 1;
-    if(!rally_load_visibility()){fprintf(stderr,"Rally: unreadable VIS.TAB\n");return 1;}
+    if(!rally_load_visibility()){host_error("Rally: unreadable VIS.TAB\n",NULL);return 1;}
     os_rally_paths paths;
     if(!os_rally_content_paths(&paths,track,detail!=0,os_highcolor()?2:1,car+1,condition))return 1;
     char file[256];
@@ -344,12 +344,12 @@ int sr_viewer(int argc,char **argv)
         for(int i=0;i<g_nmat;i++)g_mat[i].texture_quality=quality;
     }
     static scene world;
-    if(scene_load_rally(&world,paths.graphics,paths.geometry)<=0){fprintf(stderr,"Rally viewer: scene did not load\n");return 1;}
+    if(scene_load_rally(&world,paths.graphics,paths.geometry)<=0){host_error("Rally viewer: scene did not load\n",NULL);return 1;}
     g_scene=&world;g_detail=detail&3;
     g_far_z=g_detail==3?0.f:43808.f;g_drawdist=g_detail==3?DRAWDIST_FAR:DRAWDIST_ORIGINAL;
     int td[11];
     snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dDAT.DTR",track,track);
-    if(!s2_track_data(file,td)){fprintf(stderr,"Rally viewer: missing TRACK_DATA\n");return 1;}
+    if(!s2_track_data(file,td)){host_error("Rally viewer: missing TRACK_DATA\n",NULL);return 1;}
     g_rally_track_far = detail==2 ? -td[0] : -(int)(td[0]*.8);
     if(g_detail!=3)g_far_z=(float)g_rally_track_far;
     g_ground_colour=os_highcolor()?(int)os_pixel565(os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255))):td[4]&255;
@@ -358,7 +358,7 @@ int sr_viewer(int argc,char **argv)
     if(condition) {
         snprintf(file,sizeof file,"%s/DEPTH%d.DPT",paths.graphics,condition==2?2:1);
         FILE*f=os_fopen(file,"rb");size_t wanted=os_highcolor()?sizeof g_dpt:65536;
-        g_fade_on=f && fread(g_dpt,1,wanted,f)==wanted;if(f)fclose(f);if(!g_fade_on){fprintf(stderr,"Rally: missing condition depth table\n");return 1;}
+        g_fade_on=f && fread(g_dpt,1,wanted,f)==wanted;if(f)fclose(f);if(!g_fade_on){host_error("Rally: missing condition depth table\n",NULL);return 1;}
         g_fade_near=condition==2?0:6000;g_fade_far=condition==2?25000:35000;
         g_ground_colour=condition==1?0:os_highcolor()?(int)os_pixel565(0xbdf7):0x13;
     }
@@ -372,20 +372,20 @@ int sr_viewer(int argc,char **argv)
     }
     static path route;
     snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dOPP.SPL",track,track);
-    if(path_build(&route,file)){fprintf(stderr,"Rally viewer: camera path did not load\n");return 1;}
+    if(path_build(&route,file)){host_error("Rally viewer: camera path did not load\n",NULL);return 1;}
     path_drape(&route);
     sky backdrop={0};
     /* Some supplied maps have no sky; that is represented by the content. */
-    if(condition!=2 && os_exists(paths.sky) && sky_load(&backdrop,paths.sky)){fprintf(stderr,"Rally viewer: damaged backdrop\n");return 1;}
+    if(condition!=2 && os_exists(paths.sky) && sky_load(&backdrop,paths.sky)){host_error("Rally viewer: damaged backdrop\n",NULL);return 1;}
     static mesh vehicle;
     if(!getenv("OS_NOCARS")) {
         snprintf(file,sizeof file,"%s.MLB",paths.car);int base=mlb_add(file);
         snprintf(file,sizeof file,"%s.3DX",paths.car);
-        if(base<0||mesh_load_rally_vehicle(&vehicle,file)){fprintf(stderr,"Rally viewer: car did not load\n");return 1;}
+        if(base<0||mesh_load_rally_vehicle(&vehicle,file)){host_error("Rally viewer: car did not load\n",NULL);return 1;}
         mesh_rebase(&vehicle,base);
         g_ncar=1;g_car[0]=(scene_object){.m=&vehicle,.radius=mesh_reach(&vehicle),.phase=-1};
         g_env_mat=mlb_add(paths.environment);
-        if(g_env_mat<0){fprintf(stderr,"Rally viewer: reflection library did not load\n");return 1;}
+        if(g_env_mat<0){host_error("Rally viewer: reflection library did not load\n",NULL);return 1;}
     }
     int drive_mode=(!shot && !getenv("OS_RALLY_VIEWER")) || getenv("OS_RALLY_RUN")!=NULL;
     const int original_projection = !drive_mode ? RALLY_PROJECT_OFF :
@@ -403,21 +403,23 @@ int sr_viewer(int argc,char **argv)
     sr_host_camera chase={.far_view=1,.view=3,.reflection_rate=.008f};
     if(getenv("OS_RALLY_VIEW")){
         int view=atoi(getenv("OS_RALLY_VIEW"));
-        if(view!=2 && view!=4 && view!=6 && view!=3){fprintf(stderr,"Rally: unsupported camera view %d\n",view);return 1;}
+        if(view!=2 && view!=4 && view!=6 && view!=3){char why[80];snprintf(why,sizeof why,"Rally: unsupported camera view %d\n",view);host_error(why,NULL);return 1;}
         chase.view=view;chase.far_view=view==3;
     }
     if(drive_mode) {
-        if(!sr_load_world(&paths)){fprintf(stderr,"Rally: invalid track collision data\n");return 1;}
+        if(!sr_load_world(&paths)){host_error("Rally: invalid track collision data\n",NULL);return 1;}
         camera start;path_at(&route,at,0,&start);
-        if(!g_ncar || !sr_prepare_drive(&drive,&paths,track,car,&start)){fprintf(stderr,"Rally: failed to initialize vehicle or terrain parameters\n");return 1;}
+        if(!g_ncar || !sr_prepare_drive(&drive,&paths,track,car,&start)){host_error("Rally: failed to initialize vehicle or terrain parameters\n",NULL);return 1;}
         start_drive=drive;
         if((getenv("OS_RALLY_RACE") || (!shot && !getenv("OS_RALLY_FREE"))) && !sr_host_session(&drive,track,car,&paths)){
-            fprintf(stderr,"Rally race: initialization failed\n");
+            const char why[]="Rally race: initialization failed\n";
             if(sr_ui && sr_ui->from_menu && sr_ui->race.mode==SR_TIME_ATTACK && sr_ui->dos_ghost.count){
                 sr_ui->return_to_garage=1;
                 sr_ui->from_menu=0;
+                fputs(why,stderr);                       /* (back to the garage: nobody has to be told) */
                 sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;
             }
+            host_error(why,NULL);
             return 1;
         }
         if(sr_session_on) {

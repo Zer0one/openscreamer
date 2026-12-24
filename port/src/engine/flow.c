@@ -4,7 +4,8 @@
  *
  * What runs on the coroutine is what main() used to do itself: a part, then the sound closed
  * and the program's state put back, then the part it named.  os_go still leaves a part from
- * anywhere inside it (a longjmp to the loop below, on the coroutine's own stack).
+ * anywhere inside it (a longjmp to the loop below, on the coroutine's own stack), and so does
+ * os_fail, after which no part follows: a game never ends the program itself.
  *
  * THE STACK is 8 MB, the size a program's first thread has on macOS and Linux.  Only what is
  * used is ever real memory.  OS_FLOWLOG=1 prints how much was used when the flow is stopped.
@@ -18,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "engine/content_profile.h"
 #include "engine/coroutine.h"
 #include "engine/flow.h"
 #include "host/host.h"
@@ -38,6 +40,7 @@ struct os_flow {
     int       shown;                    /* a part stopped at a picture */
     int       code;                     /* the last part's answer */
     int       other;                    /* the game whose part was asked for, not one of `games`; 0: none */
+    int       failed;                   /* os_fail: no part follows */
 };
 
 static os_flow *g_flow;                 /* the one that is running its parts now */
@@ -50,6 +53,34 @@ void os_go(int argc, const char *a1, const char *a2)
     glide_close();
     os_next(argc, a1, a2);
     longjmp(*g_next_part, 1);
+}
+
+/* A part's code finds out that the game cannot go on.  Outside a flow -- a check that links the
+   part by itself -- there is nobody to answer to, and the check ends. */
+_Noreturn void os_fail(const char *text)
+{
+    if (text) host_error(text, NULL);
+    glide_close();
+    os_flow *flow = g_flow;
+    if (flow && os_coroutine_inside(flow->routine)) {
+        flow->code = 1; flow->failed = 1;
+        longjmp(*g_next_part, 1);
+    }
+    exit(1);
+}
+
+/* back to the chooser when a game it started is left: its part is the next, if there is one */
+void os_return_to_launcher(void)
+{
+    if (!os_both_games() || !getenv("OS_GAME_CHOSEN")) return;
+    unsetenv("OS_GAME_CHOSEN");
+    unsetenv("OS_FROM_MENU");
+    unsetenv("OS_FROM_RACE");
+    unsetenv("OS_INTRO");
+    unsetenv("OS_INTRO_DONE");
+    if (!os_select_game(OS_GAME_SCREAMER)) os_fail(NULL);
+    os_select_renderer(0, 0);
+    os_next(1, NULL, NULL);
 }
 
 /*
@@ -84,6 +115,7 @@ static void parts(void *with)
             glide_close();
             if (!os_has_next()) return;
         }
+        if (flow->failed) return;
         if (!(flow->games & 1u << os_game())) { flow->other = os_game(); return; }   /* another engine's: the host stops this one */
         snd_close();
         os_state_restore();

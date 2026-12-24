@@ -53,6 +53,9 @@ void *os_keep_calloc(size_t n, size_t each);
  * (os_state_restore), keeping its window, its arguments and its directories.
  */
 void os_init(int argc, char **argv);    /* reads -d, -data, -home; the rest are the part's own arguments */
+#ifdef _WIN32
+int  os_console(void);                  /* what is printed can be read: a terminal, a file or a pipe */
+#endif
 int  os_dev(void);                      /* -d: the developer's keys are on */
 int  os_game(void);                     /* OS_GAME_* content identity, separate from launcher variant */
 int os_highcolor(void);
@@ -64,7 +67,7 @@ void os_select_renderer(int renderer, int highcolor);
 const char *os_graphics_path(const char *path, char *out, size_t cap);
 int  os_both_games(void);               /* both games' files were found and -game was not given */
 int os_game_available(int game);
-void os_select_game(int g);             /* both found: from now on game g (its folders, its check) */
+int  os_select_game(int g);             /* both found: from now on game g (its folders, its check); 0: its files cannot be used (the player was told) */
 const char *os_startup_argument(void);
 int  os_argc(void);
 char **os_argv(void);
@@ -72,7 +75,7 @@ void os_state_save(void);
 void os_state_restore(void);
 void os_next(int argc, const char *a1, const char *a2);   /* arguments of the part to run next */
 int  os_has_next(void);
-void os_return_to_launcher(void);        /* schedule the chooser when leaving a game launched from it */
+void os_return_to_launcher(void);        /* schedule the chooser when leaving a game launched from it (engine/flow.c) */
 void os_next_done(void);                 /* the next part's arguments have been taken */
 int  os_once(int id);                   /* 1 the first time it is asked about `id`, 0 after */
 void *os_slot(int id);                  /* a pointer that outlives the parts (window, renderer, texture), ids 0..15; what it points at must too (os_keep_calloc) */

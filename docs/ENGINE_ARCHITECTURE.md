@@ -296,7 +296,6 @@ What still names SDL outside `host/sdl/`, and what waits for it:
 | --- | --- | --- |
 | `common/raster.c` | The second thread that fills triangles: a thread, semaphores, atomic numbers. Private to the file; `OS_ONETHREAD` does without it | A thread service of the host, or none, when a host needs it (A4) |
 | `main.c` | `SDL_main.h`: on Windows the program starts in SDL. `main.c` is the SDL host's own file since it holds the one loop | With the second host: it moves to `host/sdl/` |
-| `host/port.c` | The name of the variable `SDL_VIDEODRIVER`, in the Windows error box. It is SDL's own variable and is read from the environment, not from the options | The error messages in the host, A4 |
 
 **The one loop, since the second step of A4** (24 December 2026). `main()` starts the games, then
 does one thing in a loop: a picture's worth of the game (`os_flow_frame`), and the picture on the
@@ -325,9 +324,7 @@ now goes through the host when Rally is on either side: `frame` says which game 
 made between two parts before, in the same order.
 
 What Rally's table had to change in Rally: its two requests to be called at the program's end
-(`atexit`, to close the sound), which were made again in every part. Stop closes the sound. A
-game that ends the program from inside (`exit(1)` where something cannot be loaded, three places
-in the common code) is not stopped, so the host closes the sound device at the end itself.
+(`atexit`, to close the sound), which were made again in every part. Stop closes the sound.
 
 Leaving each game and the chooser by the menus' own keys gives the pictures and the sound of the
 code before, and the program ends; so does a closed window, which is how every scenario of the
@@ -355,9 +352,51 @@ now has three tables and no part of its own for any game. The three `<game>_engi
 same entries in the same order; what differs is what each part begins with and what each game
 keeps over a stop, which each file says at its head.
 
-Still open after that, in A4: the Content entry (the check of a game's files is still in
-`host/port.c`), the launcher as an engine, the three `exit(1)` of the common code, and the sound
-device opened by the host instead of by the game's first sound.
+**No game ends the program** (the same day). Where the common code finds that a game cannot go on
+(a palette missing, the graphics card refusing a picture, a chosen game's files damaged, high
+resolution failing where there is nothing to fall back to) it calls `os_fail`: the player is
+told, the part is left as `os_go` leaves one, and `frame` answers `OS_FRAME_END` with 1. The
+host then stops the game as any other, so nothing is left to be done at the program's end and
+the last two `atexit` are gone. What a player must be told goes through one service of the host,
+`host_error`: on the terminal as before, and on Windows, where a program started from its icon
+has no terminal, in a box; until now only two of these messages had one. `exit` is left in three
+kinds of places: in `os_init`, before there is a game (the command line, no game found, no
+memory); in `os_state_save`, the same; and in `os_fail` itself for a check that runs a piece of
+the program without the bridge.
+
+**The passage from a menu to a race: what it is today, and what has to be decided.** Since the
+three tables it happens inside the engine as far as a host can see: menu and race are parts of
+one engine, and no host is asked. Inside, the menu still tells the race what to do by writing
+options, the race tells the menu the same way or in kept memory, and the program's data are put
+back in between. Read on this day's code, names set by one part for another:
+
+| | Set by the menu (or the race, for the way back) | Kept memory |
+| --- | --- | --- |
+| Screamer, 20 names | the race: `OS_CAR` `OS_DIFF` `OS_LAPS` `OS_MODE` `OS_CHEAT` `OS_GHOST` `OS_CHAMP` `OS_REPLAYFILE` `OS_NOMUSIC` `OS_NOSPEECH`; where the flow is: `OS_FROM_MENU` `OS_INTRO` `OS_INTRO_DONE` `OS_FROM_RACE_OPTS` `OS_CYCLE_AT` `OS_MENU_LINES`; what the menu wants back: `OS_CHAMP_RESULT` `OS_KEEP_CHEAT` `OS_KEEP_DIFF` `OS_KEEP_LAPS` | none |
+| Screamer 2, 18 names | the race: `OS_TRACK` `OS_CAR` `OS_TEAM` `OS_COND` `OS_DIFF` `OS_LAPS` `OS_S2GAME` `OS_S2LEAGUE` `OS_S2SEED` `OS_S2GHOST` `OS_S2ENTRIES` `OS_S2SETUP` `OS_S2SETUPNO` `OS_S2NAME` `OS_S2AUTO`; where the flow is: `OS_FROM_MENU` `OS_S2MENU3D` `OS_S2AGAINTEST` | slots 5 to 10: the menu, the race's result, the recorded race, the championship |
+| Rally, 6 names | the race: `OS_TRACK` `OS_CAR` `OS_COND` `OS_DIFF` `OS_RALLY_LAPS` `OS_RALLY_ENTRANTS` | slot 12: the menu's whole state, which has the same choices again |
+
+Most of these names are also the switches a tester gives, and `OS_CAR`, `OS_DIFF`, `OS_LAPS`,
+`OS_COND`, `OS_TRACK` and `OS_FROM_MENU` are read by more than one game. A typed order for a race
+would replace them, and this plan does not say how. To decide, before any code:
+
+1. One type for the three games with a tail for each, or a type for each game. The rules of the
+   games stay separate, and Rally has its type already (the choice in `sr_ui`), so a type for each,
+   in the same place and with the same name for the same thing, is the proposal.
+2. Which wins when a tester's switch and the menu's choice disagree. Today the last writer does,
+   and each menu treats some switches in its own way (`OS_KEEP_...`).
+3. What a game leaves behind for the next one. Today a name set by Screamer's menu reaches Screamer
+   2 (roadmap, "Screamer 2's race: what it has from Screamer's loop"). A typed order ends that, and
+   so changes behaviour in those cases.
+4. Whether an order stays over a stop, with the menu's state, or goes.
+
+The putting back of the program's data between menu and race stays in any case until an engine's
+state is an instance (A6).
+
+Still open in A4: that passage, the Content entry (the check of a game's files is still in
+`host/port.c`; it answers now instead of ending the process, and only the start ends on it),
+the launcher as an engine, and the sound device opened by the host instead of by the game's
+first sound.
 
 **Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
 reference set and the twenty stops and starts of each game, from the menu and from a race,

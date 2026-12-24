@@ -165,7 +165,7 @@ int s1_menu_run(int *track, int *car)
     mlb_load("build/dec/MENU/MENU.MLB");
     if (!pcx_load("build/dec/GRAF/MENU3L.PCX", bg[0], bgpal[0]) ||
         !pcx_load("build/dec/GRAF/MENU2L.PCX", bg[1], bgpal[1]) || !g_nfont || !g_nmenu_car) {
-        fprintf(stderr, "menu: its files are missing under build/dec (GRAF, MENU, LOCAL)\n");
+        host_error("menu: its files are missing under build/dec (GRAF, MENU, LOCAL)\n", NULL);
         return 0;
     }
     lens_set(1, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;

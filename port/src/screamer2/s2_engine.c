@@ -86,7 +86,7 @@ int s2_part(int argc, char **argv)
            -- unless OS_S2MENU3D=1 asks for the game's menu all the same (the menu's tests);
            OS_S2PLAINMENU=1: the port's own plain menu (s2_menu), as before the game's was in */
         if (!s2_available()) {
-            fprintf(stderr, "Screamer 2 is not in this build\n");
+            host_error("Screamer 2 is not in this build\n", NULL);
             return 0;
         }
         char dir[64], num[16];

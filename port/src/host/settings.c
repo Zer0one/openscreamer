@@ -113,7 +113,7 @@ void res_fail(const char *why)
         if (g_argc > 2 && g_argv[2]) snprintf(a2, sizeof a2, "%s", g_argv[2]);
         os_go(g_argc, g_argc > 1 ? a1 : NULL, g_argc > 2 ? a2 : NULL);
     }
-    exit(1);
+    os_fail(NULL);                           /* (a part that somebody runs without a flow) */
 }
 
 void res_init(void)
@@ -168,7 +168,7 @@ void res_init(void)
                 res_fail("its files are not there");
             }
         g_s = 2; FB_W = 640; FB_H = 400;
-        if (!getenv("OS_RES")) { g_cfg.starting = 1; cfg_save(); if (os_once(1)) atexit(res_started); }
+        if (!getenv("OS_RES")) { g_cfg.starting = 1; cfg_save(); }     /* (taken out again: res_started, at the first picture or when the game is stopped) */
     }
     g_3dfx_rows = os_renderer() && g_s == 2 && g_argc > 1 ? 80 : 0;
     FB_H += g_tall + g_3dfx_rows;

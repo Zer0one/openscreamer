@@ -7,6 +7,8 @@
 #include <string.h>
 #include "host/port.c"
 #include "engine/key_state.h"
+/* the host's, which this probe has not */
+void host_error(const char *text, const char *window) { (void)window; fputs(text, stderr); }
 static volatile int initialized = 17;
 static volatile int zeroed;
 volatile int common_value;

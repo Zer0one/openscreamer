@@ -12,7 +12,6 @@
 #include "engine/engine.h"
 #include "host/host.h"
 #include "host/port.h"
-#include "common/sound.h"
 #include "screamer/s1_engine.h"
 #include "screamer2/s2_engine.h"
 #include "screamerrally/sr_engine.h"
@@ -43,8 +42,6 @@ int main(int argc, char **argv)
     os_init(argc, argv);
     host_begin();
     os_state_save();
-    atexit(snd_close);          /* (a game that ends the program from inside -- exit(1) where something cannot be
-                                   loaded -- is not stopped: the sound device is closed all the same) */
     int every = 0, times = 0, shown = 0;
     if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &every, &times);
 
@@ -54,7 +51,12 @@ int main(int argc, char **argv)
     const os_frame_in in = { 0, 1 };            /* (the time is still asked by the loops themselves: engine.h) */
     os_frame_out out;
     for (;;) {
-        if (!game) { fprintf(stderr, "openscreamer: %s could not be started\n", engine->name); return 1; }
+        if (!game) {
+            char text[100];
+            snprintf(text, sizeof text, "openscreamer: %s could not be started\n", engine->name);
+            host_error(text, NULL);
+            return 1;
+        }
         engine->frame(game, &in, &out);
         if (out.picture) host_show();
         if (out.next == OS_FRAME_ON) {

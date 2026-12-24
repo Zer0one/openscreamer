@@ -1,6 +1,7 @@
 #define OS_PORT_IMPL
 #define _GNU_SOURCE
 #include "os_version.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/glide/render_3dfx.h"
 #include <string.h>
@@ -88,10 +89,6 @@ extern char __data_start__[], __data_end__[], __bss_start__[], __bss_end__[];
 #define _end         __bss_end__
 #elif !defined(__APPLE__)
 extern char __data_start[], _edata[], __bss_start[], _end[];
-#endif
-
-#ifdef _WIN32
-static void win_fatal(const char *text);
 #endif
 
 static int is_dir(const char *p)
@@ -429,7 +426,8 @@ static const char *const *const sets1[] = { data1, gfx1, none, none, high1 }, *c
     *const *const sets_rally[] = { data2, gfx_rally, none, none, none };
 
 
-static void game_check(void)
+/* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
+static int game_check(void)
 {
     char bad[2400] = "", path[1024], file[32];
     int files = 0, nbad = 0, hi = 1, packs = 0;
@@ -490,24 +488,20 @@ static void game_check(void)
     if (nbad) {
         printf("FAILED\n");
         fflush(stdout);
-        fprintf(stderr, "openscreamer: %d of the game's files cannot be used:%s\n"
-                        "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
-                        "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad,
-                        os_content_slug(K->game));
-#ifdef _WIN32
-        {
-            char text[2600];
-            snprintf(text, sizeof text, "%d of the game's files are missing or damaged:%.1800s\n\nPut a complete copy of the "
-                     "original Screamer (the folder that holds DATA and GFX) next to openscreamer.exe, named \"screamer\".", nbad, bad);
-            win_fatal(text);
-        }
-#endif
-        exit(1);
+        char text[2800], window[2600];
+        snprintf(text, sizeof text, "openscreamer: %d of the game's files cannot be used:%s\n"
+                 "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
+                 "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad, os_content_slug(K->game));
+        snprintf(window, sizeof window, "%d of the game's files are missing or damaged:%.1800s\n\nPut a complete copy of the "
+                 "original Screamer (the folder that holds DATA and GFX) next to the program, named \"%s\".", nbad, bad, os_content_slug(K->game));
+        host_error(text, window);
+        return 0;
     }
     if (K->packed) printf("OK (%d containers, %d files", packs, files);
     else           printf("OK (unpacked files");
     printf("%s)\n", hi ? "" : "; no high-resolution files: low resolution only");
     fflush(stdout);
+    return 1;
 }
 
 int os_exists(const char *path)
@@ -596,7 +590,7 @@ static void os_help(const char *me)
 #ifdef _WIN32
 /* WINDOWS: a program without a console prints nowhere.  Started from a
    terminal, what it prints goes there; else to openscreamer.log in the
-   settings folder.  If the game is not found, a box says so. */
+   settings folder, and what the player must be told in a box as well (host_error). */
 static int win_console;
 static void win_attach(void)
 {
@@ -619,11 +613,7 @@ static void win_output(void)
     setvbuf(stdout, NULL, _IONBF, 0); setvbuf(stderr, NULL, _IONBF, 0);
 }
 
-static void win_fatal(const char *text)
-{
-    if (!win_console && !getenv("SDL_VIDEODRIVER"))
-        MessageBoxA(NULL, text, "OpenScreamer", MB_OK | MB_ICONERROR);
-}
+int os_console(void) { return win_console; }
 #endif
 
 /* which game a data directory holds: Screamer 2's tracks are MAP1L01 (track, resolution,
@@ -803,20 +793,19 @@ void os_init(int argc, char **argv)
     if (!is_dir(K->data)) {
         printf("Checking game data ... FAILED\n");
         fflush(stdout);
-        fprintf(stderr, "openscreamer: no game at \"%s\".\n"
-                        "Say where your copy of Screamer is with -data DIR (the folder that holds its DATA and\n"
-                        "GFX folders), or put it next to the program as \"screamer\".\n", K->data);
-#ifdef _WIN32
-        win_fatal("The game was not found.\n\nOpenScreamer needs a copy of the original Screamer: put the game's folder "
-                  "(the one that holds DATA and GFX) next to openscreamer.exe, named \"screamer\".");
-#endif
+        char text[1200];
+        snprintf(text, sizeof text, "openscreamer: no game at \"%s\".\n"
+                 "Say where your copy of Screamer is with -data DIR (the folder that holds its DATA and\n"
+                 "GFX folders), or put it next to the program as \"screamer\".\n", K->data);
+        host_error(text, "The game was not found.\n\nOpenScreamer needs a copy of the original Screamer: put the game's folder "
+                         "(the one that holds DATA and GFX) next to the program, named \"screamer\".");
         exit(1);
     }
     if (K->renderer) K->colors = 1;
     if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY))) {
         fprintf(stderr, "3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n"); exit(1);
     }
-    game_check();
+    if (!game_check()) exit(1);
 }
 
 int os_backend(void) { return K ? K->backend : OS_BACKEND_DEFAULT; }
@@ -860,13 +849,13 @@ int   os_both_games(void) { return K && K->both; }
 /* BOTH GAMES FOUND (the chooser, main.c): from now on the other one -- its folders, its check,
    and none of the first one's containers kept */
 int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
-void os_select_game(int g)
+int os_select_game(int g)
 {
-    if(!os_game_available(g))return;
-    if(g==K->game){game_check();return;}
+    if(!os_game_available(g))return 1;                    /* (nothing to go to: the game in hand stays) */
+    if(g==K->game)return game_check();
     snprintf(K->data,sizeof K->data,"%s",K->found[g]);K->game=g;game_dirs();
     for(int i=0;i<PACKS;i++){free(K->pack[i].bytes);memset(&K->pack[i],0,sizeof K->pack[i]);}
-    game_check();
+    return game_check();
 }
 const char *os_startup_argument(void) { return K->argc>1 ? K->argv[1] : NULL; }
 int   os_argc(void) { return K->has_next ? K->next_argc : K->argc; }
@@ -894,19 +883,6 @@ void os_next(int argc, const char *a1, const char *a2)
     K->next_argv[argc] = NULL;
     K->next_argc = argc;
     K->has_next = argc > 0;
-}
-
-void os_return_to_launcher(void)
-{
-    if (!os_both_games() || !os_getenv("OS_GAME_CHOSEN")) return;
-    os_unsetenv("OS_GAME_CHOSEN");
-    os_unsetenv("OS_FROM_MENU");
-    os_unsetenv("OS_FROM_RACE");
-    os_unsetenv("OS_INTRO");
-    os_unsetenv("OS_INTRO_DONE");
-    os_select_game(OS_GAME_SCREAMER);
-    os_select_renderer(0, 0);
-    os_next(1, NULL, NULL);
 }
 
 const char *os_path(const char *path)

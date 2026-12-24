@@ -137,7 +137,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     if(g_launch.backend!=os_backend())host_window_close();
     os_select_backend(g_launch.backend);
     os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
-    os_select_game(profile->game);
+    if (!os_select_game(profile->game)) os_fail(NULL);
     res_started();
     os_go(1, NULL, NULL);
     return page;

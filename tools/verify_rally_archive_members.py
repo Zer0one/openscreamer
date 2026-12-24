@@ -114,6 +114,7 @@ def native(root):
     exe=root/'pack-reader'
     c='''
 #include "host/port.c"
+void host_error(const char *text,const char *window){(void)window;fputs(text,stderr);}
 int main(int argc,char **argv){
     static keep state; K=&state; K->packed=1;
     snprintf(K->dir_data,sizeof K->dir_data,"%s",argv[1]);

@@ -69,8 +69,18 @@ int  host_key_held(int place);          /* is it down now: a key by where it is,
 int  host_gui_held(void);               /* the Command or Windows key */
 void host_mouse_capture(int on);        /* the pointer is gone, and only its movements come */
 
+/* The player has to be told why something cannot be: `text` as a terminal has it (its line ends
+   in it), `window` the same for a host that shows it in a window of its own (NULL: `text`).
+   Comes back; it only tells.  A game that cannot go on: os_fail. */
+void host_error(const char *text, const char *window);
+
 /* on with another part of the game (argc, its arguments a1, a2); does not come back (engine/flow.c) */
 void os_go(int argc, const char *a1, const char *a2);
+
+/* The game cannot go on, from wherever this is found out: the player is told `text` (NULL: has
+   been told), the part is left, and `frame` answers that the game is over, with 1.  The host
+   stops it as any other.  Does not come back (engine/flow.c). */
+_Noreturn void os_fail(const char *text);
 
 /* the frames a second, at the top left of whatever is on the screen */
 void fps_toggle(void);

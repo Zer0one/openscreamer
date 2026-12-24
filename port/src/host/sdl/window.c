@@ -68,6 +68,18 @@ int host_memory_mb(void)
     return megabytes > 0 ? megabytes : 0;
 }
 
+/* On the terminal; on Windows, where a program started from its icon has none, in a box too. */
+void host_error(const char *text, const char *window)
+{
+    fputs(text, stderr);
+#ifdef _WIN32
+    if (!os_console() && !(getenv)("SDL_VIDEODRIVER"))       /* (SDL's own variable, not an option of the program: a test's screen) */
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenScreamer", window ? window : text, NULL);
+#else
+    (void)window;
+#endif
+}
+
 /* SDL's "dummy" screen */
 int host_no_screen_asked(void)
 {

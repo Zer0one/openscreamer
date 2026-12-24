@@ -9,6 +9,7 @@
 
 #include "engine/content_profile.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/materials.h"
 #include "common/mesh.h"
@@ -117,8 +118,10 @@ int mlb_read(const char *path, int base, uint8_t **storage)
         fclose(hf);
     }
     if (os_highcolor() && !hic_bytes) {
-        fprintf(stderr, "missing or damaged RGB565 palette: %s\n", hic_path);
-        free(hic); free(buf); exit(1);
+        char why[700];
+        snprintf(why, sizeof why, "missing or damaged RGB565 palette: %s\n", hic_path);
+        free(hic); free(buf);
+        os_fail(why);
     }
     const int stride = hic_bytes ? 32 : 16;
     /* Preserve original face byte offsets: every second slot of set 2 is metadata. */
