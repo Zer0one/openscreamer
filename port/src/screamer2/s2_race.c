@@ -188,7 +188,6 @@ void s2_race_begin(int track, const char *gfxdir)
     /* the sound: the game's own calls are answered by the port's mixer (s2_sim.c) */
     s2_sound_start(track);
     volumes_apply(1.0f);
-    if (os_once(2)) atexit(snd_close);
     if (!s2_race_start(track, g_s2_cond, n, team, model)) { fprintf(stderr, "screamer 2: the race did not start\n"); return; }
     g_s2_on = n;
     if (getenv("OS_S2MIRROR")) g_s2_mirror_on = atoi(getenv("OS_S2MIRROR")) != 0;

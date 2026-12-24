@@ -350,14 +350,10 @@ bridge over its two parts, and over the chooser's pages, which its menu shows. S
 and a game chosen there are two engines now, and the host stops the one and starts the other,
 for Screamer 2 as for Rally. Its request to be called at the program's end went.
 
-**The model for the other two.** For Screamer and for Screamer 2, one commit each:
-
-1. a table `<game>_engine` in `<game>_engine.c`, its entries the bridge's over that game's parts
-   alone (`1u << OS_GAME_...`), its part beginning with `part_begin`;
-2. the game's `atexit(snd_close)` removed (`s1_sound.c`, `s2_race.c`);
-3. `engine_of` in `main.c` answers with it, and the shared table loses the game. The chooser
-   stays with Screamer's table as long as its pages are Screamer's menu;
-4. the short reference set, `OS_RESTART` from the menu and from a race, then the full set.
+**Screamer 2 behind its table** (`screamer2/s2_engine.c`, the same day), the same way. The host
+now has three tables and no part of its own for any game. The three `<game>_engine.c` have the
+same entries in the same order; what differs is what each part begins with and what each game
+keeps over a stop, which each file says at its head.
 
 Still open after that, in A4: the Content entry (the check of a game's files is still in
 `host/port.c`), the launcher as an engine, the three `exit(1)` of the common code, and the sound

@@ -222,7 +222,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamer/s1_sound.c`, `.h` | Screamer's sounds. Engines, tyres, knocks, scenery, and the commentary. |
 | `screamer/s1_test.c`, `.h` | The tests of a race of Screamer: the robot driver and its log, things done at a set moment, what the race prints. |
 | `screamer2/s2_draw.c`, `.h` | Screamer 2's race as it is seen. Cars, smoke, sparks, obstacles, the cameras and the mirror. |
-| `screamer2/s2_engine.c`, `.h` | Screamer 2's parts, one after another: the game's menu or the port's plain one, or a race on the track of the command line. |
+| `screamer2/s2_engine.c`, `.h` | Screamer 2's entries for a host (since A4), and its parts, one after another: the game's menu or the port's plain one, or a race on the track of the command line. |
 | `screamer2/s2_hud.c`, `.h` | Screamer 2's race screen. Its texts, its dark boxes, the instruments and the end's lists. |
 | `screamer2/s2_hud_attract.c`, `.h` | The texts over Screamer 2's attract race. |
 | `screamer2/s2_hud_cockpit.c`, `.h` | The dashboard of Screamer 2's view from inside. |

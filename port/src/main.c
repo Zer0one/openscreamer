@@ -10,45 +10,18 @@
 
 #include "engine/content_profile.h"
 #include "engine/engine.h"
-#include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
-#include "host/settings.h"
 #include "common/sound.h"
 #include "screamer/s1_engine.h"
 #include "screamer2/s2_engine.h"
 #include "screamerrally/sr_engine.h"
 
-/*
- * THE GAMES AS THE HOST KNOWS THEM: by a table of entries each (engine/engine.h).
- *
- * Screamer (screamer/s1_engine.c) and Screamer Rally (screamerrally/sr_engine.c) have their
- * own; the chooser's pages are still shown by Screamer's menu, so it is behind Screamer's.
- * Screamer 2 has the one below until it has its own: the bridge again (engine/flow.h).
- */
-static int rest_part(int argc, char **argv)
-{
-    part_begin(argc, argv);
-    return s2_part(argc, argv);
-}
-static os_instance *rest_start(const os_start *how)
-{
-    return (os_instance *)os_flow_start(rest_part, 1u << OS_GAME_SCREAMER2, how);
-}
-static void rest_frame(os_instance *game, const os_frame_in *in, os_frame_out *out) { (void)in; os_flow_frame((os_flow *)game, out); }
-static void rest_sound(os_instance *game, int16_t *frames, int count) { (void)game; snd_frames(frames, count); }
-static void rest_stop(os_instance *game) { os_flow_stop((os_flow *)game); }
-
-static const os_engine rest_engine = {
-    OS_GAME_SCREAMER2, "Screamer 2",
-    rest_start, rest_frame, rest_sound,
-    NULL, NULL, NULL,
-    rest_stop
-};
-
+/* The games as the host knows them: by a table of entries each (engine/engine.h).  The
+   chooser's pages are shown by Screamer's menu, so they are behind Screamer's. */
 static const os_engine *engine_of(int game)
 {
-    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &rest_engine : &s1_engine;
+    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine : &s1_engine;
 }
 
 /*
