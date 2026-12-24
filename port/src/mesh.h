@@ -189,6 +189,7 @@ float mesh_reach(const mesh *m);
 
 /* Load every object in a .3DX into one indexed mesh. Returns 0 on success. */
 int mesh_load(mesh *m, const char *path);
+int mesh_load_ordered(mesh *m, const char *path);        /* with its authored face order, where it has one */
 int mesh_load_race_vehicle(mesh *m, const char *path);
 int mesh_load_rally_vehicle(mesh *m, const char *path);
 int mesh_rally_block_offset(const uint8_t name[4]);

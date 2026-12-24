@@ -191,6 +191,7 @@ static float    g_show_to_k;                       /* ... so much of the way: 0 
 static os_3dfx *g_glide,*g_rally_dial_gpu;
 static int g_rally_dial_cached[2];
 static int g_rally_paint_world, g_rally_menu_depth, g_rally_track_far;
+static int g_s2m_objects;                            /* (Screamer 2's menu draws its objects: s2m_draw) */
 static int g_rally_memory_profile;
 enum { RALLY_PROJECT_OFF, RALLY_PROJECT_GLIDE, RALLY_PROJECT_SOFTWARE_MIRROR, RALLY_PROJECT_SOFTWARE };
 static int g_rally_race_projection;
@@ -1700,7 +1701,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
     const int   fogged = fog > 0.0f;
     /* RGB565 routine 256 has half-transparent texels 240..255. They
      * must reach the blend branch, even on clear daytime tracks. */
-    const int   ordered_vehicle = id >= 0 && g_obj_painter[id].vehicle;
+    const int   ordered_vehicle = id >= 0 && (g_obj_painter[id].vehicle || (g_s2m_objects && g_obj_painter[id].ordered));
     /* smoke over a car: the program paints whole objects, the nearer by its own order last */
     const int   smoke_order = sprite && id >= 0 && os_game() == 2 && !os_renderer();
     const int   layered_glass = m->type == 256 && pm->highcolor && id >= 0 &&
@@ -2658,7 +2659,7 @@ static void draw_object(const scene_object *so, int id, int pass,
     const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite;
     const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world ||
                               /* (S2_3DFX 0x838e5 takes the row by the eye's side as Rally's 0x81eb5 does) */
-                              (piece && os_renderer() && os_game() == 2));
+                              (piece && os_renderer() && os_game() == 2) || g_s2m_objects);
     if (authored_vehicle && pass == 1) return;
     g_tex_phase = (so->phase < 0) ? (g_anim_clock & 0x3fff) : so->phase >> 2;
     g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
@@ -2995,7 +2996,7 @@ static void draw_object(const scene_object *so, int id, int pass,
                     lv.x = x; lv.z = z;
                 }
                 vtx o;
-                if (authored_vehicle && so->mat) {
+                if (ordered_faces && so->mat) {
                     /* The menu has already built the actor's three world axes.
                      * Its yaw field stays zero. Apply the axes to points and
                      * normals before the authored face and block ordering. */
@@ -11854,6 +11855,7 @@ static const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
     for (char *c = file + 10; *c; c++) *c = (char)toupper((unsigned char)*c);
     int rally_car=os_game()==OS_GAME_RALLY && !strncmp(cont,"CARS",4) && !strncmp(name,"AUTO",4);
     g_s2m_mesh[k].ok = (rally_car ? mesh_load_rally_vehicle(&g_s2m_mesh[k].m,file)
+                                  : os_game() == 2 ? mesh_load_ordered(&g_s2m_mesh[k].m,file)
                                   : mesh_load(&g_s2m_mesh[k].m,file)) == 0;
     if (!g_s2m_mesh[k].ok) { fprintf(stderr, "menu: no %s\n", file); return NULL; }
     for (int i = 0; i < g_s2m_nmlb; i++) if (!strcmp(g_s2m_mlb[i].lib, lib) && g_s2m_mlb[i].base >= 0) { mesh_rebase(&g_s2m_mesh[k].m, g_s2m_mlb[i].base); break; }
@@ -11967,10 +11969,12 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
                 g_ground_now = 0;
             }
     }
+    g_s2m_objects = os_game() == 2;                  /* (their faces in the authored order: the maps' houses over the ground) */
     for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < m; i++) draw_object(&obj[i], (room && g_s2m_have_scene ? g_s2m_scene.count : 0) + i, pass, &cam);
     g_scene = keep_scene;
     raster_flush();
+    g_s2m_objects = 0;
     if (room && g_rally_race_projection == RALLY_PROJECT_GLIDE)
         for (int y = 0; y < FB_H; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
     g_rally_menu_depth = 0;

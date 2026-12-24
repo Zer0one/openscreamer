@@ -124,7 +124,7 @@ static int load_face_rows(mesh *m, const uint8_t *data, long len, int bank)
     return 0;
 }
 
-enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE };
+enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE, ORDERED_MODEL };
 static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 {
     FILE *f = fopen(path, "rb");
@@ -138,7 +138,8 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
     }
     fclose(f);
     int r = mesh_load_at(m, buf, len);
-    if (r == 0 && kind != MODEL && len >= 0xc8 && rd32(buf+0x18) >= 0xc8 &&
+    if (r == 0 && kind == ORDERED_MODEL) mesh_load_face_order(m, buf, len);
+    else if (r == 0 && kind != MODEL && len >= 0xc8 && rd32(buf+0x18) >= 0xc8 &&
         rd32(buf+0x14) <= 13 && rd32(buf+0x4c) && rd32(buf+0x80)) {
         m->detail = calloc(2, sizeof *m->detail);
         if (!m->detail || mesh_load_bank(m->detail, buf, len, 1) ||
@@ -158,6 +159,7 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 }
 
 int mesh_load(mesh *m, const char *path) { return mesh_load_file(m, path, MODEL); }
+int mesh_load_ordered(mesh *m, const char *path) { return mesh_load_file(m, path, ORDERED_MODEL); }
 int mesh_load_race_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RACE_VEHICLE); }
 int mesh_load_rally_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RALLY_VEHICLE); }
 
