@@ -12,8 +12,10 @@ original programs.
   damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200
   or 640 x 400. This fork also reads the original RGB565 assets for the 65K software renderer
   and provides an experimental native 3Dfx-style renderer using Metal or OpenGL on macOS, with
-  640 x 480 high-resolution races. Two players
-  and the network game are not implemented.
+  640 x 480 high-resolution races. Two players on one screen (MULTIPLAYER, first row) race as
+  in the original: the first with the arrow keys, the second with W, X, A, D and 2 / 1 for the
+  gears, or each with a game controller; views on F1, F3, F4 and F5, F7, F8. The network game
+  is not implemented.
 
 **Beta.** Version numbers look like `0.4.12b`; `openscreamer --version` prints it.
 

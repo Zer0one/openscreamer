@@ -59,7 +59,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-3 | Main | TIME ATTACK, 3 GIRI / GIRI LIBERI | Against the clock and the ghost, or free laps | works | KEEP | |
 | S2-4 | Main | MULTIGIOCATORE | Opens the multiplayer page | works | KEEP | |
 | S2-5 | Main | IMPOSTAZIONI | Opens the settings | works | KEEP | |
-| S2-6 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | partial: the pages work with each player's race controls, the race is still one player's | BUILD (large) | Already in the roadmap. Read in the original on 24 December 2026: two cars and no computer cars, team, name, car and gearbox chosen in two halves with each player's race controls, no mirror, cockpit view, lap times, replay or records. Rally's Battle is the model for the two views only |
+| S2-6 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | works | KEEP | Built on 24 December 2026 as read in the original (NOTES2 S2-12): two cars and no computer cars, team, name, car and gearbox chosen in two halves with each player's race controls, two views one above the other, no mirror, cockpit view, lap times, replay or records. Still open: a whole race beside DOS update by update, listening, real controllers |
 | S2-7 | Multiplayer | GIOCO IN RETE | IPX network game, up to 4 players | failure text (INITIALIZZAZIONE RETE FALLITA) | DECIDED | Choice A |
 | S2-8 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | failure text (IMPOSSIBILE STABILIRE CONNESSIONE) | DECIDED | Choice B |
 | S2-9 | Settings | TRASMISSIONE | Automatic or manual | works | KEEP | |

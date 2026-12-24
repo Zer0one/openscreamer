@@ -1632,8 +1632,8 @@ Not read: the menu's league and custom screens, the ghost's file, the records' f
   `OS_S2LEAGUE`, `OS_S2SEED`, `OS_TEAM`.
 - **Not done / not read**: the car's CUSTOMIZE screen (six settings a car, `0x128aa4`,
   kept per team and car: championship and time attack use them); the league's own grid
-  order; what the game's best-times lists hold at first; two players on one screen (mode
-  0x40) -- left with the multiplayer; none of this was compared with the original running.
+  order; what the game's best-times lists hold at first; none of this was compared with the
+  original running.  (Two players on one screen, mode 0x40: S2-12.)
 
 ## S2-5zm. Patches on the road: the slots' memory was freed between parts — 2026-10-14
 
@@ -2787,4 +2787,88 @@ arcade path and Time Attack too.
   with ESC: 10 / 6 / 3 / 0, the player last; brakes changed from 3 to 4 and saved). STARTL and STARTH,
   the 256-colour programs: the one-player pages looked at, each in one of the two at least; the same
   texts at the same places.
-- **Not looked at:** the name, car and circuit pages of two players, a real network.
+- **Not looked at:** a real network.  (The name, car and circuit pages of two players: S2-12.)
+
+## S2-12. Two players on one machine (MOD. COMBATTIMENTO) — 2026-12-24
+
+Mode word `0x130d10` = 0x40: two cars and no others, each a player's. Read in STARTL (the same
+routines in STARTH, START65L, START65H and S2_3DFX) and seen in DOSBox with STARTL and STARTH.
+Code addresses below are the port's routine names; the program as installed has them 0x4c to
+0xac lower.
+
+**The way in.** MULTIPLAYER, first row (`0x3bf06`): the two banks of CONTROLS.CFG go to the two
+controls' records (`0x127708`, `0x1277c8`) and the teams' page opens.
+
+**The pages** (`0x3988d` teams and names, `0x3a870` cars and gearboxes): two halves, each player
+in his own with his six race controls -- accelerate = ENTER, brake = ESC, left, right, gear up =
+down, gear down = up (`0x38b2c`, "every control counts"). The keyboard's ESC goes back. Then the
+circuits (`0x4189f`), an ordinary page: the keyboard's arrows and ENTER, and the race starts.
+In the port both records are keys of its own while one of the two pages runs (`s2_menu_two`): key
+`0x60 + 8 x player + control`, held down for what the player holds, keys or controller
+(`controls_held`). A controller's buttons are the car's there, not the menus' arrows.
+
+**The race's record** (`0x339e7` case 3): mode 0x40, two cars, laps from the options, both
+players' team, car, letters and gearbox. NEMICI MULTIGIOCATORE has no part in it.
+
+**Set-up** (`0x2e1f3`): no cockpit and no mirror pictures; a starting view 6 becomes 2; camera 0
+(`0x1192f4`) follows car 0 and camera 1 (`0x1192f8`, made with `+0x40` = 1) car 1, both with the
+flags 0x29 (0x20: a half view); the trackside cameras are read into both. The second car has the
+second controls' record (`0x2f519`) and stands in front on the grid, place 1; the first is behind.
+
+**A frame**: both cameras are moved (`0x12dff`), each player has his own bend arrows (`0x454fc`
+with the player's number: `0x133080`, `0x133088`, `0x133090` by four bytes). The tyres' squeal
+has a slot a car (`0x1b36f`), the first car's engine is heard from the first camera and the
+second's from the second (`0x1f756`).
+
+**The picture** (`0x2b873`): camera 0 and the world, the screen moved on by half its rows, camera
+1 and the world, two black rows, the race screen. A half view is the camera's rows halved less 2
+(98 of 200, 198 of 400), the eye's line 0.65 of them cut to a whole number (63, 128); the scene
+fills one row more (DOS: rows 0 to 98). Black rows: 99 and 199; in the high-resolution programs
+198 and 398, and the rows after them (199, 399) keep the track's background colour; in S2_3DFX
+198 to 202 and 398 to 400 of its 400 rows. No mirror, no "1ST" over the leader. The port draws
+it as Rally's two views (`s2_render_two`, the sums of `sr_battle_render_views`).
+
+**View keys** (`0x132b4`): the first player F1, F3, F4 (views 2, 4, 3), the second F5, F7, F8;
+F2 and F6 (view 6) do nothing in a half view; none once the first player's car has been taken
+over by the game. In the port F5 is therefore not the pictures-a-second key while such a race
+is driven (`host_f5_game`; it is again in its pause and after its end), and C does nothing.
+
+**The race screen** (`0x45882`, per player `p`, rows + 100 p; while his car has not finished):
+bend arrow at row 10; the bar at row 3 with the other car's mark (`0x456fb`); the gap's message
+at row 0x23 for the one in second place; the lap at (8, 7) and the laps after it at row 0x10;
+the laurel at (0x10e, 0) in first place and the place at (0x11e, 7). No LAP, POSITION or times.
+The places are the game's (`0x2da06`): two cars exactly level (`+0x4b8` the same) are second and
+third, and nobody first -- its sums, with two cars as with four; a DOS picture shows a "3" too.
+WRONG WAY at row 10 of the car's half, on in every other second it has gone so (car `+0x20c`),
+not while the first camera is a trackside one. The start's lights once, at row 0x3c. The
+instruments always (`0x46b76`): dial at (0xee, 0x87), speed at (0x10b, 0x50 + 100), gear at
+(0x12b, 0x50 + 100), needle from (0x10f, 0xab) for the second player, a hundred rows up for the
+first.
+
+**The end** (`0x4746a`'s branch; `0x201ee`): a car that has done its laps is the game's to
+drive, its camera a trackside one (view 1, flags 0x2b), and its half shows "1ST POSITION" at row
+0x28 and its time at 0x3a. Both home: a darkened band (0, 0xb4, 0x140, 0x14) with RACE AGAIN and
+EXIT in its two halves, left / right / ENTER. RACE AGAIN is the same race; EXIT goes back to the
+teams' page. No replay, no best time kept.
+
+**Pause** (`0x2d7c0`): ESC, unless both cars are home: the ordinary pause list over the two halves.
+
+**Compared with DOS** (pictures of STARTL at 320 x 200 and of STARTH at 640 x 400, England by
+day): the two players' pages; the grid in the far view -- the places of bar, lap, place, laurel,
+dial, speed and gear agree to the pixel, and the scene by eye; the black rows and, in STARTH, the
+background-coloured rows 199 and 399; the pause list; the end's texts and band (the DOS picture
+of the end was made by writing the cars' flags, so its places are not a race's).
+**Only read in the program:** the view keys, the bend arrows, the gap's message, WRONG WAY, the
+finish camera, RACE AGAIN, the sounds; START65L, START65H and S2_3DFX altogether (the same
+routine and calls; no DOS picture taken).
+**Not compared:** a whole race update by update with both cars (the port's one-player car is the
+original's to the unit, S2-5w; the two-car comparison needs the DOS recorder extended to two
+controls' records); the collisions between the two; listening.
+
+**The port's own:** a second game controller is the second player's (the host's model: the first
+controller the first player's); the rumble is the first player's only; START on the first
+controller pauses, and after the finish and in the pause its buttons are the menus' -- the
+second controller's START, BACK, X and Y do nothing (the host's rule, Rally's Battle too: the
+first player's works the menus).
+Tests: `OS_S2GAME=64` starts such a race with no menu (the second player's car the next team's),
+`OS_S2ROBOT` gives both cars to the game's driver, `OS_S2VIEWLOG=1` prints the view keys.

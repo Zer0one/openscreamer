@@ -701,7 +701,7 @@ Then, on the new layout:
 
 | Work | After | Size | Recommended AI |
 | --- | --- | --- | --- |
-| Screamer 2: two players (design of 24 December) | A4, better A5 for Screamer 2's race | M–L: the split view and the two sets of controls are written once in `common/series` for Rally's Battle and Screamer 2 | Fable, high |
+| Screamer 2: two players (design of 24 December) | A4, better A5 for Screamer 2's race | Built on 24 December 2026 in Screamer 2's own files (NOTES2 S2-12); the split view has the same sums as Rally's Battle and is still written twice -- one routine in `common/series` for both is left for the move | Fable, high |
 | CONTROLS page in the launcher | A2 (launcher apart) and the two players | M | Opus, high |
 | Libretro C0, C1 | A4 | S–M, then M–L | Fable, high |
 

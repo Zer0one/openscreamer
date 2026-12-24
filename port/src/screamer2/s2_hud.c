@@ -149,6 +149,11 @@ void s2_hud_bend_draw(float dt)
     s2_hud_state h;
     (void)dt;
     if (!g_nfont || !g_nspr) return;
+    if (s2_two_players()) {                              /* (each player's, in his half) */
+        LAY_TOP();
+        for (int p = 0; p < 2; p++) { s2_hud_of(p, &h); if (h.bend >= 0 && !h.finished) s2_sprite_centred(p * 100 + 10, h.bend); }
+        return;
+    }
     s2_hud(&h);
     LAY_TOP();
     if (h.bend >= 0) s2_sprite_centred(0x32, h.bend);
@@ -160,11 +165,97 @@ void s2_sprite_centred(int y, int n)              /* 0x333c1 */
     hud_sprite_draw((320 - (g_spr[n].w / g_s + g_spr[n].ox / g_s)) / 2 - g_spr[n].ox / g_s / 2, y, n);
 }
 
+/*
+ * TWO PLAYERS: THE RACE SCREEN IN TWO HALVES (0x457d6's branch for the mode's 0x40, the
+ * instruments 0x46aca, the end 0x4707c).  Everything of a player is a hundred rows down for the
+ * second.  The instruments always: the dial (sprite 0x1a) at (0xee, 0x87 less a hundred for the
+ * first), the speed at (0x10b, 0x50) and the gear at (0x12b, 0x50), the needle from (0x10f, 0xab
+ * less a hundred).  While his car has not finished: the bend's arrow at row 10 (0x45450), the
+ * bar of the two cars at row 3 (0x4564f), the gap's message at row 0x23 for the one who is
+ * second, the lap at (8, 7) with the laps after it at row 0x10, the laurel at (0x10e, 0) for
+ * the one who is first and the place at (0x11e, 7).  No "LAP", no "POSITION", no times.  WRONG
+ * WAY at row 10 of a car's half, on in every other second it has gone so (car +0x20c) -- not
+ * while the first player's camera is a trackside one.  The start's lights once, at row 0x3c: in
+ * the upper half only.  A car that has finished: "1ST POSITION" at row 0x28 of its half and its
+ * time at 0x3a; both: the darkened band at the bottom with RACE AGAIN and EXIT in its two halves,
+ * left and right to choose, ENTER to take (s2_race.c).
+ */
+static float g_s2_two_speed[2], g_s2_two_revs[2];
+static void s2_hud_two_draw(float dt)
+{
+    s2_hud_state h[2];
+    char buf[64];
+    const int px = s2_screen_hi() ? 2 : 1;
+    s2_hud_of(0, &h[0]); s2_hud_of(1, &h[1]);
+    LAY_TOP();
+    for (int p = 0; p < 2; p++) {
+        const float k = powf(0.75f, 50.0f * dt);
+        const float ws = h[p].speed * 1.513f, wr = h[p].revs;
+        g_s2_two_speed[p] = ws + (g_s2_two_speed[p] - ws) * k;
+        g_s2_two_revs[p] = wr + (g_s2_two_revs[p] - wr) * k;
+        hud_sprite_draw(0xee, 0x87 - (1 - p) * 100, 0x1a);
+        snprintf(buf, sizeof buf, "%03d", (int)((g_s2_gt[28][0] | 0x20) == 'm' ? g_s2_two_speed[p] / 1.6f : g_s2_two_speed[p]));
+        s2_text(0x10b, p * 100 + 0x50, buf, 2, 5, 1);
+        snprintf(buf, sizeof buf, "%d", h[p].gear);
+        s2_text(0x12b, p * 100 + 0x50, buf, 2, 4, 2);
+        dash_needle(0x10f, 0xab - (1 - p) * 100, 0x1e, g_s2_two_revs[p] * 3.1415927f, 0x5b);
+    }
+    *h[0].message_left -= dt; if (*h[0].message_left < 0.0f) *h[0].message_left = 0.0f;
+    for (int p = 0; p < 2; p++) {
+        const int y = p * 100;
+        if (h[p].finished) continue;
+        if (h[p].bend >= 0 && !(s2_race_turns() & 0x10)) s2_sprite_centred(y + 10, h[p].bend);
+        s2_dark_box(0x6c, y + 4, 0x68, 7);
+        hud_sprite_draw(0x6c, y + 2, 0x25);
+        for (int i = 0; i < h[p].ncars && i < 4; i++)
+            if (h[p].car[i] != p) hud_sprite_draw((int)(160.0f - h[p].ahead[i] * 50.0f - 4.0f), y + 3, h[p].team[i] + 4);
+        hud_sprite_draw(0x9c, y + 3, 9);
+        if (*h[p].message_left > 0.0f && h[p].position == 2) {
+            if (h[p].message[1] == '+') s2_text_centred(y + 0x23, h[p].message, 8, 3, -1);
+            else s2_text_centred(y + 0x23, h[p].message, 7, 1, -1);
+        }
+        snprintf(buf, sizeof buf, "%d:", h[p].lap);
+        const int w = s2_text_px(0, 0, buf, 1, 1, 2, 0);
+        s2_text(8, y + 7, buf, 1, 1, 2);
+        snprintf(buf, sizeof buf, "%d", h[p].laps);
+        s2_text_px(w + 5 * px, (y + 0x10) * px, buf, 4, 1, 2, 1);
+        if (h[p].position == 1) hud_sprite_draw(0x10e, y, 0x72);
+        snprintf(buf, sizeof buf, "%d", h[p].position);
+        s2_text(0x11e, y + 7, buf, 1, 1, 2);
+    }
+    if (h[0].human_view != 1)
+        for (int p = 0; p < 2; p++) {
+            if (h[p].wrong_way) *h[p].wrong_time += dt; else *h[p].wrong_time = 0.0f;
+            if (((int)*h[p].wrong_time & 1) == 1) s2_text_centred(p * 100 + 10, g_s2_text[5], 0, 1, 2);
+        }
+    if (h[0].clock < 4.0f && !h[0].finished) s2_sprite_centred(0x3c, 0x42 + (int)h[0].clock);
+    /* the end (0x4707c) */
+    for (int p = 0; p < 2; p++) {
+        const int place = h[p].place_text;
+        if (!h[p].finished) continue;
+        snprintf(buf, sizeof buf, "%s %s", g_s2_gt[place >= 1 && place <= 4 ? place - 1 : 3], g_s2_gt[4]);
+        s2_text_centred(p * 100 + 0x28, buf, 0, 1, 2);
+        s2_clock(buf, sizeof buf, h[p].total);
+        s2_text_centred(p * 100 + 0x3a, buf, 0, 1, 2);
+    }
+    if (h[0].finished && h[1].finished) {
+        s2_dark_box(0, 0xb4, 0x140, 0x14);
+        for (int k = 0; k < 2; k++) {
+            const int lit = (k == g_s2_end_sel) && ((int)(g_s2_end_t * 3.0f) & 1);
+            const char *t = g_s2_gt[12 + k];
+            s2_text(k * 0xa0 + ((0xa0 - s2_text_wide(t, lit ? 8 : 7, 2)) >> 1), 0xb8, t, lit ? 8 : 7, lit ? 3 : 1, 2);
+        }
+        if (g_s2_end_t <= 0.0f) g_s2_end_sel = 0;
+        g_s2_end_t += dt > 0.0f ? dt : 0.0001f;
+    }
+}
+
 void s2_hud_draw(float dt)
 {
     s2_hud_state h;
     char buf[64];
     if (!g_nfont || !g_nspr) return;
+    if (s2_two_players()) { s2_hud_two_draw(dt); return; }
     s2_hud(&h);
     if (getenv("OS_S2ENDTEST")) { h.finished = 1; g_s2_end_t = (float)atof(getenv("OS_S2ENDTEST")); }   /* a test: the end's screen, so many seconds in */
     /*
