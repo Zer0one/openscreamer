@@ -124,7 +124,7 @@ def main():
     if not all(key in records for key in roots):
         raise ValueError('Missing normal entry point in compiled program')
     startup=next(key for key in records if key[1]=='rally_load_race_tables')
-    assert startup[1] in records[('port/src/main.c','session')]['calls']
+    assert startup[1] in records[('port/src/screamerrally/sr_engine.c','sr_part')]['calls']
     for row in records.values():
         row['references']=[target for target in row['references'] if target in symbols]
     def reach(start, include_pointers):

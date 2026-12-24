@@ -55,5 +55,6 @@ extern float g_race_clock;
 
 void track_data_load(const char *file);
 void race_restart(const path *r);
+int s1_race(int argc, char **argv);
 
 #endif

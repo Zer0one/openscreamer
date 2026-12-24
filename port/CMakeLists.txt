@@ -32,6 +32,7 @@ set(OS_SOURCES
   src/common/track.c
   src/common/track_test.c
   src/common/viewer.c
+  src/common/draw_report.c
   src/common/splines.c
   src/common/shadows.c
   src/common/rumble.c
@@ -44,6 +45,9 @@ set(OS_SOURCES
   src/screamer/s1_sim_markers.c
   src/screamer/s1_sim_player.c
   src/screamer/s1_race.c
+  src/screamer/s1_race_setup.c
+  src/screamer/s1_engine.c
+  src/screamer/s1_test.c
   src/screamer/s1_sim_collision.c
   src/screamer/s1_sim_ai.c
   src/screamer/s1_sim_props.c
@@ -119,6 +123,7 @@ set(OS_SOURCES
   src/screamerrally/sr_menu_scene_host.c
   src/screamerrally/sr_pause_host.c
   src/screamerrally/sr_race.c
+  src/screamerrally/sr_engine.c
   src/screamerrally/sr_race_attack.c
   src/screamerrally/sr_race_host.c
   src/screamerrally/sr_race_loading.c
