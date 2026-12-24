@@ -7350,6 +7350,7 @@ static void s2r_menu_tables(void)
 /* A MENU PAGE BY ITS ADDRESS (the game keeps the next page as its routine's address, 0x132494) */
 static void s2_dispatch(uint32_t at)
 {
+    s2_menu_page = at;                 /* (the port's: which page runs, for its own answers -- s2_menu.h) */
     switch (at) {
     case 0x38d8du: FUN_00038d8d(); break;
     case 0x394f5u: FUN_000394f5(); break;

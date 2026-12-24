@@ -168,7 +168,10 @@ void s2_menu_clear(uint8_t idx, int row, int rows);
 void s2_menu_materials(const char *cont, const char *name, int flags);
 void s2_menu_clip(int text, int x0, int y0, int x1, int y1);
 void s2_menu_blend(const int smoke[3], const int dust[3]);       /* 0x504f2 */
-int  controls_pad(int player, int sw[6]);                    /* controls.c: a player's game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
+void controls_held(int player, int sw[6]);                   /* controls.c: his six controls as held, keys and controller */
+void controls_players(int n);                                /* ... how many players are read */
+void controls_menu_mode(int on);                             /* ... the controller's buttons the menus' (1) or the car's (0) */
+int  controls_pad(int player, int sw[6]);                   /* controls.c: a player's game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
 void s2_menu_materials_go(const char *cont, const char *name);   /* 0x50165: a library let go */
 void s2_menu_materials_all_go(void);                             /* 0x50247: all of them */
 void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room);

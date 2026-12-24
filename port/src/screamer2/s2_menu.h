@@ -374,10 +374,56 @@ static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { if (!s2_menu_show_frame
    right, gear up = down, gear down = up.  The port sets the record so (CONTROLS.CFG's joystick
    lines are not read: a controller is the port's own, as in the race) and answers the button
    read 0x4cd69 with the controller's (controls_pad). */
+static uint32_t s2_menu_page;           /* the page that runs: its routine's address (s2_dispatch) */
 static uint32_t s2_menu_pad_bits;
+/*
+ * THE TWO PLAYERS' PAGES (0x3988d teams and names, 0x3a870 cars and gearboxes).  Each player works
+ * his half of the screen with his own six controls of the race, every one of them (0x38b2c with
+ * "every control counts"): accelerate = ENTER, brake = ESC, left, right, gear up = down, gear down
+ * = up.  The game reads them through the two controls' records (0x127708, 0x1277c8: copied by the
+ * network page from CONTROLS.CFG's two banks, 0x127588 and 0x127648), the first player's only when
+ * its setup has a joystick (0x11f298 -- SETUP.CFG as installed has it set).
+ * Here both records are keys while one of the two pages runs (s2_menu_page), and control k of
+ * player p has a key of the port's own, 0x60 + 8 p + k -- no key of the PC's is there -- which is
+ * down while the player holds that control: his keys or his game controller, as the race reads
+ * them (controls_held).  A controller's buttons are the car's on these pages, not the menus'
+ * arrows; its BACK is the keyboard's ESC still (back to the network page, as in the game).
+ */
+#define S2_MENU_HELD 0x60u
+static int s2_menu_two_was;
+static int s2_menu_two(void)
+{
+    const int two = s2_in_menu && (s2_menu_page == 0x3988du || s2_menu_page == 0x3a870u);
+    if (!two) {
+        if (s2_menu_two_was) {                       /* left: the first player's record is the menus' again */
+            I32(0x11f298) = 0;
+            for (uint32_t k = 0; k < 16; k++) U8(0x100002u + S2_MENU_HELD + k) = 0;
+            controls_menu_mode(1);
+            controls_players(1);
+            s2_menu_two_was = 0;
+        }
+        return 0;
+    }
+    controls_players(2);
+    controls_menu_mode(0);
+    for (uint32_t p = 0; p < 2; p++) {
+        int sw[6];
+        controls_held((int)p, sw);
+        for (uint32_t k = 0; k < 6; k++) {
+            const int entry[7] = { 1, 0, 1, 0, k < 2, 1, (int)(S2_MENU_HELD + 8 * p + k) };
+            for (uint32_t j = 0; j < 7; j++) I32(0x127708u + 0xc0u * p + k * 0x1c + j * 4) = entry[j];
+            U8(0x100002u + S2_MENU_HELD + 8 * p + k) = sw[k] != 0;
+        }
+    }
+    I32(0x11f298) = 1;
+    s2_menu_pad_bits = 0;
+    s2_menu_two_was = 1;
+    return 1;
+}
 static void s2_menu_pad(void)
 {
     int sw[6];
+    if (s2_menu_two()) return;
     if (!controls_pad(0, sw)) { I32(0x11f298) = 0; s2_menu_pad_bits = 0; return; }
     if (!I32(0x11f298))
         for (uint32_t k = 0; k < 6; k++) {

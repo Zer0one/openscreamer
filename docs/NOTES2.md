@@ -2779,7 +2779,10 @@ arcade path and Time Attack too.
   writes the program's own message for five seconds. The port answered "opened" and waited.
 - **Two players on one machine:** `0x4f6c4` gives the rows and the eye's line of the view (96 and
   49), and `0x134794` is moved on 102 rows for the lower half. The port drew one set of emblems
-  across both halves. The players' controls and the split screen are still not there.
+  across both halves. The players' controls: while one of the two pages runs both controls' records
+  are keys of the port's own (`0x60 + 8 x player + control` in the key table, where the PC has none),
+  held down by the host for what the player holds -- his keys or his controller, the race's own
+  bindings (`s2_menu_two`, `controls_held`); `0x38b2c` then reads them as the game does.
 - **League report, set-up editor** (2026-12-24): the same in STARTL and START65H (a league race left
   with ESC: 10 / 6 / 3 / 0, the player last; brakes changed from 3 to 4 and saved). STARTL and STARTH,
   the 256-colour programs: the one-player pages looked at, each in one of the two at least; the same

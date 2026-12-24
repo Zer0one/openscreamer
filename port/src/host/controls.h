@@ -37,5 +37,12 @@ const char *controls_key_name(int i);
 /* a player's game controller as the six controls held (accelerate, brake, left, right, gear up, gear
    down -- as controls_read takes them); 0 if there is none */
 int controls_pad(int player, int sw[6]);
+/* a player's six controls as they are held now, by keys or by the game controller (as
+   controls_read finds them, the triggers and the stick as switches): for a page that takes the
+   car's controls as its keys (Screamer 2's two players) */
+void controls_held(int player, int sw[6]);
+/* how many players are read from here on (1 .. OS_PLAYERS): a key of a player who is not there
+   is free for the first player's spare gear keys */
+void controls_players(int n);
 
 #endif

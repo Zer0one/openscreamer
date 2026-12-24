@@ -416,6 +416,25 @@ static void host_sample(int player, player_sample *now)
     }
 }
 
+void controls_held(int player, int sw[6])
+{
+    player_sample now;
+    int pad[6];
+    if (!g_ready) controls_init(NULL);
+    player_joins(player);
+    host_sample(player, &now);
+    for (int k = 0; k < 6; k++) sw[k] = now.held[k];
+    if (controls_pad(player, pad)) for (int k = 0; k < 6; k++) sw[k] |= pad[k];
+}
+
+void controls_players(int n)
+{
+    if (!g_ready) controls_init(NULL);
+    const int was = g_players;
+    g_players = n < 1 ? 1 : n > OS_PLAYERS ? OS_PLAYERS : n;
+    if (g_players > was) pad_find();
+}
+
 void controls_read(int player, player_input *me, controls_state *out)
 {
     if (!g_ready) controls_init(NULL);
