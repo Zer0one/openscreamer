@@ -1,5 +1,6 @@
 /*
- * s1_menu.c - Screamer's menu, and today the launcher's pages in it.
+ * s1_menu.c - Screamer's menu.  It also shows the launcher's two pages, as two more of its own:
+ * what they say and do is in launcher/launcher_pages.c.
  */
 
 #include <SDL.h>
@@ -35,7 +36,7 @@
 #include "screamer/s1_save_champ.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sound.h"
-#include "launcher/launcher_profile.h"
+#include "launcher/launcher_pages.h"
 #include "launcher/launcher_settings.h"
 
 #define MENU_CARS 16
@@ -152,10 +153,7 @@ int menu_run(int *track, int *car)
     text_lines("build/dec/LOCAL/MENU.TXT", g_menu_text, 60);
     for (int k = 0; k < 3; k++) strcpy(g_menu_text[62 + k], g_menu_text[5 + k]);     /* LOW / MID / HI DETAIL */
     strcpy(g_menu_text[65], "ULTRA DETAIL");
-    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
-    snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
-    strcpy(g_menu_text[79],"OPTIONS");
-    launcher_settings_load();launcher_options_text();
+    launcher_texts();
     car_spec specs[CAR_SPECS_MAX];
     int nspec = cars_dtr_load(specs, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
     if (g_nmenu_car > nspec) g_nmenu_car = nspec;
@@ -186,15 +184,12 @@ int menu_run(int *track, int *car)
     int scr_shown = -1, leaving_set = 0;
     float fade = 0.0f, fade_in = 0.6f;
     char page_sig[512] = "";
-    int traced_launcher = 0;
     Uint32 last_t = 0;
     int screen = 0, pick[2] = { 0, 0 }, loaded_screen = -1, loaded_pick = -1;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
     int page = 0, sel[11] = { 0 }, mode = 1, resume = 0, tick = 0;
-    if (os_both_games() && !getenv("OS_GAME_CHOSEN")) {
-        page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?3:0;
-        unsetenv("OS_BACKEND_FOCUS");
-    } else if (getenv("OS_MENU_LINES"))          /* 0x1fb04: each page keeps its line while the game runs */
+    if (launcher_open(&page, sel)) { }
+    else if (getenv("OS_MENU_LINES"))          /* 0x1fb04: each page keeps its line while the game runs */
         sscanf(getenv("OS_MENU_LINES"), "%d,%d,%d,%d,%d,%d,%d,%d", &sel[0], &sel[1], &sel[2], &sel[3], &sel[4], &sel[5], &sel[6], &sel[7]);
     pick[0] = g_cfg.track; pick[1] = g_cfg.car;  /* 0x203c4, 0x203c0: and the last track and car, from one day to the next (CHOICE.DAT) */
     static uint8_t bg_champ[FB_MAXW * FB_MAXH];
@@ -365,7 +360,7 @@ int menu_run(int *track, int *car)
         /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records */
         int want = page == 6 ? 5 : page == 8 ? 6 : page == -2 ? 4 : page == -1 ? (screen == 0 ? 3 : 2) : 0;
         /* 0x27f9c: the pages left alone for 30 s (0xedc) give way to the intro again */
-        idle = (want == 0 && page != PAGE_GAME && page != PAGE_LAUNCH_OPTIONS && !shotfile[0]) ? idle + dt : 0.0f;
+        idle = (want == 0 && !launcher_is_page(page) && !shotfile[0]) ? idle + dt : 0.0f;
         if (idle > 30.0f && result < 0 && !getenv("OS_NOINTRO") && !getenv("OS_MENU_KEYS")) { idle = 0.0f; result = 2; }
         if (!shotfile[0] && scr_shown >= 0 && (want != scr_shown || result >= 0)) {
             /* 0x29738: the screen that is left goes dark, standing still.  The
@@ -518,8 +513,9 @@ int menu_run(int *track, int *car)
         }
         if (page >= 0) {
             const menu_item *items = page == 0 ? g_page_main : page == 1 ? g_page_options
-                                   : page == 2 ? g_page_special : page == 7 ? g_page_records : page == PAGE_GAME ? g_page_game : page == PAGE_LAUNCH_OPTIONS ? g_page_launch_options : g_page_attack;
-            int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : page == PAGE_GAME ? launcher_entries() : page == PAGE_LAUNCH_OPTIONS ? 5 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+                                   : page == 2 ? g_page_special : page == 7 ? g_page_records : g_page_attack;
+            int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+            if (launcher_is_page(page)) items = launcher_items(page, &n);
             memcpy(g_pal, pal_main, sizeof g_pal);
             {
                 /* a page, or a line of it, that is not what the cubes spell: they
@@ -529,7 +525,7 @@ int menu_run(int *track, int *car)
                     strncat(sig, g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)], 40);
                     strcat(sig, "|");
                 }
-                if(page==PAGE_LAUNCH_OPTIONS && g_ms_shown==page && strcmp(sig,page_sig)) {ms_options_update();strcpy(page_sig,sig);}
+                if(launcher_values_turn(page) && g_ms_shown==page && strcmp(sig,page_sig)) {ms_options_update();strcpy(page_sig,sig);}
                 if (strcmp(sig, page_sig)) {
                     if (g_ms_shown == -1 || shotfile[0]) {
                         ms_page_build(items, n, sel[page], 1);
@@ -545,9 +541,7 @@ int menu_run(int *track, int *car)
                 }
                 ms_begin(bg_main);
                 camera c = ms_cam_port();
-                /* Centre the launcher below the original logos without shrinking its rows. */
-                if(page==PAGE_GAME)c.z=0.0f;
-                if(page==PAGE_LAUNCH_OPTIONS){c.y=LAUNCH_OPTIONS_DEPTH;c.z=0.0f;}
+                launcher_camera(page, &c);
                 view_setup(&c);
                 ms_letters_draw(&c);
                 for (int k = 0; k < steps; k++) ms_logos(dt);
@@ -560,26 +554,14 @@ int menu_run(int *track, int *car)
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, tex, NULL, NULL);
             SDL_RenderPresent(ren); res_started();
-            if (page == PAGE_GAME && !traced_launcher && getenv("OS_MENU_TRACE")) {
-                fprintf(stderr, "launcher displayed: selected=%d rows=%d\n", sel[page], n);
-                traced_launcher = 1;
-            }
+            launcher_shown(page, sel[page], n);
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) result = 0;
                 if(ev.type==SDL_MOUSEBUTTONDOWN && ev.button.button==SDL_BUTTON_LEFT &&
-                   (page==PAGE_GAME || page==PAGE_LAUNCH_OPTIONS)) {
+                   launcher_is_page(page)) {
                     /* SDL_RenderSetLogicalSize already converts mouse coordinates. */
-                    float my=(float)ev.button.y;
-                    float best=32.0f;int row=-1;
-                    for(int k=0;k<MS_LETTERS;k++)if(g_ml[k].used) {
-                        const ms_letter *letter=&g_ml[k];
-                        float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:4100.0f)-letter->pos[2];
-                        if(depth<=0)continue;
-                        float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*720.0f;
-                        float distance=fabsf(my-y);
-                        if(distance<best){best=distance;row=g_ml[k].line;}
-                    }
+                    int row=launcher_mouse_row(page,(float)ev.button.y);
                     if(row<0 || row>=n)continue;
                     sel[page]=row;ev.type=SDL_KEYDOWN;ev.key.keysym.sym=SDLK_RETURN;
                 }
@@ -602,41 +584,7 @@ int menu_run(int *track, int *car)
                     snd_play(it->value ? 2 : (page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || page == 1
                                              || (page == 2 && it->line == 28) || page == 7 ? 0 : 3);
                     if (it->value) *it->value = (*it->value + 1) % (it->max + 1);   /* 0x297d4 */
-                    else if(page==PAGE_LAUNCH_OPTIONS) {
-                        if(sel[page]==4){page=PAGE_GAME;break;}
-                        if(sel[page]==0)g_launch.res=!g_launch.res;
-                        if(sel[page]==1)g_launch.colors=!g_launch.colors;
-                        if(sel[page]==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
-                        if(sel[page]==3) {
-                            int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
-                            if(!os_gpu_backend_available(next))break;
-                            g_launch.backend=next;
-                        }
-                        launcher_settings_save();launcher_options_text();
-                    }
-                    else if(page==PAGE_GAME && it->line==79)page=PAGE_LAUNCH_OPTIONS;
-                    else if (page == PAGE_GAME) {                     /* the port's: the game chosen, kept, and begun */
-                        const os_launch_profile*profile=NULL;
-                        for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].label==it->line){profile=os_launch_profiles+i;break;}
-                        if(!profile)break;
-                        g_cfg.game = profile->saved_id;
-                        cfg_save();
-                        setenv("OS_GAME_CHOSEN", "1", 1);
-                        unsetenv("OS_INTRO_DONE");
-                        launcher_settings_save();
-                        setenv("OS_RES",g_launch.res?"high":"low",1);
-                        os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
-                                           profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
-                        if(g_launch.backend!=os_backend()) {
-                            SDL_DestroyTexture(os_slot(2));SDL_DestroyRenderer(os_slot(1));SDL_DestroyWindow(os_slot(0));
-                            os_slot_set(2,NULL);os_slot_set(1,NULL);os_slot_set(0,NULL);
-                        }
-                        os_select_backend(g_launch.backend);
-                        os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
-                        os_select_game(profile->game);
-                        res_started();
-                        os_go(1, NULL, NULL);
-                    }
+                    else if (launcher_is_page(page)) page = launcher_enter(page, sel[page], it);
                     else if (page == 1 && it->line == 21) page = 7;                 /* VIEW RECORDS */
                     else if (page == 7) { rec_track = it->line - 31; rec_sel = 0; page = 8; }   /* 0x2c844 */
                     /* every game starts with ENTER YOUR NAME, which then goes on
@@ -654,7 +602,7 @@ int menu_run(int *track, int *car)
                     else if (page == 2) { mode = it->line == 29 ? MODE_CONES : MODE_SLALOM; page = -2; next_page = -1; next_screen = 0; }
                     else if (page == 3) { mode = MODE_ATTACK; resume = it->line == 25; page = -2; next_page = -1; next_screen = 0; }
                     break;
-                case SDLK_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if(page==PAGE_LAUNCH_OPTIONS)page=PAGE_GAME; else if (page == PAGE_GAME) result = 0;
+                case SDLK_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if (launcher_is_page(page)) { if (!launcher_back(&page)) result = 0; }
                                   else if (page != 0) page = 0;
                                   else { result = 0; os_return_to_launcher(); }
                                   break;

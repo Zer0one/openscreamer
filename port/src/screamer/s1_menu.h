@@ -1,4 +1,4 @@
-/* s1_menu.h - Screamer's menu, and today the launcher's pages in it: see s1_menu.c */
+/* s1_menu.h - Screamer's menu, which also shows the launcher's two pages (launcher/launcher_pages.c): see s1_menu.c */
 #ifndef OPENSCREAMER_S1_MENU_H
 #define OPENSCREAMER_S1_MENU_H
 

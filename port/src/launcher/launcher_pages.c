@@ -1,0 +1,155 @@
+/*
+ * launcher_pages.c - the launcher's two pages: the choice of the game, and its options.  The
+ * port's own.  They are shown by Screamer's menu (screamer/s1_menu.c) as two more pages of its
+ * own, in its room of letters and with its keys: the menu asks here what they say, where they
+ * stand and what a choice on them does.
+ */
+
+#include <SDL.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "engine/content_profile.h"
+#include "host/port.h"
+#include "host/sdl/window.h"
+#include "host/settings.h"
+#include "common/glide/gpu_backend.h"
+#include "common/view.h"
+#include "screamer/s1_menu.h"
+#include "screamer/s1_menu_scene.h"
+#include "launcher/launcher_pages.h"
+#include "launcher/launcher_profile.h"
+#include "launcher/launcher_settings.h"
+
+/* the pages' lines, among the menu's texts */
+void launcher_texts(void)
+{
+    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
+    snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+    strcpy(g_menu_text[79],"OPTIONS");
+    launcher_settings_load();launcher_options_text();
+}
+
+/* 1: the menu opens on the launcher -- more than one game found and none chosen yet -- with
+   its page in *page and the lines lit in sel[] */
+int launcher_open(int *page, int sel[])
+{
+    if (!(os_both_games() && !getenv("OS_GAME_CHOSEN"))) return 0;
+    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?3:0;
+    unsetenv("OS_BACKEND_FOCUS");
+    return 1;
+}
+
+int launcher_is_page(int page)
+{
+    return page == PAGE_GAME || page == PAGE_LAUNCH_OPTIONS;
+}
+
+/* a page's lines, and how many */
+const menu_item *launcher_items(int page, int *n)
+{
+    if (page == PAGE_GAME) { *n = launcher_entries(); return g_page_game; }
+    *n = 5;
+    return g_page_launch_options;
+}
+
+/* the options' values change where they stand: only their letters turn, the page is not built again */
+int launcher_values_turn(int page)
+{
+    return page == PAGE_LAUNCH_OPTIONS;
+}
+
+/* the room's row the first line of the games' page is on; -1 for any other page */
+int launcher_first_row(const menu_item *items, int n)
+{
+    return items == g_page_game ? (n==6?3:4) : -1;
+}
+
+/* how high line i of a page is, y where the menu would have it: the games' page has its own
+   places when there are more lines than the game's pages have (six at most, rows 2..12) */
+int launcher_line_y(const menu_item *items, int n, int i, int y)
+{
+    return items==g_page_game && n>6 ? 600-i*520 : y;
+}
+
+void launcher_camera(int page, camera *c)
+{
+    /* Centre the launcher below the original logos without shrinking its rows. */
+    if(page==PAGE_GAME)c->z=0.0f;
+    if(page==PAGE_LAUNCH_OPTIONS){c->y=LAUNCH_OPTIONS_DEPTH;c->z=0.0f;}
+}
+
+/* OS_MENU_TRACE: said once, when the games' page has been shown */
+void launcher_shown(int page, int row, int n)
+{
+    static int traced;
+    if (page == PAGE_GAME && !traced && getenv("OS_MENU_TRACE")) {
+        fprintf(stderr, "launcher displayed: selected=%d rows=%d\n", row, n);
+        traced = 1;
+    }
+}
+
+/* a click at height my: the line under it, -1 for none */
+int launcher_mouse_row(int page, float my)
+{
+    float best=32.0f;int row=-1;
+    for(int k=0;k<MS_LETTERS;k++)if(g_ml[k].used) {
+        const ms_letter *letter=&g_ml[k];
+        float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:4100.0f)-letter->pos[2];
+        if(depth<=0)continue;
+        float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*720.0f;
+        float distance=fabsf(my-y);
+        if(distance<best){best=distance;row=g_ml[k].line;}
+    }
+    return row;
+}
+
+/* ENTER on line `row` (the item `it`); returns the page that is shown next */
+int launcher_enter(int page, int row, const menu_item *it)
+{
+    if(page==PAGE_LAUNCH_OPTIONS) {
+        if(row==4)return PAGE_GAME;
+        if(row==0)g_launch.res=!g_launch.res;
+        if(row==1)g_launch.colors=!g_launch.colors;
+        if(row==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
+        if(row==3) {
+            int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
+            if(!os_gpu_backend_available(next))return page;
+            g_launch.backend=next;
+        }
+        launcher_settings_save();launcher_options_text();
+        return page;
+    }
+    if(it->line==79)return PAGE_LAUNCH_OPTIONS;
+    /* the port's: the game chosen, kept, and begun */
+    const os_launch_profile*profile=NULL;
+    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].label==it->line){profile=os_launch_profiles+i;break;}
+    if(!profile)return page;
+    g_cfg.game = profile->saved_id;
+    cfg_save();
+    setenv("OS_GAME_CHOSEN", "1", 1);
+    unsetenv("OS_INTRO_DONE");
+    launcher_settings_save();
+    setenv("OS_RES",g_launch.res?"high":"low",1);
+    os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
+                       profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
+    if(g_launch.backend!=os_backend()) {
+        SDL_DestroyTexture(os_slot(2));SDL_DestroyRenderer(os_slot(1));SDL_DestroyWindow(os_slot(0));
+        os_slot_set(2,NULL);os_slot_set(1,NULL);os_slot_set(0,NULL);
+    }
+    os_select_backend(g_launch.backend);
+    os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
+    os_select_game(profile->game);
+    res_started();
+    os_go(1, NULL, NULL);
+    return page;
+}
+
+/* ESC: 1 with the page before in *page; 0 when it leaves the launcher, and the program */
+int launcher_back(int *page)
+{
+    if (*page == PAGE_LAUNCH_OPTIONS) { *page = PAGE_GAME; return 1; }
+    return 0;
+}

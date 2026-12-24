@@ -39,6 +39,7 @@ set(OS_SOURCES
   src/common/draw.c
   src/common/draw_frame.c
   src/launcher/launcher_settings.c
+  src/launcher/launcher_pages.c
   src/screamer/s1_draw.c
   src/screamer/s1_draw_smoke.c
   src/screamer/s1_save.c

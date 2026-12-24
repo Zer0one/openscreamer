@@ -18,6 +18,7 @@
 #include "screamer/s1_menu.h"
 #include "screamer/s1_menu_scene.h"
 #include "screamer/s1_sim_drive.h"
+#include "launcher/launcher_pages.h"
 #include "launcher/launcher_settings.h"
 
 ms_cam    g_mc;
@@ -117,13 +118,13 @@ void ms_page_build(const menu_item *items, int n, int sel, int fly)      /* 0x29
     memset(g_ml, 0, sizeof g_ml);
     const int *st = g_ms_fly[g_ms_style];
     float sx = (float)st[0], sy = (float)st[1];
-    int row = items == g_page_game ? (n==6?3:4) : 8 - n, at = 0;
+    int row = launcher_first_row(items, n) >= 0 ? launcher_first_row(items, n) : 8 - n, at = 0;
     for (int i = 0; i < n; i++, row += 2) {
         const char *text = g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)];
         int len = (int)strlen(text);
         int x = 0x1200 - (((len - 1) * -0x280 + 0x2400) >> 1), y = row * -0x180 + 0x820;
         /* the game's pages have six lines at most (rows 2..12) */
-        if(items==g_page_game && n>6)y=600-i*520;
+        y = launcher_line_y(items, n, i, y);
         for (int k = 0; k < len && at < MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;
