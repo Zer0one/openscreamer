@@ -55,6 +55,9 @@ const uint8_t *pal_darker(float share);
 uint32_t show_pixel(os_pixel p, const uint32_t *pal);
 const uint32_t *show_palette(void);
 void show_pixels(const os_pixel *pixels, int rows);
+/* the picture as it stands swapped left to right, top to bottom, or both (Screamer's 0x1075f
+   and 0x107a1, which it does to the finished 3D picture before the instruments go on) */
+void picture_turn(int mirrored, int upside_down);
 void pic_put(const uint8_t *pic, int scene);
 uint32_t mix(uint32_t a, uint32_t b, float t);
 os_pixel high_fade(uint16_t c, const uint8_t *fade);

@@ -156,8 +156,8 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
 void s1_ms_options_update(void)
 {
     int first=0;
-    for(int row=0;row<5;row++) {
-        const char *text=g_menu_text[74+row];
+    for(int row=0;row<LAUNCH_OPTIONS_LINES;row++) {
+        const char *text=g_menu_text[g_page_launch_options[row].line];
         int length=(int)strlen(text),changed=0;
         for(int k=LAUNCH_VALUE_AT;k<length;k++)
             if(g_ml[first+k].next_code!=(unsigned char)text[k]-0x20)changed=1;

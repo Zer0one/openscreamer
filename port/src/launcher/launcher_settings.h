@@ -16,13 +16,20 @@
 
 extern s1_menu_item g_page_game[5];
 extern s1_menu_item g_page_launch_options[];
-extern struct launch { int res, colors, renderer, backend, loaded; } g_launch;
+/* The options' page: SCREEN, COLORS, RENDER, MIRROR, UPDOWN, BACKEND, BACK. */
+#define LAUNCH_OPTIONS_LINES 7
+#define LAUNCH_ROW_BACKEND 5
+
+extern struct launch { int res, colors, renderer, backend, mirror, updown, loaded; } g_launch;
 
 void launcher_settings_load(void);
 void launcher_settings_save(void);
 int launcher_res(void);
 void launcher_res_low(void);
 void launcher_options_text(void);
+/* the picture's two turns as the launcher has them, for the game that is begun: the run's
+   options OS_MIRROR and OS_UPDOWN, which a game asks for (off: not given) */
+void launcher_picture_options(void);
 int launcher_entries(void);
 int launcher_selection(int saved);
 

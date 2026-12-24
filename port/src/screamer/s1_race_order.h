@@ -78,6 +78,11 @@ const s1_race_order *s1_race_order_now(void);
 /* the order a race without the menu gets: each option, or the value the race has without it */
 void s1_race_order_from_options(s1_race_order *order);
 
+/* THE PICTURE'S TWO TURNS as the launcher's options have them (OS_MIRROR, OS_UPDOWN; off: not
+   given), as bits of the option word: the game's own MIRRO and UPDOW, 0x10 and 0x20.  A race
+   has them with its typed words; a replay is run by the word it was recorded with. */
+int s1_race_order_turns(void);
+
 /* the menu's order (or the intro's), in force from here */
 void s1_race_order_give(const s1_race_order *order);
 

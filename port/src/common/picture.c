@@ -162,6 +162,22 @@ void show_pixels(const os_pixel *pixels, int rows)
 }
 
 /* a whole-screen picture (200 rows) put in the middle of the screen */
+void picture_turn(int mirrored, int upside_down)
+{
+    if (mirrored)
+        for (int y = 0; y < FB_H; y++)
+            for (int x = 0; x < FB_W / 2; x++) {
+                os_pixel t = fb[y * FB_W + x];
+                fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
+            }
+    if (upside_down)
+        for (int y = 0; y < FB_H / 2; y++)
+            for (int x = 0; x < FB_W; x++) {
+                os_pixel t = fb[y * FB_W + x];
+                fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
+            }
+}
+
 void pic_put(const uint8_t *pic, int scene)
 {
     const int top = g_tall / 2 * FB_W, rows = FB_H - g_tall, n = FB_W * rows;

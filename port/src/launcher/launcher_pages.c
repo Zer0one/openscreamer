@@ -36,7 +36,7 @@ void launcher_texts(void)
 int launcher_open(int *page, int sel[])
 {
     if (!(os_both_games() && !getenv("OS_GAME_CHOSEN"))) return 0;
-    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?3:0;
+    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?LAUNCH_ROW_BACKEND:0;
     unsetenv("OS_BACKEND_FOCUS");
     return 1;
 }
@@ -50,7 +50,7 @@ int launcher_is_page(int page)
 const s1_menu_item *launcher_items(int page, int *n)
 {
     if (page == PAGE_GAME) { *n = launcher_entries(); return g_page_game; }
-    *n = 5;
+    *n = LAUNCH_OPTIONS_LINES;
     return g_page_launch_options;
 }
 
@@ -109,11 +109,13 @@ int launcher_mouse_row(int page, float my)
 int launcher_enter(int page, int row, const s1_menu_item *it)
 {
     if(page==PAGE_LAUNCH_OPTIONS) {
-        if(row==4)return PAGE_GAME;
+        if(row==LAUNCH_OPTIONS_LINES-1)return PAGE_GAME;
         if(row==0)g_launch.res=!g_launch.res;
         if(row==1)g_launch.colors=!g_launch.colors;
         if(row==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
-        if(row==3) {
+        if(row==3)g_launch.mirror=!g_launch.mirror;
+        if(row==4)g_launch.updown=!g_launch.updown;
+        if(row==LAUNCH_ROW_BACKEND) {
             int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
             if(!os_gpu_backend_available(next))return page;
             g_launch.backend=next;
@@ -132,6 +134,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     unsetenv("OS_INTRO_DONE");
     launcher_settings_save();
     setenv("OS_RES",g_launch.res?"high":"low",1);
+    launcher_picture_options();
     os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
                        profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
     if(g_launch.backend!=os_backend())host_window_close();

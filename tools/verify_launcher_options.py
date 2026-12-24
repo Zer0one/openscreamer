@@ -13,10 +13,12 @@ args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 cases = []
 for row, key, y, expected, cubes in [
-    (0, 'resolution', 265, 1, 7),
-    (1, 'colors', 344, 1, 3),
-    (2, 'renderer', 422, 1, 8),
-    (3, 'backend', 501, 2, 6),
+    (0, 'resolution', 186, 1, 7),
+    (1, 'colors', 265, 1, 3),
+    (2, 'renderer', 344, 1, 8),
+    (3, 'mirrored', 422, 1, 3),
+    (4, 'upside_down', 501, 1, 3),
+    (5, 'backend', 580, 2, 6),
 ]:
     folder = (args.output / key).resolve()
     folder.mkdir(exist_ok=True)
@@ -32,6 +34,9 @@ for row, key, y, expected, cubes in [
                        timeout=60, check=True)
     settings = dict(line.split('=') for line in (folder / 'launcher.cfg').read_text().splitlines())
     assert int(settings[key]) == expected, (key, settings)
+    # the picture's two turns are off unless their own line is clicked
+    for turn in ('mirrored', 'upside_down'):
+        assert int(settings[turn]) == (1 if key == turn else 0), (key, settings)
     text = log.read_text()
     assert f'row={row} cubes={cubes} delay=0.045' in text, (key, text[-1000:])
     cases.append(dict(option=key, value=expected, rotating_value_cubes=cubes, log=str(log)))

@@ -45,7 +45,7 @@ typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
 static menu_car g_menu_car[MENU_CARS];
 static int      g_nmenu_car;
 static char     g_menu_track[12][24];             /* 7..12: the same six, driven the other way */
-char     g_menu_text[81][40];
+char     g_menu_text[83][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
@@ -704,7 +704,7 @@ int s1_menu_run(s1_race_order *order)
         order->music = g_opt_music != 0;
         order->mode = mode == S1_MODE_CONES || mode == S1_MODE_SLALOM || mode == S1_MODE_ATTACK ? mode : 1;
         order->ghost = mode == S1_MODE_ATTACK && resume;
-        order->cheat = cheat_word;
+        order->cheat = cheat_word | s1_race_order_turns();
         if (mode == 2 && result == 1) {          /* 0x28ef6: three laps, the league's opponents */
             static const int file[4] = { 0, 1, 2, 4 };
             order->difficulty = file[s1_champ_stage_at(g_ch.stage).league & 3];

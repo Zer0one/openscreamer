@@ -179,7 +179,7 @@ def rally(root):
 
 def start():
     yield dict(name='start-options', about='the first page and its options, then Screamer 2 with them', game=0, short=True,
-               script=',...D.D.D.E..R..D.R..D.R..D.R..X..,U.U.E,,,,')
+               script=',...D.D.D.E..R..D.R..D.R..D.D.D.R..X..,U.U.E,,,,')
     for n, down in ((1, ''), (3, 'D.D.')):
         yield dict(name=f'start-game{n}', about='the first page into a game', game=0, script=f',...{down}E,,,E..,E..,')
 

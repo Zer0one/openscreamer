@@ -28,6 +28,12 @@ s1_kept *s1_kept_get(void)
     return k;
 }
 
+int s1_race_order_turns(void)
+{
+    const char *mirror = getenv("OS_MIRROR"), *updown = getenv("OS_UPDOWN");
+    return (mirror && atoi(mirror) ? 0x10 : 0) | (updown && atoi(updown) ? 0x20 : 0);
+}
+
 void s1_race_order_from_options(s1_race_order *order)
 {
     const char *mode = getenv("OS_MODE"), *file = getenv("OS_REPLAYFILE");
@@ -44,6 +50,7 @@ void s1_race_order_from_options(s1_race_order *order)
     order->intro = getenv("OS_INTRO") != NULL;
     order->speech = getenv("OS_NOSPEECH") == NULL;
     order->music = getenv("OS_NOMUSIC") == NULL;
+    if (!file) order->cheat |= s1_race_order_turns();
     if (file) {
         order->replay = 1;
         snprintf(order->replay_file, sizeof order->replay_file, "%s", file);

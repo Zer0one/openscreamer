@@ -568,18 +568,7 @@ int s1_race(int argc, char **argv)
         render_frame(&view, &sk);
         /* the trackside view has no instruments (overlay 0 in the view table) */
         /* 0x1ffec: the whole picture is turned over before the instruments go on */
-        if (g_cheat & 0x10)
-            for (int y = 0; y < FB_H; y++)
-                for (int x = 0; x < FB_W / 2; x++) {
-                    os_pixel t = fb[y * FB_W + x];
-                    fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
-                }
-        if (g_cheat & 0x20)
-            for (int y = 0; y < FB_H / 2; y++)
-                for (int x = 0; x < FB_W; x++) {
-                    os_pixel t = fb[y * FB_W + x];
-                    fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
-                }
+        picture_turn(g_cheat & 0x10, g_cheat & 0x20);
         if (s1_race_screens(&v, dt)) run.running = 0;
         if (s1_test_cycle()) run.running = 0;            /* (OS_CYCLETEST) */
         if (!g_intro && !g_cd.on) frame_fade_in(&g_fade_in, dt);

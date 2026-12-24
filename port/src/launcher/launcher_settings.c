@@ -1,6 +1,6 @@
 /*
- * launcher_settings.c - the launcher's choices.  Game, edition, renderer and picture size, and
- * their file.
+ * launcher_settings.c - the launcher's choices.  Game, edition, renderer and picture size, the
+ * picture's two turns (mirrored, upside down: off unless chosen), and their file.
  */
 
 #include <stdio.h>
@@ -20,7 +20,7 @@
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
 s1_menu_item g_page_game[5];
 s1_menu_item g_page_launch_options[] = {
- {74,1,NULL,0},{75,1,NULL,0},{76,1,NULL,0},{77,1,NULL,0},{78,1,NULL,0}
+ {74,1,NULL,0},{75,1,NULL,0},{76,1,NULL,0},{81,1,NULL,0},{82,1,NULL,0},{77,1,NULL,0},{78,1,NULL,0}
 };
 struct launch g_launch;
 void launcher_settings_load(void)
@@ -41,6 +41,8 @@ void launcher_settings_load(void)
    if(!strcmp(word,"colors"))g_launch.colors=value!=0;
    if(!strcmp(word,"renderer"))g_launch.renderer=value!=0;
    if(!strcmp(word,"backend") && os_gpu_backend_available(value))g_launch.backend=value;
+   if(!strcmp(word,"mirrored"))g_launch.mirror=value!=0;
+   if(!strcmp(word,"upside_down"))g_launch.updown=value!=0;
   }
   fclose(f);
  }
@@ -53,7 +55,8 @@ void launcher_settings_save(void)
  snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
  FILE*f=fopen(temporary,"w");
  if(!f){perror("launcher preferences");return;}
- fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\n",g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend);
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nmirrored=%d\nupside_down=%d\n",
+         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.mirror,g_launch.updown);
  int failed=fflush(f);
  if(!failed)failed=fsync(fileno(f));
  if(fclose(f))failed=1;
@@ -82,6 +85,13 @@ void launcher_options_text(void)
  snprintf(g_menu_text[76],40,"RENDER %8s",g_launch.renderer?"3DFX":"SOFTWARE");
  snprintf(g_menu_text[77],40,"BACKEND%8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
  strcpy(g_menu_text[78],"BACK");
+ snprintf(g_menu_text[81],40,"MIRROR %8s",g_launch.mirror?"ON":"OFF");
+ snprintf(g_menu_text[82],40,"UPDOWN %8s",g_launch.updown?"ON":"OFF");
+}
+void launcher_picture_options(void)
+{
+ if(g_launch.mirror)setenv("OS_MIRROR","1",1);else unsetenv("OS_MIRROR");
+ if(g_launch.updown)setenv("OS_UPDOWN","1",1);else unsetenv("OS_UPDOWN");
 }
 int launcher_entries(void)
 {

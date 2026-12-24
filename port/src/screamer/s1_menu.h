@@ -20,7 +20,7 @@
 
 typedef struct { int line, works, *value, max; } s1_menu_item;
 
-extern char g_menu_text[81][40];
+extern char g_menu_text[83][40];
 
 /* the menu, until it is left: 0 = the program is to end, 1 = a race, 2 = the intro (nothing
    touched for a while).  The order says what was chosen, also for the intro. */

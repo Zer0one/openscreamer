@@ -43,18 +43,7 @@ int s1_loading_show(int track, int cheat)
     if (!pcx_load(file, pic, pal)) return 1;
     memcpy(g_pal, pal, sizeof g_pal);
     pic_put(pic, 0);
-    if (cheat & 0x10)
-        for (int y = 0; y < FB_H; y++)
-            for (int x = 0; x < FB_W / 2; x++) {
-                os_pixel t = fb[y * FB_W + x];
-                fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
-            }
-    if (cheat & 0x20)
-        for (int y = 0; y < FB_H / 2; y++)
-            for (int x = 0; x < FB_W; x++) {
-                os_pixel t = fb[y * FB_W + x];
-                fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
-            }
+    picture_turn(cheat & 0x10, cheat & 0x20);
     hud_text_centred(0x50, g_menu_text[47], 3, 0);
     if (getenv("OS_LOAD_SHOT")) { write_ppm(getenv("OS_LOAD_SHOT")); printf("saved %s\n", getenv("OS_LOAD_SHOT")); }
     if (!shown) return 1;
