@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 #include "host/port.h"
-#include "host/sdl/controls.h"
+#include "host/controls.h"
 #include "common/rumble.h"
 #include "screamer/s1_race.h"
 

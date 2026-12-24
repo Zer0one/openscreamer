@@ -1,7 +1,7 @@
-#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 
+#include "engine/keys.h"
 #include "engine/render_format.h"
 #include "host/port.h"
 #include "common/picture.h"
@@ -16,7 +16,7 @@
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_save_host.h"
 
-void rally_pause_begin(rally_pause_screen *screen, int championship, Uint32 ticks)
+void rally_pause_begin(rally_pause_screen *screen, int championship, uint32_t ticks)
 {
     rally_cd_toc toc=rally_ui->cd_toc;
     int selected = snd_cd_track();
@@ -27,12 +27,12 @@ void rally_pause_begin(rally_pause_screen *screen, int championship, Uint32 tick
     rally_pause_list(&screen->menu, championship, toc.enabled);
 }
 
-int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 ticks, int volumes[2])
+int rally_pause_input(rally_pause_screen *s, int key, uint32_t ticks, int volumes[2])
 {
-    int enter = key == SDLK_RETURN || key == SDLK_KP_ENTER;
-    int escape = key == SDLK_ESCAPE || key == SDLK_PAUSE || key == SDLK_SPACE;
+    int enter = key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER;
+    int escape = key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE || key == OS_KEY_SPACE;
     if (!s->player) {
-        int action = rally_pause_select(&s->menu, (key==SDLK_DOWN)-(key==SDLK_UP), enter, escape);
+        int action = rally_pause_select(&s->menu, (key==OS_KEY_DOWN)-(key==OS_KEY_UP), enter, escape);
         if (action == RALLY_CD_PLAYER) {
             s->player = 1;
             s->opened = ticks;
@@ -48,8 +48,8 @@ int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 ticks, int 
         s->active = 0;
         return RALLY_RESUME;
     }
-    if (key == SDLK_LEFT || key == SDLK_RIGHT) {
-        int button = s->button + (key == SDLK_RIGHT ? 1 : -1);
+    if (key == OS_KEY_LEFT || key == OS_KEY_RIGHT) {
+        int button = s->button + (key == OS_KEY_RIGHT ? 1 : -1);
         if (button >= 0 && button <= 6) {
             s->button = button;
             s->pressed = 0;
@@ -92,7 +92,7 @@ int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 ticks, int 
     case 4: case 5: {
         /* One make code (including keyboard repeat) consumes this frame's
          * 100 Hz delta. Further frames without a make leave the gain alone. */
-        Uint32 elapsed = ticks - s->last_tick;
+        uint32_t elapsed = ticks - s->last_tick;
         int change = 480 * (int)(elapsed > 69 ? 69 : elapsed);
         int value = volumes[s->channel] + (s->button == 5 ? change : -change);
         volumes[s->channel] = value < 0 ? 0 : value > 32767 ? 32767 : value;
@@ -123,9 +123,9 @@ static void rally_pause_bar(int x,int y0,int y1,int part)
     for(int y=low;y<high;y++)fb[y*FB_W+x]=colour;
 }
 
-static void rally_pause_draw(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
+static void rally_pause_draw(rally_pause_screen *s, const int volumes[2], uint32_t ticks)
 {
-    Uint32 clock = s->player ? ticks-s->opened : ticks;
+    uint32_t clock = s->player ? ticks-s->opened : ticks;
     int blink = (clock & 32) != 0;
     g_oy = 0;
     s2_dark_box(0,0,320,FB_H/SY);
@@ -159,7 +159,7 @@ static void rally_pause_draw(rally_pause_screen *s, const int volumes[2], Uint32
 }
 
 /* STRT3FX places these on the 480 lines of its back buffer, like the race instruments. */
-void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
+void rally_pause_paint(rally_pause_screen *s, const int volumes[2], uint32_t ticks)
 {
     const int rows=g_3dfx_rows;
     g_rally_glide_hud=rows && FB_H==480 && g_s==2;

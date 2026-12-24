@@ -1,4 +1,4 @@
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -160,7 +160,7 @@ static void rally_hud_positions(const rally_session *s,int player,int y)
     hud_sprite_draw(155,y,5);
 }
 int rally_battle_choice;
-Uint32 rally_battle_blink_origin;
+uint32_t rally_battle_blink_origin;
 void rally_result_clip(int top,int bottom)
 {
     g_clip[2]=g_rally_glide_hud?rally_glide_hud_y(top*g_s):top*g_s;

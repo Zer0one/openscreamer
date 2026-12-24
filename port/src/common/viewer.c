@@ -6,14 +6,14 @@
  * own; nothing here is the games'.
  */
 
-#include <SDL.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "host/controls.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/controls.h"
 #include "host/settings.h"
 #include "common/draw.h"
 #include "common/path.h"
@@ -146,28 +146,28 @@ int viewer_walk_test_done(viewer *v)
 }
 
 /* the mouse looks round, with the developer's switch */
-void viewer_event(viewer *v, const SDL_Event *ev)
+void viewer_event(viewer *v, const os_event *ev)
 {
-    if (ev->type == SDL_MOUSEBUTTONDOWN && !v->mouse && g_dev) {
+    if (ev->type == OS_EVENT_MOUSE_DOWN && !v->mouse && g_dev) {
         v->mouse = 1;
-        SDL_SetRelativeMouseMode(SDL_TRUE);
+        host_mouse_capture(1);
         if (v->mode == VIEWER_RIDE) v->new_mode = VIEWER_WALK;
     }
-    if (ev->type == SDL_MOUSEMOTION && v->mouse) {
+    if (ev->type == OS_EVENT_MOUSE_MOVE && v->mouse) {
         const float sens = 0.003f;
-        v->cam.yaw   -= (float)ev->motion.xrel * sens;
-        v->cam.pitch -= (float)ev->motion.yrel * sens;
+        v->cam.yaw   -= (float)ev->dx * sens;
+        v->cam.pitch -= (float)ev->dy * sens;
     }
 }
 
 /* the developer's keys are only there with -d */
-int viewer_key_hidden(SDL_Keycode k)
+int viewer_key_hidden(int k)
 {
     if (!g_dev)
         switch (k) {
-        case SDLK_TAB: case SDLK_1: case SDLK_2: case SDLK_3: case SDLK_4: case SDLK_n:
-        case SDLK_SPACE: case SDLK_LEFTBRACKET: case SDLK_RIGHTBRACKET: case SDLK_HOME:
-        case SDLK_v: case SDLK_i: case SDLK_g: case SDLK_k: case SDLK_l:
+        case OS_KEY_TAB: case '1': case '2': case '3': case '4': case 'n':
+        case OS_KEY_SPACE: case '[': case ']': case OS_KEY_HOME:
+        case 'v': case 'i': case 'g': case 'k': case 'l':
             return 1;
         default: break;
         }
@@ -178,41 +178,41 @@ int viewer_key_hidden(SDL_Keycode k)
 int viewer_mouse_free(viewer *v)
 {
     if (!v->mouse) return 0;
-    v->mouse = 0; SDL_SetRelativeMouseMode(SDL_FALSE);
+    v->mouse = 0; host_mouse_capture(0);
     return 1;
 }
 
 /* the keys that are the viewer's alone */
-void viewer_key(viewer *v, SDL_Keycode k)
+void viewer_key(viewer *v, int k)
 {
     switch (k) {
-    case SDLK_TAB: v->new_mode = (v->mode + 1) % (v->can_drive ? 4 : 3); break;
-    case SDLK_1:   v->new_mode = VIEWER_RIDE; break;
-    case SDLK_2:   v->new_mode = VIEWER_WALK; break;
-    case SDLK_3:   v->new_mode = VIEWER_FLY;  break;
-    case SDLK_4:   if (v->can_drive) v->new_mode = VIEWER_DRIVE; break;
-    case SDLK_SPACE: v->jump = 1; break;
-    case SDLK_LEFTBRACKET:  v->hop = -25; break;
-    case SDLK_RIGHTBRACKET: v->hop = +25; break;
-    case SDLK_HOME: v->hop = -(int)v->t - 1000000; break;
-    case SDLK_UP:
+    case OS_KEY_TAB: v->new_mode = (v->mode + 1) % (v->can_drive ? 4 : 3); break;
+    case '1':   v->new_mode = VIEWER_RIDE; break;
+    case '2':   v->new_mode = VIEWER_WALK; break;
+    case '3':   v->new_mode = VIEWER_FLY;  break;
+    case '4':   if (v->can_drive) v->new_mode = VIEWER_DRIVE; break;
+    case OS_KEY_SPACE: v->jump = 1; break;
+    case '[':  v->hop = -25; break;
+    case ']': v->hop = +25; break;
+    case OS_KEY_HOME: v->hop = -(int)v->t - 1000000; break;
+    case OS_KEY_UP:
         if (v->mode == VIEWER_RIDE) { v->ride_speed *= 1.25f; if (v->ride_speed > 600) v->ride_speed = 600; }
         break;
-    case SDLK_DOWN:
+    case OS_KEY_DOWN:
         if (v->mode == VIEWER_RIDE) { v->ride_speed *= 0.8f; if (v->ride_speed < 2) v->ride_speed = 2; }
         break;
-    case SDLK_v:
+    case 'v':
         v->overhead = !v->overhead;
         if (!v->overhead) v->cam.pitch = v->base_pitch;
         break;
-    case SDLK_i: describe_under_crosshair(); break;
-    case SDLK_g: g_show_edges = !g_show_edges; break;
-    case SDLK_k:
+    case 'i': describe_under_crosshair(); break;
+    case 'g': g_show_edges = !g_show_edges; break;
+    case 'k':
         g_cull = !g_cull;
         printf("back-face culling: %s\n", g_cull ? "on" : "off");
         fflush(stdout);
         break;
-    case SDLK_l:
+    case 'l':
         g_layer = (g_layer == 3) ? 0 : (g_layer == 0) ? 1 : 3;
         printf("showing record run: %s\n",
                g_layer == 3 ? "both" : g_layer == 0 ? "0" : "1");
@@ -236,8 +236,6 @@ void viewer_shot(viewer *v, void (*report)(const char *ppm, const camera *cam))
 /* after the picture's events: what its keys asked for, and what is held */
 void viewer_keys(viewer *v, float dt)
 {
-    const Uint8 *keys = SDL_GetKeyboardState(NULL);
-
     /* [ ] HOME: move along the lap, in whatever mode */
     if (v->hop) {
         int at = (v->mode == VIEWER_RIDE) ? (int)v->t : path_nearest(v->r, v->cam.x, v->cam.y);
@@ -276,21 +274,21 @@ void viewer_keys(viewer *v, float dt)
     /* turning with the keyboard works everywhere except while riding */
     if (v->mode != VIEWER_RIDE && v->mode != VIEWER_DRIVE) {
         float turn = 1.8f * dt;
-        if (keys[SDL_SCANCODE_LEFT])     v->cam.yaw   += turn;
-        if (keys[SDL_SCANCODE_RIGHT])    v->cam.yaw   -= turn;
-        if (keys[SDL_SCANCODE_PAGEUP])   v->cam.pitch += turn * 0.6f;
-        if (keys[SDL_SCANCODE_PAGEDOWN]) v->cam.pitch -= turn * 0.6f;
+        if (host_key_held(OS_KEY_LEFT))     v->cam.yaw   += turn;
+        if (host_key_held(OS_KEY_RIGHT))    v->cam.yaw   -= turn;
+        if (host_key_held(OS_KEY_PAGEUP))   v->cam.pitch += turn * 0.6f;
+        if (host_key_held(OS_KEY_PAGEDOWN)) v->cam.pitch -= turn * 0.6f;
     }
     if (v->cam.pitch >  1.50f) v->cam.pitch =  1.50f;
     if (v->cam.pitch < -1.50f) v->cam.pitch = -1.50f;
 
-    v->fwd = (float)(keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S]);
-    v->strafe = (float)(keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A]);
-    v->lift = (float)(keys[SDL_SCANCODE_E] - keys[SDL_SCANCODE_Q]);
+    v->fwd = (float)(host_key_held('w') - host_key_held('s'));
+    v->strafe = (float)(host_key_held('d') - host_key_held('a'));
+    v->lift = (float)(host_key_held('e') - host_key_held('q'));
     v->gear = 1.0f;
     if (v->demo) { v->fwd = 1.0f; v->gear = 4.0f; }
-    if (keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT]) v->gear = 4.0f;
-    if (keys[SDL_SCANCODE_LCTRL]  || keys[SDL_SCANCODE_RCTRL])  v->gear = 0.25f;
+    if (host_key_held(OS_KEY_LSHIFT) || host_key_held(OS_KEY_RSHIFT)) v->gear = 4.0f;
+    if (host_key_held(OS_KEY_LCTRL)  || host_key_held(OS_KEY_RCTRL))  v->gear = 0.25f;
 
     if (v->overhead) {
         v->overhead_height += v->lift * 20000.0f * v->gear * dt;

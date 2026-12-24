@@ -1,15 +1,16 @@
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/controls.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/controls.h"
-#include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/glide/render_3dfx.h"
 #include "common/picture.h"
@@ -276,7 +277,7 @@ int rally_menu(void)
  int shown=0;                             /* there is a window with a picture in it */
  int shot=getenv("OS_RALLY_MENU_SHOT")!=NULL;int headless=getenv("OS_RALLY_MENU_SCRIPT") && getenv("SDL_VIDEODRIVER") && !strcmp(getenv("SDL_VIDEODRIVER"),"dummy");
  if(!shot && !headless){if(!host_window() || !host_window_there())return 1;shown=host_picture(FB_W,FB_H);if(!shown)return 1;host_title("OpenScreamer - Screamer Rally - Menu");}
- controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(SDLK_RETURN,SDLK_ESCAPE);
+ controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
  const char*script=getenv("OS_RALLY_MENU_SCRIPT");
  int menu_audio=!shot && (!script || getenv("OS_SNDWAV"));
  rally_menu_audio cues={menu_audio,-1,-1};
@@ -352,7 +353,7 @@ int rally_menu(void)
     }
    }
    if(menu_audio)snd_render(elapsed_ticks*.01f);
-   if(shown){SDL_PumpEvents();if(SDL_HasEvent(SDL_QUIT))return 0;}
+   if(shown && host_closing())return 0;
    if(name_opacity<1.f)continue;
    rally_menu_clear_pages(shown);
    if(name_action==NAME_QUIT || name_action==NAME_ATTRACT){
@@ -671,8 +672,7 @@ int rally_menu(void)
    if(immediate)exit_opacity=1.f;
    if(shown){
     rally_present_menu(shade>0?rally_faded_menu(RALLY_FADE_BLACK,shade):fb);
-    SDL_PumpEvents();
-    if(SDL_HasEvent(SDL_QUIT))return 0;
+    if(host_closing())return 0;
    }
    page=requested_page;sel=requested_selection;
    continue;
@@ -696,23 +696,23 @@ int rally_menu(void)
    continue;
   }
   if(shown){rally_present_menu(fb);res_started();}
-  int key=0;SDL_Event event;
-  if(script){char ch=script[k->script_at];if(!ch)return 0;k->script_at++;key=ch=='D'?SDLK_DOWN:ch=='U'?SDLK_UP:ch=='E'?SDLK_RETURN:ch=='R'?SDLK_RIGHT:ch=='L'?SDLK_LEFT:ch=='X'?SDLK_ESCAPE:ch=='Q'?SDLK_F10:ch=='.'?0:ch;}
-  else while(controls_poll(&event)){if(event.type==SDL_QUIT)return 0;if(event.type==SDL_KEYDOWN && !event.key.repeat){key=event.key.keysym.sym;break;}}
+  int key=0;os_event event;
+  if(script){char ch=script[k->script_at];if(!ch)return 0;k->script_at++;key=ch=='D'?OS_KEY_DOWN:ch=='U'?OS_KEY_UP:ch=='E'?OS_KEY_RETURN:ch=='R'?OS_KEY_RIGHT:ch=='L'?OS_KEY_LEFT:ch=='X'?OS_KEY_ESCAPE:ch=='Q'?OS_KEY_F10:ch=='.'?0:ch;}
+  else while(host_poll_all(&event)){if(event.type==OS_EVENT_QUIT)return 0;if(event.type==OS_EVENT_KEY_DOWN && !event.repeat){key=event.key;break;}}
   if(!script){
    int accept_accelerator=page==11 || page==18 || page==19 || page==6;
    key=controls_rally_menu_key(&g_player[0],key,accept_accelerator);
   }
-  if(key==SDLK_F10)return 0;
-  if(key==SDLK_F11){host_full_screen();key=0;}
+  if(key==OS_KEY_F10)return 0;
+  if(key==OS_KEY_F11){host_full_screen();key=0;}
   if(page==17){
-   int nav=key==SDLK_LEFT?RALLY_NAV_LEFT:key==SDLK_RIGHT?RALLY_NAV_RIGHT:
-           key==SDLK_UP?RALLY_NAV_UP:key==SDLK_DOWN?RALLY_NAV_DOWN:
-           key==SDLK_RETURN || key==SDLK_KP_ENTER?RALLY_NAV_ENTER:key==SDLK_ESCAPE?RALLY_NAV_ESCAPE:-1;
+   int nav=key==OS_KEY_LEFT?RALLY_NAV_LEFT:key==OS_KEY_RIGHT?RALLY_NAV_RIGHT:
+           key==OS_KEY_UP?RALLY_NAV_UP:key==OS_KEY_DOWN?RALLY_NAV_DOWN:
+           key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER?RALLY_NAV_ENTER:key==OS_KEY_ESCAPE?RALLY_NAV_ESCAPE:-1;
    if(battle_player && nav==RALLY_NAV_ESCAPE){
     name_action=NAME_MULTIPLAYER;name_opacity=1;name_commit=1;continue;
    }
-   int character=key==SDLK_BACKSPACE?8:key>='a' && key<='z'?key:0;
+   int character=key==OS_KEY_BACKSPACE?8:key>='a' && key<='z'?key:0;
    rally_menu_cue cue;
    int result=rally_name_input(&name_entry,nav,character,&cue);
    rally_menu_audio_play(&cues,cue);
@@ -730,10 +730,10 @@ int rally_menu(void)
   }
   name_idle=30.f;
   if(page==2){
-   int event=key==SDLK_LEFT?RALLY_NAV_LEFT:key==SDLK_RIGHT?RALLY_NAV_RIGHT:
-             key==SDLK_UP?RALLY_NAV_UP:key==SDLK_DOWN?RALLY_NAV_DOWN:
-             key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE?RALLY_NAV_ENTER:
-             key==SDLK_ESCAPE?RALLY_NAV_ESCAPE:-1;
+   int event=key==OS_KEY_LEFT?RALLY_NAV_LEFT:key==OS_KEY_RIGHT?RALLY_NAV_RIGHT:
+             key==OS_KEY_UP?RALLY_NAV_UP:key==OS_KEY_DOWN?RALLY_NAV_DOWN:
+             key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?RALLY_NAV_ENTER:
+             key==OS_KEY_ESCAPE?RALLY_NAV_ESCAPE:-1;
    if(setup_editor.editing && (setup_editor.phase==0 || setup_editor.phase==1) &&
       (event==RALLY_NAV_LEFT || event==RALLY_NAV_RIGHT))setup_editor.blink_origin=(unsigned)menu_ticks;
    int result=rally_setup_editor_event(&setup_editor,event);
@@ -747,8 +747,8 @@ int rally_menu(void)
   }
   if(!key){if(!script)SDL_Delay(10);continue;}
   if(page==11){
-   unsigned event=key==SDLK_ESCAPE?32:key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE?16:
-                  key==SDLK_LEFT?4:key==SDLK_RIGHT?8:0;
+   unsigned event=key==OS_KEY_ESCAPE?32:key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?16:
+                  key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:0;
    int action=rally_league_preview_event(&league_preview,k->continuing?k->profile.championship.round:0,event);
    if(action==RALLY_PREVIEW_LEAGUES){page=10;sel=league;k->continuing=0;}
    if(action==RALLY_PREVIEW_GARAGE){
@@ -758,7 +758,7 @@ int rally_menu(void)
    continue;
   }
   if(page==1 || page==14 || page==15){
-   int event=key==SDLK_LEFT?RALLY_NAV_LEFT:key==SDLK_RIGHT?RALLY_NAV_RIGHT:key==SDLK_UP?RALLY_NAV_UP:key==SDLK_DOWN?RALLY_NAV_DOWN:key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE?RALLY_NAV_ENTER:key==SDLK_ESCAPE?RALLY_NAV_ESCAPE:-1;
+   int event=key==OS_KEY_LEFT?RALLY_NAV_LEFT:key==OS_KEY_RIGHT?RALLY_NAV_RIGHT:key==OS_KEY_UP?RALLY_NAV_UP:key==OS_KEY_DOWN?RALLY_NAV_DOWN:key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?RALLY_NAV_ENTER:key==OS_KEY_ESCAPE?RALLY_NAV_ESCAPE:-1;
    if(event>=0){
     rally_menu_cue cue;
     garage.car=c->car;
@@ -775,10 +775,10 @@ int rally_menu(void)
    }continue;
   }
   if(page==RALLY_MENU_MULTIPLAYER){
-   if(key==SDLK_ESCAPE){page=0;sel=3;k->message[0]=0;}
-   else if(key==SDLK_UP && sel>0)sel--;
-   else if(key==SDLK_DOWN && sel<2)sel++;
-   else if(key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE){
+   if(key==OS_KEY_ESCAPE){page=0;sel=3;k->message[0]=0;}
+   else if(key==OS_KEY_UP && sel>0)sel--;
+   else if(key==OS_KEY_DOWN && sel<2)sel++;
+   else if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
     if(sel==0){
      k->message[0]=0;
      for(int i=0;i<2;i++){
@@ -796,16 +796,16 @@ int rally_menu(void)
    }
    continue;
   }
-  if(battle_player && key==SDLK_ESCAPE && (page==12 || page==8)){
+  if(battle_player && key==OS_KEY_ESCAPE && (page==12 || page==8)){
    if(page==12)k->profile.battle_car[battle_player-1]=c->car;
    rally_ui_save();
    battle_player=0;page=RALLY_MENU_MULTIPLAYER;sel=0;k->message[0]=0;continue;
   }
   if(page==4){
    k->message[0]=0;
-   if(key==SDLK_ESCAPE){rally_ui_save();page=20;sel=8;continue;}
-   int event=key==SDLK_UP?1:key==SDLK_DOWN?2:key==SDLK_LEFT?4:key==SDLK_RIGHT?8:
-             key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE?16:0;
+   if(key==OS_KEY_ESCAPE){rally_ui_save();page=20;sel=8;continue;}
+   int event=key==OS_KEY_UP?1:key==OS_KEY_DOWN?2:key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:
+             key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?16:0;
    int previous=records.field;
    unsigned replay=rally_records_event(&records,event,k->profile.open_tracks==7,&k->profile.scores);
    if(previous!=records.field)record_blink_origin=(unsigned)menu_ticks-32;
@@ -823,7 +823,7 @@ int rally_menu(void)
    continue;
   }
   if(page==6 && k->race.mode==RALLY_CHAMPIONSHIP){
-   if(key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE){
+   if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
     k->result=0;sel=0;league=k->profile.championship.league;
     if(k->profile.championship.active){
      rally_choice next;rally_championship_next(&k->profile,&next);*c=next;
@@ -841,16 +841,16 @@ int rally_menu(void)
    continue;
   }
   if(page==18 || page==19){
-   if(key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE){
+   if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
     k->result=0;k->continuing=0;page=10;sel=league=k->profile.championship.league;
    }
    continue;
   }
-  if(key==SDLK_ESCAPE){if(page==8 || page==9 || page==12)rally_ui_save();if(page==0){page=17;name_return=0;rally_name_init(&name_entry,k->profile.name);continue;}if(page==20){page=0;sel=4;}else if(page==9){page=0;sel=RALLY_TIME_ATTACK;}else if(page==12){page=c->mode==RALLY_TIME_ATTACK?9:8;sel=0;}else if(page==13){page=12;sel=c->car;}else if(page==2){rally_profile_setup_select(&k->profile,garage.slot);page=15;sel=garage.action;}else{page=0;sel=0;}k->result=0;continue;}
-  if((page==8 || page==9) && (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_LEFT || key==SDLK_RIGHT)){
+  if(key==OS_KEY_ESCAPE){if(page==8 || page==9 || page==12)rally_ui_save();if(page==0){page=17;name_return=0;rally_name_init(&name_entry,k->profile.name);continue;}if(page==20){page=0;sel=4;}else if(page==9){page=0;sel=RALLY_TIME_ATTACK;}else if(page==12){page=c->mode==RALLY_TIME_ATTACK?9:8;sel=0;}else if(page==13){page=12;sel=c->car;}else if(page==2){rally_profile_setup_select(&k->profile,garage.slot);page=15;sel=garage.action;}else{page=0;sel=0;}k->result=0;continue;}
+  if((page==8 || page==9) && (key==OS_KEY_UP || key==OS_KEY_DOWN || key==OS_KEY_LEFT || key==OS_KEY_RIGHT)){
    int direction=0;
-   if(page==8)direction=(key==SDLK_DOWN)-(key==SDLK_UP);
-   else if(rally_map_phase==1)direction=(key==SDLK_RIGHT)-(key==SDLK_LEFT);
+   if(page==8)direction=(key==OS_KEY_DOWN)-(key==OS_KEY_UP);
+   else if(rally_map_phase==1)direction=(key==OS_KEY_RIGHT)-(key==OS_KEY_LEFT);
    if(direction && sel+direction>=0 && sel+direction<n){
     rally_menu_audio_play(&cues,(rally_menu_cue){.sample=page==8?0:12});
     sel+=direction;k->profile.circuit_slot=sel;
@@ -860,16 +860,16 @@ int rally_menu(void)
   if(page==0 && menu_audio){
    /* STARTL 0x30a23, 0x30a53 and 0x30aa6. Vertical host navigation
     * selects the same previous or next icon as the horizontal controls. */
-   if(key==SDLK_LEFT || key==SDLK_RIGHT || key==SDLK_UP || key==SDLK_DOWN)
+   if(key==OS_KEY_LEFT || key==OS_KEY_RIGHT || key==OS_KEY_UP || key==OS_KEY_DOWN)
     rally_menu_audio_play(&cues,(rally_menu_cue){5,0,1});
-   else if(key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE)
+   else if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE)
     rally_menu_audio_play(&cues,(rally_menu_cue){7,22050,1});
   }
-  if(page==0 && (key==SDLK_LEFT || key==SDLK_RIGHT)){
-   sel=(sel+(key==SDLK_RIGHT?1:-1)+n)%n;continue;
+  if(page==0 && (key==OS_KEY_LEFT || key==OS_KEY_RIGHT)){
+   sel=(sel+(key==OS_KEY_RIGHT?1:-1)+n)%n;continue;
   }
-  if((page==10 || page==12 || page==20) && (key==SDLK_UP || key==SDLK_DOWN)){
-   int next=sel+(key==SDLK_DOWN?1:-1);
+  if((page==10 || page==12 || page==20) && (key==OS_KEY_UP || key==OS_KEY_DOWN)){
+   int next=sel+(key==OS_KEY_DOWN?1:-1);
    int last=page==10?k->profile.open_league:n-1;
    if(next>=0 && next<=last){
     sel=next;
@@ -877,15 +877,15 @@ int rally_menu(void)
    }
    continue;
   }
-  if(page==13 && (key==SDLK_UP || key==SDLK_DOWN)){
-   int transmission=key==SDLK_UP?0:1;
+  if(page==13 && (key==OS_KEY_UP || key==OS_KEY_DOWN)){
+   int transmission=key==OS_KEY_UP?0:1;
    if(transmission!=sel)rally_menu_audio_play(&cues,(rally_menu_cue){.sample=0});
    sel=transmission;k->profile.manual[battle_player==2]=sel;
    if(battle_player)c->automatic=sel==0;
    continue;
   }
-  if(key==SDLK_UP){sel=sel>0?sel-1:page==0?n-1:0;continue;}if(key==SDLK_DOWN){sel=sel<n-1?sel+1:page==0?0:n-1;continue;}
-  int step=key==SDLK_LEFT?-1:key==SDLK_RIGHT?1:0,enter=key==SDLK_RETURN||key==SDLK_KP_ENTER||key==SDLK_SPACE;
+  if(key==OS_KEY_UP){sel=sel>0?sel-1:page==0?n-1:0;continue;}if(key==OS_KEY_DOWN){sel=sel<n-1?sel+1:page==0?0:n-1;continue;}
+  int step=key==OS_KEY_LEFT?-1:key==OS_KEY_RIGHT?1:0,enter=key==OS_KEY_RETURN||key==OS_KEY_KP_ENTER||key==OS_KEY_SPACE;
   if(page==0 && enter){if(sel<3){c->mode=sel;page=sel==RALLY_ARCADE?8:sel==RALLY_CHAMPIONSHIP?10:9;sel=0;}else if(sel==3){page=RALLY_MENU_MULTIPLAYER;sel=0;k->message[0]=0;}else{page=20;sel=0;}}
   else if(page==8 && battle_player && enter){
    rally_menu_audio_play(&cues,(rally_menu_cue){.sample=2});

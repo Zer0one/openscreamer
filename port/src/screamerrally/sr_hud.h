@@ -1,7 +1,8 @@
 #ifndef OPENSCREAMER_SR_HUD_H
 #define OPENSCREAMER_SR_HUD_H
 
-#include <SDL.h>
+#include <stdint.h>
+
 #include "engine/render_format.h"
 #include "screamerrally/sr_hud_champ_result.h"
 #include "screamerrally/sr_hud_scores.h"
@@ -9,7 +10,7 @@
 #include "screamerrally/sr_sim_clock.h"
 
 extern int rally_battle_choice;
-extern Uint32 rally_battle_blink_origin;
+extern uint32_t rally_battle_blink_origin;
 extern float rally_solo_finish_time;
 extern rally_score_scroll_state rally_result_scroll;
 

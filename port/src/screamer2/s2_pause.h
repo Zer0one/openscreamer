@@ -2,13 +2,12 @@
 #ifndef OPENSCREAMER_S2_PAUSE_H
 #define OPENSCREAMER_S2_PAUSE_H
 
-#include <SDL.h>
 
 extern struct s2_pz { int on, sel, n, item[4], cd, cd_sel, chan, first, last, track; float clock, pressed;
  } g_s2_pz;
 
 void s2_pause_open(void);
 void s2_pause_draw(float dt);
-int s2_pause_key(SDL_Keycode k);
+int s2_pause_key(int k);
 
 #endif

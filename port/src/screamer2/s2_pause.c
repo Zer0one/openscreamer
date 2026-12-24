@@ -2,13 +2,14 @@
  * s2_pause.c - Screamer 2's pause screen, with its CD player.
  */
 
-#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "common/picture.h"
 #include "common/sound.h"
 #include "common/text.h"
@@ -92,8 +93,7 @@ void s2_pause_draw(float dt)
     const int sel = g_s2_pz.cd_sel;
     hud_sprite_draw(button[sel][0], 0x61, (g_s2_pz.pressed > g_s2_pz.clock ? button[sel][1] : button[sel][2]));
     if (sel == 4 || sel == 5) {                        /* (ENTER held: 480 a hundredth) */
-        const Uint8 *ks = SDL_GetKeyboardState(NULL);
-        if (ks[SDL_SCANCODE_RETURN] || ks[SDL_SCANCODE_KP_ENTER]) {
+        if (host_key_held(OS_KEY_RETURN) || host_key_held(OS_KEY_KP_ENTER)) {
             s2_volume_set(g_s2_pz.chan, s2_volume(g_s2_pz.chan) + (sel == 4 ? -1 : 1) * (int)(dt * 100.0f * 480.0f));
             if (g_s2_pz.chan == 0) snd_cd_volume((float)(s2_volume(0) >> 7) / 255.0f);
         }
@@ -112,14 +112,14 @@ static void s2_pause_close(int pick)
 }
 
 /* a key on the pause screen: 1 = the race is to end (EXIT) */
-int s2_pause_key(SDL_Keycode k)
+int s2_pause_key(int k)
 {
-    if (k == SDLK_PAUSE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }      /* (START: resume, wherever the cursor is) */
+    if (k == OS_KEY_PAUSE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }      /* (START: resume, wherever the cursor is) */
     if (g_s2_pz.cd) {
-        if (k == SDLK_ESCAPE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }
-        if (k == SDLK_LEFT && g_s2_pz.cd_sel > 0) g_s2_pz.cd_sel--;
-        if (k == SDLK_RIGHT && g_s2_pz.cd_sel < 6) g_s2_pz.cd_sel++;
-        if (k != SDLK_RETURN && k != SDLK_KP_ENTER) return 0;
+        if (k == OS_KEY_ESCAPE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }
+        if (k == OS_KEY_LEFT && g_s2_pz.cd_sel > 0) g_s2_pz.cd_sel--;
+        if (k == OS_KEY_RIGHT && g_s2_pz.cd_sel < 6) g_s2_pz.cd_sel++;
+        if (k != OS_KEY_RETURN && k != OS_KEY_KP_ENTER) return 0;
         g_s2_pz.pressed = g_s2_pz.clock + 0x14;
         const int playing = snd_cd_track() && !snd_cd_paused();
         switch (g_s2_pz.cd_sel) {
@@ -140,10 +140,10 @@ int s2_pause_key(SDL_Keycode k)
         return 0;
     }
     const int n = g_s2_pz.n;
-    if (k == SDLK_ESCAPE) { s2_pause_close(0); return 0; }
-    if (k == SDLK_UP) g_s2_pz.sel = (g_s2_pz.sel + n - 1) % n;
-    if (k == SDLK_DOWN) g_s2_pz.sel = (g_s2_pz.sel + 1) % n;
-    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) {
+    if (k == OS_KEY_ESCAPE) { s2_pause_close(0); return 0; }
+    if (k == OS_KEY_UP) g_s2_pz.sel = (g_s2_pz.sel + n - 1) % n;
+    if (k == OS_KEY_DOWN) g_s2_pz.sel = (g_s2_pz.sel + 1) % n;
+    if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER) {
         const int pick = g_s2_pz.item[g_s2_pz.sel];
         if (pick == 2) { g_s2_pz.cd = 1; g_s2_pz.cd_sel = 0; g_s2_pz.clock = 0.0f; return 0; }
         s2_pause_close(pick);

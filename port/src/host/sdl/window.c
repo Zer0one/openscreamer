@@ -14,7 +14,7 @@
 #include "engine/render_format.h"
 #include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/controls.h"
+#include "host/sdl/keys.h"
 #include "host/sdl/window.h"
 #include "common/glide/gpu_backend.h"
 #include "common/picture.h"
@@ -212,6 +212,52 @@ int poll_event(SDL_Event *e)
         if (e->type == SDL_KEYUP && e->key.keysym.sym == SDLK_F5) continue;
         return 1;
     }
+}
+
+int host_poll(os_event *e)
+{
+    SDL_Event ev;
+    if (!poll_event(&ev)) return 0;
+    os_event_of(&ev, e);
+    return 1;
+}
+
+int host_poll_all(os_event *e)
+{
+    SDL_Event ev;
+    if (!controls_poll(&ev)) return 0;
+    os_event_of(&ev, e);
+    return 1;
+}
+
+int host_closing(void)
+{
+    SDL_PumpEvents();
+    return SDL_HasEvent(SDL_QUIT);
+}
+
+void host_post_key(int key)
+{
+    SDL_Event ev;
+    memset(&ev, 0, sizeof ev);
+    ev.type = SDL_KEYDOWN;
+    ev.key.keysym.sym = sdl_key_of(key);
+    SDL_PushEvent(&ev);
+}
+
+int host_gui_held(void)
+{
+    return (SDL_GetModState() & KMOD_GUI) != 0;
+}
+
+int host_key_held(int place)
+{
+    return SDL_GetKeyboardState(NULL)[sdl_place_of(place)] != 0;
+}
+
+void host_mouse_capture(int on)
+{
+    SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
 }
 
 /* a number in the port's own 3 x 5 figures, at the top left, on line `line` */

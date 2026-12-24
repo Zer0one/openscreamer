@@ -2,9 +2,9 @@
 #ifndef OPENSCREAMER_VIEWER_H
 #define OPENSCREAMER_VIEWER_H
 
-#include <SDL.h>
 #include <stddef.h>
 
+#include "engine/keys.h"
 #include "common/path.h"
 #include "common/view.h"
 
@@ -36,10 +36,10 @@ void  viewer_shot_turn(camera *cam);
 void  viewer_start(viewer *v, const path *r, float t0, float cam_height, float base_pitch, int can_drive);
 void  viewer_picture(viewer *v);
 float viewer_walk_test(viewer *v, float dt);
-void  viewer_event(viewer *v, const SDL_Event *ev);
-int   viewer_key_hidden(SDL_Keycode k);
+void  viewer_event(viewer *v, const os_event *ev);
+int   viewer_key_hidden(int k);
 int   viewer_mouse_free(viewer *v);
-void  viewer_key(viewer *v, SDL_Keycode k);
+void  viewer_key(viewer *v, int k);
 void  viewer_shot(viewer *v, void (*report)(const char *ppm, const camera *cam));
 void  viewer_keys(viewer *v, float dt);
 void  viewer_move(viewer *v, float dt);

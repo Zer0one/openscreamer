@@ -1,4 +1,3 @@
-#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,10 +6,11 @@
 #include <unistd.h>
 
 #include "engine/content_profile.h"
+#include "engine/keys.h"
 #include "engine/player_input.h"
+#include "host/controls.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/controls.h"
-#include "host/sdl/window.h"
 #include "common/raster.h"
 #include "common/sound.h"
 #include "common/view.h"
@@ -275,7 +275,7 @@ static int rally_prepare_vehicle(rally_drive *drive,const os_rally_paths *paths,
  snprintf(file,sizeof file,"%s.3DX",paths->car);data=rally_read_content(file,&size);rally_model model;
  if(!data)return 0;ok=rally_model_read(data,size,&model);free(data);if(!ok)return 0;
  int ai=controller==1;
- if(controller==0){controls_init(NULL);controls_menu_mode(0);controls_start_back(SDLK_SPACE,SDLK_ESCAPE);}
+ if(controller==0){controls_init(NULL);controls_menu_mode(0);controls_start_back(OS_KEY_SPACE,OS_KEY_ESCAPE);}
  controls_state controls;
  int player=controller==2;
  controls_read(player,&g_player[player],&controls);

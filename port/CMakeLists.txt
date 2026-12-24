@@ -90,6 +90,7 @@ set(OS_SOURCES
   src/common/nuked/opl3.c
   src/host/port.c
   src/host/sdl/controls.c
+  src/host/sdl/keys.c
   src/screamer2/s2_sim.c
   src/screamerrally/sr_sim_car.c
   src/screamerrally/sr_sim_drive.c

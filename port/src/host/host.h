@@ -13,6 +13,7 @@
 #include <setjmp.h>
 #include <stdint.h>
 
+#include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
 
@@ -40,6 +41,16 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
 void host_present(void);
 /* where the picture is in the window: x, y, width, height; 0: the host cannot tell */
 int  host_picture_place(int window[2], int picture[4]);
+
+/* What has happened since the last asking, one at a time; 0: no more.  F5, the frames a second,
+   is taken on the way, and the game controller's buttons come as keys (host/controls.h). */
+int  host_poll(os_event *event);
+int  host_poll_all(os_event *event);     /* the same with F5 in it: Rally has a camera on that key */
+int  host_closing(void);                /* the window is being closed (the other events wait for host_poll) */
+void host_post_key(int key);            /* as if the key were pressed: the tests' scripts */
+int  host_key_held(int place);          /* is it down now: a key by where it is, not by what it prints */
+int  host_gui_held(void);               /* the Command or Windows key */
+void host_mouse_capture(int on);        /* the pointer is gone, and only its movements come */
 
 /* on with another part of the program (argc, its arguments a1, a2); does not come back */
 void os_go(int argc, const char *a1, const char *a2);

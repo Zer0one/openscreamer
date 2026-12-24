@@ -4,18 +4,18 @@
  * it is left.
  */
 
-#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
-#include "host/port.h"
-#include "host/sdl/controls.h"
+#include "host/controls.h"
 #include "host/frame.h"
-#include "host/sdl/window.h"
+#include "host/host.h"
+#include "host/port.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
@@ -382,20 +382,20 @@ static int s2_race_shot(const char *shot, const path *r, const sky *sk, float t0
 }
 
 /* a key; 1: the race is left */
-static int s2_race_key(viewer *v, SDL_Keycode k)
+static int s2_race_key(viewer *v, int k)
 {
     if (g_s2_pz.on) {                            /* the race's pause screen (0x49f8e) takes the keys */
-        if (k != SDLK_F12 && k != SDLK_F11 && k != SDLK_F5) return s2_pause_key(k) != 0;
+        if (k != OS_KEY_F12 && k != OS_KEY_F11 && k != OS_KEY_F5) return s2_pause_key(k) != 0;
     }
     if (g_s2_on && (s2_mode & 0x80)) {           /* the attract race: ENTER or ESC ends it (0x37ea9), nothing else is taken */
-        if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE || k == SDLK_ESCAPE) { if (!g_s2_att.end) g_s2_att.end = 1; return 0; }
-        if (k != SDLK_F12 && k != SDLK_F11 && k != SDLK_F5) return 0;      /* (the port's own: a picture, full screen, FPS) */
+        if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE || k == OS_KEY_ESCAPE) { if (!g_s2_att.end) g_s2_att.end = 1; return 0; }
+        if (k != OS_KEY_F12 && k != OS_KEY_F11 && k != OS_KEY_F5) return 0;      /* (the port's own: a picture, full screen, FPS) */
     }
     if (g_s2_on && g_s2_end_t >= 4.0f) {        /* the race over: the choices */
         const int replay = s2_replay_offered(), last = (s2_mode == 2 ? 0 : 1) + replay;
-        if (k == SDLK_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
-        if (k == SDLK_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; return 0; }
-        if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
+        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
+        if (k == OS_KEY_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; return 0; }
+        if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
             const int pick = g_s2_end_sel + !replay;        /* 0 REPLAY, 1 RACE AGAIN or CONTINUE, 2 EXIT */
             if (s2_mode == 2 && !s2_replaying() && s2_champ() && s2_champ()->on) {    /* (0x47e75: a league race's places taken as ENTER is, not from its replay) */
                 s2_champ()->nres = s2_results(s2_champ()->res);
@@ -409,30 +409,30 @@ static int s2_race_key(viewer *v, SDL_Keycode k)
     }
     if (viewer_key_hidden(k)) return 0;
     switch (k) {
-    case SDLK_ESCAPE:
+    case OS_KEY_ESCAPE:
         if (viewer_mouse_free(v)) { }
         else if (g_s2_on && s2_replaying()) { if (!g_s2_end_t) s2_replay_stop(); }     /* (0x2d7c0, the rest not run) */
         else if (g_s2_on) { if (!s2_player_done() && !g_s2_end_t) s2_pause_open(); }  /* (0x2d7c0: the pause screen; nothing once the car has finished) */
         else return 1;
         break;
     /* (the mirror: M, the game's 0x2d7c0 -- R as well, the port's first key for it) */
-    case SDLK_r:
-    case SDLK_m:   if (g_s2_on) { g_s2_mirror_on = !g_s2_mirror_on; s2_mirror_set(g_s2_mirror_on); } break;
-    case SDLK_F9:  if (g_s2_on && s2_replaying()) s2_view(1); break;          /* 0x132b4: a replay's trackside cameras */
-    case SDLK_p:   v->paused = !v->paused; break;
-    case SDLK_PAUSE:                     /* (START, and the keyboard's Pause: the game's pause screen) */
+    case 'r':
+    case 'm':   if (g_s2_on) { g_s2_mirror_on = !g_s2_mirror_on; s2_mirror_set(g_s2_mirror_on); } break;
+    case OS_KEY_F9:  if (g_s2_on && s2_replaying()) s2_view(1); break;          /* 0x132b4: a replay's trackside cameras */
+    case 'p':   v->paused = !v->paused; break;
+    case OS_KEY_PAUSE:                     /* (START, and the keyboard's Pause: the game's pause screen) */
         if (g_s2_on) { if (!(s2_mode & 0x80) && !s2_replaying() && !s2_player_done() && !g_s2_end_t) s2_pause_open(); }
         break;
-    case SDLK_c:   if (g_s2_on) s2_view(g_s2_views[g_s2_view = (g_s2_view + 1) & 3]); break;
-    case SDLK_F5:  fps_toggle(); break;
-    case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4:
-        if (g_s2_on) s2_view(g_s2_views[g_s2_view = (int)(k - SDLK_F1)]);
+    case 'c':   if (g_s2_on) s2_view(g_s2_views[g_s2_view = (g_s2_view + 1) & 3]); break;
+    case OS_KEY_F5:  fps_toggle(); break;
+    case OS_KEY_F1: case OS_KEY_F2: case OS_KEY_F3: case OS_KEY_F4:
+        if (g_s2_on) s2_view(g_s2_views[g_s2_view = (int)(k - OS_KEY_F1)]);
         break;
-    case SDLK_F11:
+    case OS_KEY_F11:
         if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in a replay the game's: the next car, 0x2d7c0) */
         host_full_screen();
         break;
-    case SDLK_F12: viewer_shot(v, shot_report); break;
+    case OS_KEY_F12: viewer_shot(v, shot_report); break;
     default: viewer_key(v, k); break;
     }
     return 0;
@@ -499,15 +499,15 @@ int s2_race(int argc, char **argv)
             controls_menu_mode(!s2_driving);
             /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
                out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
-            if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(SDLK_PAUSE, s2_driving ? 0 : SDLK_ESCAPE);
-            else controls_start_back(SDLK_RETURN, SDLK_ESCAPE);
+            if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving ? 0 : OS_KEY_ESCAPE);
+            else controls_start_back(OS_KEY_RETURN, OS_KEY_ESCAPE);
         }
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) { running = 0; g_window_closed = 1; }
+        os_event ev;
+        while (host_poll(&ev)) {
+            if (ev.type == OS_EVENT_QUIT) { running = 0; g_window_closed = 1; }
             viewer_event(&v, &ev);
-            if (ev.type != SDL_KEYDOWN) continue;
-            if (s2_race_key(&v, ev.key.keysym.sym)) running = 0;
+            if (ev.type != OS_EVENT_KEY_DOWN) continue;
+            if (s2_race_key(&v, ev.key)) running = 0;
         }
         viewer_keys(&v, dt);
 
@@ -595,7 +595,7 @@ int s2_race(int argc, char **argv)
         c->report = 1;
     }
     if (!g_window_closed && !getenv("OS_DEMO")) frame_fade_out();
-    SDL_SetRelativeMouseMode(SDL_FALSE);
+    host_mouse_capture(0);
     /* (the window stays for the next part) */
     snd_close();
     /* started from the menu and left (not by closing the window): back to it */

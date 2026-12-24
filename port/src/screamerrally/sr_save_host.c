@@ -9,7 +9,7 @@
 #include "engine/content_profile.h"
 #include "engine/player_input.h"
 #include "host/port.h"
-#include "host/sdl/controls.h"
+#include "host/controls.h"
 #include "host/sdl/window.h"
 #include "common/sound.h"
 #include "screamerrally/sr_menu_state.h"

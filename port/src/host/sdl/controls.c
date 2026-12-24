@@ -25,7 +25,8 @@
  */
 #include <stdio.h>
 #include <string.h>
-#include "host/sdl/controls.h"
+#include "host/controls.h"
+#include "host/sdl/keys.h"
 #include "common/series/control_sampler.h"
 #include "host/port.h"
 
@@ -47,7 +48,7 @@ static rally_control_file g_rally_bindings;
 static int g_rally_custom[2], g_rally_menu_held, g_rally_menu_bindings, g_rally_menu_active;
 static int g_rally_have_bank, g_rally_menu_device;
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
-static SDL_Keycode g_start_key = SDLK_RETURN, g_back_key = SDLK_ESCAPE;   /* START and BACK (controls_start_back) */
+static int g_start_key = OS_KEY_RETURN, g_back_key = OS_KEY_ESCAPE;   /* START and BACK (controls_start_back) */
 
 /* a DOS configuration with a joystick in it: that file says which player has which */
 static int pads_by_dos(void)
@@ -217,7 +218,7 @@ static void player_joins(int player)
 }
 
 void controls_menu_mode(int on) { g_menu = on; }
-void controls_start_back(SDL_Keycode start, SDL_Keycode back) { g_start_key = start; g_back_key = back; }
+void controls_start_back(int start, int back) { g_start_key = start; g_back_key = back; }
 
 static int pad_button(int player, int control) { return SDL_GameControllerGetButton(g_pad[player], g_bind[player].button[control]); }
 
@@ -329,9 +330,9 @@ void controls_rally_menu_bindings(int on)
     g_rally_menu_held = 0;
 }
 
-static const struct { unsigned mask; SDL_Keycode key; } g_rally_commands[] = {
-    {32, SDLK_ESCAPE}, {16, SDLK_RETURN}, {2, SDLK_DOWN}, {1, SDLK_UP},
-    {4, SDLK_LEFT}, {8, SDLK_RIGHT}, {64, SDLK_BACKSPACE}
+static const struct { unsigned mask; int key; } g_rally_commands[] = {
+    {32, OS_KEY_ESCAPE}, {16, OS_KEY_RETURN}, {2, OS_KEY_DOWN}, {1, OS_KEY_UP},
+    {4, OS_KEY_LEFT}, {8, OS_KEY_RIGHT}, {64, OS_KEY_BACKSPACE}
 };
 #define RALLY_COMMANDS (sizeof g_rally_commands / sizeof *g_rally_commands)
 
@@ -340,14 +341,14 @@ static const struct { unsigned mask; SDL_Keycode key; } g_rally_commands[] = {
 static unsigned g_rally_consumed;
 static Uint32 g_rally_consumed_at;
 
-static unsigned rally_command(SDL_Keycode key)
+static unsigned rally_command(int key)
 {
     for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
         if (g_rally_commands[i].key == key) return g_rally_commands[i].mask;
-    return key == SDLK_KP_ENTER ? 16 : 0;
+    return key == OS_KEY_KP_ENTER ? 16 : 0;
 }
 
-void controls_rally_consume(SDL_Keycode key)
+void controls_rally_consume(int key)
 {
     rally_consume_arrow(rally_command(key), &g_rally_consumed);
     g_rally_consumed_at = SDL_GetTicks();
@@ -356,19 +357,19 @@ void controls_rally_consume(SDL_Keycode key)
 static void rally_make(const SDL_Event *ev)
 {
     if (ev->type == SDL_KEYDOWN && SDL_TICKS_PASSED(ev->key.timestamp, g_rally_consumed_at + 1))
-        g_rally_consumed &= ~rally_command(ev->key.keysym.sym);
+        g_rally_consumed &= ~rally_command(os_key_of(ev->key.keysym.sym));
 }
 
-SDL_Keycode controls_rally_menu_key(player_input *me, SDL_Keycode event, int allow_accelerator)
+int controls_rally_menu_key(player_input *me, int event, int allow_accelerator)
 {
-    if (!g_rally_menu_active || event == SDLK_F10 || event == SDLK_F11) return event;
+    if (!g_rally_menu_active || event == OS_KEY_F10 || event == OS_KEY_F11) return event;
     const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
     controls_state sampled;
     const rally_binding *bank = g_rally_have_bank && g_rally_menu_device ? g_rally_bindings.bank[0] : NULL;
     if (bank) rally_custom_input(0, me, &sampled, keyboard);
     unsigned keys = rally_command(event);
     for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
-        if (keyboard[SDL_GetScancodeFromKey(g_rally_commands[i].key)]) keys |= g_rally_commands[i].mask;
+        if (keyboard[SDL_GetScancodeFromKey(sdl_key_of(g_rally_commands[i].key))]) keys |= g_rally_commands[i].mask;
     if (keyboard[SDL_SCANCODE_KP_ENTER]) keys |= 16;
     keys = rally_live_keys(keys, &g_rally_consumed);
     if (rally_command(event) & g_rally_consumed) event = 0;
@@ -457,8 +458,8 @@ static SDL_Keycode button_key(int button)
     if (g_menu && g_rally_menu_bindings && button != SDL_CONTROLLER_BUTTON_START &&
         button != SDL_CONTROLLER_BUTTON_BACK) return 0;
     switch (button) {
-    case SDL_CONTROLLER_BUTTON_START: return g_start_key;
-    case SDL_CONTROLLER_BUTTON_BACK:  return g_back_key;
+    case SDL_CONTROLLER_BUTTON_START: return sdl_key_of(g_start_key);
+    case SDL_CONTROLLER_BUTTON_BACK:  return sdl_key_of(g_back_key);
     case SDL_CONTROLLER_BUTTON_Y:     return g_menu ? 0 : SDLK_c;
     case SDL_CONTROLLER_BUTTON_X:     return g_menu ? 0 : SDLK_m;
     default: break;

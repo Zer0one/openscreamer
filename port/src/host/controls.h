@@ -1,5 +1,6 @@
 /*
- * controls.h - what the player's hands are doing: the six controls of a race.
+ * controls.h - what the player's hands are doing: the six controls of a race.  Keys are the
+ * engines' (engine/keys.h); host/sdl/controls.c answers it.
  *
  * The game (0x24d40) fills six words once a frame, each 0..0x3ff -- accelerate,
  * brake, left, right, gear up, gear down (0x1987c..0x19890) -- from six
@@ -11,7 +12,6 @@
 #ifndef SCREAMER_CONTROLS_H
 #define SCREAMER_CONTROLS_H
 
-#include <SDL.h>
 #include "engine/player_input.h"
 
 /* key[i]: a key's name for control i (accelerate, brake, left, right, gear up,
@@ -21,19 +21,16 @@ void controls_init(const char *const key[6]);
    from one reading to the next is in `me`, the program's */
 void controls_read(int player, player_input *me, controls_state *out);
 void controls_rally_menu_bindings(int on);
-SDL_Keycode controls_rally_menu_key(player_input *me, SDL_Keycode event, int allow_accelerator);
+int  controls_rally_menu_key(player_input *me, int event, int allow_accelerator);
 /* A result page has moved its choice with this arrow: the key, and the ones beside it that
    the original clears with it, are not seen again until their next make. */
-void controls_rally_consume(SDL_Keycode key);
-/* SDL_PollEvent, with the game controller's buttons turned into the keys the
-   program already knows (see controls.c) */
-int  controls_poll(SDL_Event *ev);
+void controls_rally_consume(int key);
 /* 1 = the controller's buttons work the menus (arrows, ENTER, ESC);
    0 = they are the car's (only START, BACK and Y are turned into keys) */
 void controls_menu_mode(int on);
 /* the keys START and BACK are (0: none) -- ENTER and ESC unless the program says otherwise:
    in a race START is PAUSE (the game's pause screen, and out of it again) */
-void controls_start_back(SDL_Keycode start, SDL_Keycode back);
+void controls_start_back(int start, int back);
 /* the controller's heavy and light motor, 0..1 each; call it every picture */
 void controls_rumble(float low, float high);
 const char *controls_key_name(int i);

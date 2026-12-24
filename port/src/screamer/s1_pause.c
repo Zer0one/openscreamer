@@ -2,12 +2,13 @@
  * s1_pause.c - Screamer's CD player and its question at the end of a race.
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/render_format.h"
 #include "host/port.h"
 #include "host/settings.h"
@@ -67,10 +68,10 @@ static void cd_close(void)
 void cd_key(int key)
 {
     static int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
-    if (key == SDLK_LEFT && g_cd.sel > 0)  { g_cd.sel--; g_cd.press = 0.0f; }
-    if (key == SDLK_RIGHT && g_cd.sel < 6) { g_cd.sel++; g_cd.press = 0.0f; }
-    if (key == SDLK_ESCAPE || key == SDLK_PAUSE) { cd_close(); return; }      /* (PAUSE: START, out of it again) */
-    if (key != SDLK_RETURN && key != SDLK_KP_ENTER) return;
+    if (key == OS_KEY_LEFT && g_cd.sel > 0)  { g_cd.sel--; g_cd.press = 0.0f; }
+    if (key == OS_KEY_RIGHT && g_cd.sel < 6) { g_cd.sel++; g_cd.press = 0.0f; }
+    if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE) { cd_close(); return; }      /* (PAUSE: START, out of it again) */
+    if (key != OS_KEY_RETURN && key != OS_KEY_KP_ENTER) return;
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
     case 0: cd_close(); break;
