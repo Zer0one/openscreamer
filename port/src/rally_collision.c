@@ -191,28 +191,40 @@ int rally_collision_sweep(rally_drive *cars,const rally_drive *previous,int coun
 }
 static float separate_pair(rally_drive*A,rally_drive*B)
 {
+ const int legacy=rally_physics_before_v12(A->physics);
  float centre[2][3],dir[3],corners[2][4][3];rally_drive*car[2]={A,B};
  for(int n=0;n<2;n++)for(int k=0;k<3;k++) {
   const float(*p)[3]=car[n]->body.corner;float sum=(float)((double)p[2][k]+p[0][k]);sum=(float)((double)sum+p[3][k]);sum=(float)((double)sum+p[1][k]);centre[n][k]=(float)((double)sum*.25);
  }
  for(int k=0;k<3;k++)dir[k]=(float)((double)centre[1][k]-centre[0][k]);
  for(int n=0;n<2;n++)for(int c=0;c<4;c++)for(int k=0;k<3;k++) {
-  float d=(float)((double)car[n]->body.corner[c][k]-centre[n][k]);d=(float)((double)d*1.39999998f);corners[n][c][k]=(float)((double)d+centre[n][k]);
+  /* 0x1d6ce keeps X and Y on the x87 stack; only the enlarged Z is stored. */
+  double d=(double)car[n]->body.corner[c][k]-centre[n][k];
+  if(legacy)d=(float)d;
+  d*=1.39999998f;
+  if(legacy || k==2)d=(float)d;
+  corners[n][c][k]=(float)(d+centre[n][k]);
  }
- float sn=(float)sin((double)1.57079637f),cs=(float)cos((double)1.57079637f),deepest=0,t=0,u=0;
+ double sn=sin((double)1.57079637f),cs=cos((double)1.57079637f);
+ if(legacy){sn=(float)sn;cs=(float)cs;}
+ float deepest=0,t=0,u=0;
  for(int pass=0;pass<2;pass++)for(int c=0;c<4;c++) {
   const float*P=corners[pass][c];float first=0;int inside=1;
   for(int e=0;e<4;e++) {
-   const float*Q=corners[!pass][edges[e][0]],*R=corners[!pass][edges[e][1]];float d[3],v[3];
-   for(int k=0;k<3;k++){d[k]=(float)((double)R[k]-Q[k]);v[k]=(float)((double)P[k]-Q[k]);}
-   float nx=(float)((double)d[0]*cs-(double)d[2]*sn),nz=(float)((double)d[2]*cs+(double)d[0]*sn);
-   float side=(float)((double)v[1]*d[1]+(double)v[0]*nx+(double)v[2]*nz);if(!e)first=side;else if((double)side*first<0)inside=0;
+   const float*Q=corners[!pass][edges[e][0]],*R=corners[!pass][edges[e][1]];float d[3];double v[3];
+   for(int k=0;k<3;k++){d[k]=(float)((double)R[k]-Q[k]);v[k]=(double)P[k]-Q[k];if(legacy || k!=1)v[k]=(float)v[k];}
+   float nx=(float)(d[0]*cs-d[2]*sn),nz=(float)(d[2]*cs+d[0]*sn);
+   double side=v[1]*d[1]+v[0]*nx+v[2]*nz;if(legacy)side=(float)side;if(!e)first=(float)side;else if(side*first<0)inside=0;
   }
   if(!inside)continue;
   for(int e=0;e<4;e++) {
-   const float*Q=corners[!pass][edges[e][0]],*R=corners[!pass][edges[e][1]];float ex=(float)((double)R[0]-Q[0]),ez=(float)((double)R[2]-Q[2]);
-   float den=(float)((double)ez*dir[0]-(double)dir[2]*ex);
-   if(den){float a=(float)((double)Q[0]-P[0]),b=(float)((double)P[2]-Q[2]);t=(float)(((double)a*ez+(double)b*ex)/den);u=(float)(((double)a*dir[2]+(double)b*dir[0])/den);}
+   const float*Q=corners[!pass][edges[e][0]],*R=corners[!pass][edges[e][1]];float ex=(float)((double)R[0]-Q[0]);double depth=(double)R[2]-Q[2];float ez=(float)depth;if(legacy)depth=ez;
+   float den=(float)(depth*dir[0]-(double)dir[2]*ex);
+   /* 0x1dd0b and 0x1e165 keep both differences on the x87 stack and
+    * multiply by one reciprocal, which rounds unlike two divisions. */
+   if(den){double a=(double)Q[0]-P[0],b=(double)P[2]-Q[2],inverse=1./den;
+    if(legacy){a=(float)a;b=(float)b;t=(float)((a*ez+b*ex)/den);u=(float)((a*dir[2]+b*dir[0])/den);}
+    else{t=(float)((a*ez+b*ex)*inverse);u=(float)((a*dir[2]+b*dir[0])*inverse);}}
    if(!pass)t=-t;if(u<0 || u>1)continue;if(t>deepest)deepest=t;
   }
  }

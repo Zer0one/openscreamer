@@ -77,7 +77,7 @@ def verify(image, addresses, lib, state):
                 got = struct.unpack_from('<f',after,offset+field)[0]
                 want = struct.unpack_from('<f',ref,field)[0]
                 err = abs(got-want)
-                assert err < .03, (case,i,hex(field),got,want)
+                assert err == 0, (case,i,hex(field),got,want)
                 max_error = max(max_error,err)
             # All remaining bytes, including body position and damage, should be untouched.
             for off,end in ((0,0x54),(0x5c,0x514),(0x544,0x770),(0x7a0,0xcc8)):
