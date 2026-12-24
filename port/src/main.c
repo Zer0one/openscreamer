@@ -163,7 +163,7 @@ static int g_ground_now, g_obj_sprite;               /* the object being drawn: 
 static unsigned char g_obj_carpet[4096 + MAX_OBJS + 8];   /* this picture: the object is a ground carpet (mesh.carpet) */
 static int   g_tiemark;                           /* OS_TIEMARK, a test (render_frame) */
 static float g_obj_d2[4096 + MAX_OBJS + 8];   /* this picture: camera to each object's own position, squared (by object id) */
-static struct { float distance2; int group, shadow, layered, vehicle; } g_obj_painter[4096 + MAX_OBJS + 8];
+static struct { float distance2; int group, shadow, layered, vehicle, weight; } g_obj_painter[4096 + MAX_OBJS + 8];
 static uint8_t   g_smg[112 * 256];  /* MAPn.SMG, see raster_tri; Screamer 2 makes its own, of 112 rows (s2_blend_make) */
 static int       g_smg_rows = 64;
 static int       g_dbg_quad;        /* OS_S2PUFFQUAD: a test, the dust's square shown whole */
@@ -2680,6 +2680,21 @@ static void draw_object(const scene_object *so, int id, int pass,
             const float ox = owner->x - cam->x, oy = owner->y - cam->y, oz = owner->z - cam->z;
             g_obj_painter[id].distance2 = ox*ox + oy*oy + oz*oz;
             g_obj_painter[id].group = g_scene ? g_scene->count + (int)(owner - g_car) : id;
+        }
+        if (os_game() == 2 && (os_renderer() || !piece)) {
+            /* Screamer 2 sorts its objects as Rally's program does (S2_3DFX 0x83c2b,
+             * rally_scene_order.h): by the distance less the model's own bias, what moves 300
+             * nearer.  The software picture has a depth test instead and asks this order only
+             * where smoke meets a car (raster_job). */
+            const scene_object *at = so->shadow_owner ? so->shadow_owner : so;
+            g_obj_painter[id].weight = rally_scene_weight(rally_scene_distance((int)at->x - (int)cam->x,
+                (int)at->y - (int)cam->y, (int)at->z - (int)cam->z), at->m ? at->m->rally_scene_bias : 0, !piece);
+        }
+        if (os_renderer() && os_game() == 2) {
+            /* equal ones as they were put in the list -- cell by cell, layer 1 before layer 0. */
+            g_obj_painter[id].distance2 = -(float)g_obj_painter[id].weight;
+            if (piece) g_obj_painter[id].group = so->cell * (2*SCENE_MAX_OBJ) + (1 - so->layer) * SCENE_MAX_OBJ + id;
+            else g_obj_painter[id].group += INT32_MAX - SCENE_MAX_OBJ - 2*MAX_CARS;
         }
         if (os_renderer() && !piece && pass == 0 && getenv("OS_3DFXTRACE"))
             fprintf(stderr, "3dfx object %d: d2 %.1f, position %.1f %.1f %.1f, car %d, shadow %d\n",
