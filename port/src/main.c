@@ -7626,22 +7626,37 @@ static void s2_dark_box(int x, int y, int w, int h)
         }
 }
 
+static int s2_text_run(int x, int y, const char *str, int font, int colour, int space, int draw)
+{
+    /* Rally has one text routine (STARTL 0xc5040): the space comes before each letter but the first. */
+    const int keep = g_rally_race_text;
+    if (os_game() == OS_GAME_RALLY) g_rally_race_text = 1;
+    g_hud_space = space;
+    const int w = hud_text(x, y, str, font, colour, draw);
+    g_hud_space = NO_SPACE;
+    g_rally_race_text = keep;
+    return w;
+}
 static int s2_text(int x, int y, const char *str, int font, int colour, int space)      /* 0x50f45 */
 {
-    g_hud_space = space;
-    const int w = hud_text(x, y, str, font, colour, 1);
-    g_hud_space = NO_SPACE;
-    return w;
+    return s2_text_run(x, y, str, font, colour, space, 1);
 }
 static int s2_text_wide(const char *str, int font, int space)                           /* 0x51020 */
 {
-    g_hud_space = space;
-    const int w = hud_text(0, 0, str, font, 0, 0);
-    g_hud_space = NO_SPACE;
-    return w;
+    return s2_text_run(0, 0, str, font, 0, space, 0);
 }
 static void s2_text_centred(int y, const char *str, int font, int colour, int space)   /* 0x3327c */
 {
+    if (os_game() == OS_GAME_RALLY) {
+        /* STARTL 0x2a990. The high-resolution programs (STARTH 0x2aa20) halve the width, double
+           the place and leave the space as it is: 2 pixels here, 4 in their boxes and tables. */
+        const int native = g_hud_native;
+        g_hud_native = 1;
+        const int x = (320 - s2_text_wide(str, font, space) / g_s) >> 1;
+        s2_text(x * g_s, y * g_s, str, font, colour, space);
+        g_hud_native = native;
+        return;
+    }
     s2_text((320 - s2_text_wide(str, font, space)) >> 1, y, str, font, colour, space);
 }
 
