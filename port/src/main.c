@@ -714,13 +714,15 @@ static void res_init(void)
 }
 
 static float g_focal_x, g_focal_y;
-/* Screamer 2's engine divides by the depth + 128 (S2_3DFX 0xcbce1 with the word at 0x7b8fc, -128
- * while it runs) and cuts at depth 0. Screamer 1's port divides by the depth itself. */
+/* The engine of Screamer and Screamer 2 divides by the depth + 128 and cuts at depth 0: PERSP01.TAB,
+ * read from its entry 65536 (STARTL 0x4cdce), holds -2^23 / (128 + depth), and a cut corner is divided
+ * by the -128 at 0x829ac (0xd7497; Screamer 2: S2_3DFX 0xcbce1 with the word at 0x7b8fc).
+ * Rally has its own (rally_projection.h). */
 static float g_lens_back, g_near_z = 24.0f;
-static void lens_set(int s2, float focal)
+static void lens_set(int behind, float focal)
 {
-    g_lens_back = s2 ? 128.0f : 0.0f;
-    g_near_z = s2 ? 0.0f : 24.0f;
+    g_lens_back = behind ? 128.0f : 0.0f;
+    g_near_z = behind ? 0.0f : 24.0f;
     g_focal_x = focal * (float)g_s;
 }
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
@@ -759,7 +761,7 @@ static void tall_follow(void)
         g_s = wide ? 2 : 1; g_yd = wide ? 2 : 1;
         FB_W = 320 * g_s; FB_H = 200 + g_tall;
         g_clip[1] = FB_W;
-        lens_set(os_game() == 2, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
+        lens_set(os_game() != OS_GAME_RALLY, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
         race_art_load();
     }
     FB_H += tall - g_tall;
@@ -10551,7 +10553,7 @@ static int menu_run(int *track, int *car)
         fprintf(stderr, "menu: its files are missing under build/dec (GRAF, MENU, LOCAL)\n");
         return 0;
     }
-    g_focal_x = GAME_FOCAL * (float)g_s; g_focal_y = GAME_FOCAL * (float)SY;
+    lens_set(1, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
     zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
     idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
@@ -12912,7 +12914,7 @@ static int session(int argc, char **argv)
         trackside_init(data, track);
     }
 
-    lens_set(os_game() == 2, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
+    lens_set(os_game() != OS_GAME_RALLY, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
     g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
 #ifdef MISTER_HYBRID
     g_in_race = 1;

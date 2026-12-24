@@ -185,7 +185,7 @@ own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `s
 (the state restore between parts puts the program's `.data` / `.bss` back — a static SDL
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
 painter's sort; fixed 50 Hz physics; triangles filled by two threads.
-Lens: `screen = centre + coord × 128 / depth`, eye line 65 % down. 1 m = 328 units.
+Lens: `screen = centre + coord × 128 / (depth + 128)` (not Rally's), eye line 65 % down. 1 m = 328 units.
 One process: `main()` loops over `session()`; parts hand over with `os_next` / `os_go`.
 Data directory: `-data`, `$OPENSCREAMER_DATA`, `./screamer`, … ; home: `-home`,
 `$OPENSCREAMER_HOME`, cwd if it holds the port's files, else `~/.config/openscreamer`

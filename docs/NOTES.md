@@ -1001,7 +1001,8 @@ The `+0x08` float is the opponents' PACE for that stretch — see section 11.
 
 ### 10. CAMERAS, THE LENS, THE COCKPIT (2026-10-08; `build/decomp/camera.c`, `build/png/port_cameras.png`)
 
-**The lens.** `screen = centre + coordinate * 128 / depth`, in 320x200 pixels, the same
+**The lens.** `screen = centre + coordinate * 128 / (depth + 128)` (corrected on 2026-12-24, §33;
+this section first had `/ depth`), in 320x200 pixels, the same
 128 for both axes (`0xd7493`: `shl eax,7` then a divide; the near plane constant at
 `0x729ac` is −128) — about **103° across**. And the centre is not mid-screen: views are
 set up with `0x4c610(320, height, height * 0.65)`, so the eye line is **65% of the way
