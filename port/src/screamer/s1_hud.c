@@ -2,13 +2,13 @@
  * s1_hud.c - Screamer's race screen.
  */
 
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "common/art.h"
 #include "common/draw_frame.h"
 #include "common/needle.h"
@@ -70,7 +70,7 @@ void hud_draw(int instruments)
 {
     char buf[64];
     if (g_replay) {                                          /* 0x23475: the blinking R, the lights and nothing else */
-        if ((SDL_GetTicks() / 10) & 0x80)                    /* (its clock: 1/100 s) */
+        if (((uint32_t)host_ms() / 10) & 0x80)                    /* (its clock: 1/100 s) */
             { LAY_BOT(); hud_text(8, 0xaa, "R", 0, 6, 1); }
         LAY_TOP();
         if (g_race_clock < 8.0f) hud_sprite_draw(0x78, 0x36, (int)(g_race_clock) / 2);

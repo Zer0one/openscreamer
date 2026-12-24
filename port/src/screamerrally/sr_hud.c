@@ -1,4 +1,3 @@
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -6,6 +5,7 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/port.h"
 #include "common/draw.h"
 #include "common/glide/render_3dfx.h"
@@ -271,7 +271,7 @@ static void rally_race_hud(int view,int subject,float easing,rally_clock_sample 
  if(failed)snprintf(text,sizeof text,"R TO RESET");
  else if(paused)snprintf(text,sizeof text,"PAUSED");
  else if(split && ((s->timing[0].flags|s->timing[1].flags)&1)){
-  rally_battle_results(s,rally_battle_choice,(SDL_GetTicks()-rally_battle_blink_origin)/10);
+  rally_battle_results(s,rally_battle_choice,((uint32_t)host_ms()-rally_battle_blink_origin)/10);
   text[0]=0;
  }
  else if(s->timing[0].flags&1){
@@ -279,11 +279,11 @@ static void rally_race_hud(int view,int subject,float easing,rally_clock_sample 
   else if(rally_ui && rally_ui->score_ready && ((s->mode&7)==4 || (s->mode&7)==1))rally_solo_score_board(
       &rally_ui->profile.scores,rally_ui->score_group,rally_ui->score_rank,rally_ui->race.track-1,
       (s->mode&7)==1,(s->mode&7)==1 && rally_ui->score_replay?3:2,
-      rally_battle_choice,(SDL_GetTicks()-rally_battle_blink_origin)/10,rally_solo_finish_time,time.step,&rally_result_scroll);
+      rally_battle_choice,((uint32_t)host_ms()-rally_battle_blink_origin)/10,rally_solo_finish_time,time.step,&rally_result_scroll);
   else if(rally_ui && rally_ui->score_ready && (s->mode&7)==2){
     if(!rally_ui->champ_saved)rally_ui->champ_table=rally_champ_live_table(s);
     rally_champ_score_board(&rally_ui->champ_table,rally_ui->champ_saved,rally_ui->race.track-1,
-                            rally_ui->score_replay,rally_battle_choice,(SDL_GetTicks()-rally_battle_blink_origin)/10);
+                            rally_ui->score_replay,rally_battle_choice,((uint32_t)host_ms()-rally_battle_blink_origin)/10);
   }
   rally_solo_finish_time+=time.step;
   text[0]=0;

@@ -2,7 +2,6 @@
  * s1_pause.c - Screamer's CD player and its question at the end of a race.
  */
 
-#include <SDL_timer.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +9,7 @@
 
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/art.h"
@@ -91,8 +91,8 @@ void cd_draw(float dt)
     static const char *name[3] = { "CD", "FX", "MU" };
     static const int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
     static const int bar_colour[4] = { 22, 214, 208, 208 };
-    static Uint32 born;
-    if (!born) born = SDL_GetTicks();
+    static uint32_t born;
+    if (!born) born = (uint32_t)host_ms();
     /* the race's sound dies away (0xd11: 16384 a second of 0x6000) and the music stops */
     if (g_cd.fade > 0.0f) {
         g_cd.fade -= dt * (16384.0f / 24576.0f);
@@ -105,7 +105,7 @@ void cd_draw(float dt)
     LAY_MID();
     if (g_have_cdfront) pkc_draw(g_cdfront);
     char buf[8];
-    int blink = ((SDL_GetTicks() - born) / 320) & 1;
+    int blink = (((uint32_t)host_ms() - born) / 320) & 1;
     for (int i = 0; i < 7; i++) {
         if (i + 1 == g_cd.track && blink) continue;
         snprintf(buf, sizeof buf, "%d", i + 2);          /* (the disc's track 1 is the game itself) */

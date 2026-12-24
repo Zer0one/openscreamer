@@ -2,7 +2,6 @@
  * s1_race_loading.c - the loading screen before a race.
  */
 
-#include <SDL_timer.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +9,7 @@
 
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "common/art.h"
@@ -60,14 +60,14 @@ int loading_show(int track)
     if (getenv("OS_LOAD_SHOT")) { write_ppm(getenv("OS_LOAD_SHOT")); printf("saved %s\n", getenv("OS_LOAD_SHOT")); }
     if (!shown) return 1;
     float hold = getenv("OS_LOADHOLD") ? (float)atof(getenv("OS_LOADHOLD")) : 1.0f;
-    Uint32 t0 = SDL_GetTicks();
+    uint32_t t0 = (uint32_t)host_ms();
     do {
         fps_draw();
         show_picture();
         host_present();
         os_event ev;
         while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) return 0;
-        SDL_Delay(5);
-    } while ((float)(SDL_GetTicks() - t0) < hold * 1000.0f);
+        host_wait(5);
+    } while ((float)((uint32_t)host_ms() - t0) < hold * 1000.0f);
     return 1;
 }

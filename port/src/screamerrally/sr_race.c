@@ -1,4 +1,3 @@
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -9,6 +8,7 @@
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/controls.h"
 #include "host/host.h"
 #include "host/port.h"
@@ -277,7 +277,7 @@ int rally_viewer(int argc,char **argv)
     const int championship=!demo && !battle && rally_ui && rally_ui->from_menu && rally_ui->race.mode==RALLY_CHAMPIONSHIP;
     const int solo_scores=arcade || championship || (!demo && !battle && rally_ui && rally_ui->from_menu && rally_ui->race.mode==RALLY_TIME_ATTACK);
     rally_solo_finish_time=0;rally_result_scroll=(rally_score_scroll_state){0};
-    rally_battle_choice=0;rally_battle_blink_origin=SDL_GetTicks();
+    rally_battle_choice=0;rally_battle_blink_origin=(uint32_t)host_ms();
     int battle_result_input=0;
     const char *demo_script=demo && getenv("OS_RALLY_ATTRACT_TRACE")?getenv("OS_RALLY_MENU_SCRIPT"):NULL;
     const char *battle_capture=battle?getenv("OS_RALLY_BATTLE_CAPTURE"):NULL;
@@ -518,7 +518,7 @@ int rally_viewer(int argc,char **argv)
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
     int timed=rally_session_on && !shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
-    Uint64 last=SDL_GetPerformanceCounter(),race_ticks=window?SDL_GetTicks64()/10:0;
+    uint64_t last=host_fine(),race_ticks=window?host_ms()/10:0;
     float replay_target=rally_race_session.clock;
     uint32_t effect_origin=0;
     float replay_step=0;
@@ -527,25 +527,25 @@ int rally_viewer(int argc,char **argv)
         unsigned ticks=0;
         int resumed=0;
         rally_clock_sample draw_time={0};
-        Uint64 previous_race_ticks=race_ticks;
+        uint64_t previous_race_ticks=race_ticks;
         if(timed){
-            Uint64 now=race_ticks+4;
+            uint64_t now=race_ticks+4;
             if(capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
             else if(!demo_script && !capture_headless && window){
-                while((now=SDL_GetTicks64()/10)==race_ticks)SDL_Delay(1);
+                while((now=host_ms()/10)==race_ticks)host_wait(1);
             }
-            Uint64 delta=now-race_ticks;
+            uint64_t delta=now-race_ticks;
             ticks=delta>UINT32_MAX?UINT32_MAX:(unsigned)delta;
             race_ticks=now;
         }
-        else race_ticks=window?SDL_GetTicks64()/10:race_ticks+4;
+        else race_ticks=window?host_ms()/10:race_ticks+4;
         if(rally_session_on && rally_ui){
             int synthetic=!window || demo_script || capture_headless;
             uint32_t delta=(uint32_t)(race_ticks-previous_race_ticks);
             rally_cd_poll(synthetic?rally_ui->cd_clock+delta:(uint32_t)race_ticks);
         }
         if(demo)attract_step=rally_race_clock(attract_step,timed?ticks:4).step;
-        Uint64 now=SDL_GetPerformanceCounter();float dt=(float)((double)(now-last)/SDL_GetPerformanceFrequency());last=now;
+        uint64_t now=host_fine();float dt=(float)((double)(now-last)/host_fine_rate());last=now;
         if(dt>.1f)dt=.1f;
         if(capture_headless || (!window && getenv("OS_RALLY_FAST_RACE")))dt=capture_dt;
         if(demo_script){
@@ -631,7 +631,7 @@ int rally_viewer(int argc,char **argv)
                         }
                     }else flags=rally_battle_result_event(&rally_battle_choice,event);
                     if(rally_battle_choice!=before){
-                        rally_battle_blink_origin=SDL_GetTicks()-320;
+                        rally_battle_blink_origin=(uint32_t)host_ms()-320;
                         controls_rally_consume(key);
                     }
                     if(flags){
@@ -870,7 +870,7 @@ int rally_viewer(int argc,char **argv)
             }
         }
         if(getenv("OS_OVERHEAD")){cam.x=point.x;cam.y=point.y;cam.z=point.z+(float)atof(getenv("OS_OVERHEAD"));cam.pitch=-1.5f;}
-        mesh_animate_all(rally_session_on?(int)((double)*mesh_phase*65535.):shot?0:(int)(SDL_GetTicks()%3333u)*65535/3333);
+        mesh_animate_all(rally_session_on?(int)((double)*mesh_phase*65535.):shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333);
         if(rally_session_on)rally_effects_show(shot || paused || timed?1.f:(float)(accumulator/.04));
         if(drive_mode){
             int actors=rally_session_on?rally_race_session.count+rally_attack.active:1;

@@ -3,7 +3,6 @@
  * championship's report (OS_S2PLAINMENU=1).
  */
 
-#include <SDL_timer.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +10,7 @@
 
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "common/materials.h"
@@ -117,7 +117,7 @@ static int s2_champ_report(s2_champ_t *c, char str[][40], int nstr)
             }
             phase = 1;
         }
-        SDL_Delay(8);
+        host_wait(8);
     }
 }
 /* (the race screen's font the plain pages use has capitals only: "Standard", "A - Dry") */
@@ -181,7 +181,7 @@ static int s2_customize(char (*str)[40], int nstr, int team, int car, int which)
                 return 0;
             }
         }
-        SDL_Delay(8);
+        host_wait(8);
     }
 }
 
@@ -336,13 +336,13 @@ int s2_menu(void)
                     memset(champ->points, 0, sizeof champ->points);
                     champ->on = 1; champ->league = league; champ->race = 0; champ->report = 0;
                     champ->left = league < 2 ? league : 2;
-                    champ->number = (unsigned)SDL_GetTicks() | 1u;
+                    champ->number = (unsigned)(uint32_t)host_ms() | 1u;
                     champ->team = v[L_TEAM]; champ->model = v[L_CAR];
                     return s2_champ_race(champ);
                 }
                 return track + 1;
             }
         }
-        SDL_Delay(8);
+        host_wait(8);
     }
 }

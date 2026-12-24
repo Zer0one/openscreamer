@@ -3,7 +3,6 @@
  * ask here for pictures, texts, rooms, keys and time.
  */
 
-#include <SDL_timer.h>
 #include <ctype.h>
 #include <math.h>
 #include <stdint.h>
@@ -15,6 +14,7 @@
 #include "engine/key_state.h"
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
@@ -454,7 +454,7 @@ const uint8_t *s2m_keys(void) { return g_s2m_key; }
    OS_S2MSHOT or OS_S2MKEYS a fixed 1/30 (the same pictures every time) */
 float s2m_elapsed(void)
 {
-    const uint32_t now = SDL_GetTicks();
+    const uint32_t now = (uint32_t)host_ms();
     float d = g_s2m_ticks ? (float)(now - g_s2m_ticks) / 1000.0f : 0.02f;
     g_s2m_ticks = now;
     if (getenv("OS_S2MSHOT") || getenv("OS_S2MKEYS")) d = getenv("OS_S2MSTEP") ? (float)atof(getenv("OS_S2MSTEP")) : 1.0f / 30.0f;

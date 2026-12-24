@@ -12,6 +12,7 @@
 
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/sdl/keys.h"
@@ -245,6 +246,11 @@ int host_poll_all(os_event *e)
     return 1;
 }
 
+void host_idle(void)
+{
+    SDL_PumpEvents();
+}
+
 int host_closing(void)
 {
     SDL_PumpEvents();
@@ -310,10 +316,10 @@ static void tiny_number(int value, int line)
 
 void fps_draw(void)
 {
-    static Uint32 since;
+    static uint32_t since;
     static int frames;
     if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
-    Uint32 now = SDL_GetTicks();
+    uint32_t now = (uint32_t)host_ms();
     frames++;
     if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }
     if (g_fps_on) tiny_number(g_fps_shown, 0);

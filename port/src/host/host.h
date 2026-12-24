@@ -53,6 +53,7 @@ int  host_picture_place(int window[2], int picture[4]);
    is taken on the way, and the game controller's buttons come as keys (host/controls.h). */
 int  host_poll(os_event *event);
 int  host_poll_all(os_event *event);     /* the same with F5 in it: Rally has a camera on that key */
+void host_idle(void);                   /* nothing is asked now, but the window is looked after */
 int  host_closing(void);                /* the window is being closed (the other events wait for host_poll) */
 void host_post_key(int key);            /* as if the key were pressed, the left button clicked: the tests' scripts */
 void host_post_click(int x, int y);

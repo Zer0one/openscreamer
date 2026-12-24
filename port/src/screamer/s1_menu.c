@@ -3,7 +3,6 @@
  * what they say and do is in launcher/launcher_pages.c.
  */
 
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -13,6 +12,7 @@
 #include "engine/content_profile.h"
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
@@ -185,7 +185,7 @@ int menu_run(int *track, int *car)
     int scr_shown = -1, leaving_set = 0;
     float fade = 0.0f, fade_in = 0.6f;
     char page_sig[512] = "";
-    Uint32 last_t = 0;
+    uint32_t last_t = 0;
     int screen = 0, pick[2] = { 0, 0 }, loaded_screen = -1, loaded_pick = -1;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
     int page = 0, sel[11] = { 0 }, mode = 1, resume = 0, tick = 0;
@@ -306,10 +306,10 @@ int menu_run(int *track, int *car)
         /* OS_MENU_KEYS="DEUS..." presses keys by itself, one every 1.2 s, for
            testing: U D L R, E enter, X escape, S save a picture, a-z typed */
         {
-            static const char *script; static Uint32 script_t; static int script_on, script_shots;
-            if (!script_on) { script_on = 1; script = getenv("OS_MENU_KEYS"); script_t = SDL_GetTicks(); }
-            if (script && SDL_GetTicks() - script_t > 1200) {
-                script_t = SDL_GetTicks();
+            static const char *script; static uint32_t script_t; static int script_on, script_shots;
+            if (!script_on) { script_on = 1; script = getenv("OS_MENU_KEYS"); script_t = (uint32_t)host_ms(); }
+            if (script && (uint32_t)host_ms() - script_t > 1200) {
+                script_t = (uint32_t)host_ms();
                 char k = *script;
                 if (!k) { result = 0; script = NULL; }
                 else {
@@ -334,7 +334,7 @@ int menu_run(int *track, int *car)
         static float idle;
         if (shotfile[0]) steps = getenv("OS_MENU_STEPS") ? atoi(getenv("OS_MENU_STEPS")) : 100;
         else {
-            Uint32 now_t = SDL_GetTicks();
+            uint32_t now_t = (uint32_t)host_ms();
             dt = last_t ? (float)(now_t - last_t) / 1000.0f : 0.02f;
             last_t = now_t;
             if (dt < 0.005f) dt = 0.005f;

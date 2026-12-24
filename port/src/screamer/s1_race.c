@@ -4,7 +4,6 @@
  * after another until it is left.
  */
 
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -14,6 +13,7 @@
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/controls.h"
 #include "host/frame.h"
 #include "host/host.h"
@@ -426,7 +426,7 @@ static int s1_race_screens(const viewer *v, float dt)
         /* 0x19c23, 0x1a11c: the instruments of the outside views stay on while the camera flies,
            the dashboard waits until it is there; the trackside view has neither */
         hud_draw(g_swoop.on ? 2 : !(g_finished || g_game_over));
-    if (g_dialog) dialog_draw((int)(SDL_GetTicks() / 10));      /* (the game's clock: 1/100 s) */
+    if (g_dialog) dialog_draw((int)((uint32_t)host_ms() / 10));      /* (the game's clock: 1/100 s) */
     s1_test_cd();                        /* (OS_CDTEST) */
     if (g_cd.on) cd_draw(dt);
     return end;

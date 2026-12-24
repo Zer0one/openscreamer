@@ -1,4 +1,3 @@
-#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -8,6 +7,7 @@
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "host/clock.h"
 #include "host/controls.h"
 #include "host/host.h"
 #include "host/port.h"
@@ -290,7 +290,7 @@ int rally_menu(void)
   rally_cd_volume(k->volume[0]);
   rally_cd_request(k->profile.choice.music && !k->cd_tray_open?k->menu_cd_track:0,1);
  }
- rally_record_page records;unsigned record_blink_origin=0;Uint64 connection_until=0;
+ rally_record_page records;unsigned record_blink_origin=0;uint64_t connection_until=0;
  if(getenv("OS_RALLY_ATTRACT_TRACE"))printf("Rally frontend: page=%d next_demo=%u\n",page,rally_ui_attract_index(k));
  const int menu_height=FB_H;
  rally_menu_bkk background={.owner=-1};
@@ -307,13 +307,13 @@ int rally_menu(void)
  int sprite_page=-1,sprite_selection=-1;rally_garage garage_seen={0};unsigned garage_ticks=0;
  float sprite_x[7]={0},sprite_y[7]={0},picture_x=120;
  unsigned circuit_ticks=0,option_ticks=0;
- Uint64 menu_ticks=script || shot?0:SDL_GetTicks64()/10;
+ uint64_t menu_ticks=script || shot?0:host_ms()/10;
  float menu_step=0;
  for(;;){
-  Uint64 next_tick;
+  uint64_t next_tick;
   if(script || shot)next_tick=menu_ticks+2;
   else{
-   while((next_tick=SDL_GetTicks64()/10)==menu_ticks)SDL_Delay(1);
+   while((next_tick=host_ms()/10)==menu_ticks)host_wait(1);
   }
   unsigned elapsed_ticks=(unsigned)(next_tick-menu_ticks);
   menu_step=rally_menu_clock_step(menu_step,elapsed_ticks);
@@ -725,7 +725,7 @@ int rally_menu(void)
     name_idle-=menu_step;
     if(name_idle<0){name_action=NAME_ATTRACT;name_opacity=1;name_commit=1;}
    }
-   if(!key && !script)SDL_Delay(10);
+   if(!key && !script)host_wait(10);
    continue;
   }
   name_idle=30.f;
@@ -745,7 +745,7 @@ int rally_menu(void)
    }
    continue;
   }
-  if(!key){if(!script)SDL_Delay(10);continue;}
+  if(!key){if(!script)host_wait(10);continue;}
   if(page==11){
    unsigned event=key==OS_KEY_ESCAPE?32:key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?16:
                   key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:0;
@@ -769,7 +769,7 @@ int rally_menu(void)
     else if(action==RALLY_GARAGE_CONFIGURE){rally_profile_setup_select(&k->profile,garage.slot);rally_setup_editor_init(&setup_editor,&c->setup);page=2;sel=0;}
     else if(action==RALLY_GARAGE_RACE){rally_profile_setup_select(&k->profile,garage.slot);
      if(c->mode==RALLY_CHAMPIONSHIP){k->league=league;if(k->profile.championship.active && !k->continuing){page=7;sel=0;}
-      else {if(!k->continuing && !rally_championship_start(&k->profile,league,(uint32_t)SDL_GetTicks()|1))continue;k->profile.championship.choice=*c;k->profile.championship.car=c->car;rally_choice next;if(!rally_championship_next(&k->profile,&next))continue;k->continuing=0;rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}
+      else {if(!k->continuing && !rally_championship_start(&k->profile,league,(uint32_t)host_ms()|1))continue;k->profile.championship.choice=*c;k->profile.championship.car=c->car;rally_choice next;if(!rally_championship_next(&k->profile,&next))continue;k->continuing=0;rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}
      else {rally_choice next=*c;if(c->mode==RALLY_TIME_ATTACK && garage.stage==RALLY_GARAGE_ACTION && garage.action==1)next.mode=RALLY_FREE_DRIVING;rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}
     else {page=garage.stage==RALLY_GARAGE_CAR?1:garage.stage==RALLY_GARAGE_SLOT?14:15;sel=garage.stage==RALLY_GARAGE_CAR?garage.car:garage.stage==RALLY_GARAGE_SLOT?garage.slot:garage.action;}
    }continue;
@@ -915,7 +915,7 @@ int rally_menu(void)
    rally_choice race=*c;race.automatic=sel==0;if(!rally_ui_launch(race,0))return 1;page=RALLY_MENU_DISPATCH;continue;
   }
   else if(page==16){if(step || (enter && sel<6)){int d=step?step:1;if(sel==0){c->team=(c->team+d+4)%4;if(c->car==4 && !k->profile.fifth[c->team])c->car=0;}if(sel==1)c->car=(c->car+d+5)%5;if(sel==2){if(c->mode==RALLY_CHAMPIONSHIP)league=(league+d+4)%4;else{int at=0;while(at<7 && rally_track_order[at]+1!=c->track)at++;at=(at+d+k->profile.open_tracks)%k->profile.open_tracks;c->track=rally_track_order[at]+1;}}if(sel==3 && c->mode!=RALLY_CHAMPIONSHIP)c->condition=(c->condition+d+3)%3;if(sel==4 && c->mode!=RALLY_CHAMPIONSHIP){int at=0;while(at<4 && lap_values[at]!=c->laps)at++;c->laps=lap_values[(at+d+4)%4];}if(sel==5)c->automatic=!c->automatic;rally_ui_save();}
-   else if(enter && sel==6){garage=(rally_garage){RALLY_GARAGE_ACTION,c->car,1,1};rally_profile_setup_store(&k->profile,1);rally_setup_editor_init(&setup_editor,&c->setup);page=2;sel=0;}else if(enter && sel==8){page=0;sel=0;}else if(enter && sel==7){if((c->car==4 && !k->profile.fifth[c->team]) || (c->mode==RALLY_CHAMPIONSHIP && league>k->profile.open_league)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}if(c->mode==RALLY_CHAMPIONSHIP){k->league=league;if(k->profile.championship.active){page=7;sel=0;}else if(rally_championship_start(&k->profile,league,(uint32_t)SDL_GetTicks()|1)){rally_choice next;rally_championship_next(&k->profile,&next);rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}else{rally_ui_save();if(!rally_ui_launch(*c,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}}
+   else if(enter && sel==6){garage=(rally_garage){RALLY_GARAGE_ACTION,c->car,1,1};rally_profile_setup_store(&k->profile,1);rally_setup_editor_init(&setup_editor,&c->setup);page=2;sel=0;}else if(enter && sel==8){page=0;sel=0;}else if(enter && sel==7){if((c->car==4 && !k->profile.fifth[c->team]) || (c->mode==RALLY_CHAMPIONSHIP && league>k->profile.open_league)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}if(c->mode==RALLY_CHAMPIONSHIP){k->league=league;if(k->profile.championship.active){page=7;sel=0;}else if(rally_championship_start(&k->profile,league,(uint32_t)host_ms()|1)){rally_choice next;rally_championship_next(&k->profile,&next);rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}else{rally_ui_save();if(!rally_ui_launch(*c,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}}
 
   else if(page==3){if((step||enter) && sel==0){c->music=!c->music;if(menu_audio)rally_cd_request(c->music && !k->cd_tray_open?3:0,1);}if((step||enter) && sel==1)c->difficulty=(c->difficulty+(step?step:1)+3)%3;if(enter && sel==2 && k->profile.championship.active){rally_choice next;if(rally_championship_next(&k->profile,&next)){k->result=0;k->continuing=1;*c=next;league=k->profile.championship.league;page=11;sel=0;}}if(enter && sel==3){page=5;sel=0;}if(enter && sel==4){page=17;sel=27;name_return=3;rally_name_init(&name_entry,k->profile.name);}if(enter && sel==5){page=16;sel=0;}if(enter && sel==6){rally_ui_save();page=0;sel=3;}if(enter && sel==7){rally_menu_launcher();return 0;}}
   else if(page==20 && enter){
@@ -937,6 +937,6 @@ int rally_menu(void)
 
   else if(page==5 && enter){if(sel==7){page=3;sel=3;}else{rally_replay_info info;if(!rally_ui_replay_inspect(sel+1,&info)){snprintf(k->message,sizeof k->message,"REPLAY ASSENTE O DANNEGGIATO");continue;}k->result=0;if(!rally_ui_launch_private(&info))return 1;page=RALLY_MENU_DISPATCH;continue;}}
   else if(page==6 && enter){if(sel==1){rally_replay_info info;if(rally_ui_replay_inspect(k->race.track,&info)){if(!rally_ui_launch_private(&info))return 1;page=RALLY_MENU_DISPATCH;continue;}snprintf(k->message,sizeof k->message,"REPLAY NON DISPONIBILE");}else{k->result=0;page=0;sel=0;}}
-  else if(page==7 && enter){if(sel==0){page=garage.stage==RALLY_GARAGE_SLOT?14:15;sel=garage.action;}else{rally_championship_start(&k->profile,k->league,(uint32_t)SDL_GetTicks()|1);rally_choice next;rally_championship_next(&k->profile,&next);rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}
+  else if(page==7 && enter){if(sel==0){page=garage.stage==RALLY_GARAGE_SLOT?14:15;sel=garage.action;}else{rally_championship_start(&k->profile,k->league,(uint32_t)host_ms()|1);rally_choice next;rally_championship_next(&k->profile,&next);rally_ui_save();if(!rally_ui_launch(next,0))return 1;page=RALLY_MENU_DISPATCH;continue;}}
  }
 }

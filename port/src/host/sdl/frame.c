@@ -5,23 +5,24 @@
  * The port's own, the same for both games; what each game does with the time is in its race.
  */
 
-#include <SDL.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "host/clock.h"
 #include "host/frame.h"
 #include "host/host.h"
 #include "host/settings.h"
 #include "common/picture.h"
 
-static Uint64 g_frame_last, g_frame_began;
+static uint64_t g_frame_last, g_frame_began;
 static double g_frame_tick;
 
 /* before the first picture */
 void frame_clock(void)
 {
-    g_frame_last = SDL_GetPerformanceCounter();
-    g_frame_tick = 1.0 / (double)SDL_GetPerformanceFrequency();
+    g_frame_last = host_fine();
+    g_frame_tick = 1.0 / (double)host_fine_rate();
 }
 
 /* the seconds since the picture before, a tenth at most */
@@ -29,7 +30,7 @@ float frame_time(void)
 {
     /* (the frame's time from the fine clock: in whole milliseconds a 180 Hz screen's
        frames are 5 and 6 by turns) */
-    g_frame_began = SDL_GetPerformanceCounter();
+    g_frame_began = host_fine();
     float dt = (float)((double)(g_frame_began - g_frame_last) * g_frame_tick);
     g_frame_last = g_frame_began;
     if (dt > 0.1f) dt = 0.1f;
@@ -88,14 +89,14 @@ int frame_shots(void)
 void frame_show(void)
 {
     show_picture();
-    const double worked = (double)(SDL_GetPerformanceCounter() - g_frame_began) * g_frame_tick;
+    const double worked = (double)(host_fine() - g_frame_began) * g_frame_tick;
     host_present(); res_started();
     /* no vsync (software renderer, some drivers)?  do not spin flat out.  (This was "under
        4 ms: wait 8", made with 60 Hz screens in mind: on a 180 Hz one a frame is 5.6 ms
        and any that came back a little early was made to miss the next one or two -- the
        rate swung between 180 and 90 with nothing going on.) */
-    const double whole = (double)(SDL_GetPerformanceCounter() - g_frame_began) * g_frame_tick;
-    if (whole < 0.002) SDL_Delay(2);
+    const double whole = (double)(host_fine() - g_frame_began) * g_frame_tick;
+    if (whole < 0.002) host_wait(2);
     {   /* OS_FRAMELOG=1: once a second, how many frames, and how long the port's own work
            on one took (mean and longest), without the wait for the screen */
         static int on = -1, n, slow; static double sum, worst, since;
@@ -103,7 +104,7 @@ void frame_show(void)
         if (on) {
             n++; sum += worked; if (worked > worst) worst = worked;
             if (whole < 0.002) slow++;
-            since += (double)(SDL_GetPerformanceCounter() - g_frame_began) * g_frame_tick;
+            since += (double)(host_fine() - g_frame_began) * g_frame_tick;
             if (since >= 1.0) {
                 printf("frames %d in %.2f s; the port's work on one: mean %.2f ms, longest %.2f ms; %d came back in under 2 ms\n", n, since, sum / n * 1000.0, worst * 1000.0, slow);
                 fflush(stdout);
@@ -117,14 +118,14 @@ void frame_show(void)
    (Screamer's 0x21d8c) */
 void frame_fade_out(void)
 {
-    Uint32 t0 = SDL_GetTicks();
+    uint32_t t0 = (uint32_t)host_ms();
     for (;;) {
-        float f = 1.0f - (float)(SDL_GetTicks() - t0) / 500.0f;
+        float f = 1.0f - (float)((uint32_t)host_ms() - t0) / 500.0f;
         if (f <= 0.0f) break;
         g_show_fade = f;                         /* (the palette's: the picture stands as it is) */
         volumes_apply(f);
         show_picture();
         host_present();
-        SDL_PumpEvents();
+        host_idle();
     }
 }
