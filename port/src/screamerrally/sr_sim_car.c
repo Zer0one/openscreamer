@@ -451,7 +451,7 @@ static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics
     float V[3] = { in->velocity[0], in->velocity[1], in->velocity[2] }, N[3] = { 0.0f, 0.0f, 0.0f };
     {
         const float len = (float)sqrt((double)((ld)in->normal[1] * in->normal[1] + (ld)in->normal[0] * in->normal[0] + (ld)in->normal[2] * in->normal[2]));
-        if (!sr_float_zero(len)) { const float inv = (float)(1.0L / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)in->normal[k] * inv); }
+        if (!sr_float_zero(len)) { const float inv = (float)(1.0 / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)in->normal[k] * inv); }
     }
     V[0] = (float)(double)((((((ld)fabsf(s) * N[0]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[0]);
     V[2] = (float)(double)((((((ld)fabsf(c) * N[2]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[2]);
@@ -468,15 +468,15 @@ static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics
     if (!(rel >= -(float)1.57079637f) || rel > (float)1.57079637f) lenA = -lenA;
     const float thr = in->gear == 0 ? (float)((ld)in->front_brake * (double)0.3 - in->side_slip)
                                              : (float)((ld)in->accelerator * in->front_brake * (double)0.3 - in->side_slip);
-    const float knock = 0.0L >= (ld)in->damage + -1.0f ? 0.0f : (float)((ld)in->damage + -1.0f);
-    const ld spring = (1.0L - (ld)knock * (double)0.2) * in->wheel_grip;
+    const float knock = 0.0 >= (ld)in->damage + -1.0f ? 0.0f : (float)((ld)in->damage + -1.0f);
+    const ld spring = (1.0 - (ld)knock * (double)0.2) * in->wheel_grip;
     const double x=wheel==2 || wheel==0?spring+thr:spring-thr;
     float g=(float)(1.-(double)x*in->surface_grip*in->grip*dt);
     if(g<0)g=0;
     if (0.0f > lenA) {
         lenA=(float)((double)lenA*in->reverse_easing);
     }
-    float v = (float)((1.0L - g) * lenA + (ld)top * g);
+    float v = (float)((1.0 - g) * lenA + (ld)top * g);
     /* The brake product is stored at 0x18c7e, but the tyre error is
      * subtracted from the unrounded product still on the x87 stack. */
     double braked=(1.-in->rear_brake)*v;
@@ -499,7 +499,7 @@ static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics
     for (int k = 0; k < 3; k++) nB[k] = (float)((ld)B[k] * g);
     if (in->gear != 0) {
         const float m = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
-        if (0.0f < m && 1.0L > fabs((ld)sr_physics_difference(physics,sr_ground_angle(nB[0], nB[2]), sr_ground_angle(B[0], B[2])))) {
+        if (0.0f < m && 1.0 > fabs((ld)sr_physics_difference(physics,sr_ground_angle(nB[0], nB[2]), sr_ground_angle(B[0], B[2])))) {
             float d[3];
             for (int k = 0; k < 3; k++) d[k] = (float)((ld)nB[k] - B[k]);
             /* The two square roots and their ratio stay on the x87 stack
@@ -512,7 +512,7 @@ static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * factor);
         }
     }
-    const float om = (float)(1.0L - in->grounded);
+    const float om = (float)(1.0 - in->grounded);
     float W[3];
     for (int k = 0; k < 3; k++) W[k] = (float)((ld)V[k] * om);
     for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] + nB[k]);
@@ -522,10 +522,10 @@ static float sr_tyre_math(sr_tyre_state *out, const sr_tyre_input *in,sr_physics
         const float len = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
         if (sr_float_bits(len) < 0x43960000) A[0] = A[1] = A[2] = 0.0f;
         else if (sr_float_bits(len) < 0x447a0000) {
-            const float f = !(1.0L >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
+            const float f = !(1.0 >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
             /* 0x194ec..0x1950b leaves 1 - f on the x87 stack and multiplies
              * the three components by it; only the products are stored. */
-            const double om2 = sr_physics_before_v13(physics) ? (float)(1.0L - f) : 1.0 - f;
+            const double om2 = sr_physics_before_v13(physics) ? (float)(1.0 - f) : 1.0 - f;
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * om2);
         }
     }
@@ -692,7 +692,7 @@ static int sr_body_motion_kernel(sr_body *b,float step,sr_physics physics)
             const float m = (float)length;
             if ((rounded_length ? length : (double)m) > cap) {
                 float u[3] = { 0.0f, 0.0f, 0.0f };
-                if (!sr_float_zero(m)) { const float inv = (float)(1.0L / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)push[k] * inv); }
+                if (!sr_float_zero(m)) { const float inv = (float)(1.0 / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)push[k] * inv); }
                 for (uint32_t k = 0; k < 3; k++) push[k] = (float)((ld)u[k] * cap);
                 const float old[3] = { corner[0], corner[1], corner[2] };
                 for (uint32_t k = 0; k < 3; k++) corner[k] = (float)((ld)was[k] + (float)((ld)push[k] * dt));

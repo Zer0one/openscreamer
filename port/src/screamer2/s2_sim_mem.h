@@ -58,29 +58,20 @@ typedef int64_t  longlong;
  * (0xbb603 -> 0xd5d60): every step of a sum is worked out to DOUBLE precision (53 bits) on
  * the x87 stack, whatever the variables are, and only what is stored in a float is cut to
  * one.  Where a place is made a whole number by cutting the fraction off (0x1c7f8) that
- * decides which whole number.  So this file's users are compiled to use the x87 too
- * (CMakeLists: -mfpmath=387 -fexcess-precision=standard) and S2_FPU sets the same control
- * word round the game's routines.  (Other processors: not done -- there the sums would have
- * to be written out in doubles.)
+ * decides which whole number.  So the routines write every step out in `double`, which is
+ * those 53 bits on every processor; no x87 is asked for.
  */
-typedef long double float10;
-#if defined(__i386__) || defined(__x86_64__)
-#define S2_FPU_IN  unsigned short s2_cw_was_, s2_cw_ = 0x127f; __asm__ volatile("fnstcw %0" : "=m"(s2_cw_was_)); __asm__ volatile("fldcw %0" : : "m"(s2_cw_))
-#define S2_FPU_OUT __asm__ volatile("fldcw %0" : : "m"(s2_cw_was_))
-#else
-#define S2_FPU_IN  (void)0
-#define S2_FPU_OUT (void)0
-#endif
+typedef double float10;
 #ifndef __cplusplus
 typedef uint8_t  bool;
 #define true 1
 #define false 0
 #endif
 /* (the processor's own functions give their answers to the same 53 bits) */
-#define fcos(x)  ((long double)(double)cosl((long double)(x)))
-#define fsin(x)  ((long double)(double)sinl((long double)(x)))
-#define fsqrt(x) ((long double)sqrt((double)(x)))
-#define SQRT(x)  ((long double)sqrt((double)(x)))
+#define fcos(x)  cos((double)(x))
+#define fsin(x)  sin((double)(x))
+#define fsqrt(x) sqrt((double)(x))
+#define SQRT(x)  sqrt((double)(x))
 /* the program's arc cosine (0x4ea98) is pi/2 - atan(x / sqrt(1 - x x)); when 1 - x x is
    negative its square root reports a domain error and the arc tangent is skipped: taken as 0
    here.  (With plain acos a cosine of 1.0000001 gave a NaN heading, and the loop that brings
@@ -94,10 +85,10 @@ typedef uint8_t  bool;
 static inline uint32_t s2_f32bits(float v) { uint32_t u; memcpy(&u, &v, 4); return u; }
 static inline uint64_t s2_f64bits(double v) { uint64_t u; memcpy(&u, &v, 8); return u; }
 static inline double s2_acos(double x) { return x * x <= 1.0 ? acos(x) : 0.0; }
-#define fpatan(y, x) ((long double)(double)atan2l((long double)(y), (long double)(x)))
+#define fpatan(y, x) atan2((double)(y), (double)(x))
 /* the game's float-to-whole-number helper (0x4ea12) cuts the fraction off */
-#define ROUND(x) truncl((long double)(x))
-#define ABS(x)   fabsl((long double)(x))
+#define ROUND(x) trunc((double)(x))
+#define ABS(x)   fabs((double)(x))
 #define CONCAT44(hi, lo) (((int64_t)(int32_t)(hi) << 32) | (uint32_t)(lo))
 #define CONCAT22(hi, lo) ((uint32_t)(uint16_t)(hi) << 16 | (uint16_t)(lo))
 #define CONCAT11(hi, lo) ((uint16_t)((uint8_t)(hi) << 8 | (uint8_t)(lo)))

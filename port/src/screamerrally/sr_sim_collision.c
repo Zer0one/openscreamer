@@ -7,7 +7,7 @@ static int sr_zero(float x){return x==0;}
 static float sr_collision_gate_of(int legacy,const float p1[3],const float p2[3],const float p3[3],const float p4[3],const float p5[3],const float p6[3])
 {
     float A[3], M[3], E[3], F[3], G[3], N[3], P[3], Q[3], S[3], R[3];
-    for (uint32_t k = 0; k < 3; k++) A[k] = (float)((long double)p2[k] - p1[k]);
+    for (uint32_t k = 0; k < 3; k++) A[k] = (float)((double)p2[k] - p1[k]);
     for(int k=0;k<3;k++){
         /* 0x1eafe keeps the second displacement in a register. */
         float first=(float)((double)p6[k]-p4[k]);
@@ -15,9 +15,9 @@ static float sr_collision_gate_of(int legacy,const float p1[3],const float p2[3]
         if(legacy)second=(float)second;
         M[k]=(float)((second+first)*.5);
     }
-    for (uint32_t k = 0; k < 3; k++) E[k] = (float)((long double)p4[k] - p3[k]);
-    for (uint32_t k = 0; k < 3; k++) F[k] = (float)((long double)p6[k] - p5[k]);
-    for (int k = 0; k < 3; k++) G[k] = (float)((long double)E[k] + F[k]);
+    for (uint32_t k = 0; k < 3; k++) E[k] = (float)((double)p4[k] - p3[k]);
+    for (uint32_t k = 0; k < 3; k++) F[k] = (float)((double)p6[k] - p5[k]);
+    for (int k = 0; k < 3; k++) G[k] = (float)((double)E[k] + F[k]);
     double e2=(double)E[1]*E[1]+(double)E[0]*E[0]+(double)E[2]*E[2];
     double f2=(double)F[1]*F[1]+(double)F[0]*F[0]+(double)F[2]*F[2];
     if(!legacy){
@@ -29,34 +29,34 @@ static float sr_collision_gate_of(int legacy,const float p1[3],const float p2[3]
     }
     const float le=(float)sqrt(e2),lf=(float)sqrt(f2);
     const float len = lf >= le ? lf : le;
-    const float lg = (float)sqrt((double)((long double)G[1] * G[1] + (long double)G[0] * G[0] + (long double)G[2] * G[2]));
+    const float lg = (float)sqrt((double)((double)G[1] * G[1] + (double)G[0] * G[0] + (double)G[2] * G[2]));
     if (sr_zero(lg)) N[0] = N[1] = N[2] = 0.0f;
-    else { const float inv = (float)(1.0L / lg); for (int k = 0; k < 3; k++) N[k] = (float)((long double)G[k] * inv); }
-    for (int k = 0; k < 3; k++) P[k] = (float)((long double)N[k] * len);
-    for (int k = 0; k < 3; k++) Q[k] = (float)((long double)M[k] + P[k]);
-    for (int k = 0; k < 3; k++) Q[k] = (float)((long double)Q[k] * 0.5f);
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)p3[k] + p5[k]);
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)S[k] + p4[k]);
+    else { const float inv = (float)(1.0 / lg); for (int k = 0; k < 3; k++) N[k] = (float)((double)G[k] * inv); }
+    for (int k = 0; k < 3; k++) P[k] = (float)((double)N[k] * len);
+    for (int k = 0; k < 3; k++) Q[k] = (float)((double)M[k] + P[k]);
+    for (int k = 0; k < 3; k++) Q[k] = (float)((double)Q[k] * 0.5f);
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)p3[k] + p5[k]);
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)S[k] + p4[k]);
     /* At 0x1f1e0 the centre X is stored but the subtraction at
      * 0x1f20b consumes the value still on the stack. Y and Z are reloaded. */
     const double centre_x=((double)S[0]+p6[0])*.25;
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)S[k] + p6[k]);
-    for (int k = 0; k < 3; k++) S[k] = (float)((long double)S[k] * 0.25f);
-    for (int k = 0; k < 3; k++) R[k] = (float)((long double)S[k] - Q[k]);
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)S[k] + p6[k]);
+    for (int k = 0; k < 3; k++) S[k] = (float)((double)S[k] * 0.25f);
+    for (int k = 0; k < 3; k++) R[k] = (float)((double)S[k] - Q[k]);
     if(!legacy)R[0]=(float)(centre_x-Q[0]);
-    const long double x1 = p1[0], z1 = p1[2];
+    const double x1 = p1[0], z1 = p1[2];
     float u;
-    const float den = (float)(((long double)A[2] - P[2]) * M[0] + ((long double)P[0] - A[0]) * M[2]);
-    if (!sr_zero(den)) u = (float)((((long double)R[2] - z1) * M[0] + (x1 - R[0]) * M[2]) / den);
+    const float den = (float)(((double)A[2] - P[2]) * M[0] + ((double)P[0] - A[0]) * M[2]);
+    if (!sr_zero(den)) u = (float)((((double)R[2] - z1) * M[0] + (x1 - R[0]) * M[2]) / den);
     else {
-        const float den2 = (float)(((long double)P[2] - A[2]) * M[0] + ((long double)A[0] - P[0]) * M[2]);
+        const float den2 = (float)(((double)P[2] - A[2]) * M[0] + ((double)A[0] - P[0]) * M[2]);
         if (sr_zero(den2)) return 2.0f;
-        u = (float)(((z1 - R[2]) * M[0] + ((long double)R[0] - x1) * M[2]) / den2);
+        u = (float)(((z1 - R[2]) * M[0] + ((double)R[0] - x1) * M[2]) / den2);
     }
     if (0.0f > u || u > 1.f) return 2.0f;
     float v;
-    if (!sr_zero(M[0])) v = (float)(((((long double)A[0] - P[0]) * u + x1) - R[0]) / M[0]);
-    else if (!sr_zero(M[2])) v = (float)(((((long double)A[2] - P[2]) * u + z1) - R[2]) / M[2]);
+    if (!sr_zero(M[0])) v = (float)(((((double)A[0] - P[0]) * u + x1) - R[0]) / M[0]);
+    else if (!sr_zero(M[2])) v = (float)(((((double)A[2] - P[2]) * u + z1) - R[2]) / M[2]);
     else return 2.0f;
     if (0.0f > v || v > 1.f) return 2.0f;
     return u;

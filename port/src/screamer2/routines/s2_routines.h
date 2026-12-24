@@ -7,8 +7,8 @@
  * compared byte for byte (NOTES2 S2-8).
  *
  * Included by s2_sim.c before the converted routines; I32 / U32 / F32 are the block's words.
- * The sums are the x87's at 53 bits (S2_FPU_IN), as the game's runtime sets it: a product or a
- * sum of floats is taken in long double and rounded to a double each step, a float only where
+ * The sums are the x87's at 53 bits (written in `double`), as the game's runtime sets it: a product or a
+ * sum of floats is taken in double and rounded to a double each step, a float only where
  * the game stores one -- and in the game's order, which decides the last bit.
  *
  * A CONSTANT THAT ITS TYPE CANNOT HOLD EXACTLY IS WRITTEN WITH A CAST: `(float)3.14159274f`,
@@ -75,7 +75,7 @@ static void FUN_0001bef1(int car);
 static void FUN_0001c4fb(int car);
 static void FUN_00020a18(int a, int b);
 static double FUN_00019c61(float a, float b, float unused, float k);
-static long double FUN_0001766c(int a, int b, int c);
+static double FUN_0001766c(int a, int b, int c);
 static void FUN_000152f7(int path, int state, int out, uint32_t r3, float t);
 static void FUN_0001d9fc(int car);
 static void FUN_000204af(int car, int always);
@@ -232,14 +232,14 @@ static void FUN_00013cbd(int camera);
 #define HOOK_111d6
 static void FUN_000111d6(int at, float target, int i)
 {
-    const long double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
-    F32(at) = (float)(((long double)F32(at) - target) * row + target);
+    const double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
+    F32(at) = (float)(((double)F32(at) - target) * row + target);
 }
 #define HOOK_11212
 static void FUN_00011212(int at, float target, int i)
 {
-    const long double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
-    I32(at) = (int32_t)(((long double)I32(at) - target) * row + target);
+    const double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
+    I32(at) = (int32_t)(((double)I32(at) - target) * row + target);
 }
 
 /* AN ANGLE EASED towards a target (0x1016b) the short way round: as 0x111d6, but when the two are
@@ -249,19 +249,19 @@ static void FUN_00011212(int at, float target, int i)
 #define HOOK_1016b
 static void FUN_0001016b(int at, float target, int i)
 {
-    const long double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
+    const double row = F32(U32(0x1240c0) + 4u * (uint32_t)i);
     const float a = F32(at);
     if (a != target) {
         if (a < target) {
-            if ((long double)target - a >= (float)3.14159274f) F32(at) = (float)(-(((long double)target - a) + -(float)6.28318548f) * row + target);
-            else F32(at) = (float)(((long double)a - target) * row + target);
+            if ((double)target - a >= (float)3.14159274f) F32(at) = (float)(-(((double)target - a) + -(float)6.28318548f) * row + target);
+            else F32(at) = (float)(((double)a - target) * row + target);
         } else {
-            if ((long double)a - target >= (float)3.14159274f) F32(at) = (float)(-(((long double)target - a) + (float)6.28318548f) * row + target);
-            else F32(at) = (float)(((long double)a - target) * row + target);
+            if ((double)a - target >= (float)3.14159274f) F32(at) = (float)(-(((double)target - a) + (float)6.28318548f) * row + target);
+            else F32(at) = (float)(((double)a - target) * row + target);
         }
     }
-    if (0.0f > F32(at)) F32(at) = (float)((long double)F32(at) + (float)6.28318548f);
-    else if (I32(at) >= 0x40c90fdb) F32(at) = (float)((long double)F32(at) + -(float)6.28318548f);
+    if (0.0f > F32(at)) F32(at) = (float)((double)F32(at) + (float)6.28318548f);
+    else if (I32(at) >= 0x40c90fdb) F32(at) = (float)((double)F32(at) + -(float)6.28318548f);
 }
 
 /* the trackside cameras' and the scenery paths' tables emptied (0x11906): ten paths (their
@@ -316,7 +316,7 @@ static void FUN_00019aaa(int car, int side, int corner, uint32_t r3, float share
     if (U8(0x130d10) & 0x80) return;
     s2_knock_note(car, force);                   /* (the port's own: the controller's rumble, s2_feel_read) */
     const uint32_t count = (uint32_t)car + 0x1c + 4u * (uint32_t)side;
-    F32(count) = (float)((1.0L - share) * force / 20000.0f + F32(count));
+    F32(count) = (float)((1.0 - share) * force / 20000.0f + F32(count));
     if (I32(count) >= 0x3f800000) {
         I32(count) = 0x3f800000;
         if (s2_bits(force) > 0x44fa0000 && side >= 0 && side < 4) {
@@ -325,14 +325,14 @@ static void FUN_00019aaa(int car, int side, int corner, uint32_t r3, float share
         }
     }
     if (!I32(0x130d54)) return;
-    force = (float)((long double)force * F32(0x11cce0 + 4u * U32(0x130d4c)));
+    force = (float)((double)force * F32(0x11cce0 + 4u * U32(0x130d4c)));
     const uint32_t hurt = (uint32_t)car + 0xc + 4u * (uint32_t)corner;
-    F32(hurt) = (float)((long double)share * force / 50000.0f + F32(hurt));
+    F32(hurt) = (float)((double)share * force / 50000.0f + F32(hurt));
     if (I32(hurt) > 0x40000000) I32(hurt) = 0x40000000;
-    if (corner == 2 || corner == 0) F32(car + 8) = (float)((long double)share * force / 100000.0f + F32(car + 8));
-    if (side == 1) F32(car + 8) = (float)((1.0L - share) * force / 100000.0f + F32(car + 8));
+    if (corner == 2 || corner == 0) F32(car + 8) = (float)((double)share * force / 100000.0f + F32(car + 8));
+    if (side == 1) F32(car + 8) = (float)((1.0 - share) * force / 100000.0f + F32(car + 8));
     if (I32(car + 8) > 0x40000000) I32(car + 8) = 0x40000000;
-    I32(car + 0x59c + corner * 0x70) = (int32_t)((1.0L - F32(hurt)) * 55.0f + (long double)F32(hurt) * 99.0f);
+    I32(car + 0x59c + corner * 0x70) = (int32_t)((1.0 - F32(hurt)) * 55.0f + (double)F32(hurt) * 99.0f);
 }
 
 /*
@@ -370,12 +370,12 @@ static void FUN_000135b6(int camera)
     const uint32_t row = (uint32_t)camera + (uint32_t)I32(camera + 0x24) * 0x20u, obj = U32(U32(camera + 0xadc) + 0x990);
     if (I32(camera + 0x24) == I32(camera + 0x28)) {
         if (F32(row + 0x7c) != 0.0f) {
-            float k = (float)((long double)F32(row + 0x7c) * F32(obj + 0x28));
-            k = (float)((long double)k * 111.0f);
-            const long double step = F32(0x133350), p = F32(camera + 0x54), h = F32(camera + 0x58);
-            I32(camera + 0x48) = (int32_t)(double)((double)(cosl(p) * sinl(h) * k * step) + (double)I32(camera + 0x48));
-            I32(camera + 0x4c) = (int32_t)(double)((double)(sinl(p) * k * step) + (double)I32(camera + 0x4c));
-            I32(camera + 0x50) = (int32_t)(double)((double)(-cosl(p) * cosl(h) * k * step) + (double)I32(camera + 0x50));
+            float k = (float)((double)F32(row + 0x7c) * F32(obj + 0x28));
+            k = (float)((double)k * 111.0f);
+            const double step = F32(0x133350), p = F32(camera + 0x54), h = F32(camera + 0x58);
+            I32(camera + 0x48) = (int32_t)(double)((double)(cos(p) * sin(h) * k * step) + (double)I32(camera + 0x48));
+            I32(camera + 0x4c) = (int32_t)(double)((double)(sin(p) * k * step) + (double)I32(camera + 0x4c));
+            I32(camera + 0x50) = (int32_t)(double)((double)(-cos(p) * cos(h) * k * step) + (double)I32(camera + 0x50));
         }
     } else
         for (uint32_t i = 0; i < 3; i++) U32(camera + 0x48 + 4 * i) = U32(row + 0x60 + 4 * i);
@@ -393,15 +393,15 @@ static void FUN_000138e8(int camera, uint32_t r1, uint32_t r2, uint32_t r3)
     (void)r1;
     const uint32_t row = (uint32_t)camera + (uint32_t)I32(camera + 0x24) * 0x20u, obj = U32(U32(camera + 0xadc) + 0x990);
     I32(camera + 0x48) = 1100;
-    I32(camera + 0x4c) = (int32_t)(sinl((long double)F32(camera + 0x38) * (float)12.566371f) * 220.0 + 440.0);
+    I32(camera + 0x4c) = (int32_t)(sin((double)F32(camera + 0x38) * (float)12.566371f) * 220.0 + 440.0);
     I32(camera + 0x50) = 0;
     const uint32_t sp = s2_sp, turned = s2_push(12);
-    FUN_00010388((int)turned, camera + 0x48, r2, r3, (float)((long double)F32(camera + 0x3c) * (float)6.28318548f));
+    FUN_00010388((int)turned, camera + 0x48, r2, r3, (float)((double)F32(camera + 0x3c) * (float)6.28318548f));
     for (uint32_t k = 0; k < 3; k++) I32(camera + 0x48 + 4 * k) = I32(obj + 4 * k) + I32(turned + 4 * k);
     s2_sp = sp;
     for (uint32_t at = 0x3c; ; at = 0x38) {
-        F32(camera + at) = (float)(double)((double)(((long double)F32(row + 0x7c) * 0.5 + (double)0.1) * F32(0x133350)) + (double)F32(camera + at));
-        if (I32(camera + at) > 0x3f800000) F32(camera + at) = (float)((long double)F32(camera + at) + -1.0f);
+        F32(camera + at) = (float)(double)((double)(((double)F32(row + 0x7c) * 0.5 + (double)0.1) * F32(0x133350)) + (double)F32(camera + at));
+        if (I32(camera + at) > 0x3f800000) F32(camera + at) = (float)((double)F32(camera + at) + -1.0f);
         if (at == 0x38) break;
     }
     FUN_000338ed((uint32_t)camera + 0x54, obj, (uint32_t)camera + 0x48);
@@ -454,7 +454,7 @@ static void FUN_0002073c(int car, uint32_t r1, uint32_t r2, uint32_t r3)
             for (uint32_t k = 0; k < 3; k++) I32(engine + 8 + 4 * k) = I32(rec + 0xc + 4 * k) + I32(obj + 4 * k);
         } else
             for (uint32_t k = 0; k < 3; k++) U32(engine + 8 + 4 * k) = U32(rec + 0x18 + 4 * k);
-        if (FUN_0004c0cf(0x11da14, rec, r2, r3, (float)((long double)F32(0x133350) * 1.5)) < 0) {
+        if (FUN_0004c0cf(0x11da14, rec, r2, r3, (float)((double)F32(0x133350) * 1.5)) < 0) {
             I32(rec + 8) = 0;
             FUN_0004c01c(0x11da14, 0x11d6f4, (int)rec);
         }
@@ -499,18 +499,18 @@ static void FUN_00011a28(void)
 #define HOOK_19810
 static void FUN_00019810(int car, float angle)
 {
-    angle = (float)((long double)angle + (float)1.5707964f);
-    const float c = (float)sinl((long double)angle + (float)1.5707964f);
-    const float s = (float)-cosl((long double)angle + (float)1.5707964f);
+    angle = (float)((double)angle + (float)1.5707964f);
+    const float c = (float)sin((double)angle + (float)1.5707964f);
+    const float s = (float)-cos((double)angle + (float)1.5707964f);
     const float zero = 0.0f;
     for (int i = 0; i < 4; i++) {
         const uint32_t w = (uint32_t)car + 0x544u + (uint32_t)i * 0xcu;
-        const float along = (float)((long double)F32(w + 4) * zero + (long double)F32(w) * c + (long double)F32(w + 8) * s);
-        const float k = (float)((long double)F32(car + 0x500) / F32(car + 0x5c) + -0.5);
+        const float along = (float)((double)F32(w + 4) * zero + (double)F32(w) * c + (double)F32(w + 8) * s);
+        const float k = (float)((double)F32(car + 0x500) / F32(car + 0x5c) + -0.5);
         if (0.0f < k) {
-            const float m = (float)((long double)k * (double)0.8 + (double)0.6);
-            const float x = (float)((long double)c * along), y = (float)((long double)zero * along), z = (float)((long double)s * along);
-            F32(w) = (float)((long double)x * m); F32(w + 4) = (float)((long double)y * m); F32(w + 8) = (float)((long double)z * m);
+            const float m = (float)((double)k * (double)0.8 + (double)0.6);
+            const float x = (float)((double)c * along), y = (float)((double)zero * along), z = (float)((double)s * along);
+            F32(w) = (float)((double)x * m); F32(w + 4) = (float)((double)y * m); F32(w + 8) = (float)((double)z * m);
         }
     }
 }
@@ -528,23 +528,23 @@ static void FUN_000126ad(int rec, float t)
     if (!I32(rec + 0x1c)) return;
     const uint32_t first = U32(rec + 0x14), last = U32(rec + 0x18);
     if (!(t >= F32(first + 8))) t = F32(first + 8);
-    else if (t >= F32(last + 8)) t = (float)((long double)F32(last + 8) + -(double)0.001);
+    else if (t >= F32(last + 8)) t = (float)((double)F32(last + 8) + -(double)0.001);
     uint32_t key = U32(first + 4);
     while (t >= F32(key + 8)) key = U32(key + 4);
     const float t1 = F32(key + 8), v1 = F32(key + 0xc), in = F32(key + 0x14);
     const uint32_t prev = U32(key);
     const float t0 = F32(prev + 8), v0 = F32(prev + 0xc), out = F32(prev + 0x10);
     if (I32(prev + 0x1c) != 2) { fprintf(stderr, "\nIllegal interpolation"); FUN_000ae662(1); return; }
-    float len = (float)((long double)t1 - t0);
-    const float u = (float)(((long double)t - t0) / len);
+    float len = (float)((double)t1 - t0);
+    const float u = (float)(((double)t - t0) / len);
     len = (float)(double)((double)len * (double)(1.0 / 3.0));
-    const float a = (float)((long double)out * len + v0);
-    const float b2 = (float)((long double)v1 - (long double)in * len);
-    const float c3 = (float)((((long double)v1 - (long double)b2 * 3.0f) + (long double)a * 3.0f) - v0);
-    const float c2 = (float)(((long double)b2 * 3.0f - (long double)a * 6.0f) + (long double)v0 * 3.0f);
-    const float c1 = (float)((long double)a * 3.0f - (long double)v0 * 3.0f);
-    F32(rec + 8) = (float)(((((long double)c3 * u + c2) * u + c1) * u) + v0);
-    F32(rec + 0xc) = (float)(((((long double)c3 * 3.0f) * u + (long double)c2 * 2.0f) * u + c1) / len);
+    const float a = (float)((double)out * len + v0);
+    const float b2 = (float)((double)v1 - (double)in * len);
+    const float c3 = (float)((((double)v1 - (double)b2 * 3.0f) + (double)a * 3.0f) - v0);
+    const float c2 = (float)(((double)b2 * 3.0f - (double)a * 6.0f) + (double)v0 * 3.0f);
+    const float c1 = (float)((double)a * 3.0f - (double)v0 * 3.0f);
+    F32(rec + 8) = (float)(((((double)c3 * u + c2) * u + c1) * u) + v0);
+    F32(rec + 0xc) = (float)(((((double)c3 * 3.0f) * u + (double)c2 * 2.0f) * u + c1) / len);
 }
 
 /*
@@ -587,7 +587,7 @@ static void FUN_00012dff(int camera, int move)
         }
     }
     for (uint32_t k = 0; k < 3; k++)
-        U32(camera + 0xa64 + 4 * k) = (uint32_t)(int32_t)truncl((long double)F32(camera + 0x54 + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
+        U32(camera + 0xa64 + 4 * k) = (uint32_t)(int32_t)trunc((double)F32(camera + 0x54 + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
     U32(camera + 0xa70) = U32(camera + 0x48); U32(camera + 0xa74) = U32(camera + 0x4c); U32(camera + 0xa78) = U32(camera + 0x50);
     if ((I32(camera + 0x24) != I32(camera + 0x28) && I32(camera + 0xae4) == 1) || I32(camera + 0xae4) != I32(camera + 0x2c)) {
         I32(camera + 0x28) = I32(camera + 0x24);
@@ -611,29 +611,29 @@ static void FUN_00012dff(int camera, int move)
 static void FUN_00013f38(int camera)
 {
     const uint32_t car = U32(camera + 0xadc), obj = U32(car + 0x990);
-    if (I32(obj + 0x30) > 0x40c90fdb) F32(obj + 0x30) = (float)((long double)F32(obj + 0x30) + -(float)6.28318548f);
-    else if (0.0f > F32(obj + 0x30)) F32(obj + 0x30) = (float)((long double)F32(obj + 0x30) + (float)6.28318548f);
+    if (I32(obj + 0x30) > 0x40c90fdb) F32(obj + 0x30) = (float)((double)F32(obj + 0x30) + -(float)6.28318548f);
+    else if (0.0f > F32(obj + 0x30)) F32(obj + 0x30) = (float)((double)F32(obj + 0x30) + (float)6.28318548f);
     const int above = 200;
-    const int ease = (int32_t)truncl(95.0f - (long double)F32(obj + 0x28) / F32(car + 0x5c) * 10.0f);
-    const double share = (double)((long double)F32(obj + 0x28) / F32(car + 0x5c));
-    const float lead = (float)((long double)FUN_00014dc0(F32(obj + 0x10), F32(obj + 0x30)) * (double)0.3 * share);
+    const int ease = (int32_t)trunc(95.0f - (double)F32(obj + 0x28) / F32(car + 0x5c) * 10.0f);
+    const double share = (double)((double)F32(obj + 0x28) / F32(car + 0x5c));
+    const float lead = (float)((double)FUN_00014dc0(F32(obj + 0x10), F32(obj + 0x30)) * (double)0.3 * share);
     const float yaw = (float)FUN_00014dc0(F32(obj + 0x10), lead);
     if (I32(camera + 0x2c) != I32(camera + 0xae4)) {
         F32(camera + 0x34) = 1300.0f;
         F32(camera + 0x5c) = 0.0f;
         F32(camera + 0x54) = (float)-0.274f;
         F32(camera + 0x58) = yaw;
-        I32(camera + 0x4c) = (int32_t)truncl((long double)(I32(obj + 4) + above) - sinl((long double)F32(camera + 0x54)) * F32(camera + 0x34));
+        I32(camera + 0x4c) = (int32_t)trunc((double)(I32(obj + 4) + above) - sin((double)F32(camera + 0x54)) * F32(camera + 0x34));
     } else {
         FUN_000111d6(camera + 0x34, 1300.0f, 0x50);
         FUN_0001016b(camera + 0x5c, 0.0f, ease);
         FUN_0001016b(camera + 0x54, (float)-0.274f, ease);
         FUN_0001016b(camera + 0x58, yaw, ease);
-        const int height = (int32_t)truncl((long double)(I32(obj + 4) + above) - sinl((long double)F32(camera + 0x54)) * F32(camera + 0x34));
+        const int height = (int32_t)trunc((double)(I32(obj + 4) + above) - sin((double)F32(camera + 0x54)) * F32(camera + 0x34));
         FUN_00011212(camera + 0x4c, (float)height, 0x3c);
     }
-    I32(camera + 0x48) = (int32_t)truncl((long double)I32(obj) - sinl((long double)F32(camera + 0x58)) * F32(camera + 0x34) * cosl((long double)F32(camera + 0x54)));
-    I32(camera + 0x50) = (int32_t)truncl(cosl((long double)F32(camera + 0x58)) * F32(camera + 0x34) * cosl((long double)F32(camera + 0x54)) + (long double)I32(obj + 8));
+    I32(camera + 0x48) = (int32_t)trunc((double)I32(obj) - sin((double)F32(camera + 0x58)) * F32(camera + 0x34) * cos((double)F32(camera + 0x54)));
+    I32(camera + 0x50) = (int32_t)trunc(cos((double)F32(camera + 0x58)) * F32(camera + 0x34) * cos((double)F32(camera + 0x54)) + (double)I32(obj + 8));
     I32(camera + 0x1c) = S2_HI ? 400 : 200;
 }
 
@@ -644,16 +644,16 @@ static void FUN_00013f38(int camera)
  */
 static void s2r_turn3(float v[3], float roll, float pitch, float turn)
 {
-    float s = (float)sinl((long double)roll), c = (float)cosl((long double)roll);
-    float x = (float)((long double)v[0] * c - (long double)v[1] * s), y = (float)((long double)v[1] * c + (long double)v[0] * s);
+    float s = (float)sin((double)roll), c = (float)cos((double)roll);
+    float x = (float)((double)v[0] * c - (double)v[1] * s), y = (float)((double)v[1] * c + (double)v[0] * s);
     v[0] = x; v[1] = y;
-    s = (float)sinl((long double)pitch); c = (float)cosl((long double)pitch);
-    y = (float)((long double)v[1] * c + (long double)v[2] * s);
-    float z = (float)((long double)v[2] * c - (long double)v[1] * s);
+    s = (float)sin((double)pitch); c = (float)cos((double)pitch);
+    y = (float)((double)v[1] * c + (double)v[2] * s);
+    float z = (float)((double)v[2] * c - (double)v[1] * s);
     v[1] = y; v[2] = z;
-    s = (float)sinl((long double)turn); c = (float)cosl((long double)turn);
-    x = (float)((long double)v[0] * c - (long double)v[2] * s);
-    z = (float)((long double)v[2] * c + (long double)v[0] * s);
+    s = (float)sin((double)turn); c = (float)cos((double)turn);
+    x = (float)((double)v[0] * c - (double)v[2] * s);
+    z = (float)((double)v[2] * c + (double)v[0] * s);
     v[0] = x; v[2] = z;
 }
 static void s2r_turn_by_camera(int camera, float v[3]) { s2r_turn3(v, F32(camera + 0x5c), -F32(camera + 0x54), F32(camera + 0x58)); }
@@ -670,22 +670,22 @@ static void FUN_0001d9fc(int car)
 {
     float ahead[3] = { 0.0f, 0.0f, -1.0f }, side[3] = { -1.0f, 0.0f, 0.0f };
     s2r_turn3(ahead, -F32(car + 0x4ec), F32(car + 0x4e4), F32(car + 0x4e8));
-    const float half = (float)((long double)I32(car + 0x4d0) * (double)0.5);
-    for (int k = 0; k < 3; k++) ahead[k] = (float)((long double)ahead[k] * half);
+    const float half = (float)((double)I32(car + 0x4d0) * (double)0.5);
+    for (int k = 0; k < 3; k++) ahead[k] = (float)((double)ahead[k] * half);
     s2r_turn3(side, -F32(car + 0x4ec), F32(car + 0x4e4), F32(car + 0x4e8));
-    const float width = (float)((long double)I32(car + 0x4c8) * (double)0.5);
-    for (int k = 0; k < 3; k++) side[k] = (float)((long double)side[k] * width);
+    const float width = (float)((double)I32(car + 0x4c8) * (double)0.5);
+    for (int k = 0; k < 3; k++) side[k] = (float)((double)side[k] * width);
     static const uint32_t at[4] = { 0x52c, 0x514, 0x538, 0x520 };
     static const int sa[4] = { 1, 1, -1, -1 }, ss[4] = { 1, -1, 1, -1 };
     for (int i = 0; i < 4; i++) {
         const uint32_t o = (uint32_t)car + at[i];
-        F32(o)     = (float)(((long double)I32(car + 0x4d8) + sa[i] * (long double)ahead[0]) + ss[i] * (long double)side[0]);
-        F32(o + 8) = (float)(((long double)I32(car + 0x4e0) + sa[i] * (long double)ahead[2]) + ss[i] * (long double)side[2]);
-        F32(o + 4) = (float)(((long double)I32(car + 0x4dc) + sa[i] * (long double)ahead[1]) + ss[i] * (long double)side[1]);
+        F32(o)     = (float)(((double)I32(car + 0x4d8) + sa[i] * (double)ahead[0]) + ss[i] * (double)side[0]);
+        F32(o + 8) = (float)(((double)I32(car + 0x4e0) + sa[i] * (double)ahead[2]) + ss[i] * (double)side[2]);
+        F32(o + 4) = (float)(((double)I32(car + 0x4dc) + sa[i] * (double)ahead[1]) + ss[i] * (double)side[1]);
     }
     for (uint32_t i = 0; i < 4; i++) {
-        I32(car + 0x5a0 + i * 0x70) = (int32_t)truncl((long double)F32(car + 0x514 + i * 0xc));
-        I32(car + 0x5a8 + i * 0x70) = (int32_t)truncl((long double)F32(car + 0x51c + i * 0xc));
+        I32(car + 0x5a0 + i * 0x70) = (int32_t)trunc((double)F32(car + 0x514 + i * 0xc));
+        I32(car + 0x5a8 + i * 0x70) = (int32_t)trunc((double)F32(car + 0x51c + i * 0xc));
     }
 }
 
@@ -703,22 +703,22 @@ static void FUN_00014200(int camera)
 {
     const uint32_t car = U32(camera + 0xadc), obj = U32(car + 0x990);
     const int now = I32(camera + 0x30) == 0 && I32(camera + 0x2c) != I32(camera + 0xae4);
-    if (now) F32(camera + 0x54) = (float)(((long double)F32(obj + 0xc) + F32(car + 0xc18)) * (double)0.5 + -(double)0.3);
-    else FUN_0001016b(camera + 0x54, (float)((long double)FUN_00014dc0(F32(obj + 0xc), -F32(car + 0xc18)) * (double)0.5 + -(double)0.3), 0x3c);
-    if (now) F32(camera + 0x5c) = (float)(((long double)F32(obj + 0x14) + F32(car + 0xc20)) * (double)0.5);
-    else FUN_0001016b(camera + 0x5c, (float)((long double)FUN_00014dc0(F32(obj + 0x14), -F32(car + 0xc20)) * (double)0.5), 0x3c);
+    if (now) F32(camera + 0x54) = (float)(((double)F32(obj + 0xc) + F32(car + 0xc18)) * (double)0.5 + -(double)0.3);
+    else FUN_0001016b(camera + 0x54, (float)((double)FUN_00014dc0(F32(obj + 0xc), -F32(car + 0xc18)) * (double)0.5 + -(double)0.3), 0x3c);
+    if (now) F32(camera + 0x5c) = (float)(((double)F32(obj + 0x14) + F32(car + 0xc20)) * (double)0.5);
+    else FUN_0001016b(camera + 0x5c, (float)((double)FUN_00014dc0(F32(obj + 0x14), -F32(car + 0xc20)) * (double)0.5), 0x3c);
     float along[3] = { 0.0f, 0.0f, 0.0f }, up[3] = { 0.0f, 0.0f, 0.0f };
     if (I32(camera + 0x44) == 0) {
         along[2] = (float)I32(car + 0xac);
         up[1] = (float)I32(car + 0xb0);
-        if (I32(camera + 0x2c) != I32(camera + 0xae4)) F32(camera + 0x58) = (float)((long double)F32(obj + 0x10) + F32(car + 0xc1c));
-        else FUN_0001016b(camera + 0x58, (float)((long double)F32(obj + 0x10) + F32(car + 0xc1c)), 0x50);
+        if (I32(camera + 0x2c) != I32(camera + 0xae4)) F32(camera + 0x58) = (float)((double)F32(obj + 0x10) + F32(car + 0xc1c));
+        else FUN_0001016b(camera + 0x58, (float)((double)F32(obj + 0x10) + F32(car + 0xc1c)), 0x50);
     }
     s2r_turn_by_camera(camera, along);
     s2r_turn_by_camera(camera, up);
-    I32(camera + 0x48) = (int32_t)truncl((long double)I32(obj) + along[0] + up[0]);
-    I32(camera + 0x50) = (int32_t)truncl((long double)I32(obj + 8) + along[2] + up[2]);
-    I32(camera + 0x4c) = (int32_t)truncl((long double)(I32(obj + 4) + I32(obj + 0x1c) + I32(car + 0x218)) + along[1] + up[1]);
+    I32(camera + 0x48) = (int32_t)trunc((double)I32(obj) + along[0] + up[0]);
+    I32(camera + 0x50) = (int32_t)trunc((double)I32(obj + 8) + along[2] + up[2]);
+    I32(camera + 0x4c) = (int32_t)trunc((double)(I32(obj + 4) + I32(obj + 0x1c) + I32(car + 0x218)) + along[1] + up[1]);
     I32(camera + 0x1c) = S2_HI ? 400 : 200;
 }
 
@@ -737,18 +737,18 @@ static uint64_t FUN_000129d5(int part, uint32_t edx, uint32_t ebx, uint32_t ecx,
     else if (!(1.0f >= t)) t = 1.0f;
     int seg = part;
     while (U32(seg + 4) != 0 && t >= F32(seg + 0x2c)) seg = I32(seg + 4);
-    t = (float)(((long double)t - F32(seg + 0x28)) / ((long double)F32(seg + 0x2c) - F32(seg + 0x28)));
+    t = (float)(((double)t - F32(seg + 0x28)) / ((double)F32(seg + 0x2c) - F32(seg + 0x28)));
     FUN_000126ad(I32(seg + 0x54), t);
     FUN_000126ad(I32(seg + 0x58), t);
     FUN_000126ad(I32(seg + 0x5c), t);
     for (uint32_t k = 0; k < 3; k++) F32(seg + 0x30 + 4 * k) = F32(U32(seg + 0x54 + 4 * k) + 8);
     for (uint32_t k = 0; k < 3; k++) F32(seg + 0x3c + 4 * k) = F32(U32(seg + 0x54 + 4 * k) + 0xc);
     const uint32_t d = (uint32_t)seg + 0x3c;
-    float len = (float)sqrt((double)((long double)F32(d + 4) * F32(d + 4) + (long double)F32(d) * F32(d) + (long double)F32(d + 8) * F32(d + 8)));
+    float len = (float)sqrt((double)((double)F32(d + 4) * F32(d + 4) + (double)F32(d) * F32(d) + (double)F32(d + 8) * F32(d + 8)));
     float v[3] = { 0.0f, 0.0f, 0.0f };
     if (s2_bits(len) & 0x7fffffff) {
-        len = (float)(1.0L / len);
-        for (int k = 0; k < 3; k++) v[k] = (float)((long double)F32(d + 4u * (uint32_t)k) * len);
+        len = (float)(1.0 / len);
+        for (int k = 0; k < 3; k++) v[k] = (float)((double)F32(d + 4u * (uint32_t)k) * len);
     }
     for (int k = 0; k < 3; k++) F32(d + 4u * (uint32_t)k) = v[k];
     return (uint64_t)edx << 32 | (uint32_t)seg;
@@ -793,7 +793,7 @@ static void FUN_000201ee(int car, int by)
         F32(0x13304c) = 4.0f;
         if (I32(car + 0x4a8) == I32(0x130d48) && !(U8(0x130d10) & 8)) {
             U8(car + 0x4c) |= 3;
-            F32(car + 4) = (float)((long double)(I32(0x130c48) - I32(car + 0xc30)) * (double)0.2);
+            F32(car + 4) = (float)((double)(I32(0x130c48) - I32(car + 0xc30)) * (double)0.2);
             if (I32(car + 0xb4)) {
                 if (!(F32(car + 0xc38) >= F32(0x130d14)) && !(U8(0x130d11) & 1)) {
                     F32(0x130d14) = F32(car + 0xc38);
@@ -832,7 +832,7 @@ static void FUN_000201ee(int car, int by)
 static void FUN_000204af(int car, int always)
 {
     if (I32(0x130c54) != 2) return;
-    if (!(F32(car + 0x224) >= (double)0.05)) { F32(car + 0x224) = (float)((long double)F32(0x133354) + F32(car + 0x224)); return; }
+    if (!(F32(car + 0x224) >= (double)0.05)) { F32(car + 0x224) = (float)((double)F32(0x133354) + F32(car + 0x224)); return; }
     I32(car + 0x224) = 0;
     for (int wheel = 0; wheel < 4; wheel += 2) {
         const uint32_t kind = 0x11ce00u + (uint32_t)I32(car + 0x5d0 + wheel * 0x70) * 0x24u;
@@ -881,20 +881,20 @@ static void FUN_0002aeb9(int at, int speed, uint32_t ebx, uint32_t ecx, float hi
 {
     (void)ebx; (void)ecx;
     FUN_000b3c2d(U32(0x4ce0a));
-    int n = (int32_t)truncl((long double)hit * 3600.0f / 400000.0f * 30.0f / 60.0f);
+    int n = (int32_t)trunc((double)hit * 3600.0f / 400000.0f * 30.0f / 60.0f);
     if (n > 30) n = 30;
     for (int i = 0; i < n; i++) {
         const uint32_t sp = 0x125dd4u + (uint32_t)(set == 1 ? i : i + 30) * 0x3cu;
         U32(sp + 0x24) = 0x40000000u;   /* 2.0 */
         F32(sp) = F32(at); F32(sp + 4) = F32(at + 4); F32(sp + 8) = F32(at + 8);
-        F32(sp + 4) = (float)((long double)F32(sp + 4) + 100.0f);
-        F32(sp + 0x18) = (float)((long double)(s2_rand() % 3000) + (long double)F32(speed) * (double)0.9 + -1500.0);
-        const double along = (double)((long double)F32(speed + 8) * (double)0.9);
-        F32(sp + 0x20) = (float)((long double)(s2_rand() % 3000) + along + -1500.0);
+        F32(sp + 4) = (float)((double)F32(sp + 4) + 100.0f);
+        F32(sp + 0x18) = (float)((double)(s2_rand() % 3000) + (double)F32(speed) * (double)0.9 + -1500.0);
+        const double along = (double)((double)F32(speed + 8) * (double)0.9);
+        F32(sp + 0x20) = (float)((double)(s2_rand() % 3000) + along + -1500.0);
         F32(sp + 0x1c) = (float)(s2_rand() % 2000 + 1000);
-        F32(sp + 0xc) = (float)((long double)(s2_rand() % 500) * (float)0.0125663709f);
-        F32(sp + 0x14) = (float)((long double)(s2_rand() % 500) * (float)0.0125663709f);
-        F32(sp + 0x10) = (float)((long double)(s2_rand() % 500) * (float)0.0125663709f);
+        F32(sp + 0xc) = (float)((double)(s2_rand() % 500) * (float)0.0125663709f);
+        F32(sp + 0x14) = (float)((double)(s2_rand() % 500) * (float)0.0125663709f);
+        F32(sp + 0x10) = (float)((double)(s2_rand() % 500) * (float)0.0125663709f);
         I32(sp + 0x30) = 1;
         I32(sp + 0x34) = I32(sp + 0x30);
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(sp + 0x28));
@@ -917,9 +917,9 @@ static void FUN_0001ffcc(int car, int by)
     if (U8(0x130d10) & 0x80) return;
     I32(car + 0x4b0) += by;
     if (I32(car + 0x4b0) <= I32(car + 0x4b4)) return;
-    if (I32(car + 0xc30) == 1) I32(0x11ccec + 4 * (uint32_t)I32(car + 0x4b0)) = (int32_t)truncl((long double)F32(car + 0xc38));
+    if (I32(car + 0xc30) == 1) I32(0x11ccec + 4 * (uint32_t)I32(car + 0x4b0)) = (int32_t)trunc((double)F32(car + 0xc38));
     else if (I32(car) == I32(0x11f0d0) || (U8(0x130d10) & 0x40)) {
-        FUN_00037e06(0x132f9a, 0, 0, 0, (float)fabsl((long double)I32(0x11ccec + 4 * (uint32_t)I32(car + 0x4b0)) - F32(car + 0xc38)));
+        FUN_00037e06(0x132f9a, 0, 0, 0, (float)fabs((double)I32(0x11ccec + 4 * (uint32_t)I32(car + 0x4b0)) - F32(car + 0xc38)));
         U8(0x132f99) = '+';
         F32(0x133078) = 4.0f;
     }
@@ -927,8 +927,8 @@ static void FUN_0001ffcc(int car, int by)
     const int k = (I32(car + 0x4b0) - by) % 5;
     const uint32_t best = 0x130d1cu + 4u * (uint32_t)k, mine = (uint32_t)car + 0xc44u + 4u * (uint32_t)k, text = 0x133001u + 0xbu * (uint32_t)k;
     if ((U8(0x130d10) & 8) && U32(best) != 0x4560fffcu) {
-        FUN_00037e06(text + 1, 0, 0, 0, (float)fabsl((long double)F32(best) - F32(mine)));
-        U8(text) = 0.0L > (long double)F32(mine) - F32(best) ? '-' : '+';
+        FUN_00037e06(text + 1, 0, 0, 0, (float)fabs((double)F32(best) - F32(mine)));
+        U8(text) = 0.0 > (double)F32(mine) - F32(best) ? '-' : '+';
         FUN_000b3be4(0x132f99, text);
         F32(0x133078) = 4.0f;
         if (k + 1 < 5) {
@@ -949,36 +949,36 @@ static void FUN_0001ffcc(int car, int by)
  * where its sine's term is below nought.  Into the first word, floats.
  * (The converted text had lost the arc cosines' arguments and gave 0 for each.)
  */
-static void s2r_105cd_terms(int angles, long double by, float t[7])
+static void s2r_105cd_terms(int angles, double by, float t[7])
 {
-    const float s0 = (float)sinl((long double)F32(angles) + by), s1 = (float)sinl((long double)F32(angles + 4) + by), s2 = (float)sinl((long double)F32(angles + 8) + by);
-    const float c0 = (float)cosl((long double)F32(angles) + by), c1 = (float)cosl((long double)F32(angles + 4) + by), c2 = (float)cosl((long double)F32(angles + 8) + by);
-    t[0] = (float)((long double)-c0 * s1 * s2 - (long double)s0 * c2);   /* -0x2c */
-    t[1] = (float)((long double)c0 * c1);                                  /* -0x10 */
-    t[2] = (float)((long double)-c0 * s1 * c2 + (long double)s0 * s2);   /* -0x0c */
-    t[3] = (float)((long double)-s0 * s1 * s2 + (long double)c0 * c2);   /* -0x30 */
-    t[4] = (float)((long double)c1 * s2);                                  /* -0x34 */
-    t[5] = (float)((long double)-s0 * s1 * c2 - (long double)c0 * s2);   /* -0x38 */
-    t[6] = (float)((long double)-t[4] * t[1] - (long double)t[3] * t[0] * t[2]);   /* det */
+    const float s0 = (float)sin((double)F32(angles) + by), s1 = (float)sin((double)F32(angles + 4) + by), s2 = (float)sin((double)F32(angles + 8) + by);
+    const float c0 = (float)cos((double)F32(angles) + by), c1 = (float)cos((double)F32(angles + 4) + by), c2 = (float)cos((double)F32(angles + 8) + by);
+    t[0] = (float)((double)-c0 * s1 * s2 - (double)s0 * c2);   /* -0x2c */
+    t[1] = (float)((double)c0 * c1);                                  /* -0x10 */
+    t[2] = (float)((double)-c0 * s1 * c2 + (double)s0 * s2);   /* -0x0c */
+    t[3] = (float)((double)-s0 * s1 * s2 + (double)c0 * c2);   /* -0x30 */
+    t[4] = (float)((double)c1 * s2);                                  /* -0x34 */
+    t[5] = (float)((double)-s0 * s1 * c2 - (double)c0 * s2);   /* -0x38 */
+    t[6] = (float)((double)-t[4] * t[1] - (double)t[3] * t[0] * t[2]);   /* det */
 }
 static float s2r_hold_1(float x) { return s2_bits(x) > 0x3f800000 ? 1.0f : !(x >= -1.0f) ? -1.0f : x; }
 #define HOOK_105cd
 static void FUN_000105cd(int out, int angles)
 {
     float t[7];
-    s2r_105cd_terms(angles, 0.0L, t);
-    if (!(fabsl((long double)t[6]) >= (double)0.002)) s2r_105cd_terms(angles, (double)0.002, t);
-    const float q = (float)sqrt((double)((long double)t[6] / t[5]));
+    s2r_105cd_terms(angles, 0.0, t);
+    if (!(fabs((double)t[6]) >= (double)0.002)) s2r_105cd_terms(angles, (double)0.002, t);
+    const float q = (float)sqrt((double)((double)t[6] / t[5]));
     const float neg = -t[0];
-    const float inv = (float)(1.0L / q);
-    const float a = (float)((long double)t[1] * inv), sb = (float)((long double)-t[2] * inv);
-    const float b = (float)((long double)t[3] * inv), sc = (float)((long double)t[4] * inv);
+    const float inv = (float)(1.0 / q);
+    const float a = (float)((double)t[1] * inv), sb = (float)((double)-t[2] * inv);
+    const float b = (float)((double)t[3] * inv), sc = (float)((double)t[4] * inv);
     F32(out) = (float)s2_acos((double)s2r_hold_1(q));
-    if (0.0f > neg) F32(out) = (float)((long double)(float)6.28318548f - F32(out));
+    if (0.0f > neg) F32(out) = (float)((double)(float)6.28318548f - F32(out));
     F32(out + 4) = (float)s2_acos((double)s2r_hold_1(a));
-    if (0.0f > sb) F32(out + 4) = (float)((long double)(float)6.28318548f - F32(out + 4));
+    if (0.0f > sb) F32(out + 4) = (float)((double)(float)6.28318548f - F32(out + 4));
     F32(out + 8) = (float)s2_acos((double)s2r_hold_1(b));
-    if (0.0f > sc) F32(out + 8) = (float)((long double)(float)6.28318548f - F32(out + 8));
+    if (0.0f > sc) F32(out + 8) = (float)((double)(float)6.28318548f - F32(out + 8));
 }
 
 /*
@@ -1008,38 +1008,38 @@ static void FUN_00014e20(int car, int set)
     if (I32(car + 0xb4) == 0 && !(U8(0x130d10) & 1)) {
         I32(set + 4) = I32(0x124124 + 4 * (uint32_t)I32(car + 0x50));
         I32(set + 0xc) = 4;
-        I32(set + 0x10) = fabsl((long double)F32(car + 0x94) - F32(car + 0x90)) > (double)0.4 ? 3 : 4;
+        I32(set + 0x10) = fabs((double)F32(car + 0x94) - F32(car + 0x90)) > (double)0.4 ? 3 : 4;
         const uint32_t kind = U32(0x130c4c);
         const int softer = kind >= 1 && kind <= 2 ? 1 : kind == 4 ? 2 : 0;
         I32(set + 0xc) -= softer;
         I32(set + 0x10) -= softer;
         I32(set) = 4;
     }
-    const float step = fabsl((long double)F32(car + 0x94) - F32(car + 0x90)) > (double)0.4 ? (float)0.005f : (float)0.01f;
+    const float step = fabs((double)F32(car + 0x94) - F32(car + 0x90)) > (double)0.4 ? (float)0.005f : (float)0.01f;
     F32(car + 0x70) = 1.0f;
     const int off = I32(0x124124 + 4 * (uint32_t)I32(car + 0x50)) - I32(set + 4);
-    F32(car + 0x74) = (float)(double)(((double)1.1 - fabsl((long double)off) * (double)0.05) * (double)F32(car + 0x74));
+    F32(car + 0x74) = (float)(double)(((double)1.1 - fabs((double)off) * (double)0.05) * (double)F32(car + 0x74));
     const int front = 2 - I32(set + 0xc), rear = 2 - I32(set + 0x10);
-    F32(car + 0x78) = (float)((long double)front * step + F32(car + 0x78));
+    F32(car + 0x78) = (float)((double)front * step + F32(car + 0x78));
     F32(car + 0x80) = F32(car + 0x78);
     I32(car + 0x59c) = I32(car + 0xa0) + front * 5;
     I32(car + 0x67c) = I32(car + 0x59c);
     F32(car + 0x594) = (float)(I32(car + 0xa8) + front * 5);
     F32(car + 0x674) = F32(car + 0x594); F32(car + 0x58c) = F32(car + 0x674); F32(car + 0x66c) = F32(car + 0x58c);
-    F32(car + 0x7c) = (float)((long double)rear * step + F32(car + 0x7c));
+    F32(car + 0x7c) = (float)((double)rear * step + F32(car + 0x7c));
     F32(car + 0x84) = F32(car + 0x7c);
     I32(car + 0x60c) = I32(car + 0xa0) + rear * 5;
     I32(car + 0x6ec) = I32(car + 0x60c);
     F32(car + 0x604) = (float)(I32(car + 0xa8) + rear * 5);
     F32(car + 0x6e4) = F32(car + 0x604); F32(car + 0x5fc) = F32(car + 0x6e4); F32(car + 0x6dc) = F32(car + 0x5fc);
     F32(car + 0x5c) = (float)(double)((double)F32(car + 0x5c) * (double)1.12);
-    F32(car + 0x5c) = (float)((long double)(I32(set + 4) - 2 - I32(0x112e38 + 4 * (uint32_t)I32(car + 0x50))) + F32(car + 0x5c));
-    F32(car + 0x6c) = (float)(double)(((long double)(I32(set) - 2) * (double)0.15 + (double)0.7) * (double)F32(car + 0x6c));
+    F32(car + 0x5c) = (float)((double)(I32(set + 4) - 2 - I32(0x112e38 + 4 * (uint32_t)I32(car + 0x50))) + F32(car + 0x5c));
+    F32(car + 0x6c) = (float)(double)(((double)(I32(set) - 2) * (double)0.15 + (double)0.7) * (double)F32(car + 0x6c));
     if (I32(car + 0xb4) == 0 || I32(I32(car + 0xb4) + 0x40) == 0) F32(car + 0x6c) = (float)(double)((double)F32(car + 0x6c) * (double)1.3);
-    F32(car + 0x9c) = (float)((long double)I32(set + 0x14) * (double)0.25);
+    F32(car + 0x9c) = (float)((double)I32(set + 0x14) * (double)0.25);
     I32(car + 8) = 0;
     for (uint32_t i = 0; i < 4; i++) { I32(car + 0xc + 4 * i) = 0; I32(car + 0x1c + 4 * i) = 0; }
-    F32(car + 0x2c) = (float)((long double)(I32(set + 0xc) + I32(set + 0x10)) * (double)0.5);
+    F32(car + 0x2c) = (float)((double)(I32(set + 0xc) + I32(set + 0x10)) * (double)0.5);
 }
 
 /*
@@ -1055,41 +1055,41 @@ static int s2r_zero(float x) { return (s2_bits(x) & 0x7fffffff) == 0; }
 static float10 FUN_0002348b(int p1, int p2, int p3, int p4, int p5, int p6)
 {
     float A[3], D1[3], D2[3], M[3], E[3], F[3], G[3], N[3], P[3], Q[3], S[3], R[3];
-    for (uint32_t k = 0; k < 3; k++) A[k] = (float)((long double)F32(p2 + 4 * k) - F32(p1 + 4 * k));
-    for (uint32_t k = 0; k < 3; k++) D1[k] = (float)((long double)F32(p6 + 4 * k) - F32(p4 + 4 * k));
-    for (uint32_t k = 0; k < 3; k++) D2[k] = (float)((long double)F32(p5 + 4 * k) - F32(p3 + 4 * k));
-    for (int k = 0; k < 3; k++) M[k] = (float)((long double)D2[k] + D1[k]);
-    for (int k = 0; k < 3; k++) M[k] = (float)((long double)M[k] * 0.5f);
-    for (uint32_t k = 0; k < 3; k++) E[k] = (float)((long double)F32(p4 + 4 * k) - F32(p3 + 4 * k));
-    for (uint32_t k = 0; k < 3; k++) F[k] = (float)((long double)F32(p6 + 4 * k) - F32(p5 + 4 * k));
-    for (int k = 0; k < 3; k++) G[k] = (float)((long double)E[k] + F[k]);
-    const float le = (float)sqrt((double)((long double)E[1] * E[1] + (long double)E[0] * E[0] + (long double)E[2] * E[2]));
-    const float lf = (float)sqrt((double)((long double)F[1] * F[1] + (long double)F[0] * F[0] + (long double)F[2] * F[2]));
+    for (uint32_t k = 0; k < 3; k++) A[k] = (float)((double)F32(p2 + 4 * k) - F32(p1 + 4 * k));
+    for (uint32_t k = 0; k < 3; k++) D1[k] = (float)((double)F32(p6 + 4 * k) - F32(p4 + 4 * k));
+    for (uint32_t k = 0; k < 3; k++) D2[k] = (float)((double)F32(p5 + 4 * k) - F32(p3 + 4 * k));
+    for (int k = 0; k < 3; k++) M[k] = (float)((double)D2[k] + D1[k]);
+    for (int k = 0; k < 3; k++) M[k] = (float)((double)M[k] * 0.5f);
+    for (uint32_t k = 0; k < 3; k++) E[k] = (float)((double)F32(p4 + 4 * k) - F32(p3 + 4 * k));
+    for (uint32_t k = 0; k < 3; k++) F[k] = (float)((double)F32(p6 + 4 * k) - F32(p5 + 4 * k));
+    for (int k = 0; k < 3; k++) G[k] = (float)((double)E[k] + F[k]);
+    const float le = (float)sqrt((double)((double)E[1] * E[1] + (double)E[0] * E[0] + (double)E[2] * E[2]));
+    const float lf = (float)sqrt((double)((double)F[1] * F[1] + (double)F[0] * F[0] + (double)F[2] * F[2]));
     const float len = lf >= le ? lf : le;
-    const float lg = (float)sqrt((double)((long double)G[1] * G[1] + (long double)G[0] * G[0] + (long double)G[2] * G[2]));
+    const float lg = (float)sqrt((double)((double)G[1] * G[1] + (double)G[0] * G[0] + (double)G[2] * G[2]));
     if (s2r_zero(lg)) N[0] = N[1] = N[2] = 0.0f;
-    else { const float inv = (float)(1.0L / lg); for (int k = 0; k < 3; k++) N[k] = (float)((long double)G[k] * inv); }
-    for (int k = 0; k < 3; k++) P[k] = (float)((long double)N[k] * len);
-    for (int k = 0; k < 3; k++) Q[k] = (float)((long double)M[k] + P[k]);
-    for (int k = 0; k < 3; k++) Q[k] = (float)((long double)Q[k] * 0.5f);
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)F32(p3 + 4 * k) + F32(p5 + 4 * k));
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)S[k] + F32(p4 + 4 * k));
-    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((long double)S[k] + F32(p6 + 4 * k));
-    for (int k = 0; k < 3; k++) S[k] = (float)((long double)S[k] * 0.25f);
-    for (int k = 0; k < 3; k++) R[k] = (float)((long double)S[k] - Q[k]);
-    const long double x1 = F32(p1), z1 = F32(p1 + 8);
+    else { const float inv = (float)(1.0 / lg); for (int k = 0; k < 3; k++) N[k] = (float)((double)G[k] * inv); }
+    for (int k = 0; k < 3; k++) P[k] = (float)((double)N[k] * len);
+    for (int k = 0; k < 3; k++) Q[k] = (float)((double)M[k] + P[k]);
+    for (int k = 0; k < 3; k++) Q[k] = (float)((double)Q[k] * 0.5f);
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)F32(p3 + 4 * k) + F32(p5 + 4 * k));
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)S[k] + F32(p4 + 4 * k));
+    for (uint32_t k = 0; k < 3; k++) S[k] = (float)((double)S[k] + F32(p6 + 4 * k));
+    for (int k = 0; k < 3; k++) S[k] = (float)((double)S[k] * 0.25f);
+    for (int k = 0; k < 3; k++) R[k] = (float)((double)S[k] - Q[k]);
+    const double x1 = F32(p1), z1 = F32(p1 + 8);
     float u;
-    const float den = (float)(((long double)A[2] - P[2]) * M[0] + ((long double)P[0] - A[0]) * M[2]);
-    if (!s2r_zero(den)) u = (float)((((long double)R[2] - z1) * M[0] + (x1 - R[0]) * M[2]) / den);
+    const float den = (float)(((double)A[2] - P[2]) * M[0] + ((double)P[0] - A[0]) * M[2]);
+    if (!s2r_zero(den)) u = (float)((((double)R[2] - z1) * M[0] + (x1 - R[0]) * M[2]) / den);
     else {
-        const float den2 = (float)(((long double)P[2] - A[2]) * M[0] + ((long double)A[0] - P[0]) * M[2]);
+        const float den2 = (float)(((double)P[2] - A[2]) * M[0] + ((double)A[0] - P[0]) * M[2]);
         if (s2r_zero(den2)) return 2.0f;
-        u = (float)(((z1 - R[2]) * M[0] + ((long double)R[0] - x1) * M[2]) / den2);
+        u = (float)(((z1 - R[2]) * M[0] + ((double)R[0] - x1) * M[2]) / den2);
     }
     if (0.0f > u || s2_bits(u) > 0x3f800000) return 2.0f;
     float v;
-    if (!s2r_zero(M[0])) v = (float)(((((long double)A[0] - P[0]) * u + x1) - R[0]) / M[0]);
-    else if (!s2r_zero(M[2])) v = (float)(((((long double)A[2] - P[2]) * u + z1) - R[2]) / M[2]);
+    if (!s2r_zero(M[0])) v = (float)(((((double)A[0] - P[0]) * u + x1) - R[0]) / M[0]);
+    else if (!s2r_zero(M[2])) v = (float)(((((double)A[2] - P[2]) * u + z1) - R[2]) / M[2]);
     else return 2.0f;
     if (0.0f > v || s2_bits(v) > 0x3f800000) return 2.0f;
     return u;
@@ -1143,20 +1143,20 @@ static void FUN_00019409(int car)
         FUN_00017726(car, 0, 0, 0);
         if ((U8(car + 0x4c) & 1) && (U32(car + 4) & 0x7fffffffu) == 0) { I32(car + 0x1ec) = 0; F32(car + 0x1e8) = 1.0f; }
     } else {
-        float in = (float)((long double)(-I32(ctrl + 0xb0)) * 0.0009765625f);
-        if (I32(ctrl + 0x40) == 1) in = (float)((long double)I32(ctrl + 0xb4) * 0.0009765625f + in);
+        float in = (float)((double)(-I32(ctrl + 0xb0)) * 0.0009765625f);
+        if (I32(ctrl + 0x40) == 1) in = (float)((double)I32(ctrl + 0xb4) * 0.0009765625f + in);
         if ((s2_bits(in) & 0x7fffffff) == 0) F32(car + 0x660) = 0.0f;
         else switch (U32(ctrl + 0x40)) {
         case 0: {
-            const long double x = (long double)in / F32(0x112e20);
+            const double x = (double)in / F32(0x112e20);
             float r;
             if (!(x > -1.0f)) r = -1.0f;
-            else if (!(1.0L > x)) r = 1.0f;
+            else if (!(1.0 > x)) r = 1.0f;
             else r = (float)x;
-            if (!(fabsf(r) >= (double)0.6)) F32(car + 0x660) = (float)((long double)F32(car + 0x6c) * ((long double)r * (double)0.5));
+            if (!(fabsf(r) >= (double)0.6)) F32(car + 0x660) = (float)((double)F32(car + 0x6c) * ((double)r * (double)0.5));
             else {
                 const int sign = 0.0f > r ? -1 : 1;
-                F32(car + 0x660) = (float)((long double)sign * ((fabsl((long double)r) + -(double)0.6) * (double)1.7 + (double)0.3) * F32(car + 0x6c));
+                F32(car + 0x660) = (float)((double)sign * ((fabs((double)r) + -(double)0.6) * (double)1.7 + (double)0.3) * F32(car + 0x6c));
             }
             if (F32(car + 0x660) > F32(car + 0x6c)) F32(car + 0x660) = F32(car + 0x6c);
             else if (-F32(car + 0x6c) > F32(car + 0x660)) F32(car + 0x660) = -F32(car + 0x6c);
@@ -1164,23 +1164,23 @@ static void FUN_00019409(int car)
         }
         case 1: {
             const float r = -in;
-            F32(car + 0x660) = (float)((long double)(0.0f > r ? -1 : 1) * F32(car + 0x6c));
+            F32(car + 0x660) = (float)((double)(0.0f > r ? -1 : 1) * F32(car + 0x6c));
             break;
         }
         case 2:
             if (!(fabsf(in) >= (double)0.5)) F32(car + 0x660) = 0.0f;
-            else F32(car + 0x660) = (float)((long double)(0.0f > in ? -1 : 1) * F32(car + 0x6c));
+            else F32(car + 0x660) = (float)((double)(0.0f > in ? -1 : 1) * F32(car + 0x6c));
             break;
         default: break;
         }
     }
     const float grip = (float)pow(fabs(cos((double)F32(car + 0x4d4))), 4.0);
-    float steer = (float)(double)(((long double)F32(car + 0x660) / ((long double)F32(car + 0x500) * 4.0f / F32(car + 0x5c) + 2.0f))
-                                  * ((double)1.6 - (long double)F32(car + 0x1ec) * (double)0.6) * (double)grip);
-    if (!(0.0L >= (long double)F32(car + 0x4d4) * steer))
-        steer = (float)(double)((fabsl(sinl((long double)F32(car + 0x4d4))) * (double)1.5 + 1.0L) * (double)steer);
+    float steer = (float)(double)(((double)F32(car + 0x660) / ((double)F32(car + 0x500) * 4.0f / F32(car + 0x5c) + 2.0f))
+                                  * ((double)1.6 - (double)F32(car + 0x1ec) * (double)0.6) * (double)grip);
+    if (!(0.0 >= (double)F32(car + 0x4d4) * steer))
+        steer = (float)(double)((fabs(sin((double)F32(car + 0x4d4))) * (double)1.5 + 1.0) * (double)steer);
     if (ctrl == 0) F32(car + 0xbc) = steer;
-    else FUN_000111d6(car + 0xbc, steer, (int32_t)truncl(21.0f - (long double)F32(car + 0x2c) * 5.0f));
+    else FUN_000111d6(car + 0xbc, steer, (int32_t)trunc(21.0f - (double)F32(car + 0x2c) * 5.0f));
     if (U8(car + 0x4c) & 4) { I32(car + 0x1ec) = 0; I32(car + 0xbc) = 0; F32(car + 0x1e8) = 1.0f; I32(car + 0x1e4) = 0; I32(car + 0x660) = 0; }
     F32(car + 0x580) = F32(car + 0x660);
 }
@@ -1200,14 +1200,14 @@ static void FUN_00028f96(int car, uint32_t edx)
     int found = 0;
     for (uint32_t i = 0; i < 4; i++) {
         const uint32_t w = (uint32_t)car + 0x574u + i * 0x70u;
-        I32(0x11cdcc) = (int32_t)truncl((long double)F32(car + 0x514 + i * 0xc));
-        I32(0x11cdd4) = (int32_t)truncl((long double)F32(car + 0x51c + i * 0xc));
+        I32(0x11cdcc) = (int32_t)trunc((double)F32(car + 0x514 + i * 0xc));
+        I32(0x11cdd4) = (int32_t)trunc((double)F32(car + 0x51c + i * 0xc));
         const uint64_t r = FUN_00028ce6(0, edx);
         edx = (uint32_t)(r >> 32);
         if ((uint32_t)r == 0) { I32(w + 8) = 0; continue; }
         F32(w + 0x64) = (float)I32(0x4cba0); F32(w + 0x68) = (float)I32(0x4cba4); F32(w + 0x6c) = (float)I32(0x4cba8);
         I32(w + 0x44) = I32(0x4cb98);
-        sum = (float)((long double)I32(w + 0x44) + sum);
+        sum = (float)((double)I32(w + 0x44) + sum);
         I32(w + 0x5c) = I32(0x4cbec);
         I32(w + 8) = 1;
         found++;
@@ -1217,8 +1217,8 @@ static void FUN_00028f96(int car, uint32_t edx)
 #define CX(j) F32(car + 0x514 + (uint32_t)(j) * 0xcu)
 #define CZ(j) F32(car + 0x51c + (uint32_t)(j) * 0xcu)
     if (found == 1 || found == 2) {
-        const float mean = (float)((long double)sum / found);
-        for (int j = 0; j < 4; j++) if (!ON(j)) { ON(j) = 1; HEIGHT(j) = (int32_t)truncl((long double)mean); }
+        const float mean = (float)((double)sum / found);
+        for (int j = 0; j < 4; j++) if (!ON(j)) { ON(j) = 1; HEIGHT(j) = (int32_t)trunc((double)mean); }
         return;
     }
     if (found != 3) return;
@@ -1231,11 +1231,11 @@ static void FUN_00028f96(int car, uint32_t edx)
             if (!ON(j)) continue;
             for (int k = j + 1; k < 4; k++) {
                 if (!ON(k)) continue;
-                const float a = (float)((long double)CX(j) - CX(i)), c = (float)((long double)CZ(j) - CZ(i)), b = (float)(HEIGHT(j) - HEIGHT(i));
-                const float d = (float)((long double)CX(k) - CX(i)), f = (float)((long double)CZ(k) - CZ(i)), e = (float)(HEIGHT(k) - HEIGHT(i));
-                n[0] = (float)((long double)b * f - (long double)c * e);
-                n[1] = (float)((long double)c * d - (long double)a * f);
-                n[2] = (float)((long double)a * e - (long double)b * d);
+                const float a = (float)((double)CX(j) - CX(i)), c = (float)((double)CZ(j) - CZ(i)), b = (float)(HEIGHT(j) - HEIGHT(i));
+                const float d = (float)((double)CX(k) - CX(i)), f = (float)((double)CZ(k) - CZ(i)), e = (float)(HEIGHT(k) - HEIGHT(i));
+                n[0] = (float)((double)b * f - (double)c * e);
+                n[1] = (float)((double)c * d - (double)a * f);
+                n[2] = (float)((double)a * e - (double)b * d);
                 break;
             }
             done = 1;
@@ -1244,11 +1244,11 @@ static void FUN_00028f96(int car, uint32_t edx)
     }
     for (int m = 0; m < 4; m++) {
         if (ON(m)) continue;
-        const float len = (float)sqrt((double)((long double)n[1] * n[1] + (long double)n[0] * n[0] + (long double)n[2] * n[2]));
+        const float len = (float)sqrt((double)((double)n[1] * n[1] + (double)n[0] * n[0] + (double)n[2] * n[2]));
         if ((s2_bits(len) & 0x7fffffff) == 0) n[0] = n[1] = n[2] = 0.0f;
-        else { const float inv = (float)(1.0L / len); for (int k = 0; k < 3; k++) n[k] = (float)((long double)n[k] * inv); }
-        const float dx = (float)((long double)CX(m) - CX(i)), dz = (float)((long double)CZ(m) - CZ(i));
-        HEIGHT(m) = (int32_t)truncl((long double)HEIGHT(i) - ((long double)dz * n[2] + (long double)dx * n[0]) / n[1]);
+        else { const float inv = (float)(1.0 / len); for (int k = 0; k < 3; k++) n[k] = (float)((double)n[k] * inv); }
+        const float dx = (float)((double)CX(m) - CX(i)), dz = (float)((double)CZ(m) - CZ(i));
+        HEIGHT(m) = (int32_t)trunc((double)HEIGHT(i) - ((double)dz * n[2] + (double)dx * n[0]) / n[1]);
         ON(m) = 1;
         break;
     }
@@ -1290,59 +1290,59 @@ static void FUN_0001bef1(int car)
             const int32_t b = I32(w + 0x2c) + I32(w + 0x34);
             const int32_t rough = (int32_t)((uint32_t)b & U32(0x112e50u + 4u * (uint32_t)I32(0x11cdfcu + (uint32_t)I32(w + 0x5c) * 0x24u)));
             const float v = (float)(rough * ((b & 2) ? -1 : 1));
-            const float f = (float)((long double)F32(car + 0x500) / F32(car + 0x5c) * v);
-            bump = (int32_t)truncl((long double)f);
-            I32(w + 0x48) = (int32_t)truncl((1.0L - (long double)F32(car + 0x2c) / 10.0f) * bump);
+            const float f = (float)((double)F32(car + 0x500) / F32(car + 0x5c) * v);
+            bump = (int32_t)trunc((double)f);
+            I32(w + 0x48) = (int32_t)trunc((1.0 - (double)F32(car + 0x2c) / 10.0f) * bump);
             bump -= I32(w + 0x48);
         }
         I32(w + 0x44) += bump;
-        F32(w) = (float)(double)((double)F32(w) - (long double)dt * (double)5886.0);
-        const long double low = ((long double)I32(w + 0x44) + F32(w + 0x18)) - F32(w + 0x20);
-        const float y = (float)((long double)F32(w) * dt + (float)I32(w + 0x30));
-        I32(w + 0x30) = (int32_t)truncl((long double)y);
-        if (!((long double)I32(w + 0x30) >= low)) I32(w + 0x30) = (int32_t)truncl(low);
-        const long double high = ((long double)I32(w + 0x44) + F32(w + 0x18)) + (long double)F32(w + 0x20) * (double)0.2;
-        if ((long double)I32(w + 0x30) >= high) {
+        F32(w) = (float)(double)((double)F32(w) - (double)dt * (double)5886.0);
+        const double low = ((double)I32(w + 0x44) + F32(w + 0x18)) - F32(w + 0x20);
+        const float y = (float)((double)F32(w) * dt + (float)I32(w + 0x30));
+        I32(w + 0x30) = (int32_t)trunc((double)y);
+        if (!((double)I32(w + 0x30) >= low)) I32(w + 0x30) = (int32_t)trunc(low);
+        const double high = ((double)I32(w + 0x44) + F32(w + 0x18)) + (double)F32(w + 0x20) * (double)0.2;
+        if ((double)I32(w + 0x30) >= high) {
             I32(w + 4) = 0;
-            FUN_000111d6(w + 0x14, (float)((long double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
+            FUN_000111d6(w + 0x14, (float)((double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
         } else {
             I32(w + 4) = 1;
-            if (!((long double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x18))) {
+            if (!((double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x18))) {
                 F32(w + 0x14) = (float)(I32(w + 0x30) - I32(w + 0x44));
                 FUN_000111d6(w + 0x14, F32(w + 0x18), I32(w + 0x28));
-                I32(w + 0x30) = (int32_t)truncl((long double)I32(w + 0x44) + F32(w + 0x14));
+                I32(w + 0x30) = (int32_t)trunc((double)I32(w + 0x44) + F32(w + 0x14));
             } else {
-                FUN_000111d6(w + 0x14, (float)((long double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
-                if (!((long double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x14))) F32(w + 0x14) = (float)(I32(w + 0x30) - I32(w + 0x44));
+                FUN_000111d6(w + 0x14, (float)((double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
+                if (!((double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x14))) F32(w + 0x14) = (float)(I32(w + 0x30) - I32(w + 0x44));
             }
         }
-        F32(car + 0x510) = (float)((long double)I32(w + 4) + F32(car + 0x510));
+        F32(car + 0x510) = (float)((double)I32(w + 4) + F32(car + 0x510));
         const int32_t half = (I32(w + 0x48) - (I32(w + 0x48) >> 31)) >> 1;
-        const long double rise = ((long double)F32(corner) - I32(w + 0x30)) + (long double)half;
+        const double rise = ((double)F32(corner) - I32(w + 0x30)) + (double)half;
         float held;
         if (-F32(w + 0x20) >= rise) held = -F32(w + 0x20);
         else if (rise >= F32(w + 0x20)) held = F32(w + 0x20);
         else held = (float)rise;
-        I32(w + 0x48) = (int32_t)truncl((long double)held);
+        I32(w + 0x48) = (int32_t)trunc((double)held);
         F32(corner) = (float)I32(w + 0x30);
-        if (!(fabsf(F32(car + 0x4d4)) >= (double)0.01)) F32(corner) = (float)((long double)I32(w + 0x60) + F32(corner));
-        const float h = (float)(((long double)I32(w + 0x30) - F32(w + 0x14)) + (float)I32(car + 0x4dc));
-        I32(car + 0x4dc) = (int32_t)truncl((long double)h);
-        const float sp = (float)((long double)(float)I32(car + 0x4f4) + F32(w + 0x14));
-        I32(car + 0x4f4) = (int32_t)truncl((long double)sp);
+        if (!(fabsf(F32(car + 0x4d4)) >= (double)0.01)) F32(corner) = (float)((double)I32(w + 0x60) + F32(corner));
+        const float h = (float)(((double)I32(w + 0x30) - F32(w + 0x14)) + (float)I32(car + 0x4dc));
+        I32(car + 0x4dc) = (int32_t)trunc((double)h);
+        const float sp = (float)((double)(float)I32(car + 0x4f4) + F32(w + 0x14));
+        I32(car + 0x4f4) = (int32_t)trunc((double)sp);
         if (!(U8(car + 0x4c) & 8) && I32(car + 0x150) == 0) {
-            if (!(0.0f >= dt)) F32(w) = (float)((long double)(I32(w + 0x30) - was) / dt);
+            if (!(0.0f >= dt)) F32(w) = (float)((double)(I32(w + 0x30) - was) / dt);
             else F32(w) = 0.0f;
         } else if (!(0.0f >= F32(w))) F32(w) = 0.0f;
         if (I32(w + 8) != 0 && I32(car + 0x7d8 + i * 0x70) != 1) F32(w) = 0.0f;
         I32(w + 0x44) -= bump;
     }
-    I32(car + 0x4f4) = (int32_t)truncl((long double)(double)((long double)I32(car + 0x4f4) * (double)0.25));
+    I32(car + 0x4f4) = (int32_t)trunc((double)((double)I32(car + 0x4f4) * (double)0.25));
     F32(car + 0x510) = (float)(double)((double)F32(car + 0x510) * (double)0.25);
-    I32(car + 0x4dc) = (int32_t)truncl((long double)(double)((long double)I32(car + 0x4dc) * (double)0.25));
+    I32(car + 0x4dc) = (int32_t)trunc((double)((double)I32(car + 0x4dc) * (double)0.25));
     if ((U32(car + 0x76c) & 0x7fffffff) == 0 && (U32(car + 0x510) & 0x7fffffff) != 0 && I32(car) == I32(0x11f0c8) && !(U8(0x130d10) & 0x80))
         FUN_000aea54(U32(0x124274), 0x12, 4, 0, 0, 0);
-    I32(car + 0x4f8) = (int32_t)truncl((long double)(I32(car + 0x708) + (I32(car + 0x5b8) + I32(car + 0x698) + I32(car + 0x628))) * (double)0.25);
+    I32(car + 0x4f8) = (int32_t)trunc((double)(I32(car + 0x708) + (I32(car + 0x5b8) + I32(car + 0x698) + I32(car + 0x628))) * (double)0.25);
 }
 
 /*
@@ -1367,41 +1367,41 @@ static void FUN_0001b36f(int car)
 {
     const uint32_t tyre = 4u * (uint32_t)I32(car + 0x50);
 #define KIND(off) (0x24u * (uint32_t)I32(car + (off)))
-    const float base = (float)(((((long double)F32(0x11cdf0u + KIND(0x6b0) + tyre) + F32(0x11cdf0u + tyre + KIND(0x5d0)))
+    const float base = (float)(((((double)F32(0x11cdf0u + KIND(0x6b0) + tyre) + F32(0x11cdf0u + tyre + KIND(0x5d0)))
                                  + F32(0x11cdf0u + tyre + KIND(0x720))) + F32(0x11cdf0u + tyre + KIND(0x640))) * (double)0.25);
-    const float rough = (float)((long double)(I32(0x11cdfcu + KIND(0x6b0)) + I32(0x11cdfcu + KIND(0x5d0)) + I32(0x11cdfcu + KIND(0x720)) + I32(0x11cdfcu + KIND(0x640)))
-                                * (double)0.25 - (4.0f - (long double)F32(car + 0x2c)));
+    const float rough = (float)((double)(I32(0x11cdfcu + KIND(0x6b0)) + I32(0x11cdfcu + KIND(0x5d0)) + I32(0x11cdfcu + KIND(0x720)) + I32(0x11cdfcu + KIND(0x640)))
+                                * (double)0.25 - (4.0f - (double)F32(car + 0x2c)));
     float grip;
-    if (I32(car + 0xb4)) grip = 0.0f >= rough ? (float)(double)((long double)rough * (double)0.1 + (double)base) : (float)(double)((double)base - (long double)rough * (double)0.2);
-    else grip = 0.0f >= rough ? (float)(double)((long double)rough * (double)0.05 + (double)base) : (float)(double)((double)base - (long double)rough * (double)0.1);
+    if (I32(car + 0xb4)) grip = 0.0f >= rough ? (float)(double)((double)rough * (double)0.1 + (double)base) : (float)(double)((double)base - (double)rough * (double)0.2);
+    else grip = 0.0f >= rough ? (float)(double)((double)rough * (double)0.05 + (double)base) : (float)(double)((double)base - (double)rough * (double)0.1);
     memmove(MP(car + 0x734), MP(car + 0x4d8), 0x25c);
-    const int against = 0.0L > (long double)F32(car + 0x4d4) * F32(car + 0x660) || !(fabsf(F32(car + 0x4d4)) >= (double)0.01);
-    if ((against && fabsf(F32(car + 0x660)) > (long double)F32(car + 0x6c) * (double)0.1) || I32(car + 0x510) < 0x3f800000) I32(car + 0xc0) = 0;
+    const int against = 0.0 > (double)F32(car + 0x4d4) * F32(car + 0x660) || !(fabsf(F32(car + 0x4d4)) >= (double)0.01);
+    if ((against && fabsf(F32(car + 0x660)) > (double)F32(car + 0x6c) * (double)0.1) || I32(car + 0x510) < 0x3f800000) I32(car + 0xc0) = 0;
     else {
-        F32(car + 0xc0) = (float)fabsl(cosl((long double)F32(car + 0x4d4)));
-        F32(car + 0xc0) = (float)((long double)F32(car + 0xc0) + -(float)0.7f);
+        F32(car + 0xc0) = (float)fabs(cos((double)F32(car + 0x4d4)));
+        F32(car + 0xc0) = (float)((double)F32(car + 0xc0) + -(float)0.7f);
         if (0.0f >= F32(car + 0xc0)) I32(car + 0xc0) = 0;
         else {
-            const long double ratio = (long double)F32(car + 0x500) / F32(car + 0x5c);
-            const float share = !(1.0L > ratio) ? 1.0f : (float)ratio;
-            F32(car + 0xc0) = (float)((long double)grip * F32(car + 0x98) * share * F32(car + 0xc0));
+            const double ratio = (double)F32(car + 0x500) / F32(car + 0x5c);
+            const float share = !(1.0 > ratio) ? 1.0f : (float)ratio;
+            F32(car + 0xc0) = (float)((double)grip * F32(car + 0x98) * share * F32(car + 0xc0));
         }
     }
-    const float turned = (float)((long double)F32(car + 0x4e8) + F32(car + 0xbc));
+    const float turned = (float)((double)F32(car + 0x4e8) + F32(car + 0xbc));
     float sum = 0.0f;
     sum = (float)(FUN_00019cac(car, 2, 0, 0, turned) + sum);
-    sum = (float)(FUN_00019cac(car, 0, 0, 0, (float)((long double)F32(car + 0x4e8) + F32(car + 0xbc))) + sum);
+    sum = (float)(FUN_00019cac(car, 0, 0, 0, (float)((double)F32(car + 0x4e8) + F32(car + 0xbc))) + sum);
     sum = (float)(FUN_00019cac(car, 3, 0, 0, F32(car + 0x4e8)) + sum);
     sum = (float)(FUN_00019cac(car, 1, 0, 0, F32(car + 0x4e8)) + sum);
-    F32(car + 0xc34) = (float)(1.0L - ((long double)sum * (double)0.25) / ((long double)F32(car + 0x5c) * 111.0f));
+    F32(car + 0xc34) = (float)(1.0 - ((double)sum * (double)0.25) / ((double)F32(car + 0x5c) * 111.0f));
     int squeal = 0;
     if (!(0.0f >= F32(car + 0x510))) {
         if (F32(car + 0xc34) >= (double)0.93) FUN_000204af(car, 0);
         else {
             FUN_000204af(car, 1);
-            const long double q = ((double)0.93 - (long double)F32(car + 0xc34)) / (double)0.1;
-            const double share = 1.0L >= q ? (double)q : 1.0;
-            squeal = (int32_t)truncl((long double)share * (double)29952.0);
+            const double q = ((double)0.93 - (double)F32(car + 0xc34)) / (double)0.1;
+            const double share = 1.0 >= q ? (double)q : 1.0;
+            squeal = (int32_t)trunc((double)share * (double)29952.0);
         }
     }
     if ((I32(car) == I32(0x11f0c8) && !(U8(0x130d10) & 0x80)) || (U8(0x130d10) & 0x40)) {
@@ -1412,8 +1412,8 @@ static void FUN_0001b36f(int car)
             else {
                 FUN_000aebf0(U32(0x124274), I32(ground + 8) + 0x12, slot, 0, 1);
                 const float v = I32(car + 0x500) < 0x42480000 ? F32(car + 0x500) : 50.0f;
-                const float vol = (long double)v * 655.0f >= 32767.0f ? 32767.0f : (float)((long double)v * 655.0f);
-                FUN_000aee18(U32(0x124274), slot, (int32_t)(int64_t)truncl((long double)vol));
+                const float vol = (double)v * 655.0f >= 32767.0f ? 32767.0f : (float)((double)v * 655.0f);
+                FUN_000aee18(U32(0x124274), slot, (int32_t)(int64_t)trunc((double)vol));
             }
         } else {
             FUN_000aebf0(U32(0x124274), I32(ground + 0xc) + 7, slot, 0, 1);
@@ -1452,76 +1452,76 @@ static void FUN_000153c6(int car)
     const uint32_t path = U32(0x127350) + 0x24u * (uint32_t)I32(car + 0xc4);
     const int nodes = I32(path + 0x1c);
 #define QP(i) (Q + 12u * (uint32_t)(i))
-    const int k = (int32_t)truncl(((long double)F32(car + 0x4b8) - (long double)(I32(car + 0x4a8) * nodes)) / (double)0.5);
-    float u = (float)((long double)k * (double)0.5);
+    const int k = (int32_t)trunc(((double)F32(car + 0x4b8) - (double)(I32(car + 0x4a8) * nodes)) / (double)0.5);
+    float u = (float)((double)k * (double)0.5);
     int lap = 0;
-    FUN_000152f7((int)path, (int)state, (int)QP(0), 0, (float)((long double)u + -(double)0.5));
+    FUN_000152f7((int)path, (int)state, (int)QP(0), 0, (float)((double)u + -(double)0.5));
     FUN_000152f7((int)path, (int)state, (int)QP(1), 0, u);
-    FUN_000152f7((int)path, (int)state, (int)QP(2), 0, (float)((long double)u + (double)0.5));
-    FUN_000152f7((int)path, (int)state, (int)QP(3), 0, (float)(((long double)u + (double)0.5) + (double)0.5));
+    FUN_000152f7((int)path, (int)state, (int)QP(2), 0, (float)((double)u + (double)0.5));
+    FUN_000152f7((int)path, (int)state, (int)QP(3), 0, (float)(((double)u + (double)0.5) + (double)0.5));
     float sh[5] = { 0 }, dist[3] = { 0 };
     for (int i = 0; i < 3; i++) {
-        const long double v = FUN_0001766c((int)P, (int)QP(i), (int)QP(i + 1));
-        if (0.0L >= v) sh[3] = 0.0f;
-        else { sh[4] = !(1.0L > v) ? 1.0f : (float)v; sh[3] = sh[4]; }
+        const double v = FUN_0001766c((int)P, (int)QP(i), (int)QP(i + 1));
+        if (0.0 >= v) sh[3] = 0.0f;
+        else { sh[4] = !(1.0 > v) ? 1.0f : (float)v; sh[3] = sh[4]; }
         sh[i] = sh[3];
     }
     /* how far the car is from stretch i, the share along it being sh[s] */
     #define S2R_DIST(i, s) do { \
-        float A_[3], B_[3], D_[3]; const float om_ = (float)(1.0L - sh[s]); \
-        for (uint32_t c_ = 0; c_ < 3; c_++) A_[c_] = (float)((long double)F32(QP((i) + 1) + 4 * c_) * sh[s]); \
-        for (uint32_t c_ = 0; c_ < 3; c_++) B_[c_] = (float)((long double)F32(QP(i) + 4 * c_) * om_); \
-        for (uint32_t c_ = 0; c_ < 3; c_++) D_[c_] = (float)((long double)F32(P + 4 * c_) - B_[c_]); \
-        for (uint32_t c_ = 0; c_ < 3; c_++) D_[c_] = (float)((long double)D_[c_] - A_[c_]); \
-        dist[i] = (float)sqrt((double)((long double)D_[1] * D_[1] + (long double)D_[0] * D_[0] + (long double)D_[2] * D_[2])); \
+        float A_[3], B_[3], D_[3]; const float om_ = (float)(1.0 - sh[s]); \
+        for (uint32_t c_ = 0; c_ < 3; c_++) A_[c_] = (float)((double)F32(QP((i) + 1) + 4 * c_) * sh[s]); \
+        for (uint32_t c_ = 0; c_ < 3; c_++) B_[c_] = (float)((double)F32(QP(i) + 4 * c_) * om_); \
+        for (uint32_t c_ = 0; c_ < 3; c_++) D_[c_] = (float)((double)F32(P + 4 * c_) - B_[c_]); \
+        for (uint32_t c_ = 0; c_ < 3; c_++) D_[c_] = (float)((double)D_[c_] - A_[c_]); \
+        dist[i] = (float)sqrt((double)((double)D_[1] * D_[1] + (double)D_[0] * D_[0] + (double)D_[2] * D_[2])); \
     } while (0)
     for (int i = 0; i < 3; i++) S2R_DIST(i, i);
     float dir;
     do {
         dir = !(dist[0] >= dist[1]) ? -1.0f : dist[2] >= dist[1] ? 0.0f : 1.0f;
         if (dir == 0.0f) break;
-        u = (float)(double)((long double)dir * (double)0.5 + (double)u);
+        u = (float)(double)((double)dir * (double)0.5 + (double)u);
         if (dir == 1.0f) {
             for (int i = 0; i < 3; i++) { memmove(MP(QP(i)), MP(QP(i + 1)), 12); sh[i] = sh[i + 1]; }
-            FUN_000152f7((int)path, (int)state, (int)QP(3), 0, (float)(((long double)u + (double)0.5) + (double)0.5));
+            FUN_000152f7((int)path, (int)state, (int)QP(3), 0, (float)(((double)u + (double)0.5) + (double)0.5));
             S2R_DIST(2, 2);
         } else {
             for (int i = 3; i > 0; i--) { memmove(MP(QP(i)), MP(QP(i - 1)), 12); sh[i] = sh[i - 1]; }
-            FUN_000152f7((int)path, (int)state, (int)QP(0), 0, (float)((long double)u + -(double)0.5));
+            FUN_000152f7((int)path, (int)state, (int)QP(0), 0, (float)((double)u + -(double)0.5));
             S2R_DIST(0, 0);
         }
-        if (0.0f > u) { lap = (int32_t)truncl((long double)dir); u = (float)((long double)nodes + u); }
-        else if (!((long double)nodes > u)) { lap = (int32_t)truncl((long double)dir); u = (float)((long double)u - nodes); }
+        if (0.0f > u) { lap = (int32_t)trunc((double)dir); u = (float)((double)nodes + u); }
+        else if (!((double)nodes > u)) { lap = (int32_t)trunc((double)dir); u = (float)((double)u - nodes); }
     } while (1);
     #undef S2R_DIST
     if (sh[1] > (double)0.99) sh[1] = (float)0.99f;
-    u = (float)(double)((long double)sh[1] * (double)0.5 + (double)u);
-    I32(car + 0xc8) = (int32_t)truncl((long double)u);
-    const float frac = (float)((long double)u - I32(car + 0xc8));
-    F32(car + 0xcc) = (float)((long double)frac * 2.0f);
+    u = (float)(double)((double)sh[1] * (double)0.5 + (double)u);
+    I32(car + 0xc8) = (int32_t)trunc((double)u);
+    const float frac = (float)((double)u - I32(car + 0xc8));
+    F32(car + 0xcc) = (float)((double)frac * 2.0f);
     if (I32(car + 0xcc) < 0x3f800000) I32(car + 0xd0) = 0;
-    else { F32(car + 0xcc) = (float)((long double)F32(car + 0xcc) + -1.0f); I32(car + 0xd0) = 1; }
+    else { F32(car + 0xcc) = (float)((double)F32(car + 0xcc) + -1.0f); I32(car + 0xd0) = 1; }
     I32(car + 0xc8) = (I32(car + 0xc8) + nodes) % nodes;
     FUN_0001099a((int)U32(0x127350), car + 0xc4, (uint32_t)nodes, 0);
-    I32(car + 0xd4) = (int32_t)truncl((long double)F32(car + 0x124));
-    I32(car + 0xdc) = (int32_t)truncl((long double)F32(car + 0x128));
-    F32(car + 0x4b8) = (float)((long double)(nodes * (I32(car + 0x4a8) + lap)) + ((long double)I32(car + 0xc8) + frac));
-    const float x = (float)((long double)F32(P) - I32(car + 0xd4)), z = (float)((long double)F32(P + 8) - I32(car + 0xdc));
-    float ang = (s2_bits(z) & 0x7fffffff) ? (float)atanl(fabsl((long double)x / z)) : (float)1.5707964f;
-    if (0.0f < z) ang = (float)((long double)(float)3.14159274f - ang);
-    if (0.0f > x) ang = (float)((long double)(float)6.28318548f - ang);
+    I32(car + 0xd4) = (int32_t)trunc((double)F32(car + 0x124));
+    I32(car + 0xdc) = (int32_t)trunc((double)F32(car + 0x128));
+    F32(car + 0x4b8) = (float)((double)(nodes * (I32(car + 0x4a8) + lap)) + ((double)I32(car + 0xc8) + frac));
+    const float x = (float)((double)F32(P) - I32(car + 0xd4)), z = (float)((double)F32(P + 8) - I32(car + 0xdc));
+    float ang = (s2_bits(z) & 0x7fffffff) ? (float)atan(fabs((double)x / z)) : (float)1.5707964f;
+    if (0.0f < z) ang = (float)((double)(float)3.14159274f - ang);
+    if (0.0f > x) ang = (float)((double)(float)6.28318548f - ang);
     const double side = 0.0 > FUN_00014dc0(ang, F32(car + 0x4c4)) ? -1.0 : 1.0;
-    F32(car + 0x4c0) = (float)((long double)FUN_00011253((double)((long double)z * z + (long double)x * x)) * side);
+    F32(car + 0x4c0) = (float)((double)FUN_00011253((double)((double)z * z + (double)x * x)) * side);
     const uint32_t rows = U32(path);
 #define ALONG(n) I32(rows + 0x38u * (uint32_t)(n) + 0x34u)
     if (I32(car + 0xc8) > 0)
-        F32(car + 0x4bc) = (float)((long double)ALONG(I32(car + 0xc8) - 1) * (1.0L - frac) + (long double)ALONG(I32(car + 0xc8)) * frac);
-    else F32(car + 0x4bc) = (float)((long double)ALONG(0) * frac);
-    F32(car + 0x4bc) = (float)((long double)(ALONG(nodes - 1) * (I32(car + 0x4a8) + lap)) + F32(car + 0x4bc));
+        F32(car + 0x4bc) = (float)((double)ALONG(I32(car + 0xc8) - 1) * (1.0 - frac) + (double)ALONG(I32(car + 0xc8)) * frac);
+    else F32(car + 0x4bc) = (float)((double)ALONG(0) * frac);
+    F32(car + 0x4bc) = (float)((double)(ALONG(nodes - 1) * (I32(car + 0x4a8) + lap)) + F32(car + 0x4bc));
 #undef ALONG
 #undef QP
     s2_sp = sp0;
-    const int split = (int32_t)truncl((long double)F32(car + 0x4b8) * 5.0f / nodes);
+    const int split = (int32_t)trunc((double)F32(car + 0x4b8) * 5.0f / nodes);
     if (split != I32(car + 0x4b0)) FUN_0001ffcc(car, split - I32(car + 0x4b0));
     if (lap) FUN_000201ee(car, lap);
 }
@@ -1533,9 +1533,9 @@ static void FUN_000153c6(int car)
  */
 static float s2r_ground_angle(float x, float z)
 {
-    float a = (s2_bits(z) & 0x7fffffff) ? (float)atanl(fabsl((long double)x / z)) : (float)1.5707964f;
-    if (0.0f < z) a = (float)((long double)(float)3.14159274f - a);
-    if (0.0f > x) a = (float)((long double)(float)6.28318548f - a);
+    float a = (s2_bits(z) & 0x7fffffff) ? (float)atan(fabs((double)x / z)) : (float)1.5707964f;
+    if (0.0f < z) a = (float)((double)(float)3.14159274f - a);
+    if (0.0f > x) a = (float)((double)(float)6.28318548f - a);
     return a;
 }
 
@@ -1561,14 +1561,14 @@ static float s2r_ground_angle(float x, float z)
 static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, float angle)
 {
     (void)ebx; (void)ecx;
-    typedef long double ld;
-    const float s = (float)sinl((ld)angle), c = (float)-cosl((ld)angle), y0 = 0.0f;
+    typedef double ld;
+    const float s = (float)sin((ld)angle), c = (float)-cos((ld)angle), y0 = 0.0f;
     const uint32_t push = (uint32_t)car + 0x544u + (uint32_t)wheel * 0xcu, w = (uint32_t)car + 0x574u + (uint32_t)wheel * 0x70u;
     const float dt = F32(0x133350);
     float V[3] = { F32(push), F32(push + 4), F32(push + 8) }, N[3] = { 0.0f, 0.0f, 0.0f };
     {
         const float len = (float)sqrt((double)((ld)F32(w + 0x68) * F32(w + 0x68) + (ld)F32(w + 0x64) * F32(w + 0x64) + (ld)F32(w + 0x6c) * F32(w + 0x6c)));
-        if (!s2r_zero(len)) { const float inv = (float)(1.0L / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)F32(w + 0x64 + 4 * k) * inv); }
+        if (!s2r_zero(len)) { const float inv = (float)(1.0 / len); for (uint32_t k = 0; k < 3; k++) N[k] = (float)((ld)F32(w + 0x64 + 4 * k) * inv); }
     }
     V[0] = (float)(double)((((((ld)fabsf(s) * N[0]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[0]);
     V[2] = (float)(double)((((((ld)fabsf(c) * N[2]) * (double)0.8) * (double)9.81) * (double)400.0) * dt + (double)V[2]);
@@ -1585,8 +1585,8 @@ static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, floa
     if (!(rel >= -(float)1.57079637f) || s2_bits(rel) > 0x3fc90fdb) lenA = -lenA;
     const float thr = I32(car + 0xc7c) == 0 ? (float)((ld)F32(car + 0x1e4) * (double)0.3 - F32(car + 0xc0))
                                              : (float)((ld)F32(car + 0x1ec) * F32(car + 0x1e4) * (double)0.3 - F32(car + 0xc0));
-    const float knock = 0.0L >= (ld)F32(car + 0xc + 4 * (uint32_t)wheel) + -1.0f ? 0.0f : (float)((ld)F32(car + 0xc + 4 * (uint32_t)wheel) + -1.0f);
-    const ld spring = (1.0L - (ld)knock * (double)0.2) * F32(car + 0x78 + 4 * (uint32_t)wheel);
+    const float knock = 0.0 >= (ld)F32(car + 0xc + 4 * (uint32_t)wheel) + -1.0f ? 0.0f : (float)((ld)F32(car + 0xc + 4 * (uint32_t)wheel) + -1.0f);
+    const ld spring = (1.0 - (ld)knock * (double)0.2) * F32(car + 0x78 + 4 * (uint32_t)wheel);
     const float x = wheel == 2 || wheel == 0 ? (float)(spring + thr) : (float)(spring - thr);
     const uint32_t ground = 0x11cdf0u + 4u * (uint32_t)I32(car + 0x50) + 0x24u * (uint32_t)I32(w + 0x5c);
     const float g = (float)FUN_00019c61(F32(ground), F32(car + 0x74), lenA, x);
@@ -1595,16 +1595,16 @@ static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, floa
         F32(at) = lenA; FUN_000111d6((int)at, 0.0f, 10); lenA = F32(at);
         s2_sp = sp0;
     }
-    float v = (float)((1.0L - g) * lenA + (ld)top * g);
-    v = (float)((1.0L - F32(car + 0x1e8)) * v);
-    const float diff = (float)fabsl((ld)v - lenA);
+    float v = (float)((1.0 - g) * lenA + (ld)top * g);
+    v = (float)((1.0 - F32(car + 0x1e8)) * v);
+    const float diff = (float)fabs((ld)v - lenA);
     float lim = (float)((ld)F32(ground) * 1500.0f * F32(car + 0x74));
-    lim = (float)((1.0L + F32(car + 0x1e8)) * lim);
-    if (lim >= fabsl((ld)v - lenA)) I32(w + 0x60) = 0;
+    lim = (float)((1.0 + F32(car + 0x1e8)) * lim);
+    if (lim >= fabs((ld)v - lenA)) I32(w + 0x60) = 0;
     else {
         lim = (float)(double)((double)lim * (double)0.5);
-        v = (float)((ld)(0.0L > (ld)v - lenA ? -1 : 1) * lim + lenA);
-        I32(w + 0x60) = (int32_t)truncl((ld)F32(car + 0x514 + 0xc * (uint32_t)wheel) + F32(car + 0x518 + 0xc * (uint32_t)wheel)) & 0xf;
+        v = (float)((ld)(0.0 > (ld)v - lenA ? -1 : 1) * lim + lenA);
+        I32(w + 0x60) = (int32_t)trunc((ld)F32(car + 0x514 + 0xc * (uint32_t)wheel) + F32(car + 0x518 + 0xc * (uint32_t)wheel)) & 0xf;
     }
     float r = (float)((ld)dt * 5.0f * F32(car + 0x88 + 4 * (uint32_t)wheel));
     r = (float)(double)((((ld)F32(car + 0xc78) * (double)0.6) / F32(car + 0x60) + (double)0.7) * (double)r);
@@ -1614,18 +1614,18 @@ static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, floa
     for (int k = 0; k < 3; k++) nB[k] = (float)((ld)B[k] * g);
     if (I32(car + 0xc7c) != 0) {
         const float m = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
-        if (0.0f < m && 1.0L > fabsl((ld)FUN_00014dc0(s2r_ground_angle(nB[0], nB[2]), s2r_ground_angle(B[0], B[2])))) {
+        if (0.0f < m && 1.0 > fabs((ld)FUN_00014dc0(s2r_ground_angle(nB[0], nB[2]), s2r_ground_angle(B[0], B[2])))) {
             float d[3];
             for (int k = 0; k < 3; k++) d[k] = (float)((ld)nB[k] - B[k]);
             const float ld_ = (float)sqrt((double)((ld)d[1] * d[1] + (ld)d[0] * d[0] + (ld)d[2] * d[2]));
             const double q = I32(car + 100) == 1 ? (double)((ld)ld_ * (double)0.3)
                 : (double)((ld)ld_ * (double)(((ld)F32(car + 0xc78) / F32(car + 0x60)) * (double)0.3 + (double)0.15));
             const float la = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
-            const float factor = (float)((ld)q / la + 1.0L);
+            const float factor = (float)((ld)q / la + 1.0);
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * factor);
         }
     }
-    const float om = (float)(1.0L - F32(car + 0x510));
+    const float om = (float)(1.0 - F32(car + 0x510));
     float W[3];
     for (int k = 0; k < 3; k++) W[k] = (float)((ld)V[k] * om);
     for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] + nB[k]);
@@ -1635,8 +1635,8 @@ static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, floa
         const float len = (float)sqrt((double)((ld)A[1] * A[1] + (ld)A[0] * A[0] + (ld)A[2] * A[2]));
         if (s2_bits(len) < 0x43960000) A[0] = A[1] = A[2] = 0.0f;
         else if (s2_bits(len) < 0x447a0000) {
-            const float f = !(1.0L >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
-            const float om2 = (float)(1.0L - f);
+            const float f = !(1.0 >= (ld)dt * 2.0f) ? 1.0f : (float)((ld)dt * 2.0f);
+            const float om2 = (float)(1.0 - f);
             for (int k = 0; k < 3; k++) A[k] = (float)((ld)A[k] * om2);
         }
     }
@@ -1664,12 +1664,12 @@ static float10 FUN_00019cac(int car, int wheel, uint32_t ebx, uint32_t ecx, floa
 #define HOOK_16878
 static void FUN_00016878(int car, float share)
 {
-    typedef long double ld;
+    typedef double ld;
     if (share == 1.0f) U32(car + 0x990) = (uint32_t)car + 0x4d8u;
     else {
         U32(car + 0x990) = (uint32_t)car + 0x994u;
         memmove(MP(car + 0x994), MP(car + 0x4d8), 0x25c);
-#define MIX(to, now, was) I32(car + (to)) = (int32_t)truncl((ld)(I32(car + (now)) - I32(car + (was))) * share + (ld)I32(car + (was)))
+#define MIX(to, now, was) I32(car + (to)) = (int32_t)trunc((ld)(I32(car + (now)) - I32(car + (was))) * share + (ld)I32(car + (was)))
         MIX(0x994, 0x4d8, 0x734); MIX(0x99c, 0x4e0, 0x73c); MIX(0x998, 0x4dc, 0x738);
         F32(car + 0x9a0) = (float)((ld)FUN_00014dc0(F32(car + 0x4e4), F32(car + 0x740)) * share + F32(car + 0x740));
         F32(car + 0x9a8) = (float)((ld)FUN_00014dc0(F32(car + 0x4ec), F32(car + 0x748)) * share + F32(car + 0x748));
@@ -1677,7 +1677,7 @@ static void FUN_00016878(int car, float share)
         MIX(0x9b0, 0x4f4, 0x750); MIX(0x9b4, 0x4f8, 0x754);
 #undef MIX
     }
-#define TURNS(f) ((uint32_t)(int32_t)truncl((ld)(f) * 1024.0f / (float)3.14159274f) & 0x7ffu)
+#define TURNS(f) ((uint32_t)(int32_t)trunc((ld)(f) * 1024.0f / (float)3.14159274f) & 0x7ffu)
     const uint32_t obj = U32(car + 0x990);
     const uint32_t parts = U32(0x11da24u + 0x1cu * (uint32_t)I32(car + 0xbf0)), rec = U32(0x11da20u + 0x1cu * (uint32_t)I32(car + 0xbf0));
     const uint32_t shadow = U32(0x11da20u + 0x1cu * (uint32_t)I32(car + 0xbf8));
@@ -1717,9 +1717,9 @@ static void FUN_00016878(int car, float share)
     U32(PART(I32(obj + 0x23c)) + 0xc) = U32(PART(I32(obj + 0x244)) + 0xc);
     U32(PART(I32(obj + 0x164)) + 0xc) = U32(PART(I32(obj + 0x23c)) + 0xc);
     U32(PART(I32(obj + 0x15c)) + 0xc) = U32(PART(I32(obj + 0x164)) + 0xc);
-    const float front = !(F32(car + 0x90) >= (double)0.2) ? (float)((ld)F32(obj + 0x28) * cosl((ld)F32(car + 0x4d4)) / F32(car + 0x5c))
+    const float front = !(F32(car + 0x90) >= (double)0.2) ? (float)((ld)F32(obj + 0x28) * cos((ld)F32(car + 0x4d4)) / F32(car + 0x5c))
                                                           : (float)((ld)F32(obj + 0x24) / F32(car + 0x5c));
-    const float back = !(F32(car + 0x94) >= (double)0.2) ? (float)((ld)F32(obj + 0x28) * cosl((ld)F32(car + 0x4d4)) / F32(car + 0x5c))
+    const float back = !(F32(car + 0x94) >= (double)0.2) ? (float)((ld)F32(obj + 0x28) * cos((ld)F32(car + 0x4d4)) / F32(car + 0x5c))
                                                          : (float)((ld)F32(obj + 0x24) / F32(car + 0x5c));
     F32(car + 0x584) = (float)((ld)F32(car + 0x584) - (ld)front * (float)3.14159274f);
     F32(car + 0x664) = (float)((ld)F32(car + 0x664) - (ld)front * (float)3.14159274f);
@@ -1745,7 +1745,7 @@ static void FUN_00016878(int car, float share)
     else if (F32(car + 0x94) > (double)0.8) U32(rec + 0x20) = (fast_back ? 0x400u : 0u) | (fast_front ? 0x8000u : 0u);
     else U32(rec + 0x20) = fast_back ? 0x400u : 0u;
     const ld brake = (ld)F32(car + 0x1e8) + F32(car + 0x1e4);
-    U32(rec + 0x20) |= U32(car + 0xb8) | ((brake == 0.0L || brake != brake) ? 0u : 0x200u);
+    U32(rec + 0x20) |= U32(car + 0xb8) | ((brake == 0.0 || brake != brake) ? 0u : 0x200u);
 #undef PART
 #undef TURNS
 }
@@ -1758,7 +1758,7 @@ static void FUN_00016878(int car, float share)
 #define HOOK_22d35
 static void FUN_00022d35(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const int n = I32(0x130c48);
     for (int i = 0; i < n; i++) {
         float ci[3], cj[3];
@@ -1788,11 +1788,11 @@ static void FUN_00022d35(void)
 #define HOOK_1b92b
 static void FUN_0001b92b(int car)
 {
-    typedef long double ld;
+    typedef double ld;
     if (I32(car + 0x58) != 0) {
         const float spin = (float)I32(car + 0x58);
-        if (0.0L > (ld)FUN_00014dc0(F32(car + 0x54), F32(car + 0x4e8)) * spin) I32(car + 0x58) = 0;
-        else if (!(0.0L <= (ld)I32(car + 0x58) * F32(car + 0x660))) I32(car + 0x58) = 0;
+        if (0.0 > (ld)FUN_00014dc0(F32(car + 0x54), F32(car + 0x4e8)) * spin) I32(car + 0x58) = 0;
+        else if (!(0.0 <= (ld)I32(car + 0x58) * F32(car + 0x660))) I32(car + 0x58) = 0;
         else FUN_0001016b(car + 0x4e8, (float)((ld)I32(car + 0x58) * (double)0.1 + F32(car + 0x54)), 0x57);
     }
     FUN_0001d9fc(car);
@@ -1805,7 +1805,7 @@ static void FUN_0001b92b(int car)
             m[k] = (float)((float)((float)((float)((ld)F32(car + 0x544 + 4 * k) + F32(car + 0x550 + 4 * k)) + (ld)F32(car + 0x55c + 4 * k)) + (ld)F32(car + 0x568 + 4 * k)) * 0.25f);
         for (uint32_t w = 0; w < 4; w++) for (uint32_t k = 0; k < 3; k++) F32(car + 0x544 + 0xc * w + 4 * k) = m[k];
     }
-    if (fabsl((ld)FUN_00014dc0(F32(car + 0x4e8), F32(car + 0x4c4))) >= (double)1.570796370506286) {
+    if (fabs((ld)FUN_00014dc0(F32(car + 0x4e8), F32(car + 0x4c4))) >= (double)1.570796370506286) {
         F32(car + 0x1f0) = (float)((ld)F32(car + 0x1f0) - F32(0x133354));
         if (!(F32(car + 0x1f0) >= -1.0f)) F32(car + 0x1f0) = -1.0f;
     } else {
@@ -1836,14 +1836,14 @@ static void FUN_0001b92b(int car)
 #define HOOK_29571
 static void FUN_00029571(int car, int edx_in)
 {
-    typedef long double ld;
+    typedef double ld;
     uint32_t edx = (uint32_t)edx_in;
     float hard = 0.0f;
     int hit = 0;
     I32(car + 0x150) = 0;
     for (uint32_t i = 0; i < 4; i++) {
-        I32(0x11cdcc) = (int32_t)truncl((ld)F32(car + 0x514 + 0xc * i));
-        I32(0x11cdd4) = (int32_t)truncl((ld)F32(car + 0x51c + 0xc * i));
+        I32(0x11cdcc) = (int32_t)trunc((ld)F32(car + 0x514 + 0xc * i));
+        I32(0x11cdd4) = (int32_t)trunc((ld)F32(car + 0x51c + 0xc * i));
         const uint64_t r = FUN_00028ce6(1, edx);
         I32(car + 0x170 + 0x20 * i) = (uint32_t)r == 0;
         if (I32(car + 0x170 + 0x20 * i)) I32(car + 0x150) = 1;
@@ -1853,8 +1853,8 @@ static void FUN_00029571(int car, int edx_in)
     for (uint32_t i = 0; i < 4; i++) {
         const uint32_t row = (uint32_t)car + 0x164u + 0x20u * i;
         if (I32(row + 0xc) == 0) { I32(row + 0x18) = 0; I32(row + 0x10) = I32(row + 0x18); I32(row + 0x1c) = 0; continue; }
-        I32(0x11cdcc) = (int32_t)truncl((ld)F32(car + 0x514 + 0xc * i));
-        I32(0x11cdd4) = (int32_t)truncl((ld)F32(car + 0x51c + 0xc * i));
+        I32(0x11cdcc) = (int32_t)trunc((ld)F32(car + 0x514 + 0xc * i));
+        I32(0x11cdd4) = (int32_t)trunc((ld)F32(car + 0x51c + 0xc * i));
         const uint64_t r = FUN_0002a371(1, edx);
         edx = (uint32_t)(r >> 32);
         if ((uint32_t)r == 0) continue;
@@ -1885,58 +1885,58 @@ static void FUN_00029571(int car, int edx_in)
         const uint32_t wall = U32(0x11cdd8);
         const float wx = (float)((ld)I32(wall + 4) - F32(car + 0x514 + 0xc * i)), wz = (float)((ld)I32(wall + 8) - F32(car + 0x51c + 0xc * i));
         const float to_wall = s2r_ground_angle(wx, wz), move = s2r_ground_angle(mx, mz);
-        if (!(fabsl((ld)FUN_00014dc0(move, to_wall)) >= (double)1.570796370506286)) { I32(car + 0x150) = 0; s2_sp = sp0; return; }
+        if (!(fabs((ld)FUN_00014dc0(move, to_wall)) >= (double)1.570796370506286)) { I32(car + 0x150) = 0; s2_sp = sp0; return; }
         break;
     }
     I32(car + 0x4d8) += I32(car + 0x154);
     I32(car + 0x4e0) += I32(car + 0x15c);
-    if (fabsl((ld)FUN_00014dc0(F32(car + 0x160), F32(car + 0x4e8))) > (double)1.570796370506286)
+    if (fabs((ld)FUN_00014dc0(F32(car + 0x160), F32(car + 0x4e8))) > (double)1.570796370506286)
         F32(car + 0x160) = (float)FUN_00014dc0(F32(car + 0x160), (float)3.14159274f);
     const uint32_t push = (uint32_t)car + 0x544u + 0xcu * (uint32_t)hit;
     F32(v) = 0.0f; F32(v + 4) = F32(push + 4); F32(v + 8) = F32(push + 8);
     FUN_0002aeb9(car + 0x514 + 0xc * hit, (int)v, 0, 0, (float)((ld)F32(car + 0x500) * 400000.0f / 3600.0f), 0);
     F32(P) = (float)I32(car + 0x4d8); F32(P + 8) = (float)I32(car + 0x4e0);
-    F32(D) = (float)sinl((ld)F32(car + 0x4e8)); F32(D + 8) = (float)-cosl((ld)F32(car + 0x4e8));
+    F32(D) = (float)sin((ld)F32(car + 0x4e8)); F32(D + 8) = (float)-cos((ld)F32(car + 0x4e8));
     { const uint32_t wall = U32(0x11cdd8);
       F32(Q) = (float)I32(wall + 4); F32(Q + 8) = (float)I32(wall + 8); F32(Q + 4) = (float)I32(car + 0x4dc); }
-    F32(E) = (float)sinl((ld)F32(car + 0x160)); F32(E + 8) = (float)-cosl((ld)F32(car + 0x160)); F32(E + 4) = 0.0f;
+    F32(E) = (float)sin((ld)F32(car + 0x160)); F32(E + 8) = (float)-cos((ld)F32(car + 0x160)); F32(E + 4) = 0.0f;
     if (!((ld)fabsf(F32(car + 0x4d4)) * F32(car + 0x500) / F32(car + 0x5c) >= (double)0.6283185482025146)) {
         if (FUN_00020970((int)P, (int)D, (int)Q, (int)E, (int)T, (int)(T + 4)) == 0) {
             F32(car + 0x54) = F32(car + 0x160);
-            I32(car + 0x58) = 0.0L > (ld)FUN_00014dc0(F32(car + 0x54), F32(car + 0x4e8)) ? -1 : 1;
+            I32(car + 0x58) = 0.0 > (ld)FUN_00014dc0(F32(car + 0x54), F32(car + 0x4e8)) ? -1 : 1;
         } else {
             if (!(0.0f >= F32(T))) {
                 float a;
                 if (I32(car + 0x500) < 0x41f00000 && I32(car + 0xb4) == 0) {
-                    a = fabsl((ld)FUN_00014dc0(F32(car + 0x160), F32(car + 0x4c4))) > (double)1.570796370506286
+                    a = fabs((ld)FUN_00014dc0(F32(car + 0x160), F32(car + 0x4c4))) > (double)1.570796370506286
                         ? (float)FUN_00014dc0(F32(car + 0x160), (float)3.14159274f) : F32(car + 0x160);
                 } else if (I32(car + 0x500) >= 0x41a00000 || !(fabsf(F32(car + 0x660)) > (ld)F32(car + 0x6c) * (double)0.2)) {
-                    const float off = (float)fabsl((ld)FUN_00014dc0(F32(car + 0x4e8), F32(car + 0x4c4)));
-                    if (!(0.0L > ((ld)(float)1.57079637f - off) * F32(car + 0x1f0))) a = F32(car + 0x160);
-                    else a = fabsl((ld)FUN_00014dc0(F32(car + 0x4c4), F32(car + 0x160))) > (double)1.570796370506286
+                    const float off = (float)fabs((ld)FUN_00014dc0(F32(car + 0x4e8), F32(car + 0x4c4)));
+                    if (!(0.0 > ((ld)(float)1.57079637f - off) * F32(car + 0x1f0))) a = F32(car + 0x160);
+                    else a = fabs((ld)FUN_00014dc0(F32(car + 0x4c4), F32(car + 0x160))) > (double)1.570796370506286
                         ? (float)FUN_00014dc0(F32(car + 0x160), -(float)3.14159274f) : F32(car + 0x160);
                 } else {
                     const int sg = 0.0f > F32(car + 0x660) ? -1 : 1;
                     const float r = (float)FUN_00014dc0((float)((ld)sg * (float)1.57079637f + F32(car + 0x4e8)), F32(car + 0x160));
                     a = fabsf(r) > (double)1.570796370506286 ? (float)FUN_00014dc0(F32(car + 0x160), -(float)3.14159274f) : F32(car + 0x160);
                 }
-                I32(car + 0x58) = 0.0L > (ld)FUN_00014dc0(a, F32(car + 0x4e8)) ? -1 : 1;
+                I32(car + 0x58) = 0.0 > (ld)FUN_00014dc0(a, F32(car + 0x4e8)) ? -1 : 1;
                 F32(car + 0x54) = (float)((ld)I32(car + 0x58) * (float)3.14159274f * (double)0.06 + a);
             }
             const float mx = (float)I32(car + 0x154), mz = (float)I32(car + 0x15c);
             const float side = (float)FUN_00014dc0((float)((ld)s2r_ground_angle(mx, mz) + (float)3.14159274f), F32(car + 0x4e8));
-            const double across = (double)fabsl(sinl((ld)FUN_00014dc0(s2r_ground_angle(F32(push), F32(push + 8)), F32(car + 0x160))));
+            const double across = (double)fabs(sin((ld)FUN_00014dc0(s2r_ground_angle(F32(push), F32(push + 8)), F32(car + 0x160))));
             const float len = (float)sqrt((double)((ld)F32(push + 4) * F32(push + 4) + (ld)F32(push) * F32(push) + (ld)F32(push + 8) * F32(push + 8)));
             hard = (float)((ld)len * across);
-            if (!(fabsf(side) >= (double)0.7853981852531433)) FUN_00019aaa(car, 1, hit, 0, (float)(fabsl((ld)side) / (double)0.7853981852531433), hard);
-            else if (fabsf(side) > (double)2.35619455575943) FUN_00019aaa(car, 3, hit, 0, (float)(fabsl((ld)(float)3.14159274f - side) / (double)0.7853981852531433), hard);
-            else if (0.0f > side) FUN_00019aaa(car, 0, hit, 0, (float)(fabsl(-(ld)side + -(float)1.57079637f) / (double)0.7853981852531433), hard);
-            else FUN_00019aaa(car, 2, hit, 0, (float)(fabsl((ld)side + -(float)1.57079637f) / (double)0.7853981852531433), hard);
+            if (!(fabsf(side) >= (double)0.7853981852531433)) FUN_00019aaa(car, 1, hit, 0, (float)(fabs((ld)side) / (double)0.7853981852531433), hard);
+            else if (fabsf(side) > (double)2.35619455575943) FUN_00019aaa(car, 3, hit, 0, (float)(fabs((ld)(float)3.14159274f - side) / (double)0.7853981852531433), hard);
+            else if (0.0f > side) FUN_00019aaa(car, 0, hit, 0, (float)(fabs(-(ld)side + -(float)1.57079637f) / (double)0.7853981852531433), hard);
+            else FUN_00019aaa(car, 2, hit, 0, (float)(fabs((ld)side + -(float)1.57079637f) / (double)0.7853981852531433), hard);
         }
     }
     s2_sp = sp0;
-    const ld into = -cosl((ld)F32(car + 0x508)) * I32(car + 0x15c) + sinl((ld)F32(car + 0x508)) * I32(car + 0x154);
-    if (0.0L >= into) {
+    const ld into = -cos((ld)F32(car + 0x508)) * I32(car + 0x15c) + sin((ld)F32(car + 0x508)) * I32(car + 0x154);
+    if (0.0 >= into) {
         const float mean = (float)((((ld)F32(car + 0x574) + F32(car + 0x5e4)) + F32(car + 0x654) + F32(car + 0x6c4)) * (double)0.25);
         for (uint32_t i = 0; i < 4; i++) F32(car + 0x574 + 0x70 * i) = mean;
     } else I32(car + 0x150) = 0;
@@ -1963,13 +1963,13 @@ static void FUN_00029571(int car, int edx_in)
 #define HOOK_2a639
 static void FUN_0002a639(int car)
 {
-    typedef long double ld;
+    typedef double ld;
     if ((U8(0x130d10) & 4) && I32(car) != I32(0x11f0d0)) return;
     const uint32_t end = 0x124664u + 0x3cu * (uint32_t)I32(0x126d4c);
-    const float reach = (float)(fabsl(cosl((ld)F32(car + 0x4d4)) * I32(car + 0x4c8)) + fabsl(sinl((ld)F32(car + 0x4d4)) * I32(car + 0x4d0)));
+    const float reach = (float)(fabs(cos((ld)F32(car + 0x4d4)) * I32(car + 0x4c8)) + fabs(sin((ld)F32(car + 0x4d4)) * I32(car + 0x4d0)));
     const uint32_t sp0 = s2_sp, A = s2_push(24), B = A + 12;
     for (uint32_t cone = 0x124664u; cone < end; cone += 0x3c) {
-        if (!(fabsl((ld)I32(car + 0x4dc) - F32(cone + 4)) < (double)200.0)) continue;
+        if (!(fabs((ld)I32(car + 0x4dc) - F32(cone + 4)) < (double)200.0)) continue;
         const float d = (float)FUN_00011253((double)(((ld)I32(car + 0x4e0) - F32(cone + 8)) * ((ld)I32(car + 0x4e0) - F32(cone + 8))
                                                      + ((ld)I32(car + 0x4d8) - F32(cone)) * ((ld)I32(car + 0x4d8) - F32(cone))));
         if (!(s2_bits(d) < 0x44fa0000)) continue;
@@ -1978,13 +1978,13 @@ static void FUN_0002a639(int car)
         const float half = (float)((ld)I32(car + 0x4d0) * (double)0.5);
         const float len = (float)sqrt((double)((ld)0.0f * 0.0f + (ld)dx * dx + (ld)dz * dz));
         float u[3] = { 0.0f, 0.0f, 0.0f };
-        if (!s2r_zero(len)) { const float inv = (float)(1.0L / len); u[0] = (float)((ld)dx * inv); u[1] = (float)((ld)0.0f * inv); u[2] = (float)((ld)dz * inv); }
+        if (!s2r_zero(len)) { const float inv = (float)(1.0 / len); u[0] = (float)((ld)dx * inv); u[1] = (float)((ld)0.0f * inv); u[2] = (float)((ld)dz * inv); }
         const float h[3] = { (float)((ld)u[0] * half), (float)((ld)u[1] * half), (float)((ld)u[2] * half) };
         F32(A) = (float)((ld)px + h[0]); F32(A + 4) = h[1]; F32(A + 8) = (float)((ld)pz + h[2]);
         F32(B) = (float)((ld)cx + h[0]); F32(B + 4) = h[1]; F32(B + 8) = (float)((ld)cz + h[2]);
         const float s = (float)FUN_0001766c((int)cone, (int)A, (int)B);
         if (0.0f > s || s2_bits(s) > 0x3f800000) continue;
-        const float om = (float)(1.0L - s);
+        const float om = (float)(1.0 - s);
         float D[3];
         for (uint32_t k = 0; k < 3; k++) {
             const float c = (float)((ld)(float)((ld)F32(B + 4 * k) * s) + (float)((ld)F32(A + 4 * k) * om));
@@ -1993,11 +1993,11 @@ static void FUN_0002a639(int car)
         D[1] = 0.0f;
         const float dist = (float)sqrt((double)((ld)D[1] * D[1] + (ld)D[0] * D[0] + (ld)D[2] * D[2]));
         if (!(dist < reach)) continue;
-        const int32_t r = (int32_t)truncl((ld)F32(cone) + F32(cone + 8));
+        const int32_t r = (int32_t)trunc((ld)F32(cone) + F32(cone + 8));
         const float a = (float)((ld)(int32_t)(((uint32_t)r & 0xfu) - 7u) * (float)0.0314159282f + F32(car + 0x508));
-        F32(cone + 0x18) = (float)sinl((ld)a);
-        F32(cone + 0x20) = (float)-cosl((ld)a);
-        F32(cone + 0x1c) = (float)sinl((ld)F32(car + 0x50c) + (float)0.261799395f);
+        F32(cone + 0x18) = (float)sin((ld)a);
+        F32(cone + 0x20) = (float)-cos((ld)a);
+        F32(cone + 0x1c) = (float)sin((ld)F32(car + 0x50c) + (float)0.261799395f);
         const float sp = (float)((ld)F32(car + 0x500) * (double)1.4 * (double)111.0);
         for (uint32_t k = 0; k < 3; k++) F32(cone + 0x18 + 4 * k) = (float)((ld)F32(cone + 0x18 + 4 * k) * sp);
         if (I32(cone + 0x38) == 0) I32(car + 0xc88) += 1;
@@ -2021,7 +2021,7 @@ static void FUN_0002a639(int car)
 #define HOOK_1e529
 static void FUN_0001e529(int car)
 {
-    typedef long double ld;
+    typedef double ld;
     const float dx = (float)(I32(car + 0x4d8) - I32(car + 0x734)), dz = (float)(I32(car + 0x4e0) - I32(car + 0x73c)), dy = (float)(I32(car + 0x4dc) - I32(car + 0x738));
     if (s2r_zero(dx) && s2r_zero(dz)) F32(car + 0x508) = F32(car + 0x4e8);
     else F32(car + 0x508) = s2r_ground_angle(dx, dz);
@@ -2045,7 +2045,7 @@ static void FUN_0001e529(int car)
             const float m = (float)sqrt((double)((ld)F32(push + 4) * F32(push + 4) + (ld)F32(push) * F32(push) + (ld)F32(push + 8) * F32(push + 8)));
             if (m > cap) {
                 float u[3] = { 0.0f, 0.0f, 0.0f };
-                if (!s2r_zero(m)) { const float inv = (float)(1.0L / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)F32(push + 4 * k) * inv); }
+                if (!s2r_zero(m)) { const float inv = (float)(1.0 / m); for (uint32_t k = 0; k < 3; k++) u[k] = (float)((ld)F32(push + 4 * k) * inv); }
                 for (uint32_t k = 0; k < 3; k++) F32(push + 4 * k) = (float)((ld)u[k] * cap);
                 const float old[3] = { F32(corner), F32(corner + 4), F32(corner + 8) };
                 for (uint32_t k = 0; k < 3; k++) F32(corner + 4 * k) = (float)((ld)F32(was + 4 * k) + (float)((ld)F32(push + 4 * k) * dt));
@@ -2058,8 +2058,8 @@ static void FUN_0001e529(int car)
         }
     }
     I32(car + 0x34) = 0;
-    I32(car + 0x4d8) = (int32_t)truncl((ld)(float)((ld)(float)I32(car + 0x4d8) + best[0]));
-    I32(car + 0x4e0) = (int32_t)truncl((ld)(float)((ld)(float)I32(car + 0x4e0) + best[2]));
+    I32(car + 0x4d8) = (int32_t)trunc((ld)(float)((ld)(float)I32(car + 0x4d8) + best[0]));
+    I32(car + 0x4e0) = (int32_t)trunc((ld)(float)((ld)(float)I32(car + 0x4e0) + best[2]));
     const float h = (float)-sqrt((double)((ld)dz * dz + (ld)dx * dx));
     if (s2r_zero(h)) I32(car + 0x50c) = 0;
     else F32(car + 0x50c) = s2r_ground_angle(dy, h);
@@ -2080,7 +2080,7 @@ static void FUN_0001e529(int car)
  */
 static void s2r_hold_angle(int car, uint32_t at)
 {
-    typedef long double ld;
+    typedef double ld;
     if (fabsf(F32(car + at)) > (double)1.413716733455658)
         F32(car + at) = (float)((ld)(0.0f > F32(car + at) ? -1 : 1) * (float)3.14159274f * (double)0.45);
     if (fabsf(F32(car + at)) > (double)0.942477822303772)
@@ -2089,7 +2089,7 @@ static void s2r_hold_angle(int car, uint32_t at)
 #define HOOK_1c7f8
 static void FUN_0001c7f8(int car)
 {
-    typedef long double ld;
+    typedef double ld;
     float A[3], B[3];
     for (uint32_t k = 0; k < 3; k++) {
         const float l = (float)((ld)F32(car + 0x514 + 4 * k) - F32(car + 0x520 + 4 * k)), r = (float)((ld)F32(car + 0x52c + 4 * k) - F32(car + 0x538 + 4 * k));
@@ -2101,14 +2101,14 @@ static void FUN_0001c7f8(int car)
     }
     F32(car + 0x4e8) = s2r_ground_angle(A[0], A[2]);
     float a = -F32(car + 0x4e8);
-    float sn = (float)sinl((ld)a), cs = (float)cosl((ld)a);
+    float sn = (float)sin((ld)a), cs = (float)cos((ld)a);
     const float az = (float)((ld)A[2] * cs + (ld)A[0] * sn);
     F32(car + 0x4e4) = s2r_ground_angle(A[1], az);
     a = -F32(car + 0x4e8);
-    sn = (float)sinl((ld)a); cs = (float)cosl((ld)a);
+    sn = (float)sin((ld)a); cs = (float)cos((ld)a);
     const float bx = (float)((ld)B[0] * cs - (ld)B[2] * sn), bz = (float)((ld)B[2] * cs + (ld)B[0] * sn);
     a = -F32(car + 0x4e4);
-    sn = (float)sinl((ld)a); cs = (float)cosl((ld)a);
+    sn = (float)sin((ld)a); cs = (float)cos((ld)a);
     const float by = (float)((ld)B[1] * cs + (ld)bz * sn);
     F32(car + 0x4ec) = -s2r_ground_angle(by, bx);
     F32(car + 0x4e4) = (float)FUN_00014dc0(F32(car + 0x4e4), 0.0f);
@@ -2119,11 +2119,11 @@ static void FUN_0001c7f8(int car)
     float m[3];
     for (uint32_t k = 0; k < 3; k++)
         m[k] = (float)((float)((float)((float)((ld)F32(car + 0x52c + 4 * k) + F32(car + 0x514 + 4 * k)) + (ld)F32(car + 0x538 + 4 * k)) + (ld)F32(car + 0x520 + 4 * k)) * 0.25f);
-    I32(car + 0x4d8) = (int32_t)truncl((ld)m[0]);
-    I32(car + 0x4e0) = (int32_t)truncl((ld)m[2]);
+    I32(car + 0x4d8) = (int32_t)trunc((ld)m[0]);
+    I32(car + 0x4e0) = (int32_t)trunc((ld)m[2]);
     for (uint32_t i = 0; i < 4; i++) F32(car + 0x518 + 0xc * i) = (float)I32(car + 0x5a4 + 0x70 * i);
-    F32(car + 0xc14) = (float)atanl((ld)(float)(I32(car + 0x5b8) - I32(car + 0x698)) / I32(car + 0x4c8));
-    F32(car + 0xc0c) = (float)atanl((ld)(float)(I32(car + 0x698) - I32(car + 0x708)) / I32(car + 0x4d0));
+    F32(car + 0xc14) = (float)atan((ld)(float)(I32(car + 0x5b8) - I32(car + 0x698)) / I32(car + 0x4c8));
+    F32(car + 0xc0c) = (float)atan((ld)(float)(I32(car + 0x698) - I32(car + 0x708)) / I32(car + 0x4d0));
 }
 
 /*
@@ -2137,7 +2137,7 @@ static void FUN_0001c7f8(int car)
 #define HOOK_2cc74
 static void FUN_0002cc74(void)
 {
-    typedef long double ld;
+    typedef double ld;
     for (uint32_t sp = 0x125dd4u; sp < 0x126be4u; sp += 0x3c) {
         if (I32(sp + 0x34)) {
             const float dt = F32(0x133350);
@@ -2148,8 +2148,8 @@ static void FUN_0002cc74(void)
             F32(sp + 0xc) = (float)(double)((double)F32(sp + 0xc) - (ld)F32(sp + 0x18) * dt * (double)0.0008);
             F32(sp + 0x10) = (float)(double)((double)F32(sp + 0x10) - (ld)F32(sp + 0x1c) * dt * (double)0.0004);
             F32(sp + 0x14) = (float)(double)((double)F32(sp + 0x14) - (ld)F32(sp + 0x20) * dt * (double)0.00015);
-            I32(0x11cdcc) = (int32_t)truncl((ld)F32(sp));
-            I32(0x11cdd4) = (int32_t)truncl((ld)F32(sp + 8));
+            I32(0x11cdcc) = (int32_t)trunc((ld)F32(sp));
+            I32(0x11cdd4) = (int32_t)trunc((ld)F32(sp + 8));
             F32(sp + 0x24) = (float)((ld)F32(sp + 0x24) - F32(0x133354));
             if (!(0.0f < F32(sp + 0x24))) {
                 FUN_0004c01c(0x11da14, 0x11d6f4, (int)(sp + 0x28));
@@ -2159,10 +2159,10 @@ static void FUN_0002cc74(void)
         }
         if (I32(sp + 0x30)) {
             const uint32_t rec = U32(0x11da20u + 0x1cu * (uint32_t)I32(sp + 0x28));
-            I32(rec + 8) = (int32_t)truncl((ld)F32(sp));
-            I32(rec + 0xc) = (int32_t)truncl((ld)F32(sp + 4));
-            I32(rec + 0x10) = (int32_t)truncl((ld)F32(sp + 8));
-            for (uint32_t k = 0; k < 3; k++) U32(rec + 0x14 + 4 * k) = (uint32_t)(int32_t)truncl((ld)F32(sp + 0xc + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
+            I32(rec + 8) = (int32_t)trunc((ld)F32(sp));
+            I32(rec + 0xc) = (int32_t)trunc((ld)F32(sp + 4));
+            I32(rec + 0x10) = (int32_t)trunc((ld)F32(sp + 8));
+            for (uint32_t k = 0; k < 3; k++) U32(rec + 0x14 + 4 * k) = (uint32_t)(int32_t)trunc((ld)F32(sp + 0xc + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
             FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(sp + 0x28));
         }
     }
@@ -2183,8 +2183,8 @@ static void FUN_000309b0(int path)
     do {
         prev = I32(state + 4);
         FUN_0002d59c(path, (int)state, 0, 0, 100.0f);
-        dist = (float)((long double)dist + 100.0f);
-        if (prev != I32(state + 4)) I32(U32(path) + 0x38u * (uint32_t)prev + 0x34u) = (int32_t)truncl((long double)dist);
+        dist = (float)((double)dist + 100.0f);
+        if (prev != I32(state + 4)) I32(U32(path) + 0x38u * (uint32_t)prev + 0x34u) = (int32_t)trunc((double)dist);
     } while (prev == 0 || I32(state + 4) != 0);
     s2_sp = sp0;
 }
@@ -2225,7 +2225,7 @@ static void FUN_0002baa4(void)
             done = (float)FUN_000245a3();
             if (s2_bits(done) < 0x40000000) {
                 I32(0x11cdb4) += 1;
-                F32(0x133350) = (float)((1.0L - done) * F32(0x133350));
+                F32(0x133350) = (float)((1.0 - done) * F32(0x133350));
                 if (!(F32(0x133350) > (double)0.005)) done = 2.0f;
                 else { FUN_0004b016(); for (int i = 0; i < n; i++) FUN_00016824(CAR(i)); }
             }
@@ -2252,7 +2252,7 @@ static void FUN_0002baa4(void)
 #define HOOK_2d59c
 static void FUN_0002d59c(int path, int state, int a, int b, float by)
 {
-    typedef long double ld;
+    typedef double ld;
     for (;;) {
         const double len = FUN_000108f5(state + 0x3c, state, a, b, F32(state + 8));
         F32(state + 8) = (float)((ld)by / len + F32(state + 8));
@@ -2264,19 +2264,19 @@ static void FUN_0002d59c(int path, int state, int a, int b, float by)
         const double d = FUN_00011253((double)(((ld)F32(state + 0x60) - I32(state + 0x10)) * ((ld)F32(state + 0x60) - I32(state + 0x10))
                                                + ((ld)F32(state + 0x64) - I32(state + 0x18)) * ((ld)F32(state + 0x64) - I32(state + 0x18))));
         by = (float)(double)((double)by - (ld)d);
-        I32(state + 0x10) = (int32_t)truncl((ld)F32(state + 0x60));
-        I32(state + 0x18) = (int32_t)truncl((ld)F32(state + 0x64));
+        I32(state + 0x10) = (int32_t)trunc((ld)F32(state + 0x60));
+        I32(state + 0x18) = (int32_t)trunc((ld)F32(state + 0x64));
     }
     FUN_0001099a(path, state, 0, 0);
-    I32(state + 0x10) = (int32_t)truncl((ld)F32(state + 0x60));
-    I32(state + 0x14) = (int32_t)truncl((ld)F32(state + 0x68));
-    I32(state + 0x18) = (int32_t)truncl((ld)F32(state + 0x64));
+    I32(state + 0x10) = (int32_t)trunc((ld)F32(state + 0x60));
+    I32(state + 0x14) = (int32_t)trunc((ld)F32(state + 0x68));
+    I32(state + 0x18) = (int32_t)trunc((ld)F32(state + 0x64));
     F32(state + 0x28) = F32(state + 0x1c);
     F32(state + 0x30) = F32(state + 0x24);
     F32(state + 0x1c) = F32(state + 0x6c);
     F32(state + 0x24) = F32(state + 0x70);
     F32(state + 0x38) = F32(state + 0x34);
-    F32(state + 0x34) = (float)fabsl((ld)s2_acos((double)F32(state + 0x1c)));
+    F32(state + 0x34) = (float)fabs((ld)s2_acos((double)F32(state + 0x1c)));
     if (0.0f >= F32(state + 0x24)) F32(state + 0x34) = (float)((ld)(float)7.85398197f - F32(state + 0x34));
     else F32(state + 0x34) = (float)((ld)F32(state + 0x34) + (float)1.57079637f);
     while (0.0f > F32(state + 0x34)) F32(state + 0x34) = (float)((ld)F32(state + 0x34) + (float)6.28318548f);
@@ -2295,7 +2295,7 @@ static void FUN_0002d59c(int path, int state, int a, int b, float by)
 #define HOOK_2c132
 static void FUN_0002c132(void)
 {
-    typedef long double ld;
+    typedef double ld;
     FUN_0004af7d();
     FUN_0002da06(0, 0);
     FUN_0004a59a();
@@ -2351,7 +2351,7 @@ static void FUN_0002c132(void)
 #define HOOK_2da06
 static uint64_t FUN_0002da06(uint32_t a, uint32_t b)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)a; (void)b;
     const int n = I32(0x130c48);
 #define CAR(i) (0x119300u + 0xcc0u * (uint32_t)(i))
@@ -2363,7 +2363,7 @@ static uint64_t FUN_0002da06(uint32_t a, uint32_t b)
         for (int j = 0; j < i; j++)
             if (I32(CAR(i) + 0xc30) == I32(CAR(j) + 0xc30)) I32(CAR(i) + 0xc30) += 1;
     }
-    if ((U8(0x130d10) & 0x70) == 0 && (int32_t)truncl((ld)F32(0x13335c)) % 8 == 0) {
+    if ((U8(0x130d10) & 0x70) == 0 && (int32_t)trunc((ld)F32(0x13335c)) % 8 == 0) {
         float sum = 0.0f;
         int players = 0;
         for (int i = 0; i < n; i++) if (U32(CAR(i) + 0xb4)) { sum = (float)((ld)sum + F32(CAR(i) + 0x4bc)); players++; }
@@ -2377,10 +2377,10 @@ static uint64_t FUN_0002da06(uint32_t a, uint32_t b)
                 const ld x = ((ld)F32(CAR(i) + 0x4bc) - mean) * 3.0f / (double)200000.0 + (double)3.0;
                 const double q = !(x > (double)0.01) ? (double)0.01 : x >= (double)5.99 ? (double)5.99 : (double)x;
                 float f = (float)q;
-                const int k = (int32_t)truncl((ld)f);
+                const int k = (int32_t)trunc((ld)f);
                 f = (float)((ld)f - k);
-                const ld v = (1.0L - f) * F32(0x11f0f4u + row + 4u * (uint32_t)k) + (ld)F32(0x11f0f8u + row + 4u * (uint32_t)k) * f;
-                F32(CAR(i) + 0x48) = !(0.0L > v) ? (float)v : 0.0f;
+                const ld v = (1.0 - f) * F32(0x11f0f4u + row + 4u * (uint32_t)k) + (ld)F32(0x11f0f8u + row + 4u * (uint32_t)k) * f;
+                F32(CAR(i) + 0x48) = !(0.0 > v) ? (float)v : 0.0f;
             }
         }
     }
@@ -2400,7 +2400,7 @@ static uint64_t FUN_0002da06(uint32_t a, uint32_t b)
 #define HOOK_30b29
 static uint64_t FUN_00030b29(int models, uint32_t edx)
 {
-    typedef long double ld;
+    typedef double ld;
     if (I32(0x12465c) == 0) { I32(0x126d4c) = 0; return (uint64_t)edx << 32; }
     const uint32_t layout = U32(0x124658);
     I32(0x126d4c) = I32(layout + 0x1c);
@@ -2412,9 +2412,9 @@ static uint64_t FUN_00030b29(int models, uint32_t edx)
             if (r != 0) { s2_sp = sp0; return (uint64_t)edx << 32 | (uint32_t)r; }
         }
         F32(cone) = (float)I32(rec + 4);
-        I32(0x11cdcc) = (int32_t)truncl((ld)F32(cone));
+        I32(0x11cdcc) = (int32_t)trunc((ld)F32(cone));
         F32(cone + 8) = (float)I32(rec + 8);
-        I32(0x11cdd4) = (int32_t)truncl((ld)F32(cone + 8));
+        I32(0x11cdd4) = (int32_t)trunc((ld)F32(cone + 8));
         FUN_00028ce6(0, 0x38u * (uint32_t)i);
         F32(cone + 4) = (float)I32(0x4cb98);
         FUN_0002a371(0, 0);
@@ -2459,7 +2459,7 @@ static void FUN_00031888(int rec)
         const int32_t raw = (int32_t)((uint32_t)FUN_0004cd77(1 << stick, I32(cal + 0x10)) & 0xfffu);
         const int32_t v = raw / I32(cal + 0xc), d = v - I32(cal + 4);
         const float k = d > 0 ? F32(cal + 0x14) : F32(cal + 0x18);
-        int32_t o = (int32_t)truncl((long double)(float)((long double)d * k));
+        int32_t o = (int32_t)trunc((double)(float)((double)d * k));
         if (o > 0x3ff) o = 0x3ff;
         if (I32(r + 8) == 2 && o > 0x1ff) o = 0x3ff;
         if (o < -0x3ff) o = -0x3ff;
@@ -2482,7 +2482,7 @@ static void FUN_00031888(int rec)
 #define HOOK_2c475
 static void FUN_0002c475(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t end = 0x124664u + 0x3cu * (uint32_t)I32(0x126d4c), sp0 = s2_sp, v = s2_push(36), o1 = v + 12, o2 = v + 24;
     for (uint32_t c = 0x124664u; c < end; c += 0x3c) {
         if (I32(c + 0x34)) {
@@ -2495,11 +2495,11 @@ static void FUN_0002c475(void)
             F32(c + 0xc) = (float)(double)((double)F32(c + 0xc) - (ld)F32(c + 0x18) * dt * (double)0.0008);
             F32(c + 0x10) = (float)(double)((double)F32(c + 0x10) - (ld)F32(c + 0x1c) * dt * (double)0.0004);
             F32(c + 0x14) = (float)(double)((double)F32(c + 0x14) - (ld)F32(c + 0x20) * dt * (double)0.00015);
-            I32(0x11cdcc) = (int32_t)truncl((ld)F32(c));
-            I32(0x11cdd4) = (int32_t)truncl((ld)F32(c + 8));
+            I32(0x11cdcc) = (int32_t)trunc((ld)F32(c));
+            I32(0x11cdd4) = (int32_t)trunc((ld)F32(c + 8));
             int off = (uint32_t)FUN_00028ce6(0, 0) == 0;
             if (off) {
-                if ((uint32_t)FUN_0002a371(1, 0) == 0) I32(0x4cb98) = (int32_t)truncl((ld)F32(c + 4));
+                if ((uint32_t)FUN_0002a371(1, 0) == 0) I32(0x4cb98) = (int32_t)trunc((ld)F32(c + 4));
                 else {
                     const uint32_t wall = U32(0x11cdd8);
                     float a = (float)FUN_00014dc0((float)3.14159274f, F32(wall));
@@ -2509,18 +2509,18 @@ static void FUN_0002c475(void)
                     I32(o1) = 0;
                     FUN_00010388((int)o2, (int)o1, 0, 0, -a);
                     F32(c) = (float)((ld)(I32(o2) - I32(v)) + F32(c));
-                    I32(0x11cdcc) = (int32_t)truncl((ld)F32(c));
+                    I32(0x11cdcc) = (int32_t)trunc((ld)F32(c));
                     F32(c + 8) = (float)((ld)(I32(o2 + 8) - I32(v + 8)) + F32(c + 8));
-                    I32(0x11cdd4) = (int32_t)truncl((ld)F32(c + 8));
+                    I32(0x11cdd4) = (int32_t)trunc((ld)F32(c + 8));
                     off = (uint32_t)FUN_00028ce6(0, 0) == 0;
-                    if (off) I32(0x4cb98) = (int32_t)truncl((ld)F32(c + 4));
+                    if (off) I32(0x4cb98) = (int32_t)trunc((ld)F32(c + 4));
                     a = (float)FUN_00014dc0(a, s2r_ground_angle(F32(c + 0x18), F32(c + 0x20)));
                     if (fabsf(a) > (double)1.570796370506286) a = (float)FUN_00014dc0(a, (float)3.14159274f);
                     const float b = (float)((ld)a * 2.0f);
-                    const float sn = (float)sinl((ld)b), cs = (float)cosl((ld)b);
+                    const float sn = (float)sin((ld)b), cs = (float)cos((ld)b);
                     const float x = (float)((ld)F32(c + 0x18) * cs - (ld)F32(c + 0x20) * sn), z = (float)((ld)F32(c + 0x20) * cs + (ld)F32(c + 0x18) * sn);
                     F32(c + 0x18) = x; F32(c + 0x20) = z;
-                    const float k = (float)(cosl((ld)a) * (double)0.5);
+                    const float k = (float)(cos((ld)a) * (double)0.5);
                     F32(c + 0x18) = (float)((ld)F32(c + 0x18) * k);
                     F32(c + 0x20) = (float)((ld)F32(c + 0x20) * k);
                     F32(c + 0x1c) = (float)(double)((double)F32(c + 0x1c) * (double)0.5);
@@ -2530,7 +2530,7 @@ static void FUN_0002c475(void)
                 F32(c + 4) = (float)I32(0x4cb98);
                 F32(c + 0x18) = (float)(double)((double)F32(c + 0x18) * (double)0.7);
                 F32(c + 0x20) = (float)(double)((double)F32(c + 0x20) * (double)0.7);
-                F32(c + 0x1c) = (float)fabsl((ld)F32(c + 0x1c) * (double)0.7);
+                F32(c + 0x1c) = (float)fabs((ld)F32(c + 0x1c) * (double)0.7);
                 const float len = (float)sqrt((double)((ld)F32(c + 0x1c) * F32(c + 0x1c) + (ld)F32(c + 0x18) * F32(c + 0x18) + (ld)F32(c + 0x20) * F32(c + 0x20)));
                 if (len < 300.0f) {
                     I32(c + 0x34) = 0;
@@ -2547,10 +2547,10 @@ static void FUN_0002c475(void)
         if (I32(c + 0x30)) {
             I32(c + 0x30) = 0;
             const uint32_t rec = U32(0x11da20u + 0x1cu * (uint32_t)I32(c + 0x28));
-            I32(rec + 8) = (int32_t)truncl((ld)F32(c));
-            I32(rec + 0xc) = (int32_t)truncl((ld)F32(c + 4));
-            I32(rec + 0x10) = (int32_t)truncl((ld)F32(c + 8));
-            for (uint32_t k = 0; k < 3; k++) U32(rec + 0x14 + 4 * k) = (uint32_t)(int32_t)truncl((ld)F32(c + 0xc + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
+            I32(rec + 8) = (int32_t)trunc((ld)F32(c));
+            I32(rec + 0xc) = (int32_t)trunc((ld)F32(c + 4));
+            I32(rec + 0x10) = (int32_t)trunc((ld)F32(c + 8));
+            for (uint32_t k = 0; k < 3; k++) U32(rec + 0x14 + 4 * k) = (uint32_t)(int32_t)trunc((ld)F32(c + 0xc + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ffu;
             FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(c + 0x28));
         }
     }
@@ -2586,14 +2586,14 @@ static void FUN_00033635(int p, int to, int k)
 {
     const float share = F32(U32(0x1240c0) + 4u * (uint32_t)k);
     for (uint32_t c = 0; c < 3; c++)
-        I32(p + 4 * c) = (int32_t)truncl((long double)(I32(p + 4 * c) - I32(to + 4 * c)) * share + (long double)I32(to + 4 * c));
+        I32(p + 4 * c) = (int32_t)trunc((double)(I32(p + 4 * c) - I32(to + 4 * c)) * share + (double)I32(to + 4 * c));
 }
 #define HOOK_3385b
 static void FUN_0003385b(int out, int a, int b, uint32_t ecx, float share)
 {
     (void)ecx;
     for (uint32_t c = 0; c < 3; c++)
-        I32(out + 4 * c) = (int32_t)truncl((long double)(I32(a + 4 * c) - I32(b + 4 * c)) * share + (long double)I32(b + 4 * c));
+        I32(out + 4 * c) = (int32_t)trunc((double)(I32(a + 4 * c) - I32(b + 4 * c)) * share + (double)I32(b + 4 * c));
 }
 
 /*
@@ -2772,7 +2772,7 @@ static int FUN_0002f519(int car, uint32_t folder, int load, int n)
 }
 static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
 {
-    typedef long double ld;
+    typedef double ld;
     uint8_t sounds[0x284], keep[9][8];
     int32_t wheels[4][3];
     static const uint32_t kept[9] = { 0x1f4, 0x1fc, 0x204, 0xbf0, 0xbf8, 0x5c0, 0x630, 0x6a0, 0x710 };
@@ -2856,10 +2856,10 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
         F32(w + 0x58c) = (float)I32(car + 0xa4);
         F32(w + 0x594) = (float)I32(car + 0xa8);
     }
-    I32(car + 0x4d0) = (int32_t)truncl(fabsl((ld)(I32(car + 0x5b4) - I32(car + 0x624))));
-    I32(car + 0x4c8) = (int32_t)truncl(fabsl((ld)(I32(car + 0x5ac) - I32(car + 0x68c))));
+    I32(car + 0x4d0) = (int32_t)trunc(fabs((ld)(I32(car + 0x5b4) - I32(car + 0x624))));
+    I32(car + 0x4c8) = (int32_t)trunc(fabs((ld)(I32(car + 0x5ac) - I32(car + 0x68c))));
     I32(car + 0x44) = 0;
-    I32(car + 0x58) = (int32_t)truncl((ld)F32(car + 0x44));
+    I32(car + 0x58) = (int32_t)trunc((ld)F32(car + 0x44));
     F32(car + 0x54) = (float)I32(car + 0x58);
     I32(car + 0x4b0) = 0; I32(car + 0x4b4) = I32(car + 0x4b0); I32(car + 0x4a8) = I32(car + 0x4b4); I32(car + 0x4ac) = I32(car + 0x4a8);
     I32(car + 0x4b8) = 0; F32(car + 0x4c0) = F32(car + 0x4b8); F32(car + 0x4bc) = F32(car + 0x4c0);
@@ -2869,8 +2869,8 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
     FUN_0001099a((int)U32(0x127350), car + 0xc4, 0, 0);
     const uint32_t start = U32(U32(0x127350));
     const float x0 = (float)I32(start + 4), z0 = (float)I32(start + 8);
-    I32(car + 0x4d8) = (int32_t)truncl((ld)x0); U32(0x11cdcc) = U32(car + 0x4d8); U32(car + 0xd4) = U32(0x11cdcc);
-    I32(car + 0x4e0) = (int32_t)truncl((ld)z0); U32(0x11cdd4) = U32(car + 0x4e0); U32(car + 0xdc) = U32(0x11cdd4);
+    I32(car + 0x4d8) = (int32_t)trunc((ld)x0); U32(0x11cdcc) = U32(car + 0x4d8); U32(car + 0xd4) = U32(0x11cdcc);
+    I32(car + 0x4e0) = (int32_t)trunc((ld)z0); U32(0x11cdd4) = U32(car + 0x4e0); U32(car + 0xdc) = U32(0x11cdd4);
     I32(car + 0x4dc) = (int32_t)0xfffe7960; I32(0x11cdd0) = I32(car + 0x4dc); I32(car + 0xd8) = I32(0x11cdd0);
     for (uint32_t i = 0; i < 4; i++) {
         const uint32_t w = (uint32_t)car + 0x70u * i;
@@ -2890,14 +2890,14 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
     const ld a = F32(car + 0x4e8);
     float x, z;
     if (!(mode & 4)) {
-        x = (float)(double)(((ld)k * sinl(a + (float)1.57079637f) * (double)1000.0 + (ld)I32(grid) * sinl(a + (float)3.14159274f) * (double)2000.0) + (double)x0);
-        z = (float)(double)((double)z0 - ((ld)k * cosl(a + (float)1.57079637f) * (double)1000.0 + (ld)I32(grid) * cosl(a + (float)3.14159274f) * (double)2000.0));
+        x = (float)(double)(((ld)k * sin(a + (float)1.57079637f) * (double)1000.0 + (ld)I32(grid) * sin(a + (float)3.14159274f) * (double)2000.0) + (double)x0);
+        z = (float)(double)((double)z0 - ((ld)k * cos(a + (float)1.57079637f) * (double)1000.0 + (ld)I32(grid) * cos(a + (float)3.14159274f) * (double)2000.0));
     } else {
-        x = (float)(double)((ld)k * sinl(a + (float)1.57079637f) * (double)1000.0 + (double)x0);
-        z = (float)(double)((double)z0 - (ld)k * cosl(a + (float)1.57079637f) * (double)1000.0);
+        x = (float)(double)((ld)k * sin(a + (float)1.57079637f) * (double)1000.0 + (double)x0);
+        z = (float)(double)((double)z0 - (ld)k * cos(a + (float)1.57079637f) * (double)1000.0);
     }
-    I32(car + 0x4d8) = (int32_t)truncl((ld)x); U32(0x11cdcc) = U32(car + 0x4d8); U32(car + 0xd4) = U32(0x11cdcc);
-    I32(car + 0x4e0) = (int32_t)truncl((ld)z); U32(0x11cdd4) = U32(car + 0x4e0); U32(car + 0xdc) = U32(0x11cdd4);
+    I32(car + 0x4d8) = (int32_t)trunc((ld)x); U32(0x11cdcc) = U32(car + 0x4d8); U32(car + 0xd4) = U32(0x11cdcc);
+    I32(car + 0x4e0) = (int32_t)trunc((ld)z); U32(0x11cdd4) = U32(car + 0x4e0); U32(car + 0xdc) = U32(0x11cdd4);
     I32(car + 0x4fc) = 0; F32(car + 0x500) = F32(car + 0x4fc);
     I32(car + 0x1e8) = 0; F32(car + 0x1e4) = F32(car + 0x1e8); F32(car + 0xbc) = F32(car + 0x1e4); F32(car + 0x1ec) = F32(car + 0xbc); F32(car + 0xc78) = F32(car + 0x1ec);
     I32(car + 0xc7c) = 0; I32(car + 0xc70) = 0; I32(car + 0xc80) = 0; I32(car + 0xc8c) = 0; I32(car + 0xc88) = I32(car + 0xc8c);
@@ -2912,7 +2912,7 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
     for (uint32_t i = 0; i < 4; i++) {
         const uint32_t w = (uint32_t)car + 0x70u * i;
         I32(w + 0x574) = 0;
-        I32(w + 0x5a4) = (int32_t)truncl((ld)I32(w + 0x5b8) + F32(w + 0x58c));
+        I32(w + 0x5a4) = (int32_t)trunc((ld)I32(w + 0x5b8) + F32(w + 0x58c));
         F32(car + 0x518 + 0xc * i) = (float)I32(w + 0x5a4);
     }
     FUN_0001bef1(car);
@@ -2992,11 +2992,11 @@ static void FUN_00038462(void) { }
 #define HOOK_17726
 static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)r1; (void)r2;
     const uint32_t g = 0x11cdf0u + 4u * (uint32_t)I32(car + 0x50);
-    const float grip = (float)(3.0L - ((((ld)F32(g + 0x24u * (uint32_t)I32(car + 0x6b0)) + F32(g + 0x24u * (uint32_t)I32(car + 0x5d0)))
-                                       + F32(g + 0x24u * (uint32_t)I32(car + 0x720))) + F32(g + 0x24u * (uint32_t)I32(car + 0x640))) * 0.25L);
+    const float grip = (float)(3.0 - ((((ld)F32(g + 0x24u * (uint32_t)I32(car + 0x6b0)) + F32(g + 0x24u * (uint32_t)I32(car + 0x5d0)))
+                                       + F32(g + 0x24u * (uint32_t)I32(car + 0x720))) + F32(g + 0x24u * (uint32_t)I32(car + 0x640))) * 0.25);
     U8(car + 0x4c) &= 0xcf;
     if (I32(car + 0x500) < 0x41f00000 && I32(car + 0x58) != 0) { F32(car + 0x1ec) = 1.0f; I32(car + 0x660) = 0; }
     float pace;
@@ -3015,7 +3015,7 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
     lift = (ld)F32(car + 0x500) / F32(car + 0x5c) >= lift ? 0.0f : 1.0f;
     FUN_0002d59c((int)(U32(0x127350) + 0x24u * (uint32_t)I32(car + 0xc4)), car + 0xc4, 0x24 * I32(car + 0xc4), r3, pace);
     if (!(U8(0x11f0a8) & 0x20)) {
-        const int32_t k = (int32_t)truncl(((ld)I32(car) * (double)0.4 + (double)3.0) * F32(0x13335c) + (ld)I32(car) * (double)0.4);
+        const int32_t k = (int32_t)trunc(((ld)I32(car) * (double)0.4 + (double)3.0) * F32(0x13335c) + (ld)I32(car) * (double)0.4);
         F32(car + 0x1ec) = (k & 3) ? 0.0f : 1.0f;
         FUN_000111d6(car + 0x1e8, 0.0f, 0x28);
         return;
@@ -3023,9 +3023,9 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
     const float off = (float)fabs(FUN_00014dc0(F32(car + 0x4c4), F32(car + 0xf8)));
     const float ahead = (float)((ld)F32(car + 0x500) * ((ld)F32(0x133350) * (double)1.5) * (double)111.0);
     const uint32_t sp0 = s2_sp, P = s2_push(36), A = P + 12, B = P + 24;   /* (as 0x1766c reads them) */
-    F32(A) = (float)(sinl((ld)F32(car + 0x508)) * ahead + (ld)I32(car + 0x4d8));
+    F32(A) = (float)(sin((ld)F32(car + 0x508)) * ahead + (ld)I32(car + 0x4d8));
     F32(A + 4) = 0.0f;
-    F32(A + 8) = (float)((ld)I32(car + 0x4e0) - cosl((ld)F32(car + 0x508)) * ahead);
+    F32(A + 8) = (float)((ld)I32(car + 0x4e0) - cos((ld)F32(car + 0x508)) * ahead);
     F32(B) = (float)I32(car + 0xd4); F32(B + 4) = 0.0f; F32(B + 8) = (float)I32(car + 0xdc);
     /* (the game first takes the angle from the travel +0x508 when fast on the back, and drops it) */
     const float aim = (float)FUN_00014dc0(F32(car + 0x4e8), (float)((ld)F32(car + 0x44) * (F32(car + 0x90) > (double)0.8 ? -1.0f : -2.0f) * F32(0x133350)));
@@ -3041,7 +3041,7 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
             F32(P) = (float)I32(o + 0x4d8); F32(P + 4) = 0.0f; F32(P + 8) = (float)I32(o + 0x4e0);
             const float s = (float)FUN_0001766c((int)P, (int)A, (int)B);
             if (!(s >= (double)-0.2) || s2_bits(s) > 0x3f800000 || s >= best) continue;
-            const float om = (float)(1.0L - s);
+            const float om = (float)(1.0 - s);
             float d[3];
             for (uint32_t k = 0; k < 3; k++) {
                 const float c = (float)((ld)(float)((ld)F32(A + 4 * k) * om) + (float)((ld)F32(B + 4 * k) * s));
@@ -3061,7 +3061,7 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
             const float len = (float)sqrt((double)((ld)ey * ey + (ld)ex * ex + (ld)ez * ez));
             if (0.0f > best || !((ld)len * best >= lim)) {
                 best = (float)((ld)lim / len);
-                const float om = (float)(1.0L - best);
+                const float om = (float)(1.0 - best);
                 for (uint32_t k = 0; k < 3; k++) {
                     const float c = (float)((ld)(float)((ld)F32(A + 4 * k) * om) + (float)((ld)F32(B + 4 * k) * best));
                     Q[k] = (float)((ld)c - D[k]);
@@ -3069,7 +3069,7 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
             }
             const float dl = (float)sqrt((double)((ld)D[1] * D[1] + (ld)D[0] * D[0] + (ld)D[2] * D[2]));
             float n[3] = { 0.0f, 0.0f, 0.0f };
-            if (!s2r_zero(dl)) { const float inv = (float)(1.0L / dl); for (uint32_t k = 0; k < 3; k++) n[k] = (float)((ld)D[k] * inv); }
+            if (!s2r_zero(dl)) { const float inv = (float)(1.0 / dl); for (uint32_t k = 0; k < 3; k++) n[k] = (float)((ld)D[k] * inv); }
             float L[3], R[3];
             for (uint32_t k = 0; k < 3; k++) {
                 const float w = (float)((ld)n[k] * reach);
@@ -3092,15 +3092,15 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
             const uint32_t o = 0x119300u + 0xcc0u * (uint32_t)i;
             if (i == I32(car)) continue;
             const ld along = (ld)F32(o + 0x4bc) - F32(car + 0x4bc);
-            if (!((ld)I32(car + 0x4d0) * grip > along) || 0.0L >= along) continue;
-            if (!((ld)I32(car + 0x4c8) * ((ld)grip * 3.0f) > fabsl((ld)F32(o + 0x4c0) - F32(car + 0x4c0)))) continue;
+            if (!((ld)I32(car + 0x4d0) * grip > along) || 0.0 >= along) continue;
+            if (!((ld)I32(car + 0x4c8) * ((ld)grip * 3.0f) > fabs((ld)F32(o + 0x4c0) - F32(car + 0x4c0)))) continue;
             if (F32(car + 0x500) > (ld)F32(car + 0x5c) * (double)0.4) lifted = 1;
         }
     }
     s2_sp = sp0;
     if (!avoided) {
         float by;
-        if (F32(car + 0x94) > (double)0.8) by = 0.0L >= (ld)F32(car + 0x660) * F32(car + 0x4d4) ? 3.0f : 5.0f;
+        if (F32(car + 0x94) > (double)0.8) by = 0.0 >= (ld)F32(car + 0x660) * F32(car + 0x4d4) ? 3.0f : 5.0f;
         else by = F32(car + 0x90) > (double)0.8 ? 2.0f : 3.0f;
         F32(car + 0x660) = (float)((ld)F32(car + 0x660) * by);
     }
@@ -3108,17 +3108,17 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
     else {
         const double t = (double)(((ld)F32(car + 0x500) / F32(car + 0x5c)) * ((ld)F32(car + 0x48) * (double)0.3));
         const float c = s2_bits(off) < 0x3f800000 ? off : 1.0f;
-        F32(car + 0x1ec) = (float)(1.0L - (ld)c * t);
+        F32(car + 0x1ec) = (float)(1.0 - (ld)c * t);
     }
     if (!(F32(car + 0x6c) >= fabsf(F32(car + 0x660)))) {
         F32(car + 0x660) = (float)((ld)(0.0f > F32(car + 0x660) ? -1 : 1) * F32(car + 0x6c));
         const ld q = (ld)F32(car + 0x48) * (double)1.5 * F32(car + 0x500) / F32(car + 0x5c);
-        const double k = 1.0L >= q ? (double)q : 1.0;
-        F32(car + 0x1ec) = (float)(double)((1.0L - k) * (double)F32(car + 0x1ec));
+        const double k = 1.0 >= q ? (double)q : 1.0;
+        F32(car + 0x1ec) = (float)(double)((1.0 - k) * (double)F32(car + 0x1ec));
     }
     if (F32(car + 0x1ec) > (double)0.7) F32(car + 0x1ec) = 1.0f;
     F32(car + 0x1ec) = (float)((ld)F32(car + 0x1ec) * lift);
-    float hand = F32(car + 0x1ec) > (double)0.5 ? 0.0f : (float)(1.0L - F32(car + 0x1ec));
+    float hand = F32(car + 0x1ec) > (double)0.5 ? 0.0f : (float)(1.0 - F32(car + 0x1ec));
     if ((U32(car + 0x510) & 0x7fffffffu) == 0) { I32(car + 0x1e4) = 0; hand = 0.0f; }
     FUN_000111d6(car + 0x1e8, hand, 0x28);
 }
@@ -3139,7 +3139,7 @@ static void FUN_00017726(int car, uint32_t r1, uint32_t r2, int r3)
 #define HOOK_20a18
 static void FUN_00020a18(int a, int b)
 {
-    typedef long double ld;
+    typedef double ld;
     static const int edge[4][2] = { { 3, 2 }, { 2, 0 }, { 0, 1 }, { 1, 3 } };   /* (0x112e64) */
     const uint32_t A = 0x119300u + 0xcc0u * (uint32_t)a, B = 0x119300u + 0xcc0u * (uint32_t)b;
     /* (the routine's own frame: 0x20970 reads and writes these, and keeps its last answers there
@@ -3157,7 +3157,7 @@ static void FUN_00020a18(int a, int b)
         F32(C + 0x18 * c + 4 * k) = (float)((ld)(float)((ld)(float)((ld)F32(A + 0x514 + 0xc * c + 4 * k) - ca[k]) * (float)1.39999998f) + ca[k]);
         F32(C + 0x18 * c + 0xc + 4 * k) = (float)((ld)(float)((ld)(float)((ld)F32(B + 0x514 + 0xc * c + 4 * k) - cb[k]) * (float)1.39999998f) + cb[k]);
     }
-    const float sn = (float)sinl((ld)(float)1.57079637f), cs = (float)cosl((ld)(float)1.57079637f);
+    const float sn = (float)sin((ld)(float)1.57079637f), cs = (float)cos((ld)(float)1.57079637f);
     float deepest = 0.0f;
     for (int pass = 0; pass < 2; pass++) {
         const uint32_t mine = pass ? 0xc : 0, theirs = pass ? 0 : 0xc;   /* (a's corners in b's outline, then b's in a's) */
@@ -3172,7 +3172,7 @@ static void FUN_00020a18(int a, int b)
                 const float vx = (float)((ld)F32(P) - F32(Q)), vy = (float)((ld)F32(P + 4) - F32(Q + 4)), vz = (float)((ld)F32(P + 8) - F32(Q + 8));
                 const float side = (float)((ld)vy * ey + (ld)vx * nx + (ld)vz * nz);
                 if (e == 0) first = side;
-                else if (0.0L > (ld)side * first) inside = 0;
+                else if (0.0 > (ld)side * first) inside = 0;
             }
             if (!inside) continue;
             for (int e = 0; e < 4; e++) {
@@ -3267,22 +3267,22 @@ static void FUN_0004a59a(void)
  */
 static void s2r_4a831_at(int h, float t, float *x, float *z)
 {
-    typedef long double ld;
-    const float a = (float)((1.0L - t) * (1.0L - t) * 0.5L), c = (float)((ld)t * t * 0.5L), b = (float)(1.0L - ((ld)a + c));
+    typedef double ld;
+    const float a = (float)((1.0 - t) * (1.0 - t) * 0.5), c = (float)((ld)t * t * 0.5), b = (float)(1.0 - ((ld)a + c));
     *x = (float)((ld)F32(h + 0xc) * b + (ld)F32(h) * a + (ld)F32(h + 0x18) * c);
     *z = (float)((ld)F32(h + 4) * a + (ld)F32(h + 0x10) * b + (ld)F32(h + 0x1c) * c);
 }
 #define HOOK_4a831
 static void FUN_0004a831(int out, int handles, uint32_t r2, uint32_t r3, float t)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)r2; (void)r3;
     float x, z, x2, z2;
     s2r_4a831_at(handles, t, &x, &z);
     F32(out) = x; F32(out + 4) = z;
     s2r_4a831_at(handles, (float)((ld)t + (float)0.00200000009f), &x2, &z2);
     const float dx = (float)((ld)x2 - x), dz = (float)((ld)z2 - z);
-    const float inv = (float)(1.0L / (ld)sqrt((double)((ld)dz * dz + (ld)dx * dx)));
+    const float inv = (float)(1.0 / (ld)sqrt((double)((ld)dz * dz + (ld)dx * dx)));
     F32(out + 0xc) = (float)((ld)dx * inv);
     F32(out + 0x10) = (float)((ld)dz * inv);
 }
@@ -3293,13 +3293,13 @@ static void FUN_0004a831(int out, int handles, uint32_t r2, uint32_t r3, float t
 #define HOOK_4af7d
 static void FUN_0004af7d(void)
 {
-    typedef long double ld;
+    typedef double ld;
     F32(0x13335c) = (float)((ld)F32(0x133354) + F32(0x13335c));
     F32(0x133360) = (float)((ld)F32(0x133350) + F32(0x133360));
     FUN_0004b016();
     F32(0x133358) = (float)(double)((ld)F32(0x133350) * (double)0.3 + (double)F32(0x133358));
     if (I32(0x133358) >= 0x3f800000) F32(0x133358) = (float)((ld)F32(0x133358) + -1.0f);
-    I32(0x1347a0) = (int32_t)truncl((ld)F32(0x133358) * 65535.0f);
+    I32(0x1347a0) = (int32_t)trunc((ld)F32(0x133358) * 65535.0f);
 }
 
 /* WHICH ROW OF THE STEP'S TABLE (0x4b016): under 50 steps a second, the row of that many (0x11f2a0,
@@ -3307,8 +3307,8 @@ static void FUN_0004af7d(void)
 #define HOOK_4b016
 static void FUN_0004b016(void)
 {
-    const long double rate = 1.0L / F32(0x133350);
-    if (!(rate >= 50.0f)) I32(0x1240c0) = (int32_t)truncl(rate) * 400 + 0x11f2a0;
+    const double rate = 1.0 / F32(0x133350);
+    if (!(rate >= 50.0f)) I32(0x1240c0) = (int32_t)trunc(rate) * 400 + 0x11f2a0;
     else I32(0x1240c0) = 0x123f30;
 }
 
@@ -3750,12 +3750,12 @@ static int FUN_0003519f(int n, uint32_t name, uint32_t r2, uint32_t r3)
 static void FUN_00035b86(int p, int n)
 {
     I32(p + 0x44) = n;
-    F32(p + 0x3c) = (float)((long double)n * (double)0.6 + 1.0L);
+    F32(p + 0x3c) = (float)((double)n * (double)0.6 + 1.0);
     I32(p + 0x20) = -2200; I32(p + 0x1c) = I32(p + 0x20); I32(p + 0x18) = I32(p + 0x1c);
     I32(p + 0x38) = 0; I32(p + 0x34) = 0; I32(p + 0x30) = 0; I32(p + 0x14) = 0; I32(p + 0x10) = 0; I32(p + 0xc) = 0;
-    const long double side = ((n + 2) & 1) ? -1.0L : 1.0L;       /* (-1)^(n + 2), as 0xafed2 gives it */
-    I32(p) = (int32_t)truncl(side * (double)-2000.0);
-    I32(p + 4) = (int32_t)truncl(side * (double)-2500.0);
+    const double side = ((n + 2) & 1) ? -1.0 : 1.0;       /* (-1)^(n + 2), as 0xafed2 gives it */
+    I32(p) = (int32_t)trunc(side * (double)-2000.0);
+    I32(p + 4) = (int32_t)trunc(side * (double)-2500.0);
     I32(p + 8) = 2000;
     I32(p + 0x24) = 0; I32(p + 0x28) = 0; I32(p + 0x2c) = 0x200; I32(p + 0x40) = 0; I32(p + 0x48) = 0;
 }
@@ -3854,25 +3854,25 @@ static void FUN_00038d48(void)
 #define HOOK_35cb0
 static void FUN_00035cb0(int p)
 {
-    typedef long double ld;
+    typedef double ld;
     if (0.0f > F32(p + 0x40)) return;
     const uint32_t m = U32(0x11da14u + 0x1cu * U32(0x130fa8u + 8u * U32(p + 0x44)) + 0xc);
     const ld t = F32(p + 0x3c);
     if (I32(p + 0x48) == 0) {
         for (uint32_t k = 0; k < 3; k++)
-            I32(m + 0x14 + 4 * k) = (int32_t)truncl((ld)(I32(p + 0x24 + 4 * k) - I32(p + 0x30 + 4 * k)) * t + (ld)I32(p + 0x30 + 4 * k));
-        const ld in = 1.0L - cosl(t * (float)1.57079637f);
-        I32(m + 8) = (int32_t)truncl((in * (ld)(I32(p) - I32(p + 0xc)) + (ld)I32(p + 0xc)) + ((ld)I32(p + 0x18) * t) * cosl(t * (float)6.28318548f));
-        I32(m + 0xc) = (int32_t)truncl(((ld)(I32(p + 4) - I32(p + 0x10)) * in + (ld)I32(p + 0x10)) + ((ld)I32(p + 0x1c) * t) * sinl(t * (float)6.28318548f));
-        I32(m + 0x10) = (int32_t)truncl((ld)(I32(p + 8) - I32(p + 0x14)) * in + (ld)I32(p + 0x14));
+            I32(m + 0x14 + 4 * k) = (int32_t)trunc((ld)(I32(p + 0x24 + 4 * k) - I32(p + 0x30 + 4 * k)) * t + (ld)I32(p + 0x30 + 4 * k));
+        const ld in = 1.0 - cos(t * (float)1.57079637f);
+        I32(m + 8) = (int32_t)trunc((in * (ld)(I32(p) - I32(p + 0xc)) + (ld)I32(p + 0xc)) + ((ld)I32(p + 0x18) * t) * cos(t * (float)6.28318548f));
+        I32(m + 0xc) = (int32_t)trunc(((ld)(I32(p + 4) - I32(p + 0x10)) * in + (ld)I32(p + 0x10)) + ((ld)I32(p + 0x1c) * t) * sin(t * (float)6.28318548f));
+        I32(m + 0x10) = (int32_t)trunc((ld)(I32(p + 8) - I32(p + 0x14)) * in + (ld)I32(p + 0x14));
     } else {
-        const ld out = 1.0L - sinl(t * (float)1.57079637f), swing = 1.0L - cosl(t * (float)6.28318548f);
-        I32(m + 8) = (int32_t)truncl(((ld)I32(p) - out * (ld)(I32(p) - I32(p + 0xc))) + ((ld)I32(p + 0x18) * t) * swing);
-        I32(m + 0xc) = (int32_t)truncl(((ld)I32(p + 4) - (ld)(I32(p + 4) - I32(p + 0x10)) * out) + ((ld)I32(p + 0x1c) * t) * swing);
-        I32(m + 0x10) = (int32_t)truncl((ld)I32(p + 8) - (ld)(I32(p + 8) - I32(p + 0x14)) * out);
-        I32(m + 0x1c) = (int32_t)truncl((double)(out * (double)2048.0 * (double)0.15 + (double)I32(m + 0x1c)));
+        const ld out = 1.0 - sin(t * (float)1.57079637f), swing = 1.0 - cos(t * (float)6.28318548f);
+        I32(m + 8) = (int32_t)trunc(((ld)I32(p) - out * (ld)(I32(p) - I32(p + 0xc))) + ((ld)I32(p + 0x18) * t) * swing);
+        I32(m + 0xc) = (int32_t)trunc(((ld)I32(p + 4) - (ld)(I32(p + 4) - I32(p + 0x10)) * out) + ((ld)I32(p + 0x1c) * t) * swing);
+        I32(m + 0x10) = (int32_t)trunc((ld)I32(p + 8) - (ld)(I32(p + 8) - I32(p + 0x14)) * out);
+        I32(m + 0x1c) = (int32_t)trunc((double)(out * (double)2048.0 * (double)0.15 + (double)I32(m + 0x1c)));
         U32(m + 0x1c) &= 0x7ff;
-        I32(m + 0x14) = (int32_t)truncl((double)(out * (double)2048.0 * (double)0.05 + (double)I32(m + 0x14)));
+        I32(m + 0x14) = (int32_t)trunc((double)(out * (double)2048.0 * (double)0.05 + (double)I32(m + 0x14)));
         U32(m + 0x14) &= 0x7ff;
     }
     F32(p + 0x3c) = (float)(double)((double)F32(p + 0x3c) - (ld)F32(0x133350) * (double)0.55);
@@ -3880,7 +3880,7 @@ static void FUN_00035cb0(int p)
     if (0.0f > F32(p + 0x3c)) I32(p + 0x3c) = 0;
     if (I32(p + 0x48) == 0) {
         I32(p + 0x48) += 1;
-        F32(p + 0x3c) = (float)(1.0L - F32(p + 0x3c));
+        F32(p + 0x3c) = (float)(1.0 - F32(p + 0x3c));
         U32(p) = U32(m + 8); U32(p + 4) = U32(m + 0xc); U32(p + 8) = U32(m + 0x10);
         U32(p + 0x24) = U32(p + 0x30); U32(p + 0x28) = U32(p + 0x34); U32(p + 0x2c) = U32(p + 0x38);
         I32(p + 0x20) = 1500; I32(p + 0x1c) = 1500; I32(p + 0x18) = 1500;
@@ -3902,7 +3902,7 @@ static void FUN_00035cb0(int p)
 #define HOOK_36245
 static void FUN_00036245(int p, int was, int now, uint32_t r3, float t, int lift)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)r3;
     const uint32_t slot = 0x131090u + 8u * U32(p);
     if (I32(p + 8) == -1) { FUN_0004c01c(0x11da14, 0x11d6f4, (int)slot); return; }
@@ -3921,9 +3921,9 @@ static void FUN_00036245(int p, int was, int now, uint32_t r3, float t, int lift
     float b = (float)((ld)(float)(I32(p + 4) - 0x41) - (ld)now);
     if (0.0f > b) b = (float)((ld)b + 26.0f);
     I32(in) = 0; I32(in + 4) = lift != 0 ? 200 : 0;
-    I32(in + 8) = (int32_t)truncl((ld)F32(p + 0x1c) * F32(p + 0x1c) * 5000.0f + 3500.0f);
+    I32(in + 8) = (int32_t)trunc((ld)F32(p + 0x1c) * F32(p + 0x1c) * 5000.0f + 3500.0f);
     float aa = (float)((ld)a * -(float)0x1.eeebf4p-3f), bb = (float)((ld)b * -(float)0x1.eeebf4p-3f);
-    if (fabsl((ld)aa - bb) > (double)0x1.921fb6p+0) {
+    if (fabs((ld)aa - bb) > (double)0x1.921fb6p+0) {
         if (aa > bb) aa = (float)((ld)aa + -(float)6.28318548f);
         else bb = (float)((ld)bb + -(float)6.28318548f);
     }
@@ -3932,10 +3932,10 @@ static void FUN_00036245(int p, int was, int now, uint32_t r3, float t, int lift
     F32(turn) = (float)((ld)I32(m + 0x18) * 0.0009765625f * (float)3.14159274f);
     if (s2_bits(t) < 0x3f800000) FUN_0001016b((int)turn, (float)((ld)a * (float)0x1.eeebf4p-3f), 0x37);
     else F32(turn) = (float)((ld)a * (float)0x1.eeebf4p-3f);
-    U32(m + 0x18) = (uint32_t)(int32_t)truncl((ld)F32(turn) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(m + 0x18) = (uint32_t)(int32_t)trunc((ld)F32(turn) * 1024.0f / (float)3.14159274f) & 0x7ff;
     I32(p + 0x18) = 0;
-    U32(m + 0x14) = (uint32_t)(int32_t)truncl((ld)F32(p + 0x10) * 1024.0f / (float)3.14159274f) & 0x7ff;
-    U32(m + 0x1c) = (uint32_t)(int32_t)truncl((ld)F32(p + 0x18) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(m + 0x14) = (uint32_t)(int32_t)trunc((ld)F32(p + 0x10) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(m + 0x1c) = (uint32_t)(int32_t)trunc((ld)F32(p + 0x18) * 1024.0f / (float)3.14159274f) & 0x7ff;
     if (I32(p + 0xc) == 0) {
         if (F32(p + 0x10) != (double)-0x1.41b2f8p-2) {
             F32(p + 0x10) = (float)((ld)F32(p + 0x10) - (ld)F32(0x133350) * (float)0x1.921fb6p+3f);
@@ -4412,7 +4412,7 @@ static void FUN_000394f5(void)
         FUN_00051698(0, 0, 0x140 * S2K, 0x2a * S2K);
         FUN_0003327c(U32(0x127f9c), 2, 1, 1, 2);
         FUN_0003327c(U32(0x127f3cu + 8u * U32(0x128a10)), 0x14, 1, 1, 2);
-        if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((long double)F32(0x133350) * 2.0f + F32(0x13249c));
+        if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((double)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
         FUN_0007f5a2(0, 0);
@@ -4436,7 +4436,7 @@ static void FUN_000394f5(void)
 #define HOOK_38d8d
 static void FUN_00038d8d(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x60) + 0x60;
     const uint32_t turn_y = fp - 0x24, turn_x = fp - 0x20, in = fp - 0x3c, out = fp - 0x48;
     int speed = 0x5f;
@@ -4452,8 +4452,8 @@ static void FUN_00038d8d(void)
     }
     F32(turn_y) = F32(0x1324ac); F32(turn_x) = F32(0x1324a8);
     U32(0x131ea4) = 0;
-    U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
-    U32(0x131eac) = (uint32_t)(int32_t)truncl((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131eac) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
     FUN_000ae6e3(0x1338ccu, 0x132c98u, 0x300);
     FUN_00051664(0x1338ccu, 0);
     (void)FUN_0005105e(0x12420cu, 0x1338cc);
@@ -4462,7 +4462,7 @@ static void FUN_00038d8d(void)
         FUN_00038d48();
         clock = (float)(double)((ld)F32(0x133350) * (double)0.2 + (double)clock);
         if (s2_bits(clock) >= 0x3f800000) clock = (float)((ld)clock + -1.0f);
-        I32(0x1347a0) = (int32_t)truncl((ld)clock * 65535.0f);
+        I32(0x1347a0) = (int32_t)trunc((ld)clock * 65535.0f);
         const int key = (int)FUN_00038996(0, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0;
         I32(0x131f1c) = key;
         if (key) {
@@ -4493,10 +4493,10 @@ static void FUN_00038d8d(void)
             FUN_000338ed(0x1324a8, to, 0x131eb0);
         }
         FUN_000366a8();
-        FUN_0001016b((int)turn_y, F32(0x1324ac), (int32_t)truncl((ld)F32(0x13249c) * 12.0f + 85.0f));
-        FUN_0001016b((int)turn_x, F32(0x1324a8), (int32_t)truncl((ld)F32(0x13249c) * 12.0f + 85.0f));
-        U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        FUN_0001016b((int)turn_y, F32(0x1324ac), (int32_t)trunc((ld)F32(0x13249c) * 12.0f + 85.0f));
+        FUN_0001016b((int)turn_x, F32(0x1324a8), (int32_t)trunc((ld)F32(0x13249c) * 12.0f + 85.0f));
+        U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
         U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
@@ -4632,7 +4632,7 @@ after_race:
 #define HOOK_3b674
 static void FUN_0003b674(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x80) + 0x80;
     const uint32_t look = fp - 0x74, cam = fp - 0x5c, target = fp - 0x50;
     FUN_0004bda7(0x11da14, 0x11d6f4);
@@ -4652,26 +4652,26 @@ static void FUN_0003b674(void)
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
-        I32(0x131eb0) = (int32_t)truncl((ld)F32(U32(0x118b9cu + 0xcu * scene) + 0xc));
-        I32(0x131eb4) = (int32_t)truncl((ld)F32(U32(0x118ba4u + 0xcu * scene) + 0xc));
-        I32(0x131eb8) = (int32_t)truncl((ld)F32(U32(0x118ba0u + 0xcu * scene) + 0xc));
+        I32(0x131eb0) = (int32_t)trunc((ld)F32(U32(0x118b9cu + 0xcu * scene) + 0xc));
+        I32(0x131eb4) = (int32_t)trunc((ld)F32(U32(0x118ba4u + 0xcu * scene) + 0xc));
+        I32(0x131eb8) = (int32_t)trunc((ld)F32(U32(0x118ba0u + 0xcu * scene) + 0xc));
         for (uint32_t k = 0; k < 3; k++) I32(cam + 4 * k) = I32(0x131eb0 + 4 * k);
-        I32(target) = (int32_t)truncl((ld)F32(U32(0x118cb4u + 0xcu * scene) + 0xc));
-        I32(target + 4) = (int32_t)truncl((ld)F32(U32(0x118cbcu + 0xcu * scene) + 0xc));
-        I32(target + 8) = (int32_t)truncl((ld)F32(U32(0x118cb8u + 0xcu * scene) + 0xc));
+        I32(target) = (int32_t)trunc((ld)F32(U32(0x118cb4u + 0xcu * scene) + 0xc));
+        I32(target + 4) = (int32_t)trunc((ld)F32(U32(0x118cbcu + 0xcu * scene) + 0xc));
+        I32(target + 8) = (int32_t)trunc((ld)F32(U32(0x118cb8u + 0xcu * scene) + 0xc));
         FUN_000338ed(look, target, cam);
-        for (uint32_t k = 0; k < 3; k++) U32(0x131ea4 + 4 * k) = (uint32_t)(int32_t)truncl((ld)F32(look + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        for (uint32_t k = 0; k < 3; k++) U32(0x131ea4 + 4 * k) = (uint32_t)(int32_t)trunc((ld)F32(look + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ff;
         FUN_0007e8b4(0x131ea4, 0);
         for (uint32_t i = 0; i < 4; i++) {
             const uint32_t path = U32(0x118d2cu + 4 * (scene * 4 + i)), m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + i) + 0xc);
             const uint32_t st = (uint32_t)FUN_000129d5((int)path, 0, 0, 0, clock);
-            I32(m + 8) = (int32_t)truncl((ld)F32(st + 0x30));
-            I32(m + 0xc) = (int32_t)truncl((ld)F32(st + 0x38));
-            I32(m + 0x10) = (int32_t)truncl((ld)F32(st + 0x34));
+            I32(m + 8) = (int32_t)trunc((ld)F32(st + 0x30));
+            I32(m + 0xc) = (int32_t)trunc((ld)F32(st + 0x38));
+            I32(m + 0x10) = (int32_t)trunc((ld)F32(st + 0x34));
             I32(m + 0x14) = 0;
             const float h = s2r_ground_angle(F32(path + 0x3c), F32(path + 0x40));
             F32(look) = F32(path + 0x3c); F32(look + 4) = h; F32(look + 8) = F32(path + 0x40);
-            U32(m + 0x18) = (uint32_t)(int32_t)truncl((ld)h * 1024.0f / (float)3.14159274f) & 0x7ff;
+            U32(m + 0x18) = (uint32_t)(int32_t)trunc((ld)h * 1024.0f / (float)3.14159274f) & 0x7ff;
             I32(m + 0x1c) = 0;
         }
         FUN_000753a0(0x11d6f4u, 0);
@@ -4707,16 +4707,16 @@ static void FUN_0003b674(void)
 #define HOOK_11d6f
 static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, float t, int cam)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)r0; (void)r1; (void)r2; (void)r3;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xa0) + 0xa0;
     const uint32_t look = fp - 0x44, target = fp - 0x38, at = fp - 0x2c, outer = fp - 0x80, inner = fp - 0xa0;
     const uint32_t c = (uint32_t)FUN_000129d5(I32(0x118afc), 0, 0, 0, t), g = (uint32_t)FUN_000129d5(I32(0x118c14), 0, 0, 0, t);
     static const uint32_t xyz[3] = { 0x30, 0x38, 0x34 };
-    for (uint32_t k = 0; k < 3; k++) { I32(cam + 0xc + 4 * k) = (int32_t)truncl((ld)F32(c + xyz[k])); U32(at + 4 * k) = U32(cam + 0xc + 4 * k); }
-    for (uint32_t k = 0; k < 3; k++) I32(target + 4 * k) = (int32_t)truncl((ld)F32(g + xyz[k]));
+    for (uint32_t k = 0; k < 3; k++) { I32(cam + 0xc + 4 * k) = (int32_t)trunc((ld)F32(c + xyz[k])); U32(at + 4 * k) = U32(cam + 0xc + 4 * k); }
+    for (uint32_t k = 0; k < 3; k++) I32(target + 4 * k) = (int32_t)trunc((ld)F32(g + xyz[k]));
     FUN_000338ed(look, target, at);
-    for (uint32_t k = 0; k < 3; k++) U32(cam + 4 * k) = (uint32_t)(int32_t)truncl((ld)F32(look + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    for (uint32_t k = 0; k < 3; k++) U32(cam + 4 * k) = (uint32_t)(int32_t)trunc((ld)F32(look + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ff;
     for (uint32_t i = 0; (int)i < I32(0x1192d0); i++) {
         F32(0x1192e4) = (float)(double)((double)F32(0x1192e4) - (ld)F32(0x133350) * (float)6.28318548f * (double)0.7);
         if (0.0f > F32(0x1192e4)) F32(0x1192e4) = (float)((ld)F32(0x1192e4) + (float)6.28318548f);
@@ -4730,21 +4730,21 @@ static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, flo
                 I32(inner + 8 * k) = I32(outer + 8 * k);
                 FUN_0004bc03(0x112d34u + 8 * k, inner + 8 * k, 0x11da14);
                 FUN_0004bc03(0x112d38u + 8 * k, outer + 8 * k, 0x11da14);
-                U32(parts + 0x20u * U32(inner + 8 * k + 4) + 8) = (uint32_t)(int32_t)truncl((ld)F32(0x1192e4) * 1024.0f / (float)3.14159274f) & 0x7ff;
+                U32(parts + 0x20u * U32(inner + 8 * k + 4) + 8) = (uint32_t)(int32_t)trunc((ld)F32(0x1192e4) * 1024.0f / (float)3.14159274f) & 0x7ff;
                 U32(parts + 0x20u * U32(outer + 8 * k + 4) + 8) = 0;
             }
         }
         if (moving) {
             const uint32_t st = (uint32_t)FUN_000129d5((int)path, 0, 0, 0, t);
-            for (uint32_t k = 0; k < 3; k++) I32(m + 8 + 4 * k) = (int32_t)truncl((ld)F32(st + xyz[k]));
+            for (uint32_t k = 0; k < 3; k++) I32(m + 8 + 4 * k) = (int32_t)trunc((ld)F32(st + xyz[k]));
         } else {
-            I32(m + 8) = (int32_t)truncl((ld)F32(U32(0x118facu + 0xcu * i) + 0xc));
-            I32(m + 0xc) = (int32_t)truncl((ld)F32(U32(0x118fb4u + 0xcu * i) + 0xc));
-            I32(m + 0x10) = (int32_t)truncl((ld)F32(U32(0x118fb0u + 0xcu * i) + 0xc));
+            I32(m + 8) = (int32_t)trunc((ld)F32(U32(0x118facu + 0xcu * i) + 0xc));
+            I32(m + 0xc) = (int32_t)trunc((ld)F32(U32(0x118fb4u + 0xcu * i) + 0xc));
+            I32(m + 0x10) = (int32_t)trunc((ld)F32(U32(0x118fb0u + 0xcu * i) + 0xc));
         }
-        U32(m + 0x14) = (uint32_t)(int32_t)truncl((ld)F32(path + 0x48) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(m + 0x18) = (uint32_t)(int32_t)truncl((ld)F32(path + 0x50) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(m + 0x1c) = (uint32_t)(int32_t)truncl((ld)F32(path + 0x4c) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(m + 0x14) = (uint32_t)(int32_t)trunc((ld)F32(path + 0x48) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(m + 0x18) = (uint32_t)(int32_t)trunc((ld)F32(path + 0x50) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(m + 0x1c) = (uint32_t)(int32_t)trunc((ld)F32(path + 0x4c) * 1024.0f / (float)3.14159274f) & 0x7ff;
     }
     s2_sp = sp0;
 }
@@ -4760,7 +4760,7 @@ static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, flo
 #define HOOK_3bbc4
 static void FUN_0003bbc4(void)
 {
-    typedef long double ld;
+    typedef double ld;
     (void)FUN_0004d738(0, 0);
     (void)FUN_0007f504(-0xab20, 0);
     (void)FUN_0004f6c4(0x140, 200 * S2K, 100 * S2K);
@@ -4782,11 +4782,11 @@ static void FUN_0003bbc4(void)
         FUN_00038d48();
         anim = (float)((ld)F32(0x133350) / F32(0x1192dc) + anim);
         if (s2_bits(anim) >= 0x3f800000) anim = (float)((ld)anim + -1.0f);
-        I32(0x1347a0) = (int32_t)truncl((ld)anim * 65535.0f);
+        I32(0x1347a0) = (int32_t)trunc((ld)anim * 65535.0f);
         FUN_00011d6f(0x131ea4u, 0, 0, 0, t, 0x131ea4);
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
-        t = (float)(1.0L / F32(0x1192d8) * F32(0x133350) + t);
+        t = (float)(1.0 / F32(0x1192d8) * F32(0x133350) + t);
         if (s2_bits(t) > 0x3f800000) t = 1.0f;
         if (t >= (double)0.98) U32(0x132498) = 0x3f800000u;
         FUN_0007f5a2(0, 0);
@@ -4794,7 +4794,7 @@ static void FUN_0003bbc4(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) {
-            FUN_000aec90(U32(0x124274), 0, (int)(uint32_t)(int64_t)truncl((ld)F32(0x133350) * 28671.0f));
+            FUN_000aec90(U32(0x124274), 0, (int)(uint32_t)(int64_t)trunc((ld)F32(0x133350) * 28671.0f));
             FUN_000512f1(F32(0x13249c), 0, 0, 0);
         }
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
@@ -4825,7 +4825,7 @@ static void FUN_00035916(int n, int first, int field, uint8_t kind, int size, in
             const uint32_t a = (uint32_t)(first + size * j), b = (uint32_t)(first + (j + 1) * size);
             int d;
             if (kind == 'c') d = (int)((uint32_t)U8(a + (uint32_t)field) - (uint32_t)U8(b + (uint32_t)field)) < 0 ? -1 : 1;
-            else if (kind == 'f') d = (long double)F32(a + 4u * (uint32_t)field) - F32(b + 4u * (uint32_t)field) < 0.0L ? -1 : 1;
+            else if (kind == 'f') d = (double)F32(a + 4u * (uint32_t)field) - F32(b + 4u * (uint32_t)field) < 0.0 ? -1 : 1;
             else if (kind == 'l') d = (int32_t)((uint32_t)I32(a + 4u * (uint32_t)field) - (uint32_t)I32(b + 4u * (uint32_t)field)) < 0 ? -1 : 1;
             else continue;
             if (d == w) { FUN_000ae6e3(tmp, a, (uint32_t)size); FUN_000ae6e3(a, b, (uint32_t)size); FUN_000ae6e3(b, tmp, (uint32_t)size); }
@@ -4847,7 +4847,7 @@ static void FUN_00035916(int n, int first, int field, uint8_t kind, int size, in
 #define HOOK_3ff37
 static void FUN_0003ff37(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x80) + 0x80, line = fp - 0x60, music = fp - 0x50;
     int cursor = 0;
     float blink = 1.0f, idle;
@@ -4996,7 +4996,7 @@ static void FUN_0003ff37(void)
 #define HOOK_431b3
 static void FUN_000431b3(void)
 {
-    typedef long double ld;
+    typedef double ld;
     int first = 0, open;
     U32(0x1324dc) = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
@@ -5096,7 +5096,7 @@ static void FUN_000431b3(void)
 #define HOOK_4189f
 static void FUN_0004189f(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x70) + 0x70, strip = fp - 0x20, frame = fp - 0x1c;
     float spin = 0.0f;
     F32(strip) = 0.0f; F32(frame) = 0.0f;
@@ -5149,9 +5149,9 @@ static void FUN_0004189f(void)
         else first = sel - 1;
         if (fabsf(F32(strip)) == 0.0f) F32(strip) = (float)(first * -0x69 + 8);
         else FUN_000111d6((int)strip, (float)(first * -0x69 + 8), 0x32);
-        if (!(fabsl((ld)F32(strip) - (ld)(first * -0x69 + 8)) > (double)0.5)) F32(strip) = (float)(first * -0x69 + 8);
+        if (!(fabs((ld)F32(strip) - (ld)(first * -0x69 + 8)) > (double)0.5)) F32(strip) = (float)(first * -0x69 + 8);
         for (int i = 0; i < open + 3; i++)
-            FUN_00050c0a(0x12420c, S2_HI ? (int32_t)truncl(((ld)(i * 0x69) + F32(strip)) * 2.0f) : (int32_t)truncl((ld)(i * 0x69) + F32(strip)), 0x40 * S2K, I32(0x113224u + 4u * (uint32_t)i) + 5 + (i == I32(0x128a0c) ? 0 : 7), 0);
+            FUN_00050c0a(0x12420c, S2_HI ? (int32_t)trunc(((ld)(i * 0x69) + F32(strip)) * 2.0f) : (int32_t)trunc((ld)(i * 0x69) + F32(strip)), 0x40 * S2K, I32(0x113224u + 4u * (uint32_t)i) + 5 + (i == I32(0x128a0c) ? 0 : 7), 0);
         if ((U32(0x4ce0a) & 0x7f) < 0x40) {
             if (first != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xaa * S2K, 1, 0);
             if (first + 2 < last) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xaa * S2K, 2, 0);
@@ -5159,8 +5159,8 @@ static void FUN_0004189f(void)
         first = I32(0x128a0c) == 0 ? 0 : I32(0x128a0c) == last ? 2 : 1;
         if (fabsf(F32(frame)) == 0.0f) F32(frame) = (float)(first * 0x69 + 2);
         else FUN_000111d6((int)frame, (float)(first * 0x69 + 2), 0x32);
-        if (fabsl((ld)F32(frame) - (ld)(first * 0x69 + 2)) < (double)0.5) F32(frame) = (float)(first * 0x69 + 2);
-        if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, S2_HI ? (int32_t)truncl((ld)F32(frame) * 2.0f) : (int32_t)truncl((ld)F32(frame)), 0x3c * S2K, 0, 0);
+        if (fabs((ld)F32(frame) - (ld)(first * 0x69 + 2)) < (double)0.5) F32(frame) = (float)(first * 0x69 + 2);
+        if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, S2_HI ? (int32_t)trunc((ld)F32(frame) * 2.0f) : (int32_t)trunc((ld)F32(frame)), 0x3c * S2K, 0, 0);
         if (I32(0x1324e4) != 0 && I32(0x131f28) != 0) {
             FUN_00051698(0, 0, 0x140 * S2K, 200 * S2K);
             if (U32(0x4ce0a) & 0x40) FUN_00037686();
@@ -5187,7 +5187,7 @@ static void FUN_0004189f(void)
 #define HOOK_420c0
 static void FUN_000420c0(void)
 {
-    typedef long double ld;
+    typedef double ld;
     int row = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
@@ -5228,8 +5228,8 @@ static void FUN_000420c0(void)
                 if (lit) { FUN_00050f45(0x12420c, 200 * S2K, y * S2K, value, 3, 3, 2 * S2K); FUN_00050f45(0x12420c, 200 * S2K, y * S2K, 0x11155au, 2, 1, 2 * S2K); }
                 else FUN_00050f45(0x12420c, 200 * S2K, y * S2K, value, 2, 1, 2 * S2K);
             }
-            y = S2_HI ? (int32_t)truncl((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 * (double)0.5 + (double)y))     /* (STARTH: the H font is twice as tall) */
-                       : (int32_t)truncl((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 / 1.0L + (double)y));
+            y = S2_HI ? (int32_t)trunc((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 * (double)0.5 + (double)y))     /* (STARTH: the H font is twice as tall) */
+                       : (int32_t)trunc((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 / 1.0 + (double)y));
         }
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
@@ -5480,7 +5480,7 @@ static void FUN_00044587(int list)
 #define HOOK_4254f
 static void FUN_0004254f(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x130) + 0x130;
     const uint32_t place = fp - 0x60, time = fp - 0x80, line = fp - 0x100, chosen = fp - 0x20;
     int item = 0, row = 0, level = I32(fp - 0x2c);
@@ -5531,7 +5531,7 @@ static void FUN_0004254f(void)
         FUN_0003327c(U32(0x128110u + 4u * (uint32_t)names), 0x55, dim || item != 4 ? 2 : 3, dim || item != 4 ? 1 : 3, 2);
         FUN_00050fb9(0x12420c, 0, 0x79 * S2K, 0x140 * S2K, 0xb4 * S2K);
         FUN_00050d6c(0x12420c, 0, 0x77 * S2K, 0x140 * S2K, 0xb4 * S2K);
-        int y = (int32_t)truncl((double)120.0 - (ld)scroll * (double)12.0);
+        int y = (int32_t)trunc((double)120.0 - (ld)scroll * (double)12.0);
         const int top = row < 0xc ? (row < 3 ? 0 : row - 2) : 10;
         const uint32_t track = U32(0x113224u + 4u * U32(0x128a54));
         if (U32(0x128a48) == 0) {
@@ -5586,7 +5586,7 @@ static void FUN_0004254f(void)
 #define HOOK_43914
 static void FUN_00043914(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xb0) + 0xb0, table = fp - 0x54, line = fp - 0x94, spare = fp - 0x34;
     const uint32_t league = U32(0x128a10);
     FUN_0004bda7(0x11da14, 0x11d6f4);
@@ -5731,7 +5731,7 @@ static void FUN_00043914(void)
 #define HOOK_3edb4
 static void FUN_0003edb4(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x40) + 0x40, look = fp - 0x38;
     int no = 1;
     const uint32_t track = U32(0x113224u + 4u * U32(0x128a1c));
@@ -5763,8 +5763,8 @@ static void FUN_0003edb4(void)
         I32(look) = 0x45c; I32(look + 4) = 0x4b; I32(look + 8) = 0x24c;
         U32(0x131eb0) = 0x450; U32(0x131eb4) = 0xce4; I32(0x131eb8) = -0x594;
         FUN_000338ed(0x1324a8, look, 0x131eb0);
-        U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
         U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
         I32(m + 0x18) = s2_turn_by(m + 0x18, 256.0f);
@@ -5840,7 +5840,7 @@ static void FUN_0003edb4(void)
 #define HOOK_3f72a
 static void FUN_0003f72a(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x90) + 0x90, to = fp - 0x3c, mid = fp - 0x48, from = fp - 0x54;
     float slide = 1.0f;
     FUN_0004bda7(0x11da14, 0x11d6f4);
@@ -5901,8 +5901,8 @@ static void FUN_0003f72a(void)
         I32(mid) = 0x45c; I32(mid + 4) = 0x4b; I32(mid + 8) = 0x24c;
         U32(0x131eb0) = 0x450; U32(0x131eb4) = 0xce4; I32(0x131eb8) = -0x594;
         FUN_000338ed(0x1324a8, mid, 0x131eb0);
-        U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
         U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753a0(0x11d6f4u, 0);
@@ -5943,7 +5943,7 @@ static void FUN_0003f72a(void)
 #define HOOK_3bf06
 static void FUN_0003bf06(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x30) + 0x30;
     int row = 0, kind = 0, message = I32(fp - 0x2c);
     float shown = 0.0f;
@@ -6077,7 +6077,7 @@ static void FUN_0003bf06(void)
 #define HOOK_3988d
 static void FUN_0003988d(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xf0) + 0xf0, line = fp - 0x8c;
     int stage[2] = { 0, 0 }, ready[2] = { 0, 0 }, prev[2], cursor[2] = { 0, 0 }, letter[2];
     float blink[2] = { 1.0f, 1.0f };
@@ -6164,7 +6164,7 @@ static void FUN_0003988d(void)
             }
             const int base = p == 0 ? 0 : 100000;
             (void)FUN_0004f6c4(0x140, 0x60 * S2K, 0x31 * S2K);
-            I32(0x131eb0) = base; I32(0x131eb4) = base + 500; I32(0x131eb8) = (int32_t)truncl((double)base + 5520.0);
+            I32(0x131eb0) = base; I32(0x131eb4) = base + 500; I32(0x131eb8) = (int32_t)trunc((double)base + 5520.0);
             U32(0x131eac) = 0; U32(0x131ea8) = 0; U32(0x131ea4) = 0;
             FUN_0007e8b4(0x131ea4, 0);
             for (uint32_t k = 0; k < 4; k++) {
@@ -6236,7 +6236,7 @@ static void FUN_0003988d(void)
 #define HOOK_3a870
 static void FUN_0003a870(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xd0) + 0xd0, line = fp - 0x84;
     int moving[2] = { 0, 0 }, gear[2] = { 0, 0 }, n[2], ready[2] = { 0, 0 };
     FUN_0004bda7(0x11da14, 0x11d6f4);
@@ -6375,7 +6375,7 @@ static void FUN_0003a870(void)
 #define HOOK_40a67
 static void FUN_00040a67(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xd0) + 0xd0, setup = fp - 0x58, line = fp - 0x98;
     int moving = 0;
     const uint32_t chosen = 0x128a9cu + 0x188u * U32(0x1289ec);
@@ -6485,8 +6485,8 @@ static void FUN_00040a67(void)
             FUN_00050c0a(0x12420c, 0xa6 * S2K, 0xaa * S2K, 0x6a, 0);
             FUN_00050c0a(0x12420c, 0xe7 * S2K, 0xab * S2K, 0x6e, 0);
             FUN_00050c0a(0x12420c, 0xfb * S2K, 0xa3 * S2K, F32(0x119394) > (double)0.8 ? 0x6c : F32(0x119390) > (double)0.8 ? 0x6b : 0x6d, 0);
-            if (I32(0x124654) == 0) FUN_0004eaed(line, 0x11150cu, (uint32_t)(int32_t)truncl((ld)F32(0x11935c) * (double)1.188));
-            else FUN_0004eaed(line, 0x1114f6u, (uint32_t)(int32_t)truncl((ld)F32(0x11935c) * (double)1.188 / (double)1.6));
+            if (I32(0x124654) == 0) FUN_0004eaed(line, 0x11150cu, (uint32_t)(int32_t)trunc((ld)F32(0x11935c) * (double)1.188));
+            else FUN_0004eaed(line, 0x1114f6u, (uint32_t)(int32_t)trunc((ld)F32(0x11935c) * (double)1.188 / (double)1.6));
             FUN_00050f45(0x12420c, 0xd5 * S2K, 0xa9 * S2K, line, 5, 5, 1);
         } else {
             FUN_00050c0a(0x12420c, 0x1c * S2K, 0xf * S2K, 0x27, 0);
@@ -6531,7 +6531,7 @@ static void FUN_00040a67(void)
 #define HOOK_3e161
 static void FUN_0003e161(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x90) + 0x90, rec = fp - 0x64, turn_y = fp - 0x4c, turn_x = fp - 0x48;
     static const int field[6] = { 0, 5, 2, 1, 3, 4 };      /* (each item's word of the set-up) */
     float slide = 0.0f, left = 0.0f, right = 0.0f;
@@ -6544,8 +6544,8 @@ static void FUN_0003e161(void)
     for (uint32_t i = 0; i < 6; i++) U32(rec + 4 * i) = U32(set + 4 * i);
     for (uint32_t k = 0; k < 3; k++) { U32(0x131eb0 + 4 * k) = U32(0x132264 + 4 * k); U32(0x1324b4 + 4 * k) = U32(0x1322c4 + 4 * k); }
     FUN_000338ed(0x1324a8, 0x1324b4, 0x131eb0);
-    U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
-    U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131eac) = 0;
     {
         const uint32_t slot = 0x130fe0u + 8u * U32(0x128a9cu + 0x188u * team), m = U32(0x11da14u + 0x1cu * U32(slot) + 0xc);
@@ -6608,8 +6608,8 @@ static void FUN_0003e161(void)
         F32(turn_x) = (float)((ld)I32(0x131ea8) * 0.0009765625f * (float)3.14159274f);
         FUN_0001016b((int)turn_y, F32(0x1324a8), 0x5d);
         FUN_0001016b((int)turn_x, F32(0x1324ac), 0x5d);
-        U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
         U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
@@ -6620,8 +6620,8 @@ static void FUN_0003e161(void)
         if (I32(0x1324c4) == 0) { slide = (float)((ld)slide - (ld)F32(0x133350) * 8.0f); if (0.0f > slide) slide = 0.0f; }
         else { slide = (float)((ld)F32(0x133350) * 8.0f + slide); if (s2_bits(slide) > 0x3f800000) slide = 1.0f; }
         /* (STARTH: each sliding place times 2.0 before it is cut, not after) */
-#define SLID(c, m) (S2_HI ? (int32_t)truncl(((ld)(c) - (ld)slide * (m)) * 2.0f) : (int32_t)truncl((ld)(c) - (ld)slide * (m)))
-#define SLIDX(m) (S2_HI ? (int32_t)truncl(((ld)slide * (double)(m) + (double)-45.0) * (double)2.0) : (int32_t)truncl((ld)slide * (double)(m) + (double)-45.0))
+#define SLID(c, m) (S2_HI ? (int32_t)trunc(((ld)(c) - (ld)slide * (m)) * 2.0f) : (int32_t)trunc((ld)(c) - (ld)slide * (m)))
+#define SLIDX(m) (S2_HI ? (int32_t)trunc(((ld)slide * (double)(m) + (double)-45.0) * (double)2.0) : (int32_t)trunc((ld)slide * (double)(m) + (double)-45.0))
         const int y = SLID(200.0f, 50.0f);
         if (row == 2) {
             FUN_00050c0a(0x12420c, SLIDX(107.0), 0x5a * S2K, 0x3f, 0);
@@ -6668,7 +6668,7 @@ static void FUN_0003e161(void)
 #define HOOK_3cbb8
 static void FUN_0003cbb8(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0xf0) + 0xf0;
     const uint32_t setup = fp - 0x88, line = fp - 0xc8, cam = fp - 0x64, out = fp - 0x58, turn_y = fp - 0x70, turn_x = fp - 0x6c;
     const uint32_t team = U32(0x1289ec), chosen = 0x128a9cu + 0x188u * team;
@@ -6704,8 +6704,8 @@ static void FUN_0003cbb8(void)
     (void)FUN_0005105e(0x12420cu, 0x1338cc);
     FUN_000504f2(0x1338cc, -1, -1, -1, -1, -1, -1);
     FUN_000338ed(0x1324a8, 0x132158u + 0xcu * U32(chosen), 0x131eb0);
-    U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
-    U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
+    U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131eac) = 0;
     U32(0x1324ec) = 0;
     if (I32(0x1324e4) == 1) {
@@ -6721,9 +6721,9 @@ static void FUN_0003cbb8(void)
             const int dx = I32(0x131eb0) - I32(m + 8), dz = I32(0x131eb8) - I32(m + 0x10);
             const float d = (float)FUN_00011253((double)(dx * dx + dz * dz));
             const float ux = (float)((ld)dx / d), uz = (float)((ld)dz / d);
-            I32(sh + 8) = (int32_t)truncl((ld)I32(m + 8) - (ld)ux * 30.0f);
+            I32(sh + 8) = (int32_t)trunc((ld)I32(m + 8) - (ld)ux * 30.0f);
             I32(sh + 0xc) = I32(m + 0xc) - 0x1e;
-            I32(sh + 0x10) = (int32_t)truncl((ld)I32(m + 0x10) - (ld)uz * 30.0f);
+            I32(sh + 0x10) = (int32_t)trunc((ld)I32(m + 0x10) - (ld)uz * 30.0f);
         }
         FUN_00036cc5((int)setup);
         FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(chosen) + 5u * U32(0x1289ec)), 0x58);
@@ -6795,7 +6795,7 @@ static void FUN_0003cbb8(void)
             }
         }
         I32(cam) = 900;
-        I32(cam + 4) = U32(0x1324d4) == 0 ? (int32_t)truncl(sinl((ld)swing * (float)0x1.921fb6p+3f) * (double)180.0 + (double)360.0) : 0x1c2;
+        I32(cam + 4) = U32(0x1324d4) == 0 ? (int32_t)trunc(sin((ld)swing * (float)0x1.921fb6p+3f) * (double)180.0 + (double)360.0) : 0x1c2;
         I32(cam + 8) = 0;
         FUN_00010388((int)out, (int)cam, 0, 0, (float)((ld)F32(0x1324a4) * (float)6.28318548f));
         {
@@ -6812,8 +6812,8 @@ static void FUN_0003cbb8(void)
         F32(turn_x) = (float)((ld)I32(0x131ea8) * 0.0009765625f * (float)3.14159274f);
         FUN_0001016b((int)turn_y, F32(0x1324a8), 0x5a);
         FUN_0001016b((int)turn_x, F32(0x1324ac), 0x5a);
-        U32(0x131ea4) = (uint32_t)(int32_t)truncl((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
-        U32(0x131ea8) = (uint32_t)(int32_t)truncl((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(turn_y) * 1024.0f / (float)3.14159274f) & 0x7ff;
+        U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(turn_x) * 1024.0f / (float)3.14159274f) & 0x7ff;
         U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
@@ -6822,8 +6822,8 @@ static void FUN_0003cbb8(void)
         FUN_00050c0a(0x12420c, 0xa6 * S2K, 0xb4 * S2K, 0x6a, 0);
         FUN_00050c0a(0x12420c, 0xe7 * S2K, 0xb5 * S2K, 0x6e, 0);
         FUN_00050c0a(0x12420c, 0xfb * S2K, 0xad * S2K, F32(0x119394) > (double)0.8 ? 0x6c : F32(0x119390) > (double)0.8 ? 0x6b : 0x6d, 0);
-        if (I32(0x124654) == 0) FUN_0004eaed(line, 0x1113acu, (uint32_t)(int32_t)truncl((ld)F32(0x11935c) * (double)1.188));
-        else FUN_0004eaed(line, 0x111396u, (uint32_t)(int32_t)truncl((ld)F32(0x11935c) * (double)1.188 / (double)1.6));
+        if (I32(0x124654) == 0) FUN_0004eaed(line, 0x1113acu, (uint32_t)(int32_t)trunc((ld)F32(0x11935c) * (double)1.188));
+        else FUN_0004eaed(line, 0x111396u, (uint32_t)(int32_t)trunc((ld)F32(0x11935c) * (double)1.188 / (double)1.6));
         FUN_00050f45(0x12420c, 0xd5 * S2K, 0xb3 * S2K, line, 5, 5, 1);
         if (U32(0x1324d4) != 0) {
             if (I32(chosen) < 4) {
@@ -7087,7 +7087,7 @@ static void FUN_000339e7(void)
    corners 0, 2, 1, 3 in turn, a quarter of it) */
 static void s2r_corner_mean(uint32_t corners, float c[3])
 {
-    typedef long double ld;
+    typedef double ld;
     for (uint32_t k = 0; k < 3; k++) {
         const uint32_t p = corners + 4 * k;
         c[k] = (float)((ld)(float)((ld)(float)((ld)(float)((ld)F32(p) + F32(p + 0x18)) + F32(p + 0xc)) + F32(p + 0x24)) * 0.25f);
@@ -7096,7 +7096,7 @@ static void s2r_corner_mean(uint32_t corners, float c[3])
 /* (a corner made 1.4 times as far from the mean, into `to`) */
 static void s2r_corner_out(uint32_t to, uint32_t corner, const float c[3])
 {
-    typedef long double ld;
+    typedef double ld;
     for (uint32_t k = 0; k < 3; k++)
         F32(to + 4 * k) = (float)((ld)(float)((ld)(float)((ld)F32(corner + 4 * k) - c[k]) * (float)1.39999998f) + c[k]);
 }
@@ -7122,7 +7122,7 @@ static void s2r_corner_out(uint32_t to, uint32_t corner, const float c[3])
 #define HOOK_245a3
 static double FUN_000245a3(void)
 {
-    typedef long double ld;
+    typedef double ld;
     const uint32_t sp0 = s2_sp, fp = s2_push(0x1120) + 0x1120;
     const uint32_t oldA = fp - 0x1f0, newA = fp - 0x1c0, oldBi = fp - 0x190, newBi = fp - 0x220, oldBj = fp - 0x160, newBj = fp - 0x130;
     const uint32_t point = fp - 0xa0, mid = fp - 0x88;
@@ -7174,22 +7174,22 @@ static double FUN_000245a3(void)
         for (int n = 0; n < I32(0x130c48); n++) {
             const uint32_t C = 0x119300u + 0xcc0u * (uint32_t)n;
             if (!(U8(C + 0x4c) & 8)) continue;
-            const ld back = 1.0L - best;
+            const ld back = 1.0 - best;
             static const uint32_t xyz[3] = { 0, 8, 4 };
             for (uint32_t k = 0; k < 3; k++)
-                I32(C + 0x4d8 + xyz[k]) = (int32_t)truncl((ld)I32(C + 0x734 + xyz[k]) * back + (ld)I32(C + 0x4d8 + xyz[k]) * best);
+                I32(C + 0x4d8 + xyz[k]) = (int32_t)trunc((ld)I32(C + 0x734 + xyz[k]) * back + (ld)I32(C + 0x4d8 + xyz[k]) * best);
             static const uint32_t turn[3] = { 0x4e4, 0x4ec, 0x4e8 };
             for (uint32_t k = 0; k < 3; k++)
                 F32(C + turn[k]) = (float)FUN_00014dc0((float)((ld)F32(C + turn[k]) * best), (float)(-(ld)F32(C + turn[k] + 0x25c) * back));
             for (uint32_t k = 0; k < 4; k++) {
-                const float keep = (float)(1.0L - best);
+                const float keep = (float)(1.0 - best);
                 const uint32_t now = C + 0x514 + 0xc * k, was = C + 0x770 + 0xc * k, w = C + 0x5a0 + 0x70 * k;
                 float o[3], m[3];
                 for (uint32_t q = 0; q < 3; q++) o[q] = (float)((ld)F32(was + 4 * q) * keep);
                 for (uint32_t q = 0; q < 3; q++) m[q] = (float)((ld)F32(now + 4 * q) * best);
                 for (uint32_t q = 0; q < 3; q++) F32(now + 4 * q) = (float)((ld)m[q] + o[q]);
                 for (uint32_t q = 0; q < 3; q++)
-                    I32(w + xyz[q]) = (int32_t)truncl((ld)I32(w + 0x25c + xyz[q]) * back + (ld)I32(w + xyz[q]) * best);
+                    I32(w + xyz[q]) = (int32_t)trunc((ld)I32(w + 0x25c + xyz[q]) * back + (ld)I32(w + xyz[q]) * best);
                 F32(C + 0x588 + 0x70 * k) = (float)(back * F32(C + 0x7e4 + 0x70 * k) + (ld)F32(C + 0x588 + 0x70 * k) * best);
             }
         }
@@ -7207,7 +7207,7 @@ static double FUN_000245a3(void)
         float rel[3];
         {
             const uint32_t pi = B + 0x544 + 0xc * i, pj = B + 0x544 + 0xc * j, pa = A + 0x544 + 0xc * (uint32_t)corner;
-            const float om = (float)(1.0L - s);
+            const float om = (float)(1.0 - s);
             for (uint32_t q = 0; q < 3; q++) {
                 const float bj = (float)((ld)F32(pj + 4 * q) * s), bi = (float)((ld)F32(pi + 4 * q) * om);
                 rel[q] = (float)((ld)(float)((ld)F32(pa + 4 * q) - bi) - bj);
@@ -7221,14 +7221,14 @@ static double FUN_000245a3(void)
         const float knock = (float)sqrt((double)((ld)rel[1] * rel[1] + (ld)rel[0] * rel[0] + (ld)rel[2] * rel[2]));
         FUN_0002aeb9((int)point, (int)mid, 0, 0, knock, 1);
         if ((ca == I32(0x11f0c8) || cb == I32(0x11f0c8)) && I32(0x11cdb4) == 0 && !(U8(0x130d10) & 0x80)) {
-            const int k = (int32_t)truncl((ld)knock);
+            const int k = (int32_t)trunc((ld)knock);
             FUN_000aea54(U32(0x124274), k > 0x2710 ? 0x11 : k > 0x1388 ? 0x10 : 0xf, 4, 0, 0, 0);
         }
         const float sign[2] = { -1.0f, 1.0f };
         const int side = corner == 1 || corner == 3 ? 3 : 1;
         FUN_00019aaa((int)A, side, corner, A - 0x119300u, 1.0f, knock);
         FUN_00019aaa((int)B, edge, I32(0x112e64u + 8u * (uint32_t)edge + 4u * (uint32_t)((float)0.5f <= s)), B - 0x119300u,
-                     (float)(fabsl((ld)s + (double)-0.5) * (double)2.0), knock);
+                     (float)(fabs((ld)s + (double)-0.5) * (double)2.0), knock);
         float centre[2][3], facing[2], along[2][3], across[2][3];
         for (int n = 0; n < 2; n++) {
             const uint32_t C = n == 0 ? A : B;
@@ -7236,7 +7236,7 @@ static double FUN_000245a3(void)
             const float vx = (float)((ld)F32(point) - centre[n][0]), vy = (float)((ld)F32(point + 4) - centre[n][1]), vz = (float)((ld)F32(point + 8) - centre[n][2]);
             const float len = (float)sqrt((double)((ld)vy * vy + (ld)vx * vx + (ld)vz * vz));
             float u[3] = { 0.0f, 0.0f, 0.0f };
-            if (!s2r_zero(len)) { const float inv = (float)(1.0L / len); u[0] = (float)((ld)vx * inv); u[1] = (float)((ld)vy * inv); u[2] = (float)((ld)vz * inv); }
+            if (!s2r_zero(len)) { const float inv = (float)(1.0 / len); u[0] = (float)((ld)vx * inv); u[1] = (float)((ld)vy * inv); u[2] = (float)((ld)vz * inv); }
             facing[n] = s2r_ground_angle(u[0], u[2]);
             float r[3];
             for (uint32_t q = 0; q < 3; q++) r[q] = (float)((ld)rel[q] * sign[n]);
@@ -7251,9 +7251,9 @@ static double FUN_000245a3(void)
                 const float vx = (float)((ld)F32(c) - centre[n][0]), vz = (float)((ld)F32(c + 8) - centre[n][2]);
                 const uint32_t keep = U32(push + 4);
                 const float ang = s2r_ground_angle(vx, vz);
-                const float w = (float)((1.0L - fabsl((ld)FUN_00014dc0(ang, facing[n]) / (float)3.14159274f)) * (double)0.3);
+                const float w = (float)((1.0 - fabs((ld)FUN_00014dc0(ang, facing[n]) / (float)3.14159274f)) * (double)0.3);
                 const float rot = (float)((ld)s2r_ground_angle(vx, vz) - facing[n]);
-                const float sn = (float)sinl((ld)rot), cs = (float)cosl((ld)rot);
+                const float sn = (float)sin((ld)rot), cs = (float)cos((ld)rot);
                 const float px = (float)((ld)across[n][0] * cs - (ld)across[n][2] * sn), pz = (float)((ld)across[n][2] * cs + (ld)across[n][0] * sn);
                 const float add[3] = { (float)((ld)along[n][0] + (float)((ld)px * w)), (float)((ld)along[n][1] + (float)((ld)across[n][1] * w)),
                                        (float)((ld)along[n][2] + (float)((ld)pz * w)) };
@@ -7391,10 +7391,10 @@ static void FUN_00014acf(int camera)
     int best = -1, pick = now;
     for (int i = 0; i < rows; i++) {
         const uint32_t row = (uint32_t)camera + 0x60u + (uint32_t)i * 0x20u;
-        const long double dx = (long double)(I32(row) >> 6) - (long double)(I32(obj) >> 6);
-        const long double dz = (long double)(I32(row + 8) >> 6) - (long double)(I32(obj + 8) >> 6);
+        const double dx = (double)(I32(row) >> 6) - (double)(I32(obj) >> 6);
+        const double dz = (double)(I32(row + 8) >> 6) - (double)(I32(obj + 8) >> 6);
         const double d = FUN_00011253((double)((double)(dx * dx) + (double)(dz * dz)));
-        if (d != 0.0 && ((long double)best > d || best < 0)) { best = (int32_t)d; pick = i; }
+        if (d != 0.0 && ((double)best > d || best < 0)) { best = (int32_t)d; pick = i; }
     }
     if ((pick == next || now == -1 || (next == rows && pick == 0) || pick == before || (before < 0 && rows - 1 == pick)) && pick != now) {
         I32(camera + 0x24) = pick;
@@ -7438,7 +7438,7 @@ static void FUN_000167e2(int car) { FUN_0001f3ce(car); FUN_0001f756(car); FUN_00
 
 /* the square root, nought for a negative (0x11253) */
 #define HOOK_11253
-static double FUN_00011253(double x) { return 0.0 <= x ? (double)sqrtl((long double)x) : 0.0; }
+static double FUN_00011253(double x) { return 0.0 <= x ? (double)sqrt((double)x) : 0.0; }
 
 /* what is left of a speed after a frame's drag (0x19c61): 1 - k x a x b x the step, no less than
    nought (a, b, k = the first, second and fourth argument; the third is not used) */
@@ -7446,7 +7446,7 @@ static double FUN_00011253(double x) { return 0.0 <= x ? (double)sqrtl((long dou
 static double FUN_00019c61(float a, float b, float unused, float k)
 {
     (void)unused;
-    float left = (float)(1.0L - (long double)k * a * b * F32(0x133350));
+    float left = (float)(1.0 - (double)k * a * b * F32(0x133350));
     if (0.0f > left) left = 0.0f;
     return (double)left;
 }
@@ -7473,8 +7473,8 @@ static int FUN_0001240d(uint32_t name, int table)
 static void FUN_00010388(int out, int in, uint32_t a, uint32_t b, float angle)
 {
     (void)a; (void)b;
-    const float c = (float)cosl((long double)angle), s = (float)sinl((long double)angle);
-    const long double x = I32(in), z = I32(in + 8);
+    const float c = (float)cos((double)angle), s = (float)sin((double)angle);
+    const double x = I32(in), z = I32(in + 8);
     I32(out) = (int32_t)(z * s + x * c);
     I32(out + 4) = I32(in + 4);
     I32(out + 8) = (int32_t)(z * c - x * s);
@@ -7483,8 +7483,8 @@ static void FUN_00010388(int out, int in, uint32_t a, uint32_t b, float angle)
 static void FUN_0001030d(int out, int in, uint32_t a, uint32_t b, float angle)
 {
     (void)a; (void)b;
-    const float c = (float)cosl((long double)angle), s = (float)sinl((long double)angle);
-    const long double y = I32(in + 4), z = I32(in + 8);
+    const float c = (float)cos((double)angle), s = (float)sin((double)angle);
+    const double y = I32(in + 4), z = I32(in + 8);
     I32(out) = I32(in);
     I32(out + 4) = (int32_t)(y * c - z * s);
     I32(out + 8) = (int32_t)(z * c + y * s);
@@ -7533,9 +7533,9 @@ static void FUN_00013514(int camera)
 static double FUN_000108f5(int h, int r1, int r2, int r3, float t)
 {
     (void)r1; (void)r2; (void)r3;
-    const float dx = (float)((((long double)F32(h) - (long double)F32(h + 0xc) * 2.0f) + F32(h + 0x18)) * t + F32(h + 0xc) - F32(h));
-    const float dz = (float)((((long double)F32(h + 4) - (long double)F32(h + 0x10) * 2.0f) + F32(h + 0x1c)) * t + F32(h + 0x10) - F32(h + 4));
-    float len = (float)FUN_00011253((double)((long double)dx * dx + (long double)dz * dz));
+    const float dx = (float)((((double)F32(h) - (double)F32(h + 0xc) * 2.0f) + F32(h + 0x18)) * t + F32(h + 0xc) - F32(h));
+    const float dz = (float)((((double)F32(h + 4) - (double)F32(h + 0x10) * 2.0f) + F32(h + 0x1c)) * t + F32(h + 0x10) - F32(h + 4));
+    float len = (float)FUN_00011253((double)((double)dx * dx + (double)dz * dz));
     if (!(s2_bits(len) & 0x7fffffff)) len = 1.0f;
     return (double)len;
 }
@@ -7550,7 +7550,7 @@ static void FUN_000174ca(int car)
     if (!keys) return;
     const int32_t v = I32(keys + 0xa8);
     if (0.0f > F32(car + 0x1ec) || I32(keys + 0x14) != (v < 0 ? -1 : 1)) { F32(car + 0x1ec) = 0.0f; return; }
-    F32(car + 0x1ec) = (float)((long double)(v < 0 ? -v : v) / 1023.0f);
+    F32(car + 0x1ec) = (float)((double)(v < 0 ? -v : v) / 1023.0f);
 }
 
 /* a camera's view (0x12d31, +0xae4) and, at night or in fog, how far it sees (0x113738 / 0x11373c:
@@ -7577,11 +7577,11 @@ static void FUN_00012d31(int camera, uint32_t view)
 #define HOOK_20970
 static int FUN_00020970(int p, int d, int q, int e, int s, int u)
 {
-    const float n = (float)((long double)F32(e + 8) * F32(d) - (long double)F32(d + 8) * F32(e));
+    const float n = (float)((double)F32(e + 8) * F32(d) - (double)F32(d + 8) * F32(e));
     if (!(s2_bits(n) & 0x7fffffff)) return 0;
-    const float a = (float)((long double)F32(q) - F32(p)), b = (float)((long double)F32(p + 8) - F32(q + 8));
-    F32(s) = (float)(((long double)a * F32(e + 8) + (long double)b * F32(e)) / n);
-    F32(u) = (float)(((long double)a * F32(d + 8) + (long double)b * F32(d)) / n);
+    const float a = (float)((double)F32(q) - F32(p)), b = (float)((double)F32(p + 8) - F32(q + 8));
+    F32(s) = (float)(((double)a * F32(e + 8) + (double)b * F32(e)) / n);
+    F32(u) = (float)(((double)a * F32(d + 8) + (double)b * F32(d)) / n);
     return 1;
 }
 
@@ -7591,16 +7591,16 @@ static int FUN_00020970(int p, int d, int q, int e, int s, int u)
  * summed in that order (the decompiler's text had another); 0 for a line of no length
  */
 #define HOOK_1766c
-static long double FUN_0001766c(int a, int b, int c)
+static double FUN_0001766c(int a, int b, int c)
 {
-    const float len2 = (float)(((long double)F32(b + 8) - F32(c + 8)) * ((long double)F32(b + 8) - F32(c + 8))
-                             + ((long double)F32(b) - F32(c)) * ((long double)F32(b) - F32(c)));
-    if (!(s2_bits(len2) & 0x7fffffff)) return 0.0L;
-    long double num = ((long double)F32(b + 8) - F32(c + 8) - F32(a + 8)) * F32(b + 8);
-    num += ((long double)F32(b) - F32(c) - F32(a)) * F32(b);
-    num += (long double)F32(c) * F32(a);
-    num += (long double)F32(c + 8) * F32(a + 8);
-    return (long double)(float)((long double)(float)num / len2);
+    const float len2 = (float)(((double)F32(b + 8) - F32(c + 8)) * ((double)F32(b + 8) - F32(c + 8))
+                             + ((double)F32(b) - F32(c)) * ((double)F32(b) - F32(c)));
+    if (!(s2_bits(len2) & 0x7fffffff)) return 0.0;
+    double num = ((double)F32(b + 8) - F32(c + 8) - F32(a + 8)) * F32(b + 8);
+    num += ((double)F32(b) - F32(c) - F32(a)) * F32(b);
+    num += (double)F32(c) * F32(a);
+    num += (double)F32(c + 8) * F32(a + 8);
+    return (double)(float)((double)(float)num / len2);
 }
 
 /* A POINT OF A PATH at t nodes from its start (0x152f7): the node (whole part, round the path's
@@ -7609,12 +7609,12 @@ static long double FUN_0001766c(int a, int b, int c)
 #define HOOK_152f7
 static void FUN_000152f7(int path, int state, int out, uint32_t r3, float t)
 {
-    I32(state + 4) = (int32_t)((long double)I32(path + 0x1c) + t);
-    F32(state + 8) = (float)(((long double)t - (long double)(I32(state + 4) - I32(path + 0x1c))) * 2.0f);
+    I32(state + 4) = (int32_t)((double)I32(path + 0x1c) + t);
+    F32(state + 8) = (float)(((double)t - (double)(I32(state + 4) - I32(path + 0x1c))) * 2.0f);
     const int nodes = I32(path + 0x1c);
     I32(state + 4) = I32(state + 4) % nodes;
     if (I32(state + 8) < 0x3f800000) I32(state + 0xc) = 0;
-    else { F32(state + 8) = (float)((long double)F32(state + 8) + -1.0f); I32(state + 0xc) = 1; }
+    else { F32(state + 8) = (float)((double)F32(state + 8) + -1.0f); I32(state + 0xc) = 1; }
     FUN_0001099a(path, state, (uint32_t)nodes, r3);
     F32(out) = F32(state + 0x60); F32(out + 4) = F32(state + 0x68); F32(out + 8) = F32(state + 0x64);
 }
@@ -7627,14 +7627,14 @@ static void FUN_0001f3ce(int car)
 {
     const float raw = F32(0x133354);
     if ((U8(0x11f0a8) & 0x20) && !(U8(car + 0x4c) & 2)) {
-        F32(car + 0xc38) = (float)((long double)raw + F32(car + 0xc38));
-        F32(car + 0xc3c) = (float)((long double)raw + F32(car + 0xc3c));
+        F32(car + 0xc38) = (float)((double)raw + F32(car + 0xc38));
+        F32(car + 0xc3c) = (float)((double)raw + F32(car + 0xc3c));
         const uint32_t at = (uint32_t)car + 0xc44u + 4u * (uint32_t)(I32(car + 0x4b4) % 5);
-        F32(at) = (float)((long double)raw + F32(at));
+        F32(at) = (float)((double)raw + F32(at));
     }
-    F32(car + 4) = (float)((long double)F32(car + 4) - raw);
+    F32(car + 4) = (float)((double)F32(car + 4) - raw);
     if (0.0f > F32(car + 4)) F32(car + 4) = 0.0f;
-    F32(car + 0x30) = (float)((long double)F32(car + 0x30) - raw);
+    F32(car + 0x30) = (float)((double)F32(car + 0x30) - raw);
     if (0.0f > F32(car + 0x30)) F32(car + 0x30) = 0.0f;
 }
 
@@ -7647,10 +7647,10 @@ static void FUN_0001756f(int car)
     const uint32_t keys = U32(car + 0xb4);
     if (!keys) { F32(car + 0x1e8) = 0.0f; F32(car + 0x1e4) = 0.0f; return; }
     const int32_t v = I32(keys + 0xac);
-    if (I32(keys + 0x30) == (v < 0 ? -1 : 1) && v != 0) F32(car + 0x1e8) = (float)((long double)(v < 0 ? -v : v) / 1023.0f);
+    if (I32(keys + 0x30) == (v < 0 ? -1 : 1) && v != 0) F32(car + 0x1e8) = (float)((double)(v < 0 ? -v : v) / 1023.0f);
     else F32(car + 0x1e8) = 0.0f;
-    F32(car + 0x1e4) = (float)((long double)F32(car + 0x1e8) * F32(car + 0x9c));
-    F32(car + 0x1e8) = (float)((long double)F32(car + 0x1e8) - F32(car + 0x1e4));
+    F32(car + 0x1e4) = (float)((double)F32(car + 0x1e8) * F32(car + 0x9c));
+    F32(car + 0x1e8) = (float)((double)F32(car + 0x1e8) - F32(car + 0x1e4));
 }
 
 /* A PATH'S POINT (0x1099a): the path's nodes (0x38 bytes: +0x10 the next node's number, +0xc
@@ -7668,7 +7668,7 @@ static void FUN_0001099a(int path, int state, uint32_t r2, uint32_t r3)
     const uint32_t h[3] = { I32(state + 0xc) == 0 ? a + 0x14 : a + 0x20, I32(state + 0xc) == 0 ? a + 0x20 : b + 0x14, I32(state + 0xc) == 0 ? b + 0x14 : b + 0x20 };
     for (uint32_t k = 0; k < 3; k++) { F32(state + 0x3c + 0xc * k) = (float)I32(h[k]); F32(state + 0x40 + 0xc * k) = (float)I32(h[k] + 4); }
     FUN_0004a831(state + 0x60, state + 0x3c, r2, r3, F32(state + 8));
-    F32(state + 0x68) = (float)((long double)(I32(b + 0xc) - I32(a + 0xc)) * ((long double)I32(state + 0xc) + F32(state + 8)) * 0.5 + I32(a + 0xc));
+    F32(state + 0x68) = (float)((double)(I32(b + 0xc) - I32(a + 0xc)) * ((double)I32(state + 0xc) + F32(state + 8)) * 0.5 + I32(a + 0xc));
 }
 
 /*
@@ -7683,13 +7683,13 @@ static void s2r_camera_in_car(int camera, int back)
 {
     const uint32_t car = U32(camera + 0xadc), obj = U32(car + 0x990);
     if (!back) {
-        F32(camera + 0x54) = (float)((long double)F32(obj + 0xc) + F32(car + 0xc18));
+        F32(camera + 0x54) = (float)((double)F32(obj + 0xc) + F32(car + 0xc18));
         F32(camera + 0x58) = F32(obj + 0x10);
-        F32(camera + 0x5c) = (float)((long double)F32(obj + 0x14) + (long double)F32(car + 0xc20) * 0.5);
+        F32(camera + 0x5c) = (float)((double)F32(obj + 0x14) + (double)F32(car + 0xc20) * 0.5);
     } else {
-        F32(camera + 0x54) = (float)(-(long double)F32(obj + 0xc) - F32(car + 0xc18));
-        F32(camera + 0x58) = (float)((long double)F32(obj + 0x10) + (float)3.14159274f);
-        F32(camera + 0x5c) = (float)(-(long double)F32(obj + 0x14) - (long double)F32(car + 0xc20) * 0.5);
+        F32(camera + 0x54) = (float)(-(double)F32(obj + 0xc) - F32(car + 0xc18));
+        F32(camera + 0x58) = (float)((double)F32(obj + 0x10) + (float)3.14159274f);
+        F32(camera + 0x5c) = (float)(-(double)F32(obj + 0x14) - (double)F32(car + 0xc20) * 0.5);
     }
     I32(camera + 0x48) = I32(obj) + I32(car + 0xc00);
     I32(camera + 0x4c) = I32(obj + 4) + I32(obj + 0x1c) + I32(car + 0x218) + 400;
@@ -7721,8 +7721,8 @@ static void FUN_00013768(int camera)
 {
     const uint32_t row = (uint32_t)camera + (uint32_t)I32(camera + 0x24) * 0x20u, obj = U32(U32(camera + 0xadc) + 0x990);
     for (uint32_t k = 0; k < 3; k++) {
-        const long double share = (double)0.8 - (long double)F32(row + 0x7c) * 0.75;
-        I32(camera + 0x48 + 4 * k) = (int32_t)((long double)(I32(row + 0x60 + 4 * k) - I32(obj + 4 * k)) * share + I32(obj + 4 * k));
+        const double share = (double)0.8 - (double)F32(row + 0x7c) * 0.75;
+        I32(camera + 0x48 + 4 * k) = (int32_t)((double)(I32(row + 0x60 + 4 * k) - I32(obj + 4 * k)) * share + I32(obj + 4 * k));
     }
     FUN_000338ed((uint32_t)camera + 0x54, obj, (uint32_t)camera + 0x48);
     F32(camera + 0x5c) = F32(row + 0x74);
@@ -7737,11 +7737,11 @@ static void FUN_00013a8e(int camera, uint32_t r1, uint32_t r2, uint32_t r3)
 {
     (void)r1;
     const uint32_t row = (uint32_t)camera + (uint32_t)I32(camera + 0x24) * 0x20u, obj = U32(U32(camera + 0xadc) + 0x990);
-    I32(camera + 0x48) = (int32_t)((long double)F32(row + 0x7c) * 500.0f + 1320.0);
-    I32(camera + 0x4c) = (int32_t)((long double)F32(row + 0x7c) * 200.0f + 550.0);
+    I32(camera + 0x48) = (int32_t)((double)F32(row + 0x7c) * 500.0f + 1320.0);
+    I32(camera + 0x4c) = (int32_t)((double)F32(row + 0x7c) * 200.0f + 550.0);
     I32(camera + 0x50) = 0;
     const uint32_t sp = s2_sp, turned = s2_push(12);
-    FUN_00010388((int)turned, camera + 0x48, r2, r3, (float)((long double)F32(row + 0x70) + (float)3.14159274f));
+    FUN_00010388((int)turned, camera + 0x48, r2, r3, (float)((double)F32(row + 0x70) + (float)3.14159274f));
     for (uint32_t k = 0; k < 3; k++) I32(camera + 0x48 + 4 * k) = I32(obj + 4 * k) + I32(turned + 4 * k);
     s2_sp = sp;
     FUN_000338ed((uint32_t)camera + 0x54, obj, (uint32_t)camera + 0x48);
@@ -7754,9 +7754,9 @@ static void FUN_00013a8e(int camera, uint32_t r1, uint32_t r2, uint32_t r3)
 #define HOOK_14dc0
 static double FUN_00014dc0(float a, float b)
 {
-    float d = (float)((long double)a - b);
-    while (s2_bits(d) > 0x40490fdb) d = (float)((long double)d + -(float)6.28318548f);
-    while (d < -(float)3.14159274f) d = (float)((long double)d + (float)6.28318548f);
+    float d = (float)((double)a - b);
+    while (s2_bits(d) > 0x40490fdb) d = (float)((double)d + -(float)6.28318548f);
+    while (d < -(float)3.14159274f) d = (float)((double)d + (float)6.28318548f);
     return (double)d;
 }
 
@@ -7776,10 +7776,10 @@ static void FUN_0001f697(int car, int by)
     const int gear = I32(car + 0xc7c) + by;
     if (gear > I32(car + 0x68) || gear < 0 || by == 0 || F32(car + 0x140) > 0.0f) return;
     I32(car + 0xc7c) = gear;
-    long double revs = (long double)F32(0x112e24u + 4u * (uint32_t)gear) * (double)0.7;
+    double revs = (double)F32(0x112e24u + 4u * (uint32_t)gear) * (double)0.7;
     revs *= F32(car + 0x60);
-    revs *= (long double)F32(car + 0x4fc) / F32(car + 0x5c);
-    revs += (long double)F32(car + 0xc78) * (double)0.3;
+    revs *= (double)F32(car + 0x4fc) / F32(car + 0x5c);
+    revs += (double)F32(car + 0xc78) * (double)0.3;
     F32(car + 0xc78) = (float)revs;
     F32(car + 0x140) = 0.5f;
 }
@@ -7797,14 +7797,14 @@ static void FUN_0001f697(int car, int by)
  *   (0: the computer drives), +0x6b0 the road's kind under it, +0x4f0 / +0x74c in a tunnel now /
  *   when the sound was last chosen, +0x990 its place's record.
  */
-static long double s2r_sq(long double x) { return x * x; }       /* (the game's pow(x, 2): one product, 0xb0005) */
+static double s2r_sq(double x) { return x * x; }       /* (the game's pow(x, 2): one product, 0xb0005) */
 #define HOOK_1f756
 static void FUN_0001f756(int car)
 {
     const float step = F32(0x133350), raw = F32(0x133354);
     /* an automatic's change settles by the raw time */
     if (I32(car + 0x64) == 1) {
-        F32(car + 0x140) = (float)((long double)F32(car + 0x140) - raw);
+        F32(car + 0x140) = (float)((double)F32(car + 0x140) - raw);
         if (0.0f > F32(car + 0x140)) F32(car + 0x140) = 0.0f;
     }
     /* the gearbox: only while the race runs (0x11f0a8 & 0x20); else neutral */
@@ -7821,55 +7821,55 @@ static void FUN_0001f756(int car)
            the grip) at full throttle with the wheels gripping (over 0.89); down under 0.55 (plus
            a tenth of the grip) at full throttle, never into neutral */
         if (I32(car + 0xc7c) == 0) { F32(car + 0x140) = 0.5f; I32(car + 0xc7c) = 1; }
-        const long double most = F32(car + 0x60), grip = F32(car + 0x1ec), revs = F32(car + 0xc78);
+        const double most = F32(car + 0x60), grip = F32(car + 0x1ec), revs = F32(car + 0xc78);
         if (revs > most * (double)0.8 - grip * (double)0.1) {
-            if (U32(car + 0x510) == 0x3f800000u && fabsl((long double)F32(car + 0xc34)) > (double)0.89) FUN_0001f697(car, 1);
+            if (U32(car + 0x510) == 0x3f800000u && fabs((double)F32(car + 0xc34)) > (double)0.89) FUN_0001f697(car, 1);
         } else if (revs < most * (double)0.55 + grip * (double)0.1 && I32(car + 0xc7c) > 1 && U32(car + 0x510) == 0x3f800000u)
             FUN_0001f697(car, -1);
     }
     /* no more than 1.1 of the most revs */
-    if ((long double)F32(car + 0xc78) > (long double)F32(car + 0x60) * (double)1.1) F32(car + 0xc78) = (float)((long double)F32(car + 0x60) * (double)1.1);
+    if ((double)F32(car + 0xc78) > (double)F32(car + 0x60) * (double)1.1) F32(car + 0xc78) = (float)((double)F32(car + 0x60) * (double)1.1);
     const int gear = I32(car + 0xc7c);
-    const long double ratio = gear >= 0 ? F32(0x112e24u + 4u * (uint32_t)gear) : 0.0L;
+    const double ratio = gear >= 0 ? F32(0x112e24u + 4u * (uint32_t)gear) : 0.0;
     /* in gear with the throttle open, the revs follow the wheels as far as they grip: a share w of
        the way each frame (4 x the step x the grip, at most all of it) */
     if (gear != 0 && 0.0f < F32(car + 0x510)) {
-        long double w = fabsl((long double)F32(car + 0xc34)) * ((long double)step * 4.0f);
-        if (1.0L <= w) w = 1.0L;
+        double w = fabs((double)F32(car + 0xc34)) * ((double)step * 4.0f);
+        if (1.0 <= w) w = 1.0;
         const float wf = (float)(double)w;
-        long double wheels = (long double)wf * F32(car + 0x500);
-        wheels *= fabsl(cosl((long double)F32(car + 0x4d4)));
-        wheels *= (long double)F32(car + 0x60) / F32(car + 0x5c);
+        double wheels = (double)wf * F32(car + 0x500);
+        wheels *= fabs(cos((double)F32(car + 0x4d4)));
+        wheels *= (double)F32(car + 0x60) / F32(car + 0x5c);
         wheels *= ratio;
-        F32(car + 0xc78) = (float)(wheels + (1.0L - wf) * F32(car + 0xc78));
+        F32(car + 0xc78) = (float)(wheels + (1.0 - wf) * F32(car + 0xc78));
     }
     /* the engine's pull at these revs: a curve of the revs' share r of the most, by the gear */
-    const float r = (float)((long double)F32(car + 0xc78) / F32(car + 0x60));
-    const long double c = gear != 0 ? (double)1.6 : 1.5;
-    float pull = (float)((1.0L - s2r_sq(ratio * (double)0.22 + ((long double)r * c + -1.0))) * s2r_sq(ratio) * (double)0.8);
-    if (0.0f > pull) pull = (float)((long double)pull * 2.0f);
+    const float r = (float)((double)F32(car + 0xc78) / F32(car + 0x60));
+    const double c = gear != 0 ? (double)1.6 : 1.5;
+    float pull = (float)((1.0 - s2r_sq(ratio * (double)0.22 + ((double)r * c + -1.0))) * s2r_sq(ratio) * (double)0.8);
+    if (0.0f > pull) pull = (float)((double)pull * 2.0f);
     /* less with damage over 1: by 0.3 of the excess */
     float hurt = 0.0f;
-    if (0.0L < (long double)F32(car + 8) + -1.0f) hurt = (float)((long double)F32(car + 8) + -1.0f);
-    float force = (float)((long double)pull * F32(car + 0x60) * F32(car + 0x1ec) * F32(car + 0x70) * (1.0L - (long double)hurt * (double)0.3));
+    if (0.0 < (double)F32(car + 8) + -1.0f) hurt = (float)((double)F32(car + 8) + -1.0f);
+    float force = (float)((double)pull * F32(car + 0x60) * F32(car + 0x1ec) * F32(car + 0x70) * (1.0 - (double)hurt * (double)0.3));
     /* what holds the revs back: the wheels' load in gear, and a fifth of the most revs always */
     float load = 0.0f;
     if (gear != 0) load = (float)(ratio * 0.5 * F32(car + 0xc34) * F32(car + 0x510) * F32(car + 0x60) * F32(car + 0x500) / F32(car + 0x5c));
-    load = (float)(double)((long double)F32(car + 0x60) * (double)0.2 + (double)load);
-    force = (float)((long double)force - load);
-    F32(car + 0xc78) = (float)((long double)step * force + F32(car + 0xc78));
+    load = (float)(double)((double)F32(car + 0x60) * (double)0.2 + (double)load);
+    force = (float)((double)force - load);
+    F32(car + 0xc78) = (float)((double)step * force + F32(car + 0xc78));
     if (0.0f > F32(car + 0xc78)) F32(car + 0xc78) = 0.0f;
     else if (0.0f < F32(car + 0x510)) {
-        if ((long double)F32(car + 0xc78) > (long double)F32(car + 0x60) * (double)0.98) F32(car + 0xc78) = (float)((long double)F32(car + 0x60) * (double)0.98);
+        if ((double)F32(car + 0xc78) > (double)F32(car + 0x60) * (double)0.98) F32(car + 0xc78) = (float)((double)F32(car + 0x60) * (double)0.98);
     } else if (F32(car + 0xc78) > F32(car + 0x60)) F32(car + 0xc78) = F32(car + 0x60);
     /* the speed the engine turns the wheels at */
     if (gear != 0) {
         if (0.0f < F32(car + 0x510)) {
-            F32(car + 0x4fc) = (float)((long double)F32(car + 0xc78) / ratio * ((long double)F32(car + 0x5c) / F32(car + 0x60)));
-            if (U8(car + 0x4c) & 0x10) F32(car + 0x4fc) = (float)((long double)F32(car + 0x4fc) + -2.5f);
-            if (!U32(car + 0xb4)) F32(car + 0x4fc) = (float)((long double)F32(car + 0x4fc) - F32(car + 0x48));
+            F32(car + 0x4fc) = (float)((double)F32(car + 0xc78) / ratio * ((double)F32(car + 0x5c) / F32(car + 0x60)));
+            if (U8(car + 0x4c) & 0x10) F32(car + 0x4fc) = (float)((double)F32(car + 0x4fc) + -2.5f);
+            if (!U32(car + 0xb4)) F32(car + 0x4fc) = (float)((double)F32(car + 0x4fc) - F32(car + 0x48));
         }
-        if (I32(car + 0x4fc) < 0x41200000 && (long double)F32(car + 0x1ec) < (double)0.1) F32(car + 0x4fc) = 0.0f;   /* (under 10 -- the bits as a whole number -- and hardly gripping) */
+        if (I32(car + 0x4fc) < 0x41200000 && (double)F32(car + 0x1ec) < (double)0.1) F32(car + 0x4fc) = 0.0f;   /* (under 10 -- the bits as a whole number -- and hardly gripping) */
     } else F32(car + 0x4fc) = F32(car + 0x500);
     if (F32(car + 0xc78) > F32(car + 0x60)) F32(car + 0xc78) = F32(car + 0x60);
     else if (0.0f > F32(car + 0xc78)) F32(car + 0xc78) = 0.0f;
@@ -7891,11 +7891,11 @@ static void FUN_0001f756(int car)
     U32(0x124280) = U32(car);
     U32(0x124284) = U32(cam + 0x48);
     U32(0x124288) = U32(cam + 0x50);
-    F32(0x12428c) = (float)((long double)F32(cam + 0x58) + -(float)3.14159274f);
+    F32(0x12428c) = (float)((double)F32(cam + 0x58) + -(float)3.14159274f);
     U32(0x124290) = U32(U32(car + 0x990));
     U32(0x124294) = U32(U32(car + 0x990) + 8);
     I32(0x124298) = 50000;
-    F32(0x12429c) = (float)((long double)F32(car + 0xc78) / F32(car + 0x60) * 2.0f);
+    F32(0x12429c) = (float)((double)F32(car + 0xc78) / F32(car + 0x60) * 2.0f);
     FUN_000af168(U32(0x124274), 0x124280u);
 }
 #endif

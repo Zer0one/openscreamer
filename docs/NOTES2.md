@@ -964,7 +964,9 @@ same steps and controls frame by frame (`OS_S2SCRIPT`, `OS_S2CLOCK`) and prints 
    stored. The converted routines were computing float expressions in floats, which decides
    differently which whole number a place is cut to. `s2_hooks.c` is now compiled
    `-mfpmath=387 -fexcess-precision=standard` and `S2_FPU_IN` sets the same control word
-   (x86 only — other processors: not done). `tools/s2emu.py` took the wrong word (0x37f) at
+   (x86 only — other processors: not done). **Since 24 December 2026 the sums are written in
+   `double`, which is those 53 bits on every processor, and neither the options nor
+   `S2_FPU_IN` are there any more (`docs/ENGINE_ARCHITECTURE.md` 3.3).** `tools/s2emu.py` took the wrong word (0x37f) at
    first; with the right one and `--hooks` (the port's answers about the track replayed to
    the program's code) a four-car race on the real track stays within a few units for ten
    seconds, and the player alone through repeated wall hits is the same to the unit.
@@ -2344,6 +2346,8 @@ interpreter.
   `long double` in the machine code's order; a value rounded to a float only where the game
   stores a DWORD, to a double where it stores a QWORD; the game's constants as the size it reads
   (0.3 a double is not 0.3 a float); the x87's sine, cosine, arc tangent at 64 bits (cosl ...).
+  (Since 24 December 2026 `double` in place of `long double`, and the program's own sine, cosine and
+  arc tangent, `common/maths.h`.)
 - **Checked two ways:** (1) every car's whole record every frame on ten fixed races (`OS_S2TRACEFILE`
   with `OS_S2REPLAYTEST` on the seven tracks, fog, night; and the DOSBox recording's inputs through
   the race frame) against the same before the change -- the same to the byte, or different only

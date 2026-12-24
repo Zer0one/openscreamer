@@ -228,7 +228,7 @@ endif()
 # others' code, taken as it is: their warnings are not ours to mend
 set_source_files_properties(src/common/third_party/decoders.c PROPERTIES COMPILE_OPTIONS "-w")
 # Screamer 2's race and menu routines: the game's own, written by hand (src/screamer2/routines/s2_routines.h, docs/NOTES2.md
-# S2-8), the sums done on the x87 as the game's are.  S2_REFERENCE (the developer's): instead the
+# S2-8), the sums at 53 bits as the game's are.  S2_REFERENCE (the developer's): instead the
 # routines converted to C from the game's program (src/screamer2/routines/s2_gen.inc, made by tools/s2c.py -- NOT in
 # the repository, never published), the reference the hand-written ones are checked against.
 option(S2_REFERENCE "Screamer 2 from the converted routines (src/screamer2/routines/s2_gen.inc, the developer's reference)" OFF)
@@ -252,9 +252,6 @@ set(S2_OPTS "-fno-strict-aliasing")
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
   # Preserve the explicitly ordered sums; an FMA rounds only once.
   list(APPEND S2_OPTS "-ffp-contract=off")
-endif()
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i[3-6]86")
-  list(APPEND S2_OPTS "-mfpmath=387" "-fexcess-precision=standard")
 endif()
 set_source_files_properties(src/screamer2/s2_sim.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
 # Rally's standalone simulation service also uses explicitly ordered double sums.

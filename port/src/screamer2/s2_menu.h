@@ -71,7 +71,7 @@ static uint32_t s2m_malloc(uint32_t n) { return s2_menu_last_block = s2_menu_all
 #define HOOK_ae762
 #define FUN_000ae762(s, ...) ((uint32_t)atoi((const char *)MP((uint32_t)(s))))
 #define HOOK_ae758                     /* atof (its number in ST0) */
-#define FUN_000ae758(s, ...) ((long double)atof((const char *)MP((uint32_t)(s))))
+#define FUN_000ae758(s, ...) ((double)atof((const char *)MP((uint32_t)(s))))
 #define HOOK_ae7cf                     /* strstr */
 static uint32_t FUN_000ae7cf(uint32_t s, uint32_t t) { const char *a = (const char *)MP(s), *f = strstr(a, (const char *)MP(t)); return f ? s + (uint32_t)(f - a) : 0; }
 #define FUN_000ae698(n, ...) s2m_malloc((uint32_t)(n))

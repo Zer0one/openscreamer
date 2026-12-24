@@ -772,7 +772,7 @@ static int s2_menu_left(void)
     if (s2_menu_window_gone) {
         s2_menu_window_gone = 0;
         s2_sp = STACK_AT;
-        S2_FPU_IN; FUN_000331dc(); S2_FPU_OUT;
+        FUN_000331dc();
     }
     return s2_menu_exit_code;
 }
@@ -781,13 +781,10 @@ static int s2_menu_left(void)
    resolution changes and engine errors unwind the loop through s2_menu_out. */
 static int s2_menu_loop(void)
 {
-    S2_FPU_IN;
     if (setjmp(s2_menu_out)) {
-        S2_FPU_OUT;
         return s2_menu_left();
     }
     FUN_00038540();
-    S2_FPU_OUT;
     int code = s2_menu_left();
     os_return_to_launcher();
     return code;
@@ -854,10 +851,6 @@ static void s2_hooks_set(void) { }
 #define FUN_00012dff(a, b)       ((void)(a), (void)(b))
 #define FUN_00012d00(a, b)       ((void)(a), (void)(b))
 static void s2_gen_tables(void) { }
-#undef S2_FPU_IN
-#undef S2_FPU_OUT
-#define S2_FPU_IN  (void)0
-#define S2_FPU_OUT (void)0
 #endif
 
 /* ------------------------------------------------------------------ a race */
@@ -1350,7 +1343,7 @@ void s2_replay_next_car(void)
 {
     if (!(U32(0x130d10) & 0x100) || (U8(CAR(I32(0x11f0d0)) + 0x4c) & 1)) return;
     I32(0x11f0c8) = (I32(U32(CAMERA + 0xadc)) + 1) % I32(0x130c48);
-    S2_FPU_IN; FUN_00012d00((int)CAMERA, (int)CAR(I32(0x11f0c8))); S2_FPU_OUT;
+    FUN_00012d00((int)CAMERA, (int)CAR(I32(0x11f0c8)));
 }
 
 /*
@@ -1813,11 +1806,9 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     }
     F32(0x133350) = F32(0x133354) = 0.02f;
     {
-        S2_FPU_IN;
         int bad = 0;
         FUN_0004b016();
         for (int i = 0; i < ncars && !bad; i++) bad = FUN_0002f519((int)CAR(i), S2_TMP, 1, i) != 0;
-        S2_FPU_OUT;
         if (bad) return 0;
         if (getenv("OS_S2GHOSTLOG")) for (int i = 0; i < ncars; i++) printf("ghost: set up, mode %u: car %d at %d %d, heading %.3f, controls 0x%x, slot %d\n", U32(0x130d10), i, I32(CAR(i) + 0x4d8), I32(CAR(i) + 0x4e0), (double)F32(CAR(i) + 0x4e8), U32(CAR(i) + 0xb4), I32(ENTRY(i) + 0x10));
     }
@@ -1858,9 +1849,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
             }
         }
         if (f) fclose(f);
-        S2_FPU_IN;
         if (FUN_00030b29(1, 0)) { fprintf(stderr, "screamer 2: the obstacles could not all be made\n"); I32(0x126d4c) = 0; }
-        S2_FPU_OUT;
     }
     s2_anims_start(track);
     /* the trackside cameras (0x14d00): CAMERASn.MCM is their number, then 0x20 bytes each --
@@ -1985,7 +1974,7 @@ void s2_put(int i, int x, int y, float heading)
 {
     I32(CAR(i) + 0x4d8) = x; I32(CAR(i) + 0x4e0) = y; I32(CAR(i) + 0x4dc) = 0;
     F32(CAR(i) + 0x4e8) = heading;
-    { S2_FPU_IN; FUN_0001d9fc((int)CAR(i)); S2_FPU_OUT; }
+    FUN_0001d9fc((int)CAR(i));
     memcpy(MP(CAR(i) + 0x734), MP(CAR(i) + 0x4d8), 0x25c);   /* (the frame before: 0x2f519) */
 }
 
@@ -2144,7 +2133,6 @@ static void s2_bend(void)
 
 void s2_frame(float step)
 {
-    S2_FPU_IN;
     F32(0x133350) = step; F32(0x133354) = s2_raw_step >= 0.0f ? s2_raw_step : step;
     /* the program's clock of hundredths, which its timer runs: the race takes from it the side a
        puff is scattered to (0x204af) and the sparks' chances (0x2aeb9).  It goes by the race's own
@@ -2166,7 +2154,6 @@ void s2_frame(float step)
     }
     FUN_00012dff((int)CAMERA, 1);                         /* (0x2b873: before each picture) */
     if (I32(0x11f0c4)) { I32(U32(0x1192fc) + 0xae4) = 5; FUN_00012dff((int)U32(0x1192fc), 1); }   /* (and the mirror's) */
-    S2_FPU_OUT;
     s2_bend();
     if (U32(0x130d10) & 8) {
         s2_kept *k = s2_keep();
