@@ -154,7 +154,9 @@ the original's order.
 3. Each engine owns its state in a block the caller holds. Starting, stopping and starting again
    needs no restore of the program's data.
 4. Code is shared only where the original programs are proven to agree, and the proof is cited
-   beside it. Two games that look alike keep two implementations. Simulations are never merged.
+   beside it. Two games that look alike keep two implementations. The physics, the opponents and
+   the race rules of the three engines stay separate. Any other piece is merged only when it is the
+   same in the original programs **and** the reference set stays identical (decision 5 of section 8).
 5. The same task has the same file name, the same entry points and the same order of calls in
    the three engines, so that knowing one is knowing where to look in the others.
 6. The standalone is one of the hosts. Nothing is written for a Libretro core alone.
@@ -507,6 +509,9 @@ correction that is ported, since upstream has published nothing after the merge 
    take it out of `main`, as was done for Screamer 4x4. **Decided: archive, under the tag
    `archive/mister`; it can come back as a host folder** (3.6 says what it needs).
 4. **Order.** A0 to A4 before Screamer 2's two players and the CONTROLS page. **Decided: yes.**
+5. **Merging.** The three engines stay separate for physics, opponents and race rules. Another piece
+   is merged only when it is the same in the original programs and the reference set stays identical.
+   **Decided: yes** (24 December 2026). The search for such pieces comes after A4.
 
 Still open from before, and not needed until A4: where the core's adapter lives. With hosts as
 folders, `port/src/host/libretro` inside the fork becomes the natural place.
