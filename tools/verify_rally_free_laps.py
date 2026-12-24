@@ -89,7 +89,7 @@ def collect(binary,data,root,name,backend):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--binary',type=Path,default=Path('/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer'))
+    p.add_argument('--binary',type=Path,default=Path('build/macos-arm64/openscreamer'))
     p.add_argument('--data',type=Path,default=Path('build/assessment/series/rally-cd'))
     p.add_argument('--output',type=Path,default=Path('build/verification/rally-f2/free-sectors/live-laps.json'))
     a=p.parse_args();rows={}

@@ -16,7 +16,7 @@ from verify_rally_visibility import descriptor
 
 BUILD = Path('build/macos-arm64').resolve()
 DATA = Path('build/assessment/series/rally-cd').resolve()
-BUNDLE = Path('/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer')
+BUNDLE = Path('build/macos-arm64/openscreamer')
 EVIDENCE = Path('build/verification/rally-f5/indexed-races.json')
 
 

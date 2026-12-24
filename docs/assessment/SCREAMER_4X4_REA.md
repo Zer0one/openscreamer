@@ -35,7 +35,7 @@ The selected native reference is `Screamer4x4_gl.exe`, SHA-256
 The Glide and D3D PE import inventories are also retained. Cross-renderer
 function equivalence has not been established.
 
-REA source is installed at `/Users/andrea/dev/rea`, revision
+REA source is installed at `../rea`, revision
 `3676ec632bfbe4fde2f5303daa0d9261072ce04a`; the scoped runtime uses published
 `rea-agents@6.9.0`, Node 24.22.3 and Ghidra 12.2 with JDK 25. The scoped native
 doctor passed. No global Node installation or Codex MCP configuration changed.
@@ -129,7 +129,7 @@ From the repository, with the existing POD native-glide build and local evidence
 
 ```sh
 python3 tools/assess_s4x4_pod.py \
-  --pod /Users/andrea/dev/pod-recomp \
+  --pod ../pod-recomp \
   --evidence build/assessment/screamer4x4/rea-evidence \
   --output build/assessment/screamer4x4/pod-reuse \
   --hle --gpu \
@@ -183,9 +183,9 @@ content traces, generated code and result.json. Reproduce from the repository
 using the Python environment that supplies Capstone for POD:
 
 ```sh
-/Users/andrea/dev/pod-recomp/work/venv/bin/python tools/s4x4_startup.py \
+../pod-recomp/work/venv/bin/python tools/s4x4_startup.py \
   build/assessment/series/4x4-gog/app/Screamer4x4_gl.exe \
-  --pod /Users/andrea/dev/pod-recomp \
+  --pod ../pod-recomp \
   --output build/assessment/screamer4x4/startup/reproduction
 ```
 
@@ -442,9 +442,9 @@ directory. The assessment build also uses Homebrew FFmpeg, SDL2, and the
 existing POD ARM64 runtime and lift environment.
 
 ```sh
-/Users/andrea/dev/pod-recomp/work/venv/bin/python tools/s4x4_startup.py \
+../pod-recomp/work/venv/bin/python tools/s4x4_startup.py \
   build/assessment/series/4x4-gog/app/Screamer4x4_gl.exe \
-  --pod /Users/andrea/dev/pod-recomp \
+  --pod ../pod-recomp \
   --rea-catalog build/assessment/screamer4x4/gl/startup-rea/catalog.json \
   --range 401000-4d7000 --expect-page 9 \
   --menu-input 320:173,320:150,500:438,320:126,500:438 \
@@ -648,15 +648,15 @@ After Accept, the original frontend wrote the team and displayed championship st
 
 ### F4 standalone installation and launcher
 
-The installed app is `/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app`. The SCREAMER 4X4 row appears when the launcher finds a hash-supported OpenGL executable and its matching ARM64 runtime. The two executables are in Contents/MacOS as screamer4x4-gog and screamer4x4-cd. The launcher starts a separate process, pauses its audio, waits while pumping native events and restores its own window on return. It stores the selected row as game=8. The runtime log is screamer4x4.log in the OpenScreamer preferences directory.
+The installed app is `OpenScreamer.app`. The SCREAMER 4X4 row appears when the launcher finds a hash-supported OpenGL executable and its matching ARM64 runtime. The two executables are in Contents/MacOS as screamer4x4-gog and screamer4x4-cd. The launcher starts a separate process, pauses its audio, waits while pumping native events and restores its own window on return. It stores the selected row as game=8. The runtime log is screamer4x4.log in the OpenScreamer preferences directory.
 
-Content lives outside the app in `/Volumes/MacBook External Drive/Retro/_Media/Microsoft - Windows/Games (_Custom)/OpenScreamer/`, with screamer4x4 and screamer4x4-cd symlinks beside the installed app. Automatic discovery prefers GOG. Set OS_SCREAMER4X4_DATA to an edition directory to select it explicitly. The game writes its original settings and saves in that content directory. 4x4 uses its original OpenGL path. The launcher's shared renderer/backend selection resolves to this supported path. Alt+Enter or Command+Enter toggles fullscreen. The initial fullscreen state follows the launcher.
+Content lives outside the app in a private folder, with screamer4x4 and screamer4x4-cd symlinks beside the installed app. Automatic discovery prefers GOG. Set OS_SCREAMER4X4_DATA to an edition directory to select it explicitly. The game writes its original settings and saves in that content directory. 4x4 uses its original OpenGL path. The launcher's shared renderer/backend selection resolves to this supported path. Alt+Enter or Command+Enter toggles fullscreen. The initial fullscreen state follows the launcher.
 
 Build the two runtime inventories using POD's existing lifting environment, its staged win32hle and the matching original executables. The JSON inventories contain the addresses translated for this playable scope. Generated C and game data remain in ignored build directories.
 
 ```sh
-/Users/andrea/dev/pod-recomp/work/venv/bin/python tools/s4x4_startup.py /path/to/GOG/Screamer4x4_gl.exe --pod /Users/andrea/dev/pod-recomp --output build/s4x4/gog --seed-result tools/s4x4_gog_runtime.json --object-tables --build-only
-/Users/andrea/dev/pod-recomp/work/venv/bin/python tools/s4x4_startup.py /path/to/CD/Screamer4x4_gl.exe --pod /Users/andrea/dev/pod-recomp --output build/s4x4/cd --seed-result tools/s4x4_cd_runtime.json --object-tables --build-only
+../pod-recomp/work/venv/bin/python tools/s4x4_startup.py /path/to/GOG/Screamer4x4_gl.exe --pod ../pod-recomp --output build/s4x4/gog --seed-result tools/s4x4_gog_runtime.json --object-tables --build-only
+../pod-recomp/work/venv/bin/python tools/s4x4_startup.py /path/to/CD/Screamer4x4_gl.exe --pod ../pod-recomp --output build/s4x4/cd --seed-result tools/s4x4_cd_runtime.json --object-tables --build-only
 cmake --build build/macos-arm64 -j4
 python3 tools/bundle_macos.py --s4x4-build build/s4x4
 ```
@@ -748,17 +748,17 @@ in ignored build directories. To reproduce from existing native builds:
 
 ```sh
 python3 tools/verify_s4x4_assets.py --edition gog --build build/s4x4/gog \
-  --game /path/to/GOG --pod /Users/andrea/dev/pod-recomp \
+  --game /path/to/GOG --pod ../pod-recomp \
   --output build/assessment/screamer4x4/f1-reference/gog
 python3 tools/verify_s4x4_assets.py --edition cd --build build/s4x4/cd \
-  --game /path/to/CD --pod /Users/andrea/dev/pod-recomp \
+  --game /path/to/CD --pod ../pod-recomp \
   --output build/assessment/screamer4x4/f1-reference/cd
 python3 tools/s4x4_materials.py /path/to/GOG/Game.cod /path/to/GOG/Patch12.cod \
   --native build/assessment/screamer4x4/f1-reference/gog \
   --texel-reference build/assessment/screamer4x4/f1-reference/gog \
   --output build/assessment/screamer4x4/f1-reference/gog/validation.json
 python3 tools/s4x4_asset_scene.py /path/to/GOG/Game.cod /path/to/GOG/Patch12.cod \
-  --pod /Users/andrea/dev/pod-recomp \
+  --pod ../pod-recomp \
   --output build/assessment/screamer4x4/f1-scene/gog
 ```
 

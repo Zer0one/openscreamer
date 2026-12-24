@@ -2,7 +2,7 @@
 
 > **Stato corrente, 2026-11-17:** R3/R4 riaperti per ripristino fedele delle routine originali. Percentuale complessiva **N/D**; le accettazioni sotto riportate sono evidenze storiche limitate ai rispettivi casi. R5 richiede ricertificazione dopo il ripristino. Roadmap e criteri attivi: [revisione della recomp](SCREAMER_RALLY_RECOMP_ROADMAP.md), [registro v2](SCREAMER_RALLY_RECOMP_REVIEW.json).
 
-The ARM64 application is installed at `/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app`. Open it from Finder. The sibling `screamer`, `screamer2` and `screamerrally` symlinks point to content under `/Volumes/MacBook External Drive/Retro/_Media/PC (Microsoft - MS-DOS)/Games (_Custom)/OpenScreamer`. Keep the external drive mounted.
+The ARM64 application is installed as `OpenScreamer.app`. Open it from Finder. The sibling `screamer`, `screamer2` and `screamerrally` symlinks point to the private content folder. Keep the volume that holds it mounted.
 
 Rally uses its original CONFIG, DATA and GFX folders plus the prepared music folder. All 86 installed content files match their source SHA-256 hashes. The installed application carries its SDL libraries and licence notices. Application discovery and Rally launch were observed through Finder.
 

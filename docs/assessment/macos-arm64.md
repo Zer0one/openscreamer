@@ -21,7 +21,7 @@ program resets global memory between parts. A thin wrapper around `main()` is in
 
 ## Scope and fork structure
 
-- Local repository: `/Users/andrea/dev/open-screamer`, single local branch `main`, with
+- Local repository: `open-screamer`, single local branch `main`, with
   `upstream` pointing at `ItsDanik/openscreamer`. Keep personal changes on this one branch;
   no separately maintained mirror/master branch is needed.
 - Preserve upstream layout, source names, version calculation, licences and game-data rules.
@@ -29,7 +29,7 @@ program resets global memory between parts. A thin wrapper around `main()` is in
   performed. A read of `Zer0one/openscreamer` returned 404 through the connected GitHub API;
   no unverified `origin` was configured. When publishing the personal fork, `origin` should
   identify that fork and `upstream` should retain its present meaning.
-- The sibling `/Users/andrea/dev/open-screamer-libretro` was inspected only as an empty
+- The sibling `../open-screamer-libretro` was inspected only as an empty
   directory. It remains untouched. Future Libretro work should have separate ownership and
   explicit source provenance/pins to the standalone engine, without maintaining two
   divergent copies of the game logic.
@@ -105,7 +105,7 @@ The first isolated build printed `unknown` as its version because the copied tre
 ## Preparation for Libretro
 
 Use the existing shared Framework as a convention reference, not a runtime dependency:
-`/Users/andrea/dev/libretro-core-framework/FRAMEWORK.md`, edition 0.1.46, especially F01/F02.
+`../libretro-core-framework/FRAMEWORK.md`, edition 0.1.46, especially F01/F02.
 OpenScreamer is a game reimplementation; arcade service/NVRAM and linked-cabinet options
 must not be invented to imitate unrelated emulator cores.
 

@@ -61,7 +61,7 @@ def export(name, profile, extra):
             profile['slot'], refs, '-postScript', 'CallbackValues.java',
             profile['slot'], refs, ssa, '-postScript', 'DecompContaining.java', *seeds]
     env = dict(os.environ)
-    env.setdefault('JAVA_HOME', '/Users/andrea/dev/ghidra/jdk-25.0.5+8/Contents/Home')
+    env.setdefault('JAVA_HOME', str(Path(__file__).resolve().parents[2]/'ghidra/jdk-25.0.5+8/Contents/Home'))
     env['JAVA_TOOL_OPTIONS'] = '-Duser.home=' + str((directory/'user-home').resolve())
     log = directory / (name + '-pages-pass.log')
     with log.open('w') as stream:

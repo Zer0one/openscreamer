@@ -631,7 +631,7 @@ For F3.02 all 5,000 ordinary coefficients match the original generator in each o
 
 ```sh
 build/assessment/rally-re/venv/bin/python tools/rally_f0_page_routes.py
-build/assessment/rally-re/venv/bin/python tools/verify_rally_live_competition.py --installed /Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer --image build/assessment/rally-re/rally-fixed.bin --data build/assessment/series/rally-dec --output build/verification/rally-f3/competition-installed.json
+build/assessment/rally-re/venv/bin/python tools/verify_rally_live_competition.py --installed OpenScreamer.app/Contents/MacOS/openscreamer --image build/assessment/rally-re/rally-fixed.bin --data build/assessment/series/rally-dec --output build/verification/rally-f3/competition-installed.json
 build/assessment/rally-re/venv/bin/python tools/verify_rally_easing.py
 ```
 
@@ -659,14 +659,14 @@ Reproduce from the checkout root with the private relocated image and decoded da
 build/assessment/rally-re/venv/bin/python tools/verify_rally_collision_sweep.py --image build/assessment/rally-re/rally-fixed.bin --data build/assessment/series/rally-dec --software-family --include-3dfx --output build/verification/rally-f3/all-collisions
 build/assessment/rally-re/venv/bin/python tools/verify_rally_walls.py --image build/assessment/rally-re/rally-fixed.bin --software-family --include-3dfx --output build/verification/rally-f3/wall-contacts
 build/assessment/rally-re/venv/bin/python tools/verify_rally_particles.py --image build/assessment/rally-re/rally-fixed.bin --software-family --include-3dfx --output build/verification/rally-f3/contact-sparks
-python3 tools/verify_rally_contact_routes.py --binary /Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --output build/verification/rally-f3/installed-final
+python3 tools/verify_rally_contact_routes.py --binary OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --output build/verification/rally-f3/installed-final
 ```
 
 For F3.04 and F3.05, 84 installed runs cover seven tracks, two geometry levels and six profiles. In 420 updates each, the game issued 2,383,824 terrain, road or wall queries. From each 100-frame interval the runner takes up to three positions per service, mode, hit/miss and material. All 6,696 sampled results matched the corresponding DOS routines. Full terrain hits include the integer height, three normal components and material. F3.04 is accepted. F3.05 has 588 matched in-race wall records and 1,260 road headings. No wall or road lookup missed in these runs. The missed-nearest and retained-direction paths remain covered by the earlier isolated queries.
 
 ```sh
-python3 tools/verify_rally_compound_contacts.py --binary /Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --map build/dec/MAP7 --output build/verification/rally-f3/compound/installed.json
-build/assessment/rally-re/venv/bin/python tools/verify_rally_world_routes.py --binary /Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --assets build/assessment/series/rally-dec --output build/verification/rally-f3/world-routes.json
+python3 tools/verify_rally_compound_contacts.py --binary OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --map build/dec/MAP7 --output build/verification/rally-f3/compound/installed.json
+build/assessment/rally-re/venv/bin/python tools/verify_rally_world_routes.py --binary OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --assets build/assessment/series/rally-dec --output build/verification/rally-f3/world-routes.json
 ```
 
 The retained sweep reports are under `build/verification/rally-f3/software-collisions` and `glide-collisions`. Each report identifies the tested images by SHA-256. The installed report records the bundled executable hash.
@@ -680,7 +680,7 @@ build/assessment/rally-re/venv/bin/python tools/verify_rally_collision_separate.
 for exe in STARTL STARTH START65L START65H STRT3FX; do
   build/assessment/rally-re/venv/bin/python tools/capture_rally_ambient_reference.py "$exe" --output "build/verification/rally-f5/ambient-guest/$exe"
 done
-build/assessment/rally-re/venv/bin/python tools/verify_rally_ambient_routes.py --binary /Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --assets build/assessment/series/rally-dec --captures build/verification/rally-f5/ambient-guest --output build/verification/rally-f5/ambient-routes.json
+build/assessment/rally-re/venv/bin/python tools/verify_rally_ambient_routes.py --binary OpenScreamer.app/Contents/MacOS/openscreamer --data build/assessment/series/rally-cd --assets build/assessment/series/rally-dec --captures build/verification/rally-f5/ambient-guest --output build/verification/rally-f5/ambient-routes.json
 ```
 
 ## Original control flow and observable requirements, 24 November
@@ -843,7 +843,7 @@ Quando l'apertura restituisce “file assente”, tutti i cinque originali SR in
 Il test intercetta l'apertura e l'I/O, esegue il codice originale per il formato e scrive il risultato in memoria. I file locali sono letti in sola lettura. Per riprodurre:
 
 ```sh
-build/assessment/rally-re/venv/bin/python tools/rally_f0_choice.py --s2 /Users/andrea/dev/dosbox-x/games/s2-3dfx/CONFIG/CHOICE.DAT
+build/assessment/rally-re/venv/bin/python tools/rally_f0_choice.py --s2 ../dosbox-x/games/s2-3dfx/CONFIG/CHOICE.DAT
 ```
 
 Gli hash delle immagini, dei file, dei blocchi decodificati e dei default SR sono in `build/verification/rally-f0/choice-roundtrip.json`.
@@ -946,7 +946,7 @@ Il confronto con le priorità attuali in `glide_order` identifica la prossima so
 
 L'estensione ai quattro eseguibili video (STARTL, STARTH, START65L e START65H) ha coperto entrambi i percorsi START0 e START1 su tutti i sette CD. I 56 file si riducono a 17 binari distinti per SHA-256. Otto sono 65K. Su **8/8** sono state individuate ed eseguite le routine per la miscela del vetro, la palette di profondità e le tabelle per ombre, fumo, polvere e luce. Per binario coincidono 6.144 pesi di canale del vetro, 1.536 casi con la palette di profondità e 14.336 valori degli effetti. Il rapporto registra il percorso di ciascun eseguibile, l'hash del file e dell'immagine rilocata e gli indirizzi effettivi delle routine. La verifica degli eseguibili Redump non comporta il supporto di tutti i CD nel loader. [Verifica riproducibile](../../tools/verify_s2_redump_video.py)
 
-Sul volume My Passport, in `Downloads/Retro/IBM - PC compatible/Games [Redump]/S`, sono state verificate sette edizioni. Per ciascuna sono stati letti entrambi gli eseguibili dalla traccia dati dello ZIP. Il test usa il loader del fork in `port/src/s2_exe.c` per verificare anche l'immagine caricata. I risultati per singolo disco, con percorso ISO, dimensione e SHA-256, sono in `build/verification/rally-f0/s2-redump/`.
+In un archivio privato di immagini disco sono state verificate sette edizioni. Per ciascuna sono stati letti entrambi gli eseguibili dalla traccia dati dello ZIP. Il test usa il loader del fork in `port/src/s2_exe.c` per verificare anche l'immagine caricata. I risultati per singolo disco, con percorso ISO, dimensione e SHA-256, sono in `build/verification/rally-f0/s2-redump/`.
 
 | File CUE con gli stessi due eseguibili | Percorso sul CD | Byte | MD5 del file | FNV-1a dell'immagine |
 | --- | --- | ---: | --- | --- |

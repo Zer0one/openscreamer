@@ -47,7 +47,7 @@ def export(name, old, seeds):
             '-postScript','FunctionCandidates.java',old['layout'],str(target.resolve()),
             '-max-cpu','2','-log',str((DEST/(name+'-ghidra.log')).resolve()),
             '-scriptlog',str((DEST/(name+'-script.log')).resolve())]
-    env = dict(os.environ,JAVA_HOME='/Users/andrea/dev/ghidra/jdk-25.0.5+8/Contents/Home',
+    env = dict(os.environ,JAVA_HOME=os.environ.get('JAVA_HOME',str(Path(__file__).resolve().parents[2]/'ghidra/jdk-25.0.5+8/Contents/Home')),
                JAVA_TOOL_OPTIONS='-Duser.home='+str((directory/'user-home').resolve()))
     with log.open('w') as stream:
         subprocess.run(args,stdout=stream,stderr=subprocess.STDOUT,check=True,env=env)

@@ -8,10 +8,10 @@ of original-Voodoo pixel accuracy or extended gameplay certification.
 DOSBox-X 2026.10.01 was built natively for ARM64 from tag
 `dosbox-x-v2026.10.01`, commit
 `b6abbd5980a885f5f310a4088c59a8688d1b116c`. The checkout is
-`/Users/andrea/dev/dosbox-x/source`; the separate source-built application is
-`/Users/andrea/dev/dosbox-x/diagnostic/DOSBox-X Diagnostic.app`.
+`../dosbox-x/source`; the separate source-built application is
+`../dosbox-x/diagnostic/DOSBox-X Diagnostic.app`.
 The original official application remains in
-`/Users/andrea/Retro/Apps/DOSBox-X/Stable/DOSBox-X.app`.
+`DOSBox-X/Stable/DOSBox-X.app`.
 
 The source build enables the ordinary debugger and SDL_net control channel,
 without heavy per-instruction debugging. Local additions catalogue up to 512
@@ -185,7 +185,7 @@ were added to the renderer boundary, and no Libretro core was implemented.
 
 ## Evidence and repeatability
 
-Private original captures are in `/Users/andrea/dev/dosbox-x/captures/`:
+Private original captures are in `../dosbox-x/captures/`:
 
 - `start65h_001.png`, `start65h_002.png`: original 65K car/reflection views.
 - `start65h_003.png`, `start65h_000.avi`: original day grid and wheelspin.

@@ -124,8 +124,8 @@ if __name__=='__main__':
     p.add_argument('editions',nargs='+')
     p.add_argument('--root',type=Path,default=Path('build/verification/rally-f2/league-prize'))
     p.add_argument('--build',type=Path,default=Path('build/macos-arm64'))
-    p.add_argument('--binary',type=Path,default=Path('/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app/Contents/MacOS/openscreamer'))
-    p.add_argument('--data',type=Path,default=Path('/Users/andrea/Retro/Apps/OpenScreamer/screamerrally'))
+    p.add_argument('--binary',type=Path,default=Path('build/macos-arm64/openscreamer'))
+    p.add_argument('--data',type=Path,default=Path('build/assessment/series/rally-cd'))
     args=p.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)

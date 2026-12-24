@@ -195,7 +195,7 @@ current viewer is not silently discarding placements at those caps.
 At the R0/R1 checkpoint, R2 started as static code analysis. The selected private reference is
 `START0/STARTL.EXE`, SHA-256
 `a8822060bfa54141952d051afd0efc05a0f1ae97dc23e78dea6cce9192f9e9de`.
-Ghidra 12.2 and Temurin 25 ARM64 were prepared below `/Users/andrea/dev/ghidra`,
+Ghidra 12.2 and Temurin 25 ARM64 were prepared below `../ghidra`,
 with the native decompiler built for macOS ARM64 from included source. The Watcom
 extension now accepts an explicit macOS settings directory. LE fixups are applied
 before analysis. Decoded function candidates, relocated operands and call edges

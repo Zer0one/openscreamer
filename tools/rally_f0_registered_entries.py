@@ -72,7 +72,7 @@ def run(name, follow_direct, callbacks=False):
            '-postScript','F0Facts.java',str((dest/(name+'-facts.json')).resolve()),
            '-max-cpu','2','-log',str((dest/(name+'-ghidra.log')).resolve()),
            '-scriptlog',str((dest/(name+'-script.log')).resolve())]
-    env=dict(os.environ,JAVA_HOME='/Users/andrea/dev/ghidra/jdk-25.0.5+8/Contents/Home',
+    env=dict(os.environ,JAVA_HOME=os.environ.get('JAVA_HOME',str(Path(__file__).resolve().parents[2]/'ghidra/jdk-25.0.5+8/Contents/Home')),
              JAVA_TOOL_OPTIONS='-Duser.home='+str((directory/'user-home').resolve()))
     log=dest/(name+'.log')
     with log.open('w') as stream:

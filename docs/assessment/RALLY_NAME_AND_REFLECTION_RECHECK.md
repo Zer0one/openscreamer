@@ -121,7 +121,7 @@ usage is shared across tasks and is not a completion percentage.
 
 ## Final local bundle
 
-Installed at `/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app`.
+Installed as `OpenScreamer.app`.
 The final packaged executable has the build UUID recorded in
 `reflections-cap90/installed.json`; signing and all 32 bundled file hashes pass.
 4x4 helpers and bundled libraries retain their preceding hashes. Four installed

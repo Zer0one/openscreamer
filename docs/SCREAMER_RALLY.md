@@ -23,7 +23,7 @@ build/macos-arm64/openscreamer -game 3 -data /path/to/screamerrally \
   -res high -renderer 3dfx -backend metal
 ```
 
-Open the installed `/Users/andrea/Retro/Apps/OpenScreamer/OpenScreamer.app` in Finder. Select **SCREAMER RALLY** on the main launcher. **OPTIONS** sets Resolution, Colors, Render and Backend for all games. Use Software with 256 or 65K, or select 3Dfx, which uses 65K automatically. **BACK** returns to the game list. The menu uses GRAF2 RGB565 artwork and restores the chosen race profile. See [installation and R5 verification](assessment/SCREAMER_RALLY_R5.md).
+Open the installed `OpenScreamer.app` in Finder. Select **SCREAMER RALLY** on the main launcher. **OPTIONS** sets Resolution, Colors, Render and Backend for all games. Use Software with 256 or 65K, or select 3Dfx, which uses 65K automatically. **BACK** returns to the game list. The menu uses GRAF2 RGB565 artwork and restores the chosen race profile. See [installation and R5 verification](assessment/SCREAMER_RALLY_R5.md).
 See [original 3Dfx arithmetic and measured limits](assessment/SCREAMER_RALLY_3DFX.md).
 `-game 3` discovers `screamerrally` beside the executable; `-data` also recognizes
 Rally automatically. Configuration uses `openscreamer.rally.cfg`; `-home DIR`
