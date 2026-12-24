@@ -181,6 +181,47 @@ Options (laps, level, detail, volumes, language, the test switches) are a table 
 values given at Start, not the process environment. The hand-over from a menu to a race happens
 inside the engine.
 
+#### The types, and what reading the three engines changed (A4, 24 December 2026)
+
+`port/src/engine/engine.h` has the types: `os_engine`, one table of entries for each game (`start`,
+`frame`, `sound`, `save_size` / `save` / `load`, `stop`), `os_start`, `os_frame_in`, `os_frame_out`.
+Before they were written, each entry of the table above was held against the three engines as
+they stand (**read**; the counts are **measured** on `1c29ce3`, lines of `port/src` with the call):
+
+| Entry | Screamer | Screamer 2 | Rally | So the contract has |
+| --- | --- | --- | --- | --- |
+| **Start**: where to begin | `s1_part`: no argument is the intro or the menu, `build/dec/MAPn n` a race; `--shot` and three numbers for the checks | `s2_part`: the same form; which menu from the options | `sr_part`: the same form, after `/NOCHECKMEM` and `/8MEGS`; up to seven arguments in the viewer | `os_start`: the arguments as they are written, `argc` and `argv`. One form serves the three; a typed "menu or race" would mean writing each part's reading of them again, which is A5's |
+| **Start**: edition and options | Asked for while running, not once: 127 `getenv` | 210 `getenv`, 12 askings of colours and renderer | 93 `getenv`, 37 askings of colours and renderer | Not arguments. The edition is `os_highcolor` / `os_renderer` and the option `OS_RES`, the options the table of `engine/options.h`: services the host answers at any moment |
+| **Inputs** | 7 places take events, 1 reads the car's controls | 5 and 1; its own menu asks from inside the game's routines | 2 and 4, and 4 that ask whether a key is held | Not an entry. Keys, events and controls stay services of the host (`host_poll`, `host_key_held`, `controls_read`); a host that is called once a picture has them ready before it calls `frame` |
+| **Frame**: time | The picture's time from the fine clock as seconds, a tenth at most (`frame_time`); physics in fiftieths | The same picture's turn; the game's own frame step | Hundredths counted from the milliseconds, and a wait until the next one | `os_frame_in.elapsed_us`: microseconds, the unit of the one clock, which each engine cuts into its own steps. Only for a loop that has become a step: a loop still reads the clock, and Rally's waits on it |
+| **Frame**: picture | Handed over with its palette, `host_picture_put`, at 6 places | 2 places, and the 26 inside its own menu's routines that come to one of them | 4 places; none without a window (the checks' captures) | `os_frame_out.picture`: one was handed over, or none. The picture itself and its size stay with `host_picture` and `host_picture_put` |
+| **Frame**: drawing left out | Possible once the race is a step | Not in its own menu, which draws from inside its routines | Possible | A switch of `frame` (`os_frame_in.draw`), not an entry of its own: an entry "draw" that every engine must answer apart from "go on" cannot be met by Screamer 2's menu |
+| **Frame**: what next | A part ends with nothing (the program ends), or names the next part, of this game or -- from the launcher's pages -- of another | The same; back to the launcher from its menus | The same; back to the launcher from its first page | `os_frame_out.next`: go on, the end with its code, or another game. The part that follows inside a game is the engine's own matter |
+| **Sound** | The common mixer | The common mixer | The common mixer, its Sound Blaster voices | One routine for the three, `snd_frames`; the entry hands it over. A device that plays by itself asks from its own thread while `frame` runs, so the entry says who keeps the order (the mixer, with `host_sound_lock`) |
+| **Stop** | `atexit` for the sound; the mark of a start in high resolution | The same | `atexit` for the sound | Lets go from anywhere. Until the state is an instance (A6) that is: the sound closed, the 3Dfx pictures let go, the program's data put back |
+
+Where the plan above was wrong or said too little, and is corrected by this:
+
+- **Inputs are not an entry** but a service, and so are the edition and the options: all three
+  engines ask for them from the middle of their work, hundreds of times, and Screamer 2's menu
+  from inside the game's own routines. Handing them in at `start` or `frame` would only store
+  them where the same code would then ask.
+- **Content stays with the host for now.** The check of a game's files is one routine of
+  `host/port.c` with a list of containers for each game; it reads through the host's container
+  reader, prints its findings and ends the process. It is not an entry of the table yet. The lists
+  belong to the engines as data, and the check must stop ending the process first: a
+  [roadmap row](../ROADMAP.md).
+- **The launcher is not an engine yet.** Its two pages are shown by Screamer's menu loop (3.4),
+  so the hand-over to another game comes out of Screamer's engine. It gets a table of its own with
+  its own loop (roadmap, "Launcher: a loop of its own").
+- **Stop does not yet forget what a game keeps for itself** between its parts in the program's
+  kept memory (Rally's menu state, Screamer 2's menu, race and replay records, the options a menu
+  left for its race). Today a game left for the launcher and chosen again finds them, and that
+  stays so. Whether a stop asked by a host should clear them is a matter of behaviour, to decide
+  when a host first needs it (the Libretro trial).
+- **`frame` says where the game is** only as far as an engine can tell (`OS_PLACE_UNKNOWN`
+  otherwise): a loop on the bridge does not know it is "the pause".
+
 ### 3.3 The host layer
 
 The only code that includes SDL or a system header:
