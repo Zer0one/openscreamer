@@ -44,9 +44,20 @@
 #include "screamer2/s2_sim.h"
 #include "screamer2/s2_test.h"
 
+static int g_s2_turns;
+
+int s2_race_turns(void)
+{
+    return g_s2_turns;
+}
+
 void s2_race_begin(int track, const char *gfxdir)
 {
     const s2_race_order *order = s2_race_order_now();      /* what this race is told (s2_race_order.h) */
+    {
+        const char *mirror = getenv("OS_MIRROR"), *updown = getenv("OS_UPDOWN");
+        g_s2_turns = order->mode & 0x80 ? 0 : (mirror && atoi(mirror) ? 0x10 : 0) | (updown && atoi(updown) ? 0x20 : 0);
+    }
     s2_laps = order->laps > 0 ? order->laps : 3;
     g_s2_track = track; g_s2_end_t = 0.0f; g_s2_end_sel = 0;
     s2_attract_start();
@@ -521,7 +532,9 @@ int s2_race(int argc, char **argv)
                 /* (the gear controls as HELD: the game changes one gear a press itself -- 0x1f756 reads
                    the key's word and waits for it to be let go, car +0x140 -- and a press handed on
                    for one picture only was lost whenever that picture ran no race step) */
-                s2_controls_pad(ct.throttle, ct.brake, ct.steer, ct.up_held, ct.down_held);
+                /* (a mirrored picture: the wheel reversed, here where the player's controls go in, so
+                   that the race and what a replay keeps of it are as with any other driving) */
+                s2_controls_pad(ct.throttle, ct.brake, g_s2_turns & 0x10 ? -ct.steer : ct.steer, ct.up_held, ct.down_held);
                 s2_race_step();
                 owed -= s2_every();
             }
@@ -552,6 +565,14 @@ int s2_race(int argc, char **argv)
         g_anim_clock = (int)(g_anim_time * 65535.0f);
         mesh_animate_all(g_anim_clock);
         s2_render(&view, &sk);
+        /* (the picture's turns, s2_race.h: the bends' arrow is drawn between the two, so that it
+           is mirrored with the scene and stays at the top and upright) */
+        if (g_s2_turns) {
+            picture_turn(0, g_s2_turns & 0x20);
+            if ((g_s2_turns & 0x10) && v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))
+                s2_flat_rows(s2_hud_bend_draw, 0.0f);
+            picture_turn(g_s2_turns & 0x10, 0);
+        }
         if (v.mode == VIEWER_RIDE && g_s2_on && (s2_mode & 0x80))
             { s2_flat_rows(s2_attract_draw, v.paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
         else if (v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))

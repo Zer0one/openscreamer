@@ -144,6 +144,16 @@ void s2_text_centred(int y, const char *str, int font, int colour, int space)   
     s2_text((320 - s2_text_wide(str, font, space)) >> 1, y, str, font, colour, space);
 }
 
+void s2_hud_bend_draw(float dt)
+{
+    s2_hud_state h;
+    (void)dt;
+    if (!g_nfont || !g_nspr) return;
+    s2_hud(&h);
+    LAY_TOP();
+    if (h.bend >= 0) s2_sprite_centred(0x32, h.bend);
+}
+
 void s2_sprite_centred(int y, int n)              /* 0x333c1 */
 {
     if (n < 0 || n >= g_nspr) return;
@@ -170,12 +180,15 @@ void s2_hud_draw(float dt)
         const float w[3] = { o->x, o->y, o->z + 500.0f };
         vtx v;
         to_view(w, &v);
+        if (s2_race_turns() & 0x10) v.x = -v.x;         /* (a mirrored picture: the car is on the other side) */
         if (v.z > 1.0f && v.z <= 20000.0f) {
             const float f = g_focal_x / (float)g_s / (v.z + g_lens_back);
             const float eye = g_cy / (float)SY / (g_rally_glide_hud ? 1.2f : 1.0f);
             /* (the high-resolution programs double the sum before they cut it to a whole number) */
             const float k = s2_screen_hi() ? 2.0f : 1.0f;
-            const int lx = (int)((150.0f + v.x * f) * k), ly = (int)((eye - v.y * f - 12.0f) * k), u = g_s / (int)k;
+            /* (an upside-down picture: the mark's place swapped top to bottom with the scene's rows) */
+            const float row = eye - v.y * f - 12.0f, rows = (float)(g_vh / SY) / (g_rally_glide_hud ? 1.2f : 1.0f), high = (float)(g_spr[0x26].h / g_s);
+            const int lx = (int)((150.0f + v.x * f) * k), ly = (int)((s2_race_turns() & 0x20 ? rows - row - high : row) * k), u = g_s / (int)k;
             if (lx * u > -20 * g_s && lx * u < 320 * g_s && ly * u > -16 * g_s && ly * u < g_vh / SY * g_s) { LAY_TOP(); hud_sprite_px(lx * u, ly * u, 0x26); }
         }
     }
@@ -386,6 +399,6 @@ void s2_hud_draw(float dt)
         if ((int)on & 1) s2_text_centred(0xf, g_s2_text[5], 0, 1, 2);
     }
     /* the start (0x45882's end): a sprite for each of the first four seconds */
-    if (h.bend >= 0) s2_sprite_centred(0x32, h.bend);          /* the bend's arrow (0x454fc) */
+    if (h.bend >= 0 && !(s2_race_turns() & 0x10)) s2_sprite_centred(0x32, h.bend);          /* the bend's arrow (0x454fc) */
     if (h.clock < 4.0f && !h.finished) s2_sprite_centred(0x3c, 0x42 + (int)h.clock);
 }

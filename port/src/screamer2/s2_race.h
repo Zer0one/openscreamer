@@ -14,6 +14,13 @@ extern int g_s2_track;
 extern char g_s2_team[4][16];
 
 void s2_race_begin(int track, const char *gfxdir);
+/* THE PICTURE'S TWO TURNS in this race, the launcher's options (OS_MIRROR, OS_UPDOWN; off: not
+   given): 0x10 mirrored, 0x20 upside down, as Screamer's option word has them.  The port's own
+   in this game, made on Screamer's model: the finished 3D picture is turned before the race
+   screen goes on, the player's wheel is reversed when it is mirrored, and what the race screen
+   draws by the scene -- "1ST" over the leader, the bends' arrows -- turns with it.  Never in the
+   attract race. */
+int s2_race_turns(void);
 float s2_step(void);
 float s2_every(void);
 void s2_race_read(void);

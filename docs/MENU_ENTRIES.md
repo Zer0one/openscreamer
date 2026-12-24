@@ -129,8 +129,8 @@ The originals had no common launcher: every row is the port's own.
 | L-3 **Added** | Options | SCREEN 320X200 / 640X400 | Resolution for the three games | works | KEEP | See choice D |
 | L-4 **Added** | Options | COLORS 256 / 65K | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had only 256 colours |
 | L-5 **Added** | Options | RENDER SOFTWARE / 3DFX | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had no 3Dfx edition |
-| L-6 **Added** | Options | MIRROR OFF / ON | The race's picture swapped left to right and the wheel reversed: Screamer's own MIRRO, which is typed in its menu | works in Screamer; no effect in Screamer 2 and Rally, and nothing says so | KEEP, off unless chosen | Andrea, 24 December 2026: the two turned pictures stay as options, off by default |
-| L-7 **Added** | Options | UPDOWN OFF / ON | The race's picture swapped top to bottom, no cockpit view: Screamer's own UPDOW | works in Screamer; no effect in Screamer 2 and Rally, and nothing says so | KEEP, off unless chosen | the same |
+| L-6 **Added** | Options | MIRROR OFF / ON | The race's picture swapped left to right and the wheel reversed: Screamer's own MIRRO, which is typed in its menu; in Screamer 2 the port's own on that model, with "1ST" over the leader and the bends' arrows turned too | works in Screamer and Screamer 2; no effect in Rally, and nothing says so | KEEP, off unless chosen | Andrea, 24 December 2026: the two turned pictures stay as options, off by default |
+| L-7 **Added** | Options | UPDOWN OFF / ON | The race's picture swapped top to bottom: Screamer's own UPDOW (no cockpit view there); in Screamer 2 the port's own | works in Screamer and Screamer 2; no effect in Rally, and nothing says so | KEEP, off unless chosen | the same |
 | L-8 **Added** | Options | BACKEND METAL / OPENGL | How the Mac draws | works | KEEP | |
 | L-9 **Added** | Options | BACK | Returns | works | KEEP | |
 
