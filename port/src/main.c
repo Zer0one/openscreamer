@@ -13806,6 +13806,7 @@ static int session(int argc, char **argv)
                 g_vh = FB_H;                    /* row 3 is a full-height view */
                 g_cy = 0.65f * FB_H;
             }
+            if (g_dialog) { g_vh = FB_H; g_cy = EYE_LINE * (float)FB_H; }      /* 0x219fb: the whole height, from the cockpit too */
             t = (float)g_pat;
         } else if (mode == WALK) {
             float sp = WALK_SPEED * gear * dt;
@@ -13889,7 +13890,7 @@ static int session(int argc, char **argv)
         }
 
         /* the animation clock (0x1fcc4): 0.3 a second, wrapping at 1 */
-        g_anim_time += dt * 0.3f;
+        if (!g_dialog && !g_cd.on) g_anim_time += dt * 0.3f;     /* (the question and the CD player are over a still picture) */
         if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
         g_anim_clock = (int)(g_anim_time * 65535.0f);
         mesh_animate_all(g_anim_clock);
@@ -13921,6 +13922,7 @@ static int session(int argc, char **argv)
                 }
             }
         }
+        else if (mode == DRIVE && g_dialog) { }      /* 0x219d0 draws the track again by itself, without the race's screen */
         else if (mode == DRIVE && !overhead && !getenv("OS_NOHUD"))
             /* 0x19c23, 0x1a11c: the instruments of the outside views stay on while the camera flies,
                the dashboard waits until it is there; the trackside view has neither */
@@ -13930,7 +13932,7 @@ static int session(int argc, char **argv)
         else if (mode == RIDE && g_s2_on && !overhead && !getenv("OS_NOHUD"))
             s2_flat_rows(s2_hud_draw, paused || g_s2_pz.on ? 0.0f : dt);
         if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
-        if (g_dialog) { static int dtick; dialog_draw(dtick++); }
+        if (g_dialog) dialog_draw((int)(SDL_GetTicks() / 10));      /* (the game's clock: 1/100 s) */
         if (getenv("OS_CDTEST") && !g_cd.on && g_race_clock > 7.0f) {      /* a test: open it, cursor on button n */
             cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3;
         }
