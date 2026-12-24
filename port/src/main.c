@@ -549,7 +549,7 @@ static void os_go(int argc, const char *a1, const char *a2)
     longjmp(*g_next_part, 1);
 }
 
-static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT };
+static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -580,6 +580,8 @@ static void cfg_load(void)
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_fx=%d", &n) == 1) g_cfg.vol_fx = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
+        if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
+        if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
         for (int k = 0; k < 6; k++) {
             size_t w = strlen(g_cfg_key_word[k]);
             if (strncmp(line, g_cfg_key_word[k], w) || line[w] != '=') continue;
@@ -597,6 +599,7 @@ static void cfg_save(void)
     fprintf(f, "detail=%s\nresolution=%s\ndifficulty=%d\nlaps=%d\nspeech=%d\nmusic=%d\n", g_detail_word[g_cfg.detail & 3],
             g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
+    fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
     if (g_cfg.game >= 2 && g_cfg.game <= 8) fprintf(f, "game=%d\n", g_cfg.game);
@@ -10607,7 +10610,9 @@ static int menu_run(int *track, int *car)
     if (os_both_games() && !getenv("OS_GAME_CHOSEN")) {
         page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?3:0;
         unsetenv("OS_BACKEND_FOCUS");
-    }
+    } else if (getenv("OS_MENU_LINES"))          /* 0x1fb04: each page keeps its line while the game runs */
+        sscanf(getenv("OS_MENU_LINES"), "%d,%d,%d,%d,%d,%d,%d,%d", &sel[0], &sel[1], &sel[2], &sel[3], &sel[4], &sel[5], &sel[6], &sel[7]);
+    pick[0] = g_cfg.track; pick[1] = g_cfg.car;  /* 0x203c4, 0x203c0: and the last track and car, from one day to the next (CHOICE.DAT) */
     static uint8_t bg_champ[FB_MAXW * FB_MAXH];
     static uint32_t pal_champ[256];
     int champ_pic = -1;
@@ -10735,6 +10740,8 @@ static int menu_run(int *track, int *car)
         g_track_max = unlock ? 11 : g_save.level + 2 > 11 ? 11 : g_save.level + 2;
         g_car_max = (unlock || g_save.bullet) ? 12 : 11;
         if (g_car_max > g_nmenu_car - 1) g_car_max = g_nmenu_car - 1;
+        if (!shotfile[0] && pick[0] > g_track_max) pick[0] = g_track_max;
+        if (!shotfile[0] && pick[1] > g_car_max) pick[1] = g_car_max;
         g_page_options[OPT_DIFF].max = (unlock || g_save.bullet || cheat_diff || osd_aburn) ? 3 : 2;            /* AFTERBURNER */
         if (g_opt_diff > g_page_options[OPT_DIFF].max) g_opt_diff = g_page_options[OPT_DIFF].max;
         /* OS_MENU_KEYS="DEUS..." presses keys by itself, one every 1.2 s, for
@@ -11201,10 +11208,14 @@ static int menu_run(int *track, int *car)
         static const char *laps[4] = { "3", "5", "10", "25" };
         if (!shotfile[0] && !getenv("OS_MENU_KEYS")) {
             g_cfg.detail = g_opt_detail;
+            if (result == 1 && !rplfile[0]) { g_cfg.car = pick[1]; if (mode != 2) g_cfg.track = pick[0]; }
             g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps; g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music;
             cfg_save();
         }
         setenv("OS_FROM_RACE_OPTS", "1", 1);
+        char lines[96];
+        snprintf(lines, sizeof lines, "%d,%d,%d,%d,%d,%d,%d,%d", sel[0], sel[1], sel[2], sel[3], sel[4], sel[5], sel[6], sel[7]);
+        setenv("OS_MENU_LINES", lines, 1);
         setenv("OS_LAPS", laps[g_opt_laps & 3], 1);
         char diff[8];
         snprintf(diff, sizeof diff, "%d", g_opt_diff == 3 ? 4 : g_opt_diff);     /* 0x2a131: the fourth is file E */
