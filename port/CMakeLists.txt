@@ -17,7 +17,6 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL2 REQUIRED sdl2)
 
 set(OS_SOURCES
-  src/s4x4_launcher.c
   src/main.c
   src/mesh.c
   src/unr.c

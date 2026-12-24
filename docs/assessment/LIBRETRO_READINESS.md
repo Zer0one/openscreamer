@@ -10,10 +10,9 @@ Analysis of 24 December 2026. No code was changed for it and nothing here is imp
   players, B2 before network play.
 - **Open:** where the core's repository lives. It is asked after C0, when the trial has shown what
   the adapter needs from the game code.
-- Screamer 4x4 is part of the project like the other three, with lower priority. Its goal is an
-  engine rewritten in C and published like the others, with the translated program kept private as
-  the reference. Sections 3.10, 4, 5.4 and 6 were rewritten for this; whether 4x4 shares a core
-  with the other three is open.
+- Screamer 4x4 was archived on the same day. Its sections (3.10, 5.4) and rows were taken out of this
+  document and are in the tag `archive/screamer4x4`. The counts below were taken with its launcher
+  still in the tree: two `SDL_` uses, one delay and one `_exit` are its own.
 
 The analysis below is otherwise as written before those decisions.
 
@@ -46,7 +45,6 @@ device and process.
 | Sound | **Blocks a core** | Pulled by an SDL callback thread (`sound.c:239`, `sound.c:313`). |
 | Time | **Blocks determinism** | 52 reads of the wall clock in 22 places. |
 | Save states | Absent | 1,023 global variables, 53.9 MB, and no serialiser; pointers into allocated memory. |
-| Screamer 4x4 | A stage of its own | A separate program started with `fork` / `exec` (`s4x4_launcher.c:78-95`), translated from the original and not publishable. See 3.10 and 5.4. |
 
 ChatGPT's "layout to favour a core" is real for the first two rows and for the documents that
 describe the boundary (`docs/MACOS_ARM64.md:128-148`, `docs/SCREAMER2_RENDERERS.md:78-88`, which
@@ -104,7 +102,7 @@ parts (`main.c:11514-11539`). A part ends by returning or by `os_go()`, a `longj
 
 | Game | Loop | Place | Shape |
 | --- | --- | --- | --- |
-| Screamer, launcher | `menu_run` | `main.c:10551-11254` | One loop, one picture per turn, 5 present points, 13 `continue`. 704 lines. Calls the 4x4 helper and waits for it (`main.c:11058`). |
+| Screamer, launcher | `menu_run` | `main.c:10551-11254` | One loop, one picture per turn, 5 present points, 13 `continue`. 704 lines. |
 | Screamer | `loading_show` | `main.c:11585-11594` | Holds the loading picture for one second. |
 | Screamer, Screamer 2 | race, in `session` | `main.c:13310-14055` | One loop, one picture per turn; pause, question and CD player are inside it. `session` is 1,585 lines with its state in local variables. |
 | Screamer, Screamer 2 | fade at the end | `main.c:14074-14083` | Half a second. |
@@ -112,7 +110,6 @@ parts (`main.c:11514-11539`). A part ends by returning or by `os_go()`, a `longj
 | Screamer 2 | the port's plain menu, report, set-up | `main.c:12421`, `12202`, `12314` | Three small loops, 283 lines together. |
 | Rally | `rally_menu` | `rally_menu.h:277` | One loop for all pages, 709 lines, 42 `continue`, 35 `return`. Waits for the next 1/100 s (`:281`). |
 | Rally | `rally_viewer` (the race) | `rally_viewer.h:470-935` | One loop, 723 lines. Waits for the next 1/100 s (`:479`). Loading picture `:99`, two blank pictures in the demo `:861`, `:903`. |
-| 4x4 | `os_s4x4_launch` | `s4x4_launcher.c:78-95` | Waits for another process. |
 
 Delays (read): `SDL_Delay` 5 times in `main.c`, 3 in `rally_menu.h`, 1 in `rally_viewer.h`, 1 in
 `s4x4_launcher.c`, 1 in `mister.c`.
@@ -251,29 +248,6 @@ Read: `docs/MACOS_ARM64.md:18-22` says the image snapshots are not save states a
 as such. Inferred: they hold host addresses, so they cannot be written to disk and read by another
 run.
 
-### 3.10 Screamer 4x4
-
-Read: 4x4 is the original Windows program translated to ARM64 with POD's lifting environment and
-Windows services supplied by an adapter; the translated code is private and built per edition from
-the player's own executable (`docs/assessment/SCREAMER_4X4_REA.md:655`). The launcher starts it as
-another application. It runs on macOS ARM64 only.
-
-Inferred: what stands between today's 4x4 and a core is of another kind than for the DOS games.
-
-- **Another process.** A core is one library inside the frontend's process. The translated program
-  would have to be loaded there, or the core would have to show the picture and sound of a child
-  process, which frontends on locked-down systems do not allow.
-- **Code that cannot be published.** A core is distributed as a built binary. The translated code
-  comes from the player's executable, so a published core could only contain the adapter and would
-  have to build or load the translation on the player's machine.
-- **Its own OpenGL context.** The original draws through OpenGL calls answered by the adapter. In a
-  core the context belongs to the frontend, and the frame must end where the frontend expects.
-- **A Win32 layer.** Window, messages, timers, DirectInput, sound and files are Windows services
-  supplied by the adapter, with their own threads and clock. Each has to be driven once per
-  `retro_run`, as sections 3.1, 3.6 and 3.7 ask of the DOS games.
-
-The engine rewritten in C removes the second point and, piece by piece, the fourth.
-
 ## 4. The ways compared
 
 | | A. State machines everywhere | B. Existing flow on a coroutine | C. Mix |
@@ -296,11 +270,6 @@ already do for replays. Convert a race loop to a step function only when a game 
 states, Rally first because its simulation is already a caller-owned step. Leave Screamer 2's own
 menu on the coroutine for good.
 
-**Screamer 4x4** is another engine in another process and exists for one system today, so it is
-not part of stages C0 to C4. It has a stage of its own after them (5.4), and the boundary stages
-apply to it in the ways listed there. Its multiplayer row does not wait for anything in this
-document.
-
 ## 5. Stages
 
 Sizes: **S** up to about 300 changed lines, **M** 300 to 1,500, **L** more. Each boundary stage
@@ -312,7 +281,7 @@ leaves the standalone better by itself and is checked on the standalone.
 | --- | --- | --- | --- | --- | --- |
 | B1 | **Controls for N players at the host boundary.** One table of bindings per player and device; the games read `controls_state` per player and nothing else. Rally Battle moves onto it. | It is the data the launcher's controls page edits, Screamer 2's second player reads and a network game sends. | Rally Battle with two virtual pads as today; the replay checks of the three games unchanged; `CONTROLS.CFG` still counts when nothing was chosen. | M | Opus, high |
 | B2 | **One clock.** The 41 non-MiSTer clock reads go through one function with a fixed-step mode. | Scripts, pictures and replays repeat without a special case in each loop. | Fixed step: two runs of a menu script and a race give the same pictures and replay files in the three games. Real time: the existing picture checks are byte-identical. | M | Opus, high |
-| B3 | **Settings table instead of the process environment.** The three `os_*env` functions keep their own table, filled from the real environment at start. | Nothing leaks into the 4x4 helper or other children; test runs cannot disturb each other. | ctest 13/13; headless pictures byte-identical; the 4x4 full-screen setting still reaches the helper, passed explicitly. | S | Opus, medium |
+| B3 | **Settings table instead of the process environment.** The three `os_*env` functions keep their own table, filled from the real environment at start. | Nothing the program sets leaks into the process around it; test runs cannot disturb each other. | ctest 13/13; headless pictures byte-identical. | S | Opus, medium |
 | B4 | **Leave without `exit`.** Running-path `exit()` (5 places) becomes an error shown in the window; the 5 `atexit` become an explicit shutdown; the worker thread is joined; the GPU context closed. | A missing file shows a message instead of a silent quit from Finder. | A missing container shows the message; menu → race → menu → quit under ASan ends with no live thread and no leak report from the port's allocator. | S–M | Opus, high |
 | B5 | **Sound mixed per frame on request.** The mixer gets a public "mix n frames"; the SDL callback uses it; a synchronous mode feeds the device from the frame loop. | `OS_SNDWAV` captures become the mix that is heard; `snd_playing` answers repeat. | The WAV of a scripted race is identical in both modes; MiSTer path textually unchanged. | S | Opus, medium |
 | B6 | **Resume a race from its controls.** Race set-up record plus the controls so far, written and read back; loading restarts the part and runs the steps without drawing. | A race can be resumed after a crash or a quit; a whole-race check becomes a one-line test. | Save at step N, load, drive to the end: final places, times and positions equal an uninterrupted run, in the three games, same build. | M per game | Fable, high |
@@ -324,7 +293,6 @@ leaves the standalone better by itself and is checked on the standalone.
 | Screamer 2: two players | B1 | B2 |
 | Controls page in the launcher | B1 | – |
 | Network games of the three DOS games | B1, B2, the two-machines measurement | B6 (rejoining), B5 |
-| Screamer 4x4: multiplayer | Nothing here | B1 for the pad, B3 for the settings passed to the helper |
 
 One constraint on the network row itself: write its transport as "send a packet to a player, poll
 received packets", so that the standalone answers it with sockets and a core with the frontend's
@@ -343,29 +311,6 @@ B3, B4 and B5 are needed only by the core. They are small and can wait.
 | C2 | **Save states from B6.** | A state made in a race loads in a fresh RetroArch session and the race ends as the uninterrupted one; a state from another version or content is refused. | M | Opus, high |
 | C3 | **3Dfx editions on macOS** through the existing private contexts. | Race pictures equal the standalone's 3Dfx pictures; context loss and core unload leave no GPU object. | M | Fable, high |
 | C4 | **Two pads, then network**, once the standalone has them. | Rally Battle and Screamer 2 split screen on ports 1 and 2; a two-instance race ends equal on both. | M–L | Fable, high |
-
-### 5.4 Screamer 4x4
-
-**What the boundary stages mean for it.** Each is done with, or right after, the stage of the DOS
-games; none is skipped.
-
-| Stage | For 4x4 |
-| --- | --- |
-| B1 | The bindings table feeds the DirectInput device the adapter presents to the game, with real axes for the stick instead of keys. The game's own Controls page (22 commands) and Calibrate page stay the original's. One local player: its multiplayer is by network. The launcher's controls page shows 4x4 with the commands it has. |
-| B2 | The timers supplied by the Win32 layer read the one clock. With the fixed step two runs of an event are equal, which every comparison below needs. |
-| B3 | Every setting reaches the helper explicitly (full screen, video options), not through the environment. Already part of B3's acceptance. |
-| B4 | The helper ends with an exit code and a message that the launcher shows. The rewritten engine lives in the main program and follows B4 as the DOS games do. |
-| B5 | The adapter's sound is mixed per frame on request, so a recording is the mix that is heard and a core can pull it. |
-| B6 | An event restarts and replays its recorded controls. It is also the tool that compares a rewritten piece with the translated program. |
-
-**4x4 core stage, after C4.**
-
-| # | Stage | Acceptance | Size | Recommended AI |
-| --- | --- | --- | --- | --- |
-| X0 | **What a 4x4 core would need.** An analysis, no code, written once the plan of the rewritten engine exists. | The four obstacles of 3.10 are measured on the current source; the ways are set out with what each can and cannot do: (a) the rewritten engine in a core, by itself or beside the DOS games; (b) the translated program behind a core that builds or loads it on the player's machine, with the frontend's OpenGL context; (c) no core until the rewrite covers a whole event. No conclusion is drawn in advance; whether 4x4 shares a core with the other three is a decision for the maintainer at the end of it. | S | Fable, high |
-
-**Reference.** The original's behaviour is observed on the maintainer's Windows machine,
-only on his word. ROADMAP lists which captures need it and which checks do not.
 
 ## 6. Decisions for the maintainer
 
@@ -388,12 +333,7 @@ only on his word. ROADMAP lists which captures need it and which checks do not.
    Options; or the launcher shown inside the core as in the standalone. *Recommended: content per
    game, as the MiSTer core already does with its two menu entries.* **Decided: one core, content
    per game.**
-5. **Screamer 4x4.** **Decided:** it is part of the project like the other three, after them in
-   priority; its goal is an engine rewritten in C, published like the others, with the translated
-   program private as the reference; its Libretro work is stage X0 after the DOS core. Its
-   multiplayer row lost the "after the Libretro readiness analysis" condition. **Open:** whether it
-   shares a core with the other three.
-6. **Order of the roadmap.** Insert B1 before the controls page and Screamer 2's two players, and
+5. **Order of the roadmap.** Insert B1 before the controls page and Screamer 2's two players, and
    B2 before the network rows. *Recommended: yes; B1 is the first step of both rows anyway.*
    **Decided: yes.**
 

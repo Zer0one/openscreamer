@@ -307,7 +307,7 @@ its own CLAUDE.md), taking this source as a submodule. Branch `mister` is kept e
 ## macOS fork follow-up (2026-11-15)
 
 Metal/OpenGL runtime selection, regression evidence and the opaque C GPU boundary:
-`docs/SCREAMER2_RENDERERS.md`. Rally/4x4 asset and executable assessment with staged
+`docs/SCREAMER2_RENDERERS.md`. Rally asset and executable assessment with staged
 integration gates: `docs/assessment/SCREAMER_SERIES_ROADMAP.md`. Research binaries,
 extracted assets and captures remain private under ignored `build/`.
 

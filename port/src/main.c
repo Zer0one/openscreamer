@@ -574,7 +574,7 @@ static void cfg_load(void)
             int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:OS_BACKEND_DEFAULT;
             if(os_gpu_backend_available(b))g_cfg.backend=b;
         }
-        if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 8 ? n : 1;
+        if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 7 ? n : 1;
         if (sscanf(line, "detail=%63s", val) == 1)
             for (int k = 0; k < 4; k++) if (!strcmp(val, g_detail_word[k])) g_cfg.detail = k;
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
@@ -602,7 +602,7 @@ static void cfg_save(void)
     fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
-    if (g_cfg.game >= 2 && g_cfg.game <= 8) fprintf(f, "game=%d\n", g_cfg.game);
+    if (g_cfg.game >= 2 && g_cfg.game <= 7) fprintf(f, "game=%d\n", g_cfg.game);
     if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":"metal");
     fclose(f);
 }
@@ -9790,7 +9790,6 @@ static int g_opt_detail = 2, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g
    chooses the game -- SCREAMER goes on to its intro and menu, SCREAMER 2 to its own (os_select_game);
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
 #include "launcher_profile.h"
-#include "s4x4_launcher.h"
 #define PAGE_GAME 9
 #define PAGE_LAUNCH_OPTIONS 10
 static menu_item g_page_game[5];
@@ -9873,7 +9872,6 @@ static int launcher_entries(void)
 #endif
   if(os_game_available(game))g_page_game[n++]=(menu_item){game==1?66:game==2?67:71,1,NULL,0};
  }
- if(os_s4x4_available())g_page_game[n++]=(menu_item){80,1,NULL,0};
  g_page_game[n++]=(menu_item){79,1,NULL,0};
  return n;
 }
@@ -9881,7 +9879,7 @@ static int launcher_selection(int saved)
 {
  int game=1,n=launcher_entries();
  for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==saved)game=os_launch_profiles[i].game;
- int label=saved==8?80:game==1?66:game==2?67:71;
+ int label=game==1?66:game==2?67:71;
  for(int row=0;row<n;row++)if(g_page_game[row].line==label)return row;
  return 0;
 }
@@ -10570,7 +10568,6 @@ static int menu_run(int *track, int *car)
     for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
     snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
     strcpy(g_menu_text[79],"OPTIONS");
-    strcpy(g_menu_text[80],"SCREAMER 4X4");
     launcher_settings_load();launcher_options_text();
     car_spec specs[CAR_SPECS_MAX];
     int nspec = cars_dtr_load(specs, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
@@ -11047,20 +11044,6 @@ static int menu_run(int *track, int *car)
                             g_launch.backend=next;
                         }
                         launcher_settings_save();launcher_options_text();
-                    }
-                    else if(page==PAGE_GAME && it->line==80) {
-                        g_cfg.game=8;cfg_save();
-                        SDL_Window *window=os_slot(0);
-                        Uint32 flags=SDL_GetWindowFlags(window);
-                        setenv("S4X4_FULLSCREEN",flags&SDL_WINDOW_FULLSCREEN_DESKTOP?"1":"0",1);
-                        SDL_HideWindow(window);
-                        SDL_PauseAudio(1);
-                        int status=os_s4x4_launch();
-                        SDL_PauseAudio(0);
-                        SDL_FlushEvents(SDL_KEYDOWN,SDL_KEYUP);
-                        SDL_ShowWindow(window);SDL_RaiseWindow(window);
-                        if(status)SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Screamer 4x4",
-                            "Screamer 4x4 could not complete its run. Check the runtime log.",window);
                     }
                     else if(page==PAGE_GAME && it->line==79)page=PAGE_LAUNCH_OPTIONS;
                     else if (page == PAGE_GAME) {                     /* the port's: the game chosen, kept, and begun */

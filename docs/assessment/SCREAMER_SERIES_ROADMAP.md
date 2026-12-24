@@ -1,5 +1,7 @@
 # Screamer Rally and Screamer 4x4: integration assessment and roadmap
 
+Screamer 4x4 was archived on 24 December 2026: what this page says about it is history, and the files it names are in the tag `archive/screamer4x4`.
+
 > The active roadmap is [ROADMAP.md](../../ROADMAP.md). This assessment stays as a reference.
 
 Verified locally on 2026-11-15, for the standalone macOS ARM64 fork. This is an
@@ -78,7 +80,7 @@ Do not implement a generic engine rewrite before identifying those deltas.
 
 ## 4x4: staged feasibility before implementation
 
-The [4x4 roadmap and phase log](SCREAMER_4X4_ROADMAP.md) tracks the original F0–F4 plan against measured acceptance criteria. The [technical assessment](SCREAMER_4X4_REA.md) records the underlying REA, POD, macOS and Windows evidence. The following list preserves the initial feasibility plan.
+The 4x4 roadmap and phase log (`docs/assessment/SCREAMER_4X4_ROADMAP.md` in the tag) tracks the original F0–F4 plan against measured acceptance criteria. The technical assessment (`docs/assessment/SCREAMER_4X4_REA.md` in the tag) records the underlying REA, POD, macOS and Windows evidence. The following list preserves the initial feasibility plan.
 
 1. **F0 — executable and subsystem map.** Pin GOG version/language, identify
    archive precedence (Patch12 over Game and language/texture packs), map entry

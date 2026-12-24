@@ -1,5 +1,7 @@
 # Standalone integration audit — 2026-11-17
 
+Screamer 4x4 was archived on 24 December 2026: its rows here are history, and the files they name are in the tag `archive/screamer4x4`.
+
 This audit follows the reported 4x4 controller/fullscreen failures, macOS
 unresponsiveness during page changes and Rally 3Dfx reflections. It covers the
 identified host adapters and their affected routes. It is not a claim that

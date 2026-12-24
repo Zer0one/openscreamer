@@ -1,8 +1,8 @@
 # Menu entries: what to keep, build or retire
 
-Analysis of 24 December 2026. On the same day Andrea accepted the recommended option of each of the five [choices](#choices). Only choice D is carried out; the others are in the [roadmap](../ROADMAP.md).
+Analysis of 24 December 2026. On the same day Andrea accepted the recommended option of each of the [choices](#choices). Screamer 4x4 was archived later that day: its entries and its choice E are in the tag `archive/screamer4x4`. Only choice D is carried out; the others are in the [roadmap](../ROADMAP.md).
 
-**Sources.** The menu texts on the Italian discs, the DOS programs (STARTL of each game, read as machine code), DOS sessions of Screamer and Screamer 2, the Screamer SETUP program run in DOS, the running port, and the menu configuration inside Screamer 4x4's own archives (`Patch12.cod`, `Language.cod`). Rows marked † were read in files or code and not opened on screen.
+**Sources.** The menu texts on the Italian discs, the DOS programs (STARTL of each game, read as machine code), DOS sessions of Screamer and Screamer 2, the Screamer SETUP program run in DOS, and the running port. Rows marked † were read in files or code and not opened on screen.
 
 **State in the port**
 
@@ -10,13 +10,12 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 - *failure text*: shows only the original's message for missing hardware.
 - *no effect*: visible, but does nothing.
 - *missing*: not in the port.
-- *not tested*: the original code is there, but nobody has tried it.
 
 **Proposals**
 
 - **KEEP**: leave it as it is.
 - **BUILD**: keep it, the work is still to be done. *Small* is about one patch, *medium* several patches in one area, *large* a feature with its own tests.
-- **RETIRE**: it only made sense on a DOS or Windows PC. The reason says where its function lives now.
+- **RETIRE**: it only made sense on a DOS PC. The reason says where its function lives now.
 - **DECIDED**: settled by Andrea's choice. See [Choices](#choices).
 
 "Added" in the first column marks an entry the original does not have. Wording is the Italian disc's, with the meaning in English where it helps. An entry applies to every edition of its game unless the row says otherwise. An empty reason means an original entry that works.
@@ -119,46 +118,18 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-28 | SETUP † | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | SR-29 | SETUP † | SERIALE, MODEM, RETE (SOCKET) | COM port, speed, modem type and command, IPX socket | missing | RETIRE | As S2-28 |
 
-## Screamer 4x4
-
-The port runs the original Windows program (OpenGL version, GOG 1.2 and CD 1.0) with its own menus. An entry can only be hidden by changing the game's configuration or code, which would be a modification of the original.
-
-| # | Page | Original wording | In the original | In the port | Proposal | Reason |
-|---|---|---|---|---|---|---|
-| 4X4-1 | Main | Single Player | Opens the team pages | works | KEEP | |
-| 4X4-2 | Main | Multiplayer | Opens Host Game / Join Game | not tested | DECIDED | Choice E |
-| 4X4-3 | Main † | Credits | Credits | not tested | KEEP | |
-| 4X4-4 | Team | Create New Team, Load Team | Creates or loads driver and co-driver | works | KEEP | |
-| 4X4-5 | Team † | Edit Team, Delete Team | Changes or deletes a team | not tested | KEEP | |
-| 4X4-6 | Modes | Free Drive | Drive without rules | works | KEEP | |
-| 4X4-7 | Modes | Championship | Nine championships | works: one trophy completed and reloaded | KEEP | |
-| 4X4-8 | Modes | Tutorial, Trophy, Pathfinder, Replay, Records | Lessons, single trophies, navigation, replays, best scores | not tested | KEEP | Part of the final checks |
-| 4X4-9 | Vehicle | Vehicle, engine, colour and the set-up page | Prepares the car | works | KEEP | |
-| 4X4-10 | Host / Join † | Create Game, Server Name, Enter Nickname, Select LAN, Enter IP Address | Creates or finds a game on a network or by address | not tested | DECIDED | Choice E |
-| 4X4-11 | Host † | King Of The Hill, Off Road Rally, Destruction, First To Point, Catch Up | Five multiplayer modes, also with computer cars | not tested | DECIDED | Choice E |
-| 4X4-12 | Options † | Video: resolution, distance, textures, dust, rain, splashes | Picture settings | not tested | KEEP | The launcher's SCREEN does not affect 4x4, so this is the only place for its resolution |
-| 4X4-13 | Options † | DIRECT 3D DEVICE | Chooses the Direct3D card | not tested; the port runs only the OpenGL version | KEEP | Belongs to the original page. Whether the OpenGL version shows it is still to be seen |
-| 4X4-14 | Options † | Game / Audio: phantom car, replay, units, clutch, navigator, volumes | Game settings | not tested | KEEP | |
-| 4X4-15 | Options † | FORCE FEEDBACK, 3D SOUND | Force-feedback wheel, positional sound | not tested; probably no effect | KEEP | As 4X4-13 |
-| 4X4-16 | Options † | Controls | Assigns 22 commands | not tested | KEEP | The port's controller acts through these keys: changing them may disturb it |
-| 4X4-17 | Options † | Calibrate | Centres joystick or wheel | not tested | KEEP | The port presents a controller as keyboard and mouse, so there is nothing to calibrate |
-| 4X4-18 | Every page | back, next, quit, options | Navigation; quit leaves the program | works, quit returns to the launcher | KEEP | |
-| 4X4-19 | Pause | continue, restart, quit | Pause | works; restart not tested | KEEP | |
-| 4X4-20 | Windows launcher | Play D3D, Play Glide, Play OpenGL | Chooses the program | missing | RETIRE | The SCREAMER 4X4 row starts the OpenGL version, the only one supported |
-| 4X4-21 | Windows launcher | Install / Reinstall, Uninstall, View Readme, Exit | Installation | missing | RETIRE | Windows installation only |
-
 ## Common launcher
 
 The originals had no common launcher: every row is the port's own.
 
 | # | Page | Wording | What it does | State | Proposal | Reason |
 |---|---|---|---|---|---|---|
-| L-1 **Added** | Games | SCREAMER, SCREAMER 2, SCREAMER RALLY, SCREAMER 4X4 | Starts a game; a row appears only when its data is found | works | KEEP | |
+| L-1 **Added** | Games | SCREAMER, SCREAMER 2, SCREAMER RALLY | Starts a game; a row appears only when its data is found | works | KEEP | |
 | L-2 **Added** | Games | OPTIONS | Opens the options below | works | KEEP | |
-| L-3 **Added** | Options | SCREEN 320X200 / 640X400 | Resolution for the three DOS games | works; no effect on 4x4 | KEEP | See choice D |
-| L-4 **Added** | Options | COLORS 256 / 65K | Screamer 2 and Rally editions | works; no effect on Screamer and 4x4, and nothing says so | KEEP | Screamer had only 256 colours |
-| L-5 **Added** | Options | RENDER SOFTWARE / 3DFX | Screamer 2 and Rally editions | works; no effect on Screamer and 4x4, and nothing says so | KEEP | Screamer had no 3Dfx edition |
-| L-6 **Added** | Options | BACKEND METAL / OPENGL | How the Mac draws | works; no effect on 4x4 | KEEP | |
+| L-3 **Added** | Options | SCREEN 320X200 / 640X400 | Resolution for the three games | works | KEEP | See choice D |
+| L-4 **Added** | Options | COLORS 256 / 65K | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had only 256 colours |
+| L-5 **Added** | Options | RENDER SOFTWARE / 3DFX | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had no 3Dfx edition |
+| L-6 **Added** | Options | BACKEND METAL / OPENGL | How the Mac draws | works | KEEP | |
 | L-7 **Added** | Options | BACK | Returns | works | KEEP | |
 
 Esc on the games page closes the program. There is no written entry for it.
@@ -183,8 +154,6 @@ What the DOS programs do, from their machine code. No two-PC session was run. Pl
 
 **Modem.** The modem page is in the SETUP texts of Screamer 2 and Rally. How the call was started was not established.
 
-**Screamer 4x4** is different. One player hosts and the others join, on a local network or by typing an IP address. It uses Windows sockets; the port already opens and closes one, but no message between two copies has been tried. It is not lock-step as far as the program's texts show: the host receives requests such as "reset me". This was not read in depth.
-
 ### Modern equivalent
 
 One shared connection layer for the three DOS games, over UDP: automatic search on the local network, or a typed address for the Internet. It keeps the originals' lock-step, and both existing pages and texts.
@@ -196,7 +165,7 @@ One shared connection layer for the three DOS games, over UDP: automatic search 
 
 ## Choices
 
-All five were decided on 24 December 2026: the first option of each group.
+All four were decided on 24 December 2026: the first option of each group.
 
 **A. Network games of the three DOS games** (S1-4, S2-7, SR-8)
 1. Build them later on the shared layer, and keep the entries with their failure text meanwhile. *Recommended.* Rally first, after Screamer 2's split screen.
@@ -218,10 +187,6 @@ Screamer and Screamer 2 had their own RESOLUTION line, added by the original por
 2. Keep both, but make them one setting. Small.
 3. Leave them as they are.
 
-**E. Screamer 4x4 multiplayer** (4X4-2, 4X4-10, 4X4-11)
-1. Try it between two copies on the local network and correct what fails. Medium, uncertain until tried. *Recommended,* after the DOS games' menus.
-2. Leave it untested and say so in the README.
-
 ## Count
 
 | | Keep | Build | Retire | Decided | Total | Added by the port |
@@ -229,6 +194,5 @@ Screamer and Screamer 2 had their own RESOLUTION line, added by the original por
 | Screamer | 18 | 0 | 4 | 3 | 25 | 2 |
 | Screamer 2 | 20 | 2 | 3 | 4 | 29 | 1 |
 | Screamer Rally | 23 | 0 | 3 | 3 | 29 | 0 |
-| Screamer 4x4 | 16 | 0 | 2 | 3 | 21 | 0 |
 | Common launcher | 7 | 0 | 0 | 0 | 7 | 7 |
-| **All** | 84 | 2 | 12 | 13 | 111 | 10 |
+| **All** | 68 | 2 | 10 | 10 | 90 | 10 |

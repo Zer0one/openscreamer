@@ -39,7 +39,7 @@ The [DOSBox-X reference comparison](docs/assessment/SCREAMER2_DOSBOX_COMPARISON.
 records original 65K/3Dfx observations, the fog/background and shadow corrections,
 and the 3Dfx resolution/presentation changes.
 [ROADMAP.md](ROADMAP.md) lists the open work on every game. The
-[series assessment](docs/assessment/SCREAMER_SERIES_ROADMAP.md) records the verified Rally format reuse and the separate work required for 4x4.
+[series assessment](docs/assessment/SCREAMER_SERIES_ROADMAP.md) records the verified Rally format reuse.
 [Rally native races](docs/SCREAMER_RALLY.md) (`-game 3`) support six physical cars in Arcade and Championship, seven tracks and five selectable models. [Race verification](docs/assessment/SCREAMER_RALLY_RACE.md) covers traffic, collisions, restart and replay. The [standalone frontend](docs/assessment/SCREAMER_RALLY_FRONTEND.md) uses the original rooms, garage, keyboard, localized settings and league trophies with native controls and persistence. The common launcher lists each game once. Its global Options page selects resolution, colour depth, renderer and backend. [R5 installation and verification](docs/assessment/SCREAMER_RALLY_R5.md) covers the installed macOS bundle.
 The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
 original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.

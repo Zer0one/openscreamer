@@ -23,7 +23,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, default=Path('build/macos-arm64'))
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--s4x4-build', type=Path, help='Directory containing gog/startup and cd/startup')
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     binary = args.build.resolve() / 'openscreamer'
@@ -43,26 +42,6 @@ def main():
     executable = macos / 'openscreamer'
     shutil.copy2(binary, executable)
     pending = [(executable, binary)]
-    programs=[executable]
-    helper=None
-    if args.s4x4_build:
-        helper=contents/'Helpers'/'Screamer4x4.app'
-        helper_macos=helper/'Contents'/'MacOS'
-        helper_macos.mkdir(parents=True)
-        with (helper/'Contents'/'Info.plist').open('wb') as out:
-            plistlib.dump({'CFBundleExecutable':'screamer4x4-gog',
-                'CFBundleIdentifier':'net.zer0one.openscreamer.4x4',
-                'CFBundleName':'Screamer 4x4','CFBundleDisplayName':'Screamer 4x4',
-                'CFBundlePackageType':'APPL','CFBundleVersion':'1',
-                'NSHighResolutionCapable':True},out)
-        for edition in ('gog','cd'):
-            original=(args.s4x4_build/edition/'startup').resolve(strict=True)
-            if 'arm64' not in run('lipo','-archs',str(original)).split():
-                parser.error('4x4 runtime must contain arm64')
-            target=helper_macos/('screamer4x4-'+edition)
-            shutil.copy2(original,target)
-            pending.append((target,original))
-            programs.append(target)
     copied = {}
     while pending:
         destination, original = pending.pop()
@@ -120,10 +99,7 @@ def main():
         shutil.copy2(licence, resources / 'licenses' / (package + '-LICENSE.txt'))
     for library in frameworks.glob('*.dylib'):
         subprocess.run(['codesign', '--force', '--sign', '-', str(library)], check=True)
-    for program in programs:
-        subprocess.run(['codesign', '--force', '--sign', '-', str(program)], check=True)
-    if helper:
-        subprocess.run(['codesign','--force','--sign','-',str(helper)],check=True)
+    subprocess.run(['codesign', '--force', '--sign', '-', str(executable)], check=True)
     subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
     if final_app.exists():
