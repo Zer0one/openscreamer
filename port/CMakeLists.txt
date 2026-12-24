@@ -22,6 +22,10 @@ set(OS_SOURCES
   src/common/picture.c
   src/common/art.c
   src/common/text.c
+  src/common/view.c
+  src/common/materials.c
+  src/common/raster.c
+  src/common/backdrop.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
