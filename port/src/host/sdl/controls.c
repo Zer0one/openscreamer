@@ -22,22 +22,31 @@
  * axis (0x24e1c..): scaled to +-0x3ff, nothing under 0x66.  Buttons A / B and
  * the d-pad are switches, as keys are.  The first controller is the first
  * player's, the next one the second's; the first works the menus.
+ *
+ * What was chosen on the launcher's CONTROLS page (host/control_choice.h) comes over all that,
+ * control by control, once a game is begun; the launcher itself always has the first controller.
  */
 #include <stdio.h>
 #include <string.h>
+#include "host/control_choice.h"
 #include "host/controls.h"
 #include "host/sdl/keys.h"
 #include "common/series/control_sampler.h"
 #include "host/port.h"
+#include "host/settings.h"
 
 static void pad_find(void);
 
 /* one player's keys and controller, control by control (accelerate, brake, left, right, gear up,
    gear down) */
 typedef struct {
+    SDL_GameControllerButton button;       /* a switch; SDL_CONTROLLER_BUTTON_INVALID: none */
+    SDL_GameControllerAxis axis;           /* and one side of an axis; SDL_CONTROLLER_AXIS_INVALID: none */
+    int side;                              /* +1 / -1 */
+} pad_input;
+typedef struct {
     SDL_Scancode key[6][2];                /* each control's key, and its twin (the other Ctrl, the number pad) */
-    SDL_GameControllerButton button[6];
-    SDL_GameControllerAxis steer, gas, stop;
+    pad_input pad[6];
 } controls_bindings;
 
 static controls_bindings g_bind[OS_PLAYERS];
@@ -48,6 +57,13 @@ static rally_control_file g_rally_bindings;
 static int g_rally_custom[2], g_rally_menu_held, g_rally_menu_bindings, g_rally_menu_active;
 static int g_rally_have_bank, g_rally_menu_device;
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
+static control_choice g_choice;            /* the launcher's CONTROLS page, as its file has it */
+static int g_chosen[OS_PLAYERS];           /* that page has something for this player */
+static int g_pads_chosen;                  /* ... and says for one of them which controller he has */
+static int g_pads_given;                   /* they have been given out as it says (pads_given) */
+static int g_capture, g_captured;          /* the page waits for an input: controls_capture */
+static SDL_GameController *g_capture_pad[CHOICE_DEVICES];
+static signed char g_capture_was[CHOICE_DEVICES][SDL_CONTROLLER_AXIS_MAX];
 static int g_start_key = OS_KEY_RETURN, g_back_key = OS_KEY_ESCAPE;   /* START and BACK (controls_start_back) */
 
 /* a DOS configuration with a joystick in it: that file says which player has which */
@@ -92,41 +108,154 @@ static void scan_to_sdl(int scan, SDL_Scancode out[2])
         if (twins[i].scan == scan) out[1] = twins[i].twin;
 }
 
-/* the controller's layout, the port's own */
-static void pad_layout(controls_bindings *b)
+/* the controller's layout, the port's own: control by control */
+static const pad_input g_pad_layout[6] = {
+    { SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 1 },
+    { SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 1 },
+    { SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_AXIS_LEFTX, -1 },
+    { SDL_CONTROLLER_BUTTON_DPAD_RIGHT, SDL_CONTROLLER_AXIS_LEFTX, 1 },
+    { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_AXIS_INVALID, 1 },
+    { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_AXIS_INVALID, 1 },
+};
+
+/* the inputs a page can choose from (control_choice.h) as SDL has them */
+static const pad_input g_pad_inputs[OS_PAD_INPUTS] = {
+#define BUTTON(b) { SDL_CONTROLLER_BUTTON_##b, SDL_CONTROLLER_AXIS_INVALID, 1 }
+#define SIDE(a, s) { SDL_CONTROLLER_BUTTON_INVALID, SDL_CONTROLLER_AXIS_##a, s }
+    [OS_PAD_NONE] = { SDL_CONTROLLER_BUTTON_INVALID, SDL_CONTROLLER_AXIS_INVALID, 1 },
+    [OS_PAD_A] = BUTTON(A), [OS_PAD_B] = BUTTON(B), [OS_PAD_X] = BUTTON(X), [OS_PAD_Y] = BUTTON(Y),
+    [OS_PAD_BACK] = BUTTON(BACK), [OS_PAD_GUIDE] = BUTTON(GUIDE), [OS_PAD_START] = BUTTON(START),
+    [OS_PAD_L3] = BUTTON(LEFTSTICK), [OS_PAD_R3] = BUTTON(RIGHTSTICK),
+    [OS_PAD_LB] = BUTTON(LEFTSHOULDER), [OS_PAD_RB] = BUTTON(RIGHTSHOULDER),
+    [OS_PAD_UP] = BUTTON(DPAD_UP), [OS_PAD_DOWN] = BUTTON(DPAD_DOWN),
+    [OS_PAD_LEFT] = BUTTON(DPAD_LEFT), [OS_PAD_RIGHT] = BUTTON(DPAD_RIGHT),
+    [OS_PAD_LT] = SIDE(TRIGGERLEFT, 1), [OS_PAD_RT] = SIDE(TRIGGERRIGHT, 1),
+    [OS_PAD_LS_LEFT] = SIDE(LEFTX, -1), [OS_PAD_LS_RIGHT] = SIDE(LEFTX, 1),
+    [OS_PAD_LS_UP] = SIDE(LEFTY, -1), [OS_PAD_LS_DOWN] = SIDE(LEFTY, 1),
+    [OS_PAD_RS_LEFT] = SIDE(RIGHTX, -1), [OS_PAD_RS_RIGHT] = SIDE(RIGHTX, 1),
+    [OS_PAD_RS_UP] = SIDE(RIGHTY, -1), [OS_PAD_RS_DOWN] = SIDE(RIGHTY, 1),
+#undef BUTTON
+#undef SIDE
+};
+
+/* DEFCTRL.CFG's keys, for when there is no file: Screamer's one bank, the two of the others */
+static const int g_scan_screamer[6] = { 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d };
+static const int g_scan_rally[2][6] = {
+    {0x48, 0x50, 0x4b, 0x4d, 0x36, 0x1d},
+    {0x11, 0x2d, 0x1e, 0x20, 0x03, 0x02}
+};
+
+/* the keys a game has by itself: its file's `have` banks of records, the older key_ lines of the
+   port's settings over the first player's */
+static void original_keys(int game, int rec[2][6][7], int have, const char *const key[6], SDL_Scancode out[2][6][2])
 {
-    static const SDL_GameControllerButton button[6] = {
-        SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
-        SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_LEFTSHOULDER };
-    memcpy(b->button, button, sizeof button);
-    b->steer = SDL_CONTROLLER_AXIS_LEFTX;
-    b->gas = SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
-    b->stop = SDL_CONTROLLER_AXIS_TRIGGERLEFT;
+    const int rally = game == OS_GAME_RALLY;
+    memset(out, 0, 2 * sizeof *out);
+    for (int i = 0; i < 6; i++) {
+        SDL_Scancode *first = out[0][i];
+        if (!rally) scan_to_sdl(g_scan_screamer[i], first);
+        if (rally) {
+            for (int player = 0; player < 2; player++) {
+                const int *binding = rec[player][i];
+                int scan = g_scan_rally[player][i];
+                if (have) scan = binding[0] == 1 && binding[2] != 0 && binding[2] != 2 ? binding[6] : 0;
+                scan_to_sdl(scan, out[player][i]);
+            }
+        }
+        if (game == OS_GAME_SCREAMER2) scan_to_sdl(g_scan_rally[1][i], out[1][i]);
+        /* a record that is a key, in use, counting on its positive side */
+        for (int player = 0; !rally && player < have; player++)
+            if (rec[player][i][0] == 1 && rec[player][i][2] == 1 && rec[player][i][5] == 1) {
+                SDL_Scancode k[2];
+                scan_to_sdl(rec[player][i][6], k);
+                if (k[0] != SDL_SCANCODE_UNKNOWN) memcpy(out[player][i], k, sizeof k);
+            }
+        if (key && key[i] && key[i][0]) {
+            SDL_Scancode k = SDL_GetScancodeFromName(key[i]);
+            if (k != SDL_SCANCODE_UNKNOWN) { first[0] = k; first[1] = SDL_SCANCODE_UNKNOWN; }
+            else fprintf(stderr, "openscreamer.cfg: no key is called \"%s\"\n", key[i]);
+        }
+    }
+}
+
+/* Rally's STARTL 0x29c24 reads two consecutive six-record keyboard/joystick banks; Screamer 2's
+   file has the same two, Screamer's one. */
+static int read_banks(int game, FILE *f, int rec[2][6][7])
+{
+    int have = (int)fread(rec, sizeof rec[0], game == OS_GAME_SCREAMER ? 1 : 2, f);
+    return game == OS_GAME_RALLY && have < 2 ? 0 : have;
+}
+
+int controls_original_key(int game, int player, int control, int place[2])
+{
+    int rec[2][6][7], have = 0;
+    char word[6][40];
+    const char *key[6];
+    SDL_Scancode all[2][6][2];
+    FILE *f = os_game_config_open(game, "CONTROLS.CFG");
+    if (!f) f = os_game_config_open(game, "DEFCTRL.CFG");
+    if (f) { have = read_banks(game, f, rec); fclose(f); }
+    cfg_key_names(game, word);
+    for (int k = 0; k < 6; k++) key[k] = word[k];
+    original_keys(game, rec, have, key, all);
+    for (int k = 0; k < 2; k++) place[k] = os_place_of(all[player][control][k]);
+    return place[0] != OS_KEY_NONE;
+}
+
+/* The CONTROLS page's choices over the game's own.  A player with a DOS joystick in Rally's file
+   keeps that until something is chosen for him; then the file's joystick is out, and a control
+   it had is the original's key again. */
+static void choice_apply(void)
+{
+    const int rally = os_game() == OS_GAME_RALLY, were_chosen = g_pads_chosen;
+    char path[1100];
+    snprintf(path, sizeof path, "%s/launcher.controls", os_home_dir());
+    choice_load(&g_choice, path);
+    if (os_both_games() && !getenv("OS_GAME_CHOSEN")) choice_reset(&g_choice);      /* (the launcher's own pages) */
+    g_pads_chosen = 0;
+    SDL_Scancode own[2][6][2];
+    for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) memcpy(own[p][i], g_bind[p].key[i], sizeof own[p][i]);
+    for (int p = 0; p < 2; p++) {
+        g_chosen[p] = choice_touched(&g_choice, p);
+        g_pads_chosen |= g_choice.which[p] != CHOICE_PAD_AUTOMATIC;
+        for (int i = 0; i < 6 && rally && g_chosen[p] && g_rally_custom[p]; i++) {
+            rally_binding *b = &g_rally_bindings.bank[p][i];
+            if (b->enabled != 1 || (b->kind != 0 && b->kind != 2)) continue;
+            *b = (rally_binding){ .enabled = 1, .kind = 1, .polarity = 1, .value = g_scan_rally[p][i] };
+            scan_to_sdl(b->value, own[p][i]);
+        }
+        if (g_chosen[p]) g_rally_custom[p] = 0;
+        /* (Screamer has one player, who may have changed places with the second of the other two) */
+        if (os_game() == OS_GAME_SCREAMER && p == 1) for (int i = 0; i < 6; i++) scan_to_sdl(g_scan_rally[1][i], own[1][i]);
+    }
+    for (int p = 0; p < 2; p++)
+        for (int i = 0; i < 6 && g_chosen[p] && !(p == 1 && os_game() == OS_GAME_SCREAMER); i++) {
+            const int k = g_choice.key[p][i], b = g_choice.pad[p][i];
+            SDL_Scancode *to = g_bind[p].key[i];
+            if (k < 0) memcpy(to, own[CHOICE_PLAYER_OF(k)][CHOICE_CONTROL_OF(k)], 2 * sizeof *to);
+            else { to[0] = sdl_place_of(k); to[1] = SDL_SCANCODE_UNKNOWN; }
+            g_bind[p].pad[i] = b < 0 ? g_pad_layout[CHOICE_CONTROL_OF(b)] : g_pad_inputs[b];
+        }
+    g_pads_given = 0;
+    if (were_chosen && !g_pads_chosen)                       /* in the order they were connected again */
+        for (int p = 0; p < OS_PLAYERS; p++) if (g_pad[p]) { SDL_GameControllerClose(g_pad[p]); g_pad[p] = NULL; }
 }
 
 void controls_init(const char *const key[6])
 {
-    /* DEFCTRL.CFG's six, for when there is no file */
-    static const int def[6] = { 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d };
     const int rally = os_game() == OS_GAME_RALLY;
-    /* Rally's STARTL 0x29c24 reads two consecutive six-record keyboard/joystick banks; Screamer 2's
-       file has the same two, Screamer's one. */
-    static const int rally_defaults[2][6] = {
-        {0x48, 0x50, 0x4b, 0x4d, 0x36, 0x1d},
-        {0x11, 0x2d, 0x1e, 0x20, 0x03, 0x02}
-    };
     int rec[2][6][7];
     int have = 0;
+    SDL_Scancode keys[2][6][2];
     FILE *f = os_config_open("CONTROLS.CFG");
     if (!f) f = os_config_open("DEFCTRL.CFG");
     g_rally_have_bank = g_rally_menu_active = g_rally_menu_held = g_rally_menu_bindings = 0;
     memset(g_rally_custom, 0, sizeof g_rally_custom);
     g_players = 1;
     memset(g_bind, 0, sizeof g_bind);
-    for (int p = 0; p < OS_PLAYERS; p++) pad_layout(&g_bind[p]);
+    for (int p = 0; p < OS_PLAYERS; p++) memcpy(g_bind[p].pad, g_pad_layout, sizeof g_pad_layout);
     if (f) {
-        have = (int)fread(rec, sizeof rec[0], os_game() == OS_GAME_SCREAMER ? 1 : 2, f);
-        if (rally && have < 2) have = 0;
+        have = read_banks(os_game(), f, rec);
         if (rally && have) {
             memcpy(g_rally_bindings.bank, rec, sizeof rec);
             g_rally_have_bank = 1;
@@ -142,31 +271,9 @@ void controls_init(const char *const key[6])
         }
         fclose(f);
     }
-    for (int i = 0; i < 6; i++) {
-        SDL_Scancode *first = g_bind[0].key[i];
-        if (!rally) scan_to_sdl(def[i], first);
-        if (rally) {
-            for (int player = 0; player < 2; player++) {
-                const int *binding = rec[player][i];
-                int scan = rally_defaults[player][i];
-                if (have) scan = binding[0] == 1 && binding[2] != 0 && binding[2] != 2 ? binding[6] : 0;
-                scan_to_sdl(scan, g_bind[player].key[i]);
-            }
-        }
-        if (os_game() == OS_GAME_SCREAMER2) scan_to_sdl(rally_defaults[1][i], g_bind[1].key[i]);
-        /* a record that is a key, in use, counting on its positive side */
-        for (int player = 0; !rally && player < have; player++)
-            if (rec[player][i][0] == 1 && rec[player][i][2] == 1 && rec[player][i][5] == 1) {
-                SDL_Scancode k[2];
-                scan_to_sdl(rec[player][i][6], k);
-                if (k[0] != SDL_SCANCODE_UNKNOWN) memcpy(g_bind[player].key[i], k, sizeof k);
-            }
-        if (key && key[i] && key[i][0]) {
-            SDL_Scancode k = SDL_GetScancodeFromName(key[i]);
-            if (k != SDL_SCANCODE_UNKNOWN) { first[0] = k; first[1] = SDL_SCANCODE_UNKNOWN; }
-            else fprintf(stderr, "openscreamer.cfg: no key is called \"%s\"\n", key[i]);
-        }
-    }
+    original_keys(os_game(), rec, have, key, keys);
+    for (int p = 0; p < 2; p++) memcpy(g_bind[p].key, keys[p], sizeof keys[p]);
+    choice_apply();
     if (rally) {
         /* 0x2a374 reads 160 bytes. The menu dispatcher tests +0x98.
          * Standalone installs made from the CD can omit the setup output. */
@@ -179,7 +286,7 @@ void controls_init(const char *const key[6])
         }
         g_rally_menu_device = enabled != 0;
     }
-    if (pads_by_dos()) pad_find();
+    if (pads_by_dos() || g_pads_chosen) pad_find();
     g_ready = 1;
 }
 
@@ -201,9 +308,65 @@ static int pads_wanted(void)
     return pads_by_dos() ? 2 : g_players;
 }
 
+static int pads_ready(void)
+{
+    return SDL_WasInit(SDL_INIT_GAMECONTROLLER) || SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
+}
+
+/* the controllers there are, in the order they were connected, and SDL's number of each */
+static int devices(control_device *d, int index[CHOICE_DEVICES])
+{
+    int n = 0;
+    if (!pads_ready()) return 0;
+    for (int i = 0; i < SDL_NumJoysticks() && n < CHOICE_DEVICES; i++) {
+        if (!SDL_IsGameController(i)) continue;
+        const char *name = SDL_GameControllerNameForIndex(i), *serial = NULL;
+        SDL_GameController *open = SDL_GameControllerOpen(i);
+        memset(&d[n], 0, sizeof d[n]);
+        SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(i), d[n].kind, sizeof d[n].kind);
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+        if (open) serial = SDL_GameControllerGetSerial(open);
+#endif
+        /* (one word: it is one in the file) */
+        for (int k = 0; serial && serial[k] && k < (int)sizeof d[n].serial - 1; k++) d[n].serial[k] = serial[k] > ' ' ? serial[k] : '_';
+        snprintf(d[n].name, sizeof d[n].name, "%s", name ? name : "CONTROLLER");
+        if (open) SDL_GameControllerClose(open);
+        index[n++] = i;
+    }
+    return n;
+}
+
+int controls_devices(control_device *d)
+{
+    int index[CHOICE_DEVICES];
+    return devices(d, index);
+}
+
+/* The controllers as the CONTROLS page gives them.  Asked at every look for events while one is
+   missing: only what has come or gone since is worth the work. */
+static void pads_given(void)
+{
+    static int seen = -1, wanted;
+    static control_choice of;
+    if (g_pads_given && seen == SDL_NumJoysticks() && wanted == pads_wanted() && !memcmp(&of, &g_choice, sizeof of)) return;
+    control_device d[CHOICE_DEVICES];
+    int index[CHOICE_DEVICES], had[OS_PLAYERS], whose[OS_PLAYERS];
+    SDL_GameController *now[OS_PLAYERS];
+    const int n = devices(d, index);
+    g_pads_given = 1; seen = SDL_NumJoysticks(); wanted = pads_wanted(); of = g_choice;
+    for (int p = 0; p < OS_PLAYERS; p++) {
+        had[p] = -1;
+        for (int i = 0; i < n; i++) if (pad_player(SDL_JoystickGetDeviceInstanceID(index[i])) == p) had[p] = i;
+    }
+    choice_share(&g_choice, d, n, wanted, had, whose);
+    for (int p = 0; p < OS_PLAYERS; p++) now[p] = whose[p] >= 0 ? SDL_GameControllerOpen(index[whose[p]]) : NULL;
+    for (int p = 0; p < OS_PLAYERS; p++) { if (g_pad[p]) SDL_GameControllerClose(g_pad[p]); g_pad[p] = now[p]; }
+}
+
 static void pad_find(void)
 {
-    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) return;
+    if (!pads_ready()) return;
+    if (g_pads_chosen) { pads_given(); return; }
     for (int p = 0; p < pads_wanted(); p++)
         for (int i = 0; !g_pad[p] && i < SDL_NumJoysticks(); i++)
             if (SDL_IsGameController(i) && pad_player(SDL_JoystickGetDeviceInstanceID(i)) < 0) g_pad[p] = SDL_GameControllerOpen(i);
@@ -220,7 +383,20 @@ static void player_joins(int player)
 void controls_menu_mode(int on) { g_menu = on; }
 void controls_start_back(int start, int back) { g_start_key = start; g_back_key = back; }
 
-static int pad_button(int player, int control) { return SDL_GameControllerGetButton(g_pad[player], g_bind[player].button[control]); }
+static int pad_button(int player, int control)
+{
+    const SDL_GameControllerButton b = g_bind[player].pad[control].button;
+    return b != SDL_CONTROLLER_BUTTON_INVALID && SDL_GameControllerGetButton(g_pad[player], b);
+}
+
+/* how far a control's axis is over to its side, as SDL has it: 0 .. 32768 */
+static int pad_side(int player, int control)
+{
+    const pad_input *in = &g_bind[player].pad[control];
+    if (in->axis == SDL_CONTROLLER_AXIS_INVALID) return 0;
+    const int v = SDL_GameControllerGetAxis(g_pad[player], in->axis) * in->side;
+    return v > 0 ? v : 0;
+}
 
 int controls_pad(int player, int sw[6])
 {
@@ -240,13 +416,8 @@ int controls_pad(int player, int sw[6])
     if (!g_pad[player]) pad_find();
     if (!g_pad[player]) return 0;
     SDL_GameControllerUpdate();
-    const controls_bindings *b = &g_bind[player];
-    const int x = SDL_GameControllerGetAxis(g_pad[player], b->steer);
-    for (int k = 0; k < 6; k++) sw[k] = pad_button(player, k);
-    sw[0] |= player_axis(SDL_GameControllerGetAxis(g_pad[player], b->gas)) > 0x1ff;
-    sw[1] |= player_axis(SDL_GameControllerGetAxis(g_pad[player], b->stop)) > 0x1ff;
-    sw[2] |= x < -16000;
-    sw[3] |= x > 16000;
+    for (int k = 0; k < 6; k++)
+        sw[k] = pad_button(player, k) | (k == 2 || k == 3 ? pad_side(player, k) > 16000 : player_axis(pad_side(player, k)) > 0x1ff);
     return 1;
 }
 
@@ -401,11 +572,12 @@ static void host_sample(int player, player_sample *now)
         if (keys[SDL_SCANCODE_A] && key_free(SDL_SCANCODE_A)) sw[4] = 1;
         if (keys[SDL_SCANCODE_Z] && key_free(SDL_SCANCODE_Z)) sw[5] = 1;
     }
-    if (g_pad[player] && (player == 0 || !pads_by_dos())) {
+    if (g_pad[player] && (player == 0 || !pads_by_dos() || g_chosen[player])) {
         for (int i = 0; i < 6; i++) sw[i] |= pad_button(player, i);
-        now->stick = player_axis(SDL_GameControllerGetAxis(g_pad[player], b->steer));
-        now->gas   = player_axis(SDL_GameControllerGetAxis(g_pad[player], b->gas));
-        now->stop  = player_axis(SDL_GameControllerGetAxis(g_pad[player], b->stop));
+        for (int i = 4; i < 6; i++) sw[i] |= player_axis(pad_side(player, i)) > 0x1ff;     /* (a gear on a trigger) */
+        now->stick = player_axis(pad_side(player, 3)) - player_axis(pad_side(player, 2));
+        now->gas   = player_axis(pad_side(player, 0));
+        now->stop  = player_axis(pad_side(player, 1));
     }
     /* OS_PADTEST="stick,right trigger,left trigger" (SDL's raw numbers, +-32767):
        a controller that is not there, held so -- I have no hands to hold one */
@@ -495,6 +667,71 @@ static SDL_Keycode button_key(int button)
     }
 }
 
+/* ---- the CONTROLS page waits for an input: any controller's ---- */
+
+void controls_capture(int on)
+{
+    if (on == g_capture) return;
+    g_capture = on; g_captured = 0;
+    for (int i = 0; i < CHOICE_DEVICES; i++) {
+        if (g_capture_pad[i]) SDL_GameControllerClose(g_capture_pad[i]);
+        g_capture_pad[i] = NULL;
+        if (!on || !pads_ready() || i >= SDL_NumJoysticks() || !SDL_IsGameController(i)) continue;
+        g_capture_pad[i] = SDL_GameControllerOpen(i);
+        /* (what is held over already is not an answer until it has been let go) */
+        for (int a = 0; g_capture_pad[i] && a < SDL_CONTROLLER_AXIS_MAX; a++) {
+            const int v = SDL_GameControllerGetAxis(g_capture_pad[i], (SDL_GameControllerAxis)a);
+            g_capture_was[i][a] = v > 16000 ? 1 : v < -16000 ? -1 : 0;
+        }
+    }
+}
+
+int controls_captured(void)
+{
+    const int input = g_captured;
+    g_captured = 0;
+    return input;
+}
+
+static void capture_event(const SDL_Event *ev)
+{
+    int side = 0, axis = SDL_CONTROLLER_AXIS_INVALID;
+    if (ev->type == SDL_CONTROLLERAXISMOTION) {
+        axis = ev->caxis.axis;
+        const int v = ev->caxis.value, now = v > 16000 ? 1 : v < -16000 ? -1 : v > 8000 || v < -8000 ? 2 : 0;
+        int pad = 0;
+        while (pad < CHOICE_DEVICES && !(g_capture_pad[pad] && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_capture_pad[pad])) == ev->caxis.which)) pad++;
+        if (pad == CHOICE_DEVICES || axis >= SDL_CONTROLLER_AXIS_MAX || now == 2) return;
+        /* (the menus' arrows start again from where the stick is left) */
+        if (pad_player(ev->caxis.which) == 0 && axis <= SDL_CONTROLLER_AXIS_LEFTY) g_stick_was[axis] = now;
+        if (now == g_capture_was[pad][axis]) return;
+        g_capture_was[pad][axis] = (signed char)now;
+        side = now;
+        if (!side) return;
+    } else if (ev->type != SDL_CONTROLLERBUTTONDOWN) return;
+    for (int i = 1; i < OS_PAD_INPUTS && !g_captured; i++)
+        if (side ? (int)g_pad_inputs[i].axis == axis && g_pad_inputs[i].side == side : (int)g_pad_inputs[i].button == ev->cbutton.button) g_captured = i;
+}
+
+int controls_original_pad(int control, int input)
+{
+    const pad_input *own = &g_pad_layout[control], *in = &g_pad_inputs[input];
+    const int two = own->button != SDL_CONTROLLER_BUTTON_INVALID && own->axis != SDL_CONTROLLER_AXIS_INVALID;
+    const int is = in->button != SDL_CONTROLLER_BUTTON_INVALID ? in->button == own->button : in->axis == own->axis && in->side == own->side;
+    return !is ? 0 : two ? 1 : 2;
+}
+
+void controls_key_label(int place, char label[8])
+{
+    const char *name = choice_key_name(place);
+    snprintf(label, 8, "%s", name ? name : "?");
+    /* a key that prints: what is printed on it here, if the page's letters have it */
+    if (place > 32 && place < 127) {
+        SDL_Keycode k = SDL_GetKeyFromScancode(sdl_place_of(place));
+        if (k > 32 && k < 127) { label[0] = (char)(k >= 'a' && k <= 'z' ? k - 'a' + 'A' : k); label[1] = 0; }
+    }
+}
+
 /* Buttons and the stick come as keys, and every key that went down also comes
    up again: a menu that keeps the keys held (Screamer 2's) had the arrows
    stuck down -- the gearbox went back to AUTOMATIC as the stick came back to
@@ -511,6 +748,7 @@ static int poll_controls(SDL_Event *ev)
     while (SDL_PollEvent(ev)) {
         switch (ev->type) {
         case SDL_CONTROLLERDEVICEADDED:
+            if (g_pads_chosen) { g_pads_given = 0; pad_find(); continue; }
             for (int p = 0; p < pads_wanted(); p++)
                 if (!g_pad[p] && pad_player(SDL_JoystickGetDeviceInstanceID(ev->cdevice.which)) < 0) g_pad[p] = SDL_GameControllerOpen(ev->cdevice.which);
             continue;
@@ -518,6 +756,7 @@ static int poll_controls(SDL_Event *ev)
             int p = pad_player(ev->cdevice.which);
             if (p < 0) continue;
             SDL_GameControllerClose(g_pad[p]);
+            if (g_pads_chosen) { g_pad[p] = NULL; g_pads_given = 0; pad_find(); continue; }
             for (; p < OS_PLAYERS - 1; p++) g_pad[p] = g_pad[p + 1];      /* (the next players' move up) */
             g_pad[OS_PLAYERS - 1] = NULL;
             continue;
@@ -525,6 +764,7 @@ static int poll_controls(SDL_Event *ev)
         case SDL_CONTROLLERBUTTONDOWN:
         case SDL_CONTROLLERBUTTONUP: {
             const int b = ev->cbutton.button, down = ev->type == SDL_CONTROLLERBUTTONDOWN;
+            if (g_capture) { capture_event(ev); continue; }
             if (pad_player(ev->cbutton.which) > 0) continue;      /* (the first player's works the menus) */
             if (b < 0 || b >= SDL_CONTROLLER_BUTTON_MAX) return 1;
             /* (up as the key it went down as, whatever the menu / race state is now) */
@@ -538,6 +778,7 @@ static int poll_controls(SDL_Event *ev)
         case SDL_CONTROLLERAXISMOTION: {
             /* the stick pushed over counts as an arrow held, in menus */
             static SDL_Keycode held[2];
+            if (g_capture) { capture_event(ev); continue; }
             if (pad_player(ev->caxis.which) > 0) continue;
             int ax = ev->caxis.axis == SDL_CONTROLLER_AXIS_LEFTX ? 0 : ev->caxis.axis == SDL_CONTROLLER_AXIS_LEFTY ? 1 : -1;
             if (ax < 0) continue;

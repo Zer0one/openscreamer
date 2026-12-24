@@ -9,6 +9,7 @@
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
 #define PAGE_GAME 9
 #define PAGE_LAUNCH_OPTIONS 10
+#define PAGE_LAUNCH_CONTROLS 11
 /* Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
  * has its own columns at the right, so that the words at the left stay where they are. */
 #define LAUNCH_VALUE_AT 7

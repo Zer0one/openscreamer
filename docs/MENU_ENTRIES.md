@@ -1,6 +1,6 @@
 # Menu entries: what to keep, build or retire
 
-Analysis of 24 December 2026. On the same day Andrea accepted the recommended option of each of the [choices](#choices). Screamer 4x4 was archived later that day: its entries and its choice E are in the tag `archive/screamer4x4`. Only choice D is carried out; the others are in the [roadmap](../ROADMAP.md).
+Analysis of 24 December 2026. On the same day Andrea accepted the recommended option of each of the [choices](#choices). Screamer 4x4 was archived later that day: its entries and its choice E are in the tag `archive/screamer4x4`. Choices C and D are carried out; the others are in the [roadmap](../ROADMAP.md).
 
 **Sources.** The menu texts on the Italian discs, the DOS programs (STARTL of each game, read as machine code), DOS sessions of Screamer and Screamer 2, the Screamer SETUP program run in DOS, and the running port. Rows marked † were read in files or code and not opened on screen.
 
@@ -44,7 +44,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-18 | CD player (P) | Play, previous, next, volumes CD / FX / MU | Plays the disc's tracks | works, with the game's seven songs in place of disc tracks | KEEP | CD and MU act on the same music |
 | S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Opens the drive to change the disc | no effect | KEEP | Part of the original picture. Without a drive there is nothing to open; the disc messages never appear |
 | S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now SCREEN in the launcher |
-| S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | missing; the port reads CONTROLS.CFG and has a fixed controller layout | DECIDED | Choice C |
+| S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | in the launcher (L-10); CONTROLS.CFG is read as before | DECIDED | Choice C |
 | S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | The system's audio device is used |
 | S1-23 | SETUP | INFO SISTEMA | Processor, memory, video, sound, network found | missing | RETIRE | Information about the DOS PC only |
 | S1-24 **Added** | Options | LOW / HIGH RESOLUTION | Not in the original page | removed; the launcher's SCREEN sets it | DECIDED | Choice D |
@@ -79,7 +79,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-23 | CD player | Eject | Opens the drive | no effect | KEEP | As S1-19 |
 | S2-24 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
 | S2-25 | SETUP † | Video mode, 3D card | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
-| S2-26 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE | Assigns both players' controls | missing, as S1-21 | DECIDED | Choice C |
+| S2-26 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE | Assigns both players' controls | in the launcher, as S1-21 | DECIDED | Choice C |
 | S2-27 | SETUP † | Sound card | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | S2-28 | SETUP † | Serial port, modem, network socket | COM port, speed, modem type and command, IPX socket | missing | RETIRE | No such hardware. If network play is built, an address field replaces them |
 | S2-29 **Added** | Settings | RESOLUTION, in English among translated lines | Not in the original page | removed; the launcher's SCREEN sets it | DECIDED | Choice D |
@@ -114,7 +114,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-24 | CD player | Eject | Opens the drive | no effect | KEEP | As S1-19 |
 | SR-25 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
 | SR-26 | SETUP † | MODALITÀ VIDEO, SCHEDE 3D | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
-| SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | missing; a DOS CONTROLS.CFG with calibration is read when present | DECIDED | Choice C |
+| SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is not on the page: only such a file has it | DECIDED | Choice C |
 | SR-28 | SETUP † | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | SR-29 | SETUP † | SERIALE, MODEM, RETE (SOCKET) | COM port, speed, modem type and command, IPX socket | missing | RETIRE | As S2-28 |
 
@@ -133,6 +133,10 @@ The originals had no common launcher: every row is the port's own.
 | L-7 **Added** | Options | UPDOWN OFF / ON | The race's picture swapped top to bottom: Screamer's own UPDOW (no cockpit view there); in Screamer 2 the port's own | works in Screamer and Screamer 2; no effect in Rally, and nothing says so | KEEP, off unless chosen | the same |
 | L-8 **Added** | Options | BACKEND METAL / OPENGL | How the Mac draws | works | KEEP | |
 | L-9 **Added** | Options | BACK | Returns | works | KEEP | |
+| L-10 **Added** | Games | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
+| L-11 **Added** | Controls | PLAYER 1 / 2; ACCELERATE, BRAKE, LEFT, RIGHT, GEAR UP, GEAR DOWN, each with KEY and PAD | A new key or controller input for the three games; one in use changes places | works | KEEP | A control not touched shows and keeps the original's. The second player is Screamer 2's and Rally's: Screamer has one |
+| L-12 **Added** | Controls | CONTROLLER: AUTOMATIC, a controller's name, NONE | Which game controller the player has | works | KEEP | |
+| L-13 **Added** | Controls | ORIGINAL CONTROLS, BACK | Everything as in the original games; returns | works | KEEP | |
 
 Esc on the games page closes the program. There is no written entry for it.
 
@@ -180,7 +184,7 @@ All four were decided on 24 December 2026: the first option of each group.
 3. Hide it now.
 
 **C. Choosing the controls** (S1-21, S2-26, SR-27)
-1. Build one CONTROLS page in the launcher for the three DOS games: keys and controller, two players. Medium. *Recommended:* today keys can be changed only through a file made by the DOS SETUP.
+1. Build one CONTROLS page in the launcher for the three DOS games: keys and controller, two players. Medium. *Recommended:* until then keys could be changed only through a file made by the DOS SETUP. **Done** (L-10 to L-13).
 2. Leave the fixed controls.
 
 **D. Resolution inside the games** (S1-24, S2-29)
@@ -196,5 +200,5 @@ Screamer and Screamer 2 had their own RESOLUTION line, added by the original por
 | Screamer | 18 | 0 | 4 | 3 | 25 | 2 |
 | Screamer 2 | 20 | 2 | 3 | 4 | 29 | 1 |
 | Screamer Rally | 23 | 0 | 3 | 3 | 29 | 0 |
-| Common launcher | 7 | 0 | 0 | 0 | 7 | 7 |
-| **All** | 68 | 2 | 10 | 10 | 90 | 10 |
+| Common launcher | 13 | 0 | 0 | 0 | 13 | 13 |
+| **All** | 74 | 2 | 10 | 10 | 96 | 16 |

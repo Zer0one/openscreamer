@@ -32,6 +32,7 @@ const char *os_path(const char *path);
 FILE *os_fopen(const char *path, const char *mode);
 FILE *os_visibility_table_open(void);
 FILE *os_replay_open(const char *name); /* original media, read only */
+FILE *os_game_config_open(int game, const char *name);  /* the same of a game that was found, whichever is played */
 FILE *os_config_open(const char *name);  /* a file of the game's CONFIG folder, or NULL */
 int   os_exists(const char *path);      /* can it be read?  (also inside the game's containers) */
 const char *os_data_dir(void);

@@ -51,6 +51,7 @@ set(OS_SOURCES
   src/common/draw_frame.c
   src/launcher/launcher_settings.c
   src/launcher/launcher_pages.c
+  src/launcher/launcher_controls.c
   src/screamer/s1_draw.c
   src/screamer/s1_draw_smoke.c
   src/screamer/s1_save.c
@@ -105,6 +106,7 @@ set(OS_SOURCES
   src/engine/options.c
   src/engine/coroutine.c
   src/engine/flow.c
+  src/host/control_choice.c
   src/host/sdl/controls.c
   src/host/sdl/keys.c
   src/screamer2/s2_sim.c
@@ -280,6 +282,10 @@ if(OS_PLATFORM_TESTS AND APPLE)
   target_include_directories(os_player_input_test PRIVATE src)
   target_compile_options(os_player_input_test PRIVATE -UNDEBUG)
   add_test(NAME player_input COMMAND os_player_input_test)
+  add_executable(os_control_choice_test tests/control_choice.c src/host/control_choice.c)
+  target_include_directories(os_control_choice_test PRIVATE src)
+  target_compile_options(os_control_choice_test PRIVATE -UNDEBUG)
+  add_test(NAME control_choice COMMAND os_control_choice_test)
   add_executable(os_rally_car_test tests/rally_car.c src/screamerrally/sr_sim_car.c)
   target_include_directories(os_rally_car_test PRIVATE src)
   add_test(NAME rally_car COMMAND os_rally_car_test)

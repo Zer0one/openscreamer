@@ -100,6 +100,7 @@ int launcher_entries(void)
   if(os_game_available(game))g_page_game[n++]=(s1_menu_item){game==1?66:game==2?67:71,1,NULL,0};
  }
  g_page_game[n++]=(s1_menu_item){79,1,NULL,0};
+ g_page_game[n++]=(s1_menu_item){83,1,NULL,0};
  return n;
 }
 int launcher_selection(int saved)

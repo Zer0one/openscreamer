@@ -18,6 +18,7 @@
 #include "screamer/s1_menu.h"
 #include "screamer/s1_menu_scene.h"
 #include "screamer/s1_sim_drive.h"
+#include "launcher/launcher_controls.h"
 #include "launcher/launcher_pages.h"
 #include "launcher/launcher_settings.h"
 
@@ -25,6 +26,7 @@ s1_ms_cam    g_mc;
 s1_ms_letter g_ml[S1_MS_LETTERS];
 mesh      g_ms_cube, g_ms_car[7], g_ms_map[6];
 int       g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
+int       g_ms_part;
 int       g_ms_style, g_ms_shown = -1, g_ms_leaving, g_ms_ready;
 float     g_ms_wave, g_ms_logo[2], g_ms_turn_car = 1.5707964f, g_ms_turn_map = 1.5707964f;
 
@@ -131,6 +133,9 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
             s1_ms_letter *l = &g_ml[at++];
             l->fit_width = 1.0f;
             l->next_code=ch-0x20; l->used = 1; l->line = i; l->code = ch - 0x20; l->unsel = (i != sel);
+            l->part = items == g_page_launch_controls ? launcher_line_part(PAGE_LAUNCH_CONTROLS, i, k) : 0;
+            l->no_blank = items == g_page_launch_controls;
+            if (l->part && g_ms_part && l->part != g_ms_part) l->unsel = 1;
             l->t[0] = (float)x; l->t[1] = (float)y; l->t[2] = 0.0f;
             l->s[0] = sx != 0.0f ? (float)(int)sx : (float)x;
             l->s[1] = sy != 0.0f ? (float)(int)sy : (float)y;
@@ -151,19 +156,21 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
     g_ms_style = (g_ms_style + 1) % 8;
 }
 
-/* 0x2b8b8: one frame of the page's letters.  Returns 1 when a page that is
-   being left has turned far enough for the next one to take its place. */
-void s1_ms_options_update(void)
+/* a page whose values change where they stand (launcher_values_turn): the letters of a part that
+   says something else turn round, one after another */
+void s1_ms_values_update(int page, const s1_menu_item *items, int n)
 {
     int first=0;
-    for(int row=0;row<LAUNCH_OPTIONS_LINES;row++) {
-        const char *text=g_menu_text[g_page_launch_options[row].line];
-        int length=(int)strlen(text),changed=0;
-        for(int k=LAUNCH_VALUE_AT;k<length;k++)
-            if(g_ml[first+k].next_code!=(unsigned char)text[k]-0x20)changed=1;
-        if(changed) {
+    for(int row=0;row<n;row++) {
+        const char *text=g_menu_text[items[row].line];
+        int length=(int)strlen(text);
+        for(int from=0,to;from<length;from=to) {
+            int changed=0,part=launcher_line_part(page,row,from);
+            for(to=from;to<length && launcher_line_part(page,row,to)==part;to++)
+                if(g_ml[first+to].next_code!=(unsigned char)text[to]-0x20)changed=1;
+            if(!changed)continue;
             int order=0;
-            for(int k=LAUNCH_VALUE_AT;k<length;k++) {
+            for(int k=from;k<to;k++) {
                 s1_ms_letter *letter=&g_ml[first+k];
                 int code=(unsigned char)text[k]-0x20;
                 if(code || letter->next_code) {
@@ -177,6 +184,9 @@ void s1_ms_options_update(void)
         first+=length;
     }
 }
+
+/* 0x2b8b8: one frame of the page's letters.  Returns 1 when a page that is
+   being left has turned far enough for the next one to take its place. */
 int s1_ms_page_step(float dt, int sel)
 {
     int turned = 0;
@@ -190,7 +200,7 @@ int s1_ms_page_step(float dt, int sel)
             if(l->flip_time>=0.14f)l->code=l->next_code;
             if(l->flip_time>=0.28f)l->flipping=0;
         }
-        l->unsel = (l->line != sel);                                      /* 0x2b1f4 */
+        l->unsel = (l->line != sel) || (l->part && g_ms_part && l->part != g_ms_part);     /* 0x2b1f4 */
         float e = 1.0f - cosf(l->p * 1.5707964f), w = l->p * 6.2831855f;
         l->pos[0] = cosf(w) * l->ax * l->p + l->t[0] + e * (l->s[0] - l->t[0]);
         l->pos[1] = sinf(w) * l->ay * l->p + l->t[1] + e * (l->s[1] - l->t[1]);
@@ -262,6 +272,7 @@ void s1_ms_letters_draw(const camera *cam)
     for (int i = 0; i < S1_MS_LETTERS; i++) {
         const s1_ms_letter *l = &g_ml[i];
         if (!l->used || (l->ring && l->delay > 0.0f)) continue;
+        if (l->no_blank && !l->code) continue;
         float lens = g_focal_x;
         if (l->fit_width > 0) g_focal_x *= l->fit_width;
         s1_ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4 + (l->flipping && l->flip_time>0 ? l->flip_time/0.28f*6.2831853f : 0), l->head, 0.0f,

@@ -33,17 +33,19 @@ typedef struct {
     float now[3], head;
 } s1_ms_cam;
 typedef struct {
-    int   used, line, code, unsel, ring, bounce;
+    int   used, line, part, code, unsel, ring, bounce;
     int next_code, flipping; float flip_time;
     float a4, head, s[3], t[3], ax, ay, p, rate, delay, top;
     float pos[3], fit_width;
+    int no_blank;                          /* a blank is no cube here: the columns of a table */
 } s1_ms_letter;
-#define S1_MS_LETTERS 192     /* includes all seven game variants and the backend row */
+#define S1_MS_LETTERS 256     /* the launcher's CONTROLS page has 229 */
 
 extern s1_ms_cam g_mc;
 extern s1_ms_letter g_ml[S1_MS_LETTERS];
 extern mesh g_ms_cube, g_ms_car[7], g_ms_map[6];
 extern int g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
+extern int g_ms_part;                   /* the part of the line that is lit with its words (0: all of it) */
 extern int g_ms_style, g_ms_shown, g_ms_leaving, g_ms_ready;
 extern float g_ms_wave, g_ms_logo[2], g_ms_turn_car, g_ms_turn_map;
 
@@ -54,7 +56,7 @@ void s1_ms_draw(const mesh *m, float x, float h, float z, float pitch, float hea
 void s1_ms_begin(const uint8_t *bg);
 void s1_ms_load(const s1_car_spec *specs, int nspec);
 void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly);
-void s1_ms_options_update(void);
+void s1_ms_values_update(int page, const s1_menu_item *items, int n);
 int s1_ms_page_step(float dt, int sel);
 void s1_ms_ring_step(float dt, int letter);
 void s1_ms_letters_draw(const camera *cam);

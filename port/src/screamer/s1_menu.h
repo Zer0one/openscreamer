@@ -1,4 +1,4 @@
-/* s1_menu.h - Screamer's menu, which also shows the launcher's two pages (launcher/launcher_pages.c): see s1_menu.c */
+/* s1_menu.h - Screamer's menu, which also shows the launcher's pages (launcher/launcher_pages.c): see s1_menu.c */
 #ifndef OPENSCREAMER_S1_MENU_H
 #define OPENSCREAMER_S1_MENU_H
 
@@ -20,7 +20,7 @@
 
 typedef struct { int line, works, *value, max; } s1_menu_item;
 
-extern char g_menu_text[83][40];
+extern char g_menu_text[94][40];
 
 /* the menu, until it is left: 0 = the program is to end, 1 = a race, 2 = the intro (nothing
    touched for a while).  The order says what was chosen, also for the intro. */

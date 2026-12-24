@@ -105,6 +105,13 @@ The picture's size is SCREEN in the launcher's OPTIONS (320 x 200 or 640 x 400, 
 3Dfx races 640 x 480). It also applies to a game or a race started from the command line;
 `-res low|high` sets it for one run.
 
+CONTROLS, on the launcher's first page, changes the keys and the game controller's buttons of the
+six driving controls, for one or two players and for the three games together: ENTER, then the new
+key or button; ESC keeps the old one. A key that is in use changes places. CONTROLLER says which
+controller a player has: automatic, a given one, or none. ORIGINAL CONTROLS puts everything back.
+What is not touched stays as each game's own `CONTROLS.CFG` has it. The keys of views, mirror and
+pause are fixed.
+
 ## What is in here
 
 | | |

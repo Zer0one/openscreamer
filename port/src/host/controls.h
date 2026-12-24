@@ -13,6 +13,7 @@
 #define SCREAMER_CONTROLS_H
 
 #include "engine/player_input.h"
+#include "host/control_choice.h"
 
 /* key[i]: a key's name for control i (accelerate, brake, left, right, gear up,
    gear down) from the port's settings, or "" / NULL = the game's own file */
@@ -44,5 +45,20 @@ void controls_held(int player, int sw[6]);
 /* how many players are read from here on (1 .. OS_PLAYERS): a key of a player who is not there
    is free for the first player's spare gear keys */
 void controls_players(int n);
+
+/* ---- for the launcher's CONTROLS page (launcher/launcher_controls.c); what it keeps, launcher.controls,
+   is read by controls_init ---- */
+/* the key (its place) a game's own settings have for a control, and its twin or 0; 0: a joystick's */
+int  controls_original_key(int game, int player, int control, int place[2]);
+/* is this input (OS_PAD_) what the port's own layout has for this control: 0 no, 1 one of its two, 2 yes */
+int  controls_original_pad(int control, int input);
+/* what is printed on the key at a place, on this keyboard: capitals, 7 letters at most */
+void controls_key_label(int place, char label[8]);
+/* the controllers there are, in the order they were connected (CHOICE_DEVICES at most) */
+int  controls_devices(control_device *d);
+/* While on, no controller works the menus: what is pressed on any of them is the answer of
+   controls_captured (OS_PAD_, once; 0: nothing yet). */
+void controls_capture(int on);
+int  controls_captured(void);
 
 #endif

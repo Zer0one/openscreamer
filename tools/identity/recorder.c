@@ -14,7 +14,7 @@
  *
  * Script: one action a line, "<ms> down|up <scancode name>", "<ms> pad <n>" (n controllers there
  * from now on), "<ms> button <pad> <button> 0|1", "<ms> axis <pad> <axis> <value>",
- * "<ms> keep" (the next picture is kept), "<ms> quit".
+ * "<ms> click <x> <y>" (in a screen of 960 x 720), "<ms> keep" (the next picture is kept), "<ms> quit".
  */
 #include <SDL.h>
 #include <errno.h>
@@ -34,7 +34,7 @@
 #define CHUNK 1024
 
 typedef struct { uint64_t at; int kind, a, b, c; } action;
-enum { KEY_DOWN, KEY_UP, PAD, BUTTON, AXIS, KEEP, QUIT };
+enum { KEY_DOWN, KEY_UP, PAD, BUTTON, AXIS, CLICK, KEEP, QUIT };
 
 static uint64_t now_us = 1000000;            /* the clock starts at one second: some code takes 0 for "never" */
 static uint64_t step_us = 16667, end_us;
@@ -281,6 +281,11 @@ static void script_run(void)
             e->caxis.which = a->a; e->caxis.axis = (Uint8)a->b; e->caxis.value = (Sint16)a->c;
             break;
         }
+        case CLICK: {
+            SDL_Event *e = event_new(SDL_MOUSEBUTTONDOWN);
+            e->button.button = SDL_BUTTON_LEFT; e->button.state = SDL_PRESSED; e->button.x = a->a; e->button.y = a->b;
+            break;
+        }
         case KEEP: keep_next = 1; break;
         case QUIT: end_us = now_us; event_new(SDL_QUIT); break;
         }
@@ -311,6 +316,28 @@ static const Uint8 *my_GetKeyboardState(int *n) { if (n) *n = SDL_NUM_SCANCODES;
 static int pad_of(const void *p) { return (int)(intptr_t)p - 1; }
 static int my_NumJoysticks(void) { return npads; }
 static const char *my_JoystickNameForIndex(int i) { (void)i; return "Identity pad"; }
+/* What a controller is: IDENT_PADS="kind/number/name,..." in the order they are connected (a kind
+   is one digit; the number may be empty).  A program asks only when its CONTROLS page is used. */
+static const char *pad_word(int i, int word)
+{
+    static char text[8][64];
+    static int at;
+    char *to = text[at++ & 7];
+    const char *p = getenv("IDENT_PADS");
+    for (; p && i > 0; i--) p = strchr(p, ',') ? strchr(p, ',') + 1 : NULL;
+    for (; p && word > 0; word--) p += strcspn(p, "/,") + (p[strcspn(p, "/,")] == '/');
+    if (!p) return word == 2 ? "Identity pad" : "";
+    snprintf(to, 64, "%.*s", (int)strcspn(p, "/,"), p);
+    return to;
+}
+static const char *my_GameControllerNameForIndex(int i) { return pad_word(i, 2); }
+static const char *my_GameControllerGetSerial(SDL_GameController *c) { const char *w = pad_word(pad_of(c), 1); return w[0] ? w : NULL; }
+static SDL_JoystickGUID my_JoystickGetDeviceGUID(int i)
+{
+    SDL_JoystickGUID g = { { 3, 0, 0, 0 } };
+    g.data[4] = (Uint8)atoi(pad_word(i, 0));
+    return g;
+}
 static SDL_JoystickID my_JoystickGetDeviceInstanceID(int i) { return i; }
 static SDL_bool my_IsGameController(int i) { return i >= 0 && i < npads ? SDL_TRUE : SDL_FALSE; }
 static SDL_GameController *my_GameControllerOpen(int i) { return i >= 0 && i < npads ? (SDL_GameController *)(intptr_t)(i + 1) : NULL; }
@@ -350,6 +377,7 @@ static void script_read(const char *path)
             if (sscanf(rest, "%d %d %d", &a.a, &a.b, &a.c) != 3 || a.a < 0 || a.a >= PADS || a.b < 0
                 || a.b >= (a.kind == BUTTON ? (int)SDL_CONTROLLER_BUTTON_MAX : (int)SDL_CONTROLLER_AXIS_MAX)) goto bad;
         }
+        else if (!strcmp(what, "click")) { a.kind = CLICK; if (sscanf(rest, "%d %d", &a.a, &a.b) != 2) goto bad; }
         else if (!strcmp(what, "keep")) a.kind = KEEP;
         else if (!strcmp(what, "quit")) a.kind = QUIT;
         else goto bad;
@@ -397,6 +425,8 @@ SWAP(my_GetKeyboardState, SDL_GetKeyboardState);
 SWAP(my_OpenAudio, SDL_OpenAudio); SWAP(my_PauseAudio, SDL_PauseAudio); SWAP(my_CloseAudio, SDL_CloseAudio);
 SWAP(my_LockAudio, SDL_LockAudio); SWAP(my_UnlockAudio, SDL_UnlockAudio);
 SWAP(my_NumJoysticks, SDL_NumJoysticks); SWAP(my_JoystickNameForIndex, SDL_JoystickNameForIndex);
+SWAP(my_GameControllerNameForIndex, SDL_GameControllerNameForIndex); SWAP(my_GameControllerGetSerial, SDL_GameControllerGetSerial);
+SWAP(my_JoystickGetDeviceGUID, SDL_JoystickGetDeviceGUID);
 SWAP(my_JoystickGetDeviceInstanceID, SDL_JoystickGetDeviceInstanceID); SWAP(my_IsGameController, SDL_IsGameController);
 SWAP(my_GameControllerOpen, SDL_GameControllerOpen); SWAP(my_GameControllerClose, SDL_GameControllerClose);
 SWAP(my_GameControllerGetJoystick, SDL_GameControllerGetJoystick); SWAP(my_JoystickInstanceID, SDL_JoystickInstanceID);

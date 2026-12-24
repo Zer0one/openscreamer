@@ -1,5 +1,5 @@
 /*
- * s1_menu.c - Screamer's menu.  It also shows the launcher's two pages, as two more of its own:
+ * s1_menu.c - Screamer's menu.  It also shows the launcher's pages, as more of its own:
  * what they say and do is in launcher/launcher_pages.c.
  */
 
@@ -45,7 +45,7 @@ typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
 static menu_car g_menu_car[MENU_CARS];
 static int      g_nmenu_car;
 static char     g_menu_track[12][24];             /* 7..12: the same six, driven the other way */
-char     g_menu_text[83][40];
+char     g_menu_text[94][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
@@ -202,7 +202,7 @@ int s1_menu_run(s1_race_order *order)
     uint32_t last_t = 0;
     int screen = 0, pick[2] = { 0, 0 }, loaded_screen = -1, loaded_pick = -1;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
-    int page = 0, sel[11] = { 0 }, mode = 1, resume = 0, tick = 0;
+    int page = 0, sel[12] = { 0 }, mode = 1, resume = 0, tick = 0;
     s1_kept *kept = s1_kept_get();
     if (launcher_open(&page, sel)) { }
     else if (kept->menu.there)                 /* 0x1fb04: each page keeps its line while the game runs */
@@ -508,6 +508,7 @@ int s1_menu_run(s1_race_order *order)
                                    : page == 2 ? g_page_special : page == 7 ? g_page_records : g_page_attack;
             int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
             if (launcher_is_page(page)) items = launcher_items(page, &n);
+            launcher_step(page, sel[page]);
             memcpy(g_pal, pal_main, sizeof g_pal);
             {
                 /* a page, or a line of it, that is not what the cubes spell: they
@@ -517,7 +518,7 @@ int s1_menu_run(s1_race_order *order)
                     strncat(sig, g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)], 40);
                     strcat(sig, "|");
                 }
-                if(launcher_values_turn(page) && g_ms_shown==page && strcmp(sig,page_sig)) {s1_ms_options_update();strcpy(page_sig,sig);}
+                if(launcher_values_turn(page) && g_ms_shown==page && strcmp(sig,page_sig)) {s1_ms_values_update(page,items,n);strcpy(page_sig,sig);}
                 if (strcmp(sig, page_sig)) {
                     if (g_ms_shown == -1 || shotfile[0]) {
                         s1_ms_page_build(items, n, sel[page], 1);
@@ -537,6 +538,7 @@ int s1_menu_run(s1_race_order *order)
                 view_setup(&c);
                 s1_ms_letters_draw(&c);
                 for (int k = 0; k < steps; k++) s1_ms_logos(dt);
+                launcher_words(page, sel[page]);
                 /* 0x2df38: the game's own word for what the port cannot do either */
                 if (net_msg && (tick * 2 & 0x7f) < 0x48) hud_text_centred(0xbe, g_menu_text[55], 0, 2);
             }
@@ -550,11 +552,14 @@ int s1_menu_run(s1_race_order *order)
                 if (ev.type == OS_EVENT_QUIT) result = 0;
                 if(ev.type==OS_EVENT_MOUSE_DOWN && ev.button==1 &&
                    launcher_is_page(page)) {
-                    int row=launcher_mouse_row(page,(float)ev.y);
+                    int at,row=launcher_mouse_row(page,(float)ev.x,(float)ev.y,&at);
                     if(row<0 || row>=n)continue;
-                    sel[page]=row;ev.type=OS_EVENT_KEY_DOWN;ev.key=OS_KEY_RETURN;
+                    sel[page]=row;
+                    if(launcher_click(&page,row,at))break;
+                    ev.type=OS_EVENT_KEY_DOWN;ev.key=OS_KEY_RETURN;
                 }
                 if (ev.type != OS_EVENT_KEY_DOWN) continue;
+                if (launcher_event(&page, &sel[page], &ev)) break;
                 const s1_menu_item *it = &items[sel[page]];
                 idle = 0.0f;
                 CHEAT_KEY(ev.key);

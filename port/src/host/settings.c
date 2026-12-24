@@ -26,6 +26,27 @@ static const char *const g_detail_word[4] = { "low", "mid", "hi", "ultra" };
 char **g_argv;
 int    g_argc;
 
+static void cfg_key_line(const char *line, char key[6][40])
+{
+    for (int k = 0; k < 6; k++) {
+        size_t w = strlen(g_cfg_key_word[k]);
+        if (strncmp(line, g_cfg_key_word[k], w) || line[w] != '=') continue;
+        snprintf(key[k], sizeof key[k], "%s", line + w + 1);
+        key[k][strcspn(key[k], "\r\n")] = 0;
+    }
+}
+
+void cfg_key_names(int game, char key[6][40])
+{
+    char path[1100], line[128];
+    memset(key, 0, 6 * sizeof *key);
+    snprintf(path, sizeof path, "%s/openscreamer.%scfg", os_home_dir(), game == OS_GAME_RALLY ? "rally." : "");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) cfg_key_line(line, key);
+    fclose(f);
+}
+
 static void cfg_load(void)
 {
     FILE *f = fopen("openscreamer.cfg", "r");
@@ -51,12 +72,7 @@ static void cfg_load(void)
         if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
         if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
-        for (int k = 0; k < 6; k++) {
-            size_t w = strlen(g_cfg_key_word[k]);
-            if (strncmp(line, g_cfg_key_word[k], w) || line[w] != '=') continue;
-            snprintf(g_cfg_key[k], sizeof g_cfg_key[k], "%s", line + w + 1);
-            g_cfg_key[k][strcspn(g_cfg_key[k], "\r\n")] = 0;
-        }
+        cfg_key_line(line, g_cfg_key);
     }
     fclose(f);
 }

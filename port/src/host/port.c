@@ -557,9 +557,10 @@ static void os_help(const char *me)
 "IN A RACE\n"
 "  UP / DOWN      accelerate / brake      LEFT / RIGHT  steer\n"
 "  ALT / CTRL     gear up / down (cars with manual transmission); A / Z do the same\n"
-"                 (these six are the game's own CONFIG/CONTROLS.CFG; to change one, a line\n"
-"                 in openscreamer.cfg: key_accelerate= key_brake= key_left= key_right=\n"
-"                 key_gear_up= key_gear_down=  with a key's name, such as  key_brake=Space)\n"
+"                 (these six are the game's own CONFIG/CONTROLS.CFG; CONTROLS on the\n"
+"                 launcher's first page changes them, and the controller's, for the three\n"
+"                 games; older: a line in openscreamer.cfg, key_accelerate= key_brake=\n"
+"                 key_left= key_right= key_gear_up= key_gear_down=  with a key's name)\n"
 "  C              next view              F1 bumper cam  F2 cockpit  F3 near chase  F4 far chase\n"
 "  M              radar zoom             P   the CD player (music and volumes)\n"
 "Game controller (in a race):\n"
@@ -578,6 +579,7 @@ static void os_help(const char *me)
 "  openscreamer.cfg       settings        openscreamer.records   best times, name, what is unlocked\n"
 "  openscreamer.champ     championship    openscreamer.replays/  replays of record races\n"
 "  openscreamer.ghosts/   time-attack ghosts\n"
+"  launcher.cfg           the launcher's OPTIONS   launcher.controls   its CONTROLS, if any was chosen\n"
 "\n"
 "SCREAMER 2'S MUSIC is its CD's audio tracks: put them, as files, in the game's folder's\n"
 "  music folder (or the game's folder, or the home's music folder), named track_02.ogg ..\n"
@@ -915,13 +917,16 @@ const char *os_path(const char *path)
 
 /* a file of the game's CONFIG folder (CONTROLS.CFG), any letter case; NULL when
    the data directory is not a copy of the game or has no such file */
-static FILE *open_game_subfile(const char *folder,const char *name)
+static FILE *open_subfile_of(const char *data,const char *folder,const char *name)
 {
     char dir[1024], file[1300];
-    if (!K || !ci_find(K->data, folder, dir, sizeof dir) || !ci_find(dir, name, file, sizeof file)) return NULL;
+    if (!ci_find(data, folder, dir, sizeof dir) || !ci_find(dir, name, file, sizeof file)) return NULL;
     return fopen(file, "rb");
 }
 
+static FILE *open_game_subfile(const char *folder,const char *name) { return K ? open_subfile_of(K->data,folder,name) : NULL; }
+
+FILE *os_game_config_open(int game,const char *name) { return os_game_available(game) ? open_subfile_of(K->found[game],"CONFIG",name) : NULL; }
 FILE *os_config_open(const char *name) { return open_game_subfile("CONFIG",name); }
 FILE *os_visibility_table_open(void) { return open_game_subfile("TABS","VIS.TAB"); }
 FILE *os_replay_open(const char *name) { return open_game_subfile("REPLAYS",name); }

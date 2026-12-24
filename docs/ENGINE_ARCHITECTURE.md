@@ -211,7 +211,7 @@ Where the plan above was wrong or said too little, and is corrected by this:
   reader, prints its findings and ends the process. It is not an entry of the table yet. The lists
   belong to the engines as data, and the check must stop ending the process first: a
   [roadmap row](../ROADMAP.md).
-- **The launcher is not an engine yet.** Its two pages are shown by Screamer's menu loop (3.4),
+- **The launcher is not an engine yet.** Its pages are shown by Screamer's menu loop (3.4),
   so the hand-over to another game comes out of Screamer's engine. It gets a table of its own with
   its own loop (roadmap, "Launcher: a loop of its own").
 - **Stop does not yet forget what a game keeps for itself** between its parts in the program's
@@ -483,8 +483,8 @@ hand. Each game has `<game>_engine.c` (its parts: a menu or a race) and `<game>_
 a race, since the last part of A4), and Screamer and Screamer 2 have
 `<game>_race_setup.c` (a race made ready) and the race's flow in `<game>_race.c`; Rally's flow was in `sr_race.c`
 already. Two places still know more than one game: `common/draw_frame.c` calls the scene walk of the running
-game, and Screamer's menu loop shows the launcher's two pages. What those pages say and do is in
-`launcher/launcher_pages.c`; the loop, the room of letters, the music and the keys are Screamer's menu's.
+game, and Screamer's menu loop shows the launcher's pages. What those pages say and do is in
+`launcher/launcher_pages.c` and `launcher_controls.c`; the loop, the room of letters, the music and the keys are Screamer's menu's.
 
 A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
 the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files

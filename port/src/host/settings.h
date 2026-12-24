@@ -8,6 +8,7 @@ extern int g_argc;
 extern int g_dev;
 
 void cfg_save(void);
+void cfg_key_names(int game, char key[6][40]);   /* a game's key_accelerate= ... lines, "" without one */
 const char *res_name(const char *low);
 void res_started(void);
 void res_fail(const char *why);

@@ -42,7 +42,8 @@ KEYS = dict(U='Up', D='Down', L='Left', R='Right', E='Return', X='Escape')
 
 def script_lines(text):
     """U D L R E X press a key; . waits half a second, comma two; {Name} presses, {Name:4} holds for
-    4 s, {+Name} {-Name} hold and let go, {wait 10}, {keep}, {pad 1}, {button 0 0 1}, {axis 0 0 9000}."""
+    4 s, {+Name} {-Name} hold and let go, {wait 10}, {keep}, {pad 1}, {button 0 0 1}, {axis 0 0 9000},
+    {click 480 300}."""
     at, lines = 0, []
 
     def press(name, held=80, gap=320):
@@ -59,7 +60,7 @@ def script_lines(text):
             word = part[1:-1]
             if word.startswith('wait '):
                 at += round(float(word[5:]) * 1000)
-            elif word.startswith(('pad ', 'button ', 'axis ')) or word == 'keep':
+            elif word.startswith(('pad ', 'button ', 'axis ', 'click ')) or word == 'keep':
                 lines.append((at, word))
             elif word[0] in '+-' and len(word) > 1:
                 lines.append((at, ('down ' if word[0] == '+' else 'up ') + word[1:]))

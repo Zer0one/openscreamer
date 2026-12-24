@@ -2328,6 +2328,32 @@ button of the DOS game port is whose. Screamer 2's file has two key banks as Ral
 (W X A D 2 1) is read, for its two players to come. A and Z shift only when no player has them. The keys and the controller's layout are one
 `controls_bindings` a player.
 
+**The launcher's CONTROLS page (2026-12-25; `launcher/launcher_controls.c`, `host/control_choice.c`).**
+One table for the three games, two players, six controls, a key and a controller input each. The
+three originals do not agree on every key (their `DEFCTRL.CFG`: gear up is Alt in Screamer, the
+right Shift in Screamer 2 and Rally; the second bank, W X A D 2 1, is the same in the last two and
+Screamer has none), so an untouched control is kept as "the original's of player p, control i" and
+not as a key: each game puts its own there. Changing places moves that word too, and the game then
+puts in its own key for the other control. The page shows ALT/RSH where they differ, and which game
+has which under it. The second player's page is for Screamer 2 and Rally.
+- Order: the page, then `key_...=` in `openscreamer.cfg`, then `CONTROLS.CFG`, `DEFCTRL.CFG`, the
+  port's copy of its keys. Control by control; without `launcher.controls` nothing is different.
+- A chosen key is that key alone (left Ctrl, not both); an original's keeps its twin.
+- A Rally file with a DOS joystick is in force for a player until something is chosen for him; from
+  then on he has the port's controller layout, and `DEFCTRL.CFG`'s key where the file had a joystick.
+- An axis is taken by the half (`pad_input`): the stick is right less left, a trigger may shift
+  gears, a button may accelerate. The untouched layout gives the same numbers as before.
+- Not taken: the keys a race has already (F1 .. F12, C, M, P, R, Space, Backspace, Pause, Enter,
+  Esc) and the controller's X, Y, START, BACK. A and Z still shift gears when nobody has them.
+- A given controller is known again by its kind and, when it has one, its serial number; two of a
+  kind without numbers go to the players in the order they were connected. While the launcher is
+  shown the first controller always works it, whatever was chosen.
+- Checked by `tools/verify_launcher_controls.py`: the page by keys, clicks and pretended controllers
+  (34 cases), and races of the three games driven with other keys, other axes and the two
+  controllers the other way round: every picture and the sound equal to the same race with the
+  original's controls. **Not tried with real controllers.**
+
+
 **Revving on the grid** (Danik, from the original; `0x18df0` -> `0x193e7`).  Until the
 green light (flag 1 at `0x18e18`) the engine routine skips gearbox and drive and only
 eases the revs to `throttle x maxrpm` (stiffness 0x4b, the neutral path); the pedal
