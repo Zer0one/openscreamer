@@ -11,6 +11,7 @@
  * outlives the parts.  It is in force while `from_menu` is set: from the menu's launch
  * (sr_ui_launch) until the race is left for the menu, or the game is stopped.  What it said
  * stays readable after that: the menu shows the results of the race it comes back from.
+ * Nothing of it is written to the options: what Rally's menu chose is not another game's.
  *
  * WITHOUT A MENU (a track on the command line, the tests' switches) the race makes its order
  * from the options: OS_TRACK, OS_CAR, OS_COND, OS_DIFF, OS_RALLY_LAPS, OS_RALLY_ENTRANTS, each

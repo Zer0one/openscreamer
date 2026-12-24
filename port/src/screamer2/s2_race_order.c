@@ -34,8 +34,9 @@ void s2_race_order_from_options(s2_race_order *order)
     me->car = getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 1;                    /* (every team's choice starts as car 1: 0x32d53) */
     me->automatic = !getenv("OS_S2AUTO") || atoi(getenv("OS_S2AUTO"));
     if (name && strlen(name) == 3) memcpy(me->name, name, 4);
-    if (setup && sscanf(setup, "%d,%d,%d,%d,%d,%d", &me->setup[0], &me->setup[1], &me->setup[2],
-                        &me->setup[3], &me->setup[4], &me->setup[5]) == 6) me->setup_given = 1;
+    me->setup = getenv("OS_S2SETUPNO") ? atoi(getenv("OS_S2SETUPNO")) : 0;
+    if (setup && sscanf(setup, "%d,%d,%d,%d,%d,%d", &me->setup_values[0], &me->setup_values[1], &me->setup_values[2],
+                        &me->setup_values[3], &me->setup_values[4], &me->setup_values[5]) == 6) me->setup_given = 1;
 }
 
 static s2_race_order *kept(void)
@@ -65,6 +66,11 @@ const s2_race_order *s2_race_order_now(void)
         g_order_taken = 1;
     }
     return &g_order;
+}
+
+const s2_race_order *s2_race_order_last(void)
+{
+    return os_slot(11);
 }
 
 void s2_race_order_done(void)

@@ -442,8 +442,6 @@ int s2_race(int argc, char **argv)
     float t0          = (argc > 5) ? (float)atof(argv[5]) : 0.0f;
     float cam_height  = (argc > 6) ? (float)atof(argv[6]) : 600.0f;
     if (argc > 7) g_layer = atoi(argv[7]);
-    /* (Screamer's two turned pictures, which its menu leaves in the environment: see the loop) */
-    const int turned = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0;
 
     path *r = NULL;
     sky sk = { 0 };
@@ -554,20 +552,6 @@ int s2_race(int argc, char **argv)
         g_anim_clock = (int)(g_anim_time * 65535.0f);
         mesh_animate_all(g_anim_clock);
         s2_render(&view, &sk);
-        /* (Screamer's mirrored and upside-down pictures, 0x1ffec, where its menu's choice of
-           them is still in the environment: as the loop the two games shared had it) */
-        if (turned & 0x10)
-            for (int y = 0; y < FB_H; y++)
-                for (int x = 0; x < FB_W / 2; x++) {
-                    os_pixel t = fb[y * FB_W + x];
-                    fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
-                }
-        if (turned & 0x20)
-            for (int y = 0; y < FB_H / 2; y++)
-                for (int x = 0; x < FB_W; x++) {
-                    os_pixel t = fb[y * FB_W + x];
-                    fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
-                }
         if (v.mode == VIEWER_RIDE && g_s2_on && (s2_mode & 0x80))
             { s2_flat_rows(s2_attract_draw, v.paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
         else if (v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))

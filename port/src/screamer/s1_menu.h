@@ -26,4 +26,8 @@ extern char g_menu_text[81][40];
    touched for a while).  The order says what was chosen, also for the intro. */
 int s1_menu_run(s1_race_order *order);
 
+/* what the menu says to a race it does not start (the intro before it): the level, the laps,
+   the speech, the music and the typed words as it left them, once it has been there */
+void s1_menu_settings(s1_race_order *order);
+
 #endif

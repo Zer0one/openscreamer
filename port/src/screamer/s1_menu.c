@@ -134,6 +134,19 @@ static const s1_menu_item g_page_records[] = {      /* the game's page 6: a trac
     { 31, 1, NULL, 0 }, { 32, 1, NULL, 0 }, { 33, 1, NULL, 0 }, { 34, 1, NULL, 0 }, { 35, 1, NULL, 0 }, { 36, 1, NULL, 0 },
 };
 
+static const int g_laps_of[4] = { 3, 5, 10, 25 };       /* LAP NUMBER's four values */
+
+void s1_menu_settings(s1_race_order *order)
+{
+    const s1_kept *kept = s1_kept_get();
+    if (!kept->menu.there) return;
+    order->difficulty = kept->menu.difficulty == 3 ? 4 : kept->menu.difficulty;
+    order->laps = g_laps_of[kept->menu.laps & 3];
+    order->cheat = kept->menu.cheat;
+    order->speech = kept->menu.speech != 0;
+    order->music = kept->menu.music != 0;
+}
+
 /* returns 1 with the order for a race (its track 1..12, its car a row of CARS_DATA), 2 with the
    intro's, 0 to quit */
 int s1_menu_run(s1_race_order *order)
@@ -190,37 +203,42 @@ int s1_menu_run(s1_race_order *order)
     int screen = 0, pick[2] = { 0, 0 }, loaded_screen = -1, loaded_pick = -1;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
     int page = 0, sel[11] = { 0 }, mode = 1, resume = 0, tick = 0;
+    s1_kept *kept = s1_kept_get();
     if (launcher_open(&page, sel)) { }
-    else if (getenv("OS_MENU_LINES"))          /* 0x1fb04: each page keeps its line while the game runs */
-        sscanf(getenv("OS_MENU_LINES"), "%d,%d,%d,%d,%d,%d,%d,%d", &sel[0], &sel[1], &sel[2], &sel[3], &sel[4], &sel[5], &sel[6], &sel[7]);
+    else if (kept->menu.there)                 /* 0x1fb04: each page keeps its line while the game runs */
+        memcpy(sel, kept->menu.line, sizeof kept->menu.line);
     pick[0] = g_cfg.track; pick[1] = g_cfg.car;  /* 0x203c4, 0x203c0: and the last track and car, from one day to the next (CHOICE.DAT) */
     static uint8_t bg_champ[FB_MAXW * FB_MAXH];
     static uint32_t pal_champ[256];
     int champ_pic = -1;
     s1_champ_texts();
-    s1_kept *kept = s1_kept_get();
     if (kept->back && kept->order.championship) {        /* back from a championship race */
         s1_champ_load();
         if (kept->result.there) s1_champ_result(kept->result.rank, kept->result.time, kept->result.over);
         mode = 2; page = 6;
     }            /* page 0 main, 1 options, -1 = the selection screens */
     kept->back = 0;
-    /* coming back from a race: the options as they were left */
     s1_save_load();
     /* OS_UNLOCK=1: everything open, for testing (not saved) */
     int unlock = getenv("OS_UNLOCK") != NULL;
     int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, name_from = 0, rec_track = 0, rec_sel = 0;
-    /* the options: as the settings file has them, or as the race just left hands them back */
+    /* the options: as the menu left them; its first time as the settings file has them, with
+       what the run's switches ask over that (OS_DIFF, OS_LAPS, OS_NOMUSIC: a first value, which
+       the page then changes) */
     g_opt_detail = g_cfg.detail;
-    g_opt_diff = g_cfg.diff; g_opt_laps = g_cfg.laps;
-    if (getenv("OS_DIFF")) { g_opt_diff = atoi(getenv("OS_DIFF")); if (g_opt_diff > 3) g_opt_diff = 3; }
-    if (getenv("OS_LAPS")) {
-        int l = atoi(getenv("OS_LAPS"));
-        g_opt_laps = l == 5 ? 1 : l == 10 ? 2 : l == 25 ? 3 : 0;
+    if (kept->menu.there) {
+        g_opt_diff = kept->menu.difficulty; g_opt_laps = kept->menu.laps;
+        g_opt_speech = kept->menu.speech; g_opt_music = kept->menu.music;
+    } else {
+        g_opt_diff = g_cfg.diff; g_opt_laps = g_cfg.laps;
+        if (getenv("OS_DIFF")) { g_opt_diff = atoi(getenv("OS_DIFF")); if (g_opt_diff > 3) g_opt_diff = 3; }
+        if (getenv("OS_LAPS")) {
+            int l = atoi(getenv("OS_LAPS"));
+            g_opt_laps = l == 5 ? 1 : l == 10 ? 2 : l == 25 ? 3 : 0;
+        }
+        g_opt_speech = g_cfg.speech;
+        g_opt_music = getenv("OS_NOMUSIC") ? 0 : g_cfg.music;
     }
-    g_opt_speech = getenv("OS_FROM_RACE_OPTS") ? (getenv("OS_NOSPEECH") ? 0 : 1) : g_cfg.speech;
-    g_opt_music = getenv("OS_FROM_RACE_OPTS") ? (getenv("OS_NOMUSIC") ? 0 : 1) : g_cfg.music;
-    if (getenv("OS_NOMUSIC") && !getenv("OS_FROM_RACE_OPTS")) g_opt_music = 0;      /* asked for on the command line */
     if (getenv("OS_MENU_PAGE")) { page = atoi(getenv("OS_MENU_PAGE")); if (page > PAGE_GAME) page = PAGE_GAME; }
     if (getenv("OS_REC_TRACK")) rec_track = atoi(getenv("OS_REC_TRACK")) % 6;
     if (getenv("OS_CHAMP_STAGE")) { s1_champ_new(); g_ch.stage = atoi(getenv("OS_CHAMP_STAGE")); g_ch.pos[0] = 2; g_ch.pts[0] = 7; g_ch.time[0] = 151.37f; }
@@ -278,7 +296,7 @@ int s1_menu_run(s1_race_order *order)
     int net_msg = 0;
     char typed[8] = "", rplfile[128] = "";
     s1_replay_head rplhead;
-    int ntyped = 0, cheat_word = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0, cheat_diff = 0;
+    int ntyped = 0, cheat_word = kept->menu.there ? kept->menu.cheat : getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0, cheat_diff = 0;
     int result = -1, music_on = 0;
     while (result < 0) {
         /* 0x29e47: the menu plays "music%d" of 0x1f00 = s1_song_for(1), while MUSIC is on */
@@ -670,7 +688,6 @@ int s1_menu_run(s1_race_order *order)
     }
     /* the window stays: it is the program's, not the menu's */
     {
-        static const char *laps[4] = { "3", "5", "10", "25" };
         if (!shotfile[0] && !getenv("OS_MENU_KEYS")) {
             g_cfg.detail = g_opt_detail;
             if (result == 1 && !rplfile[0]) { g_cfg.car = pick[1]; if (mode != 2) g_cfg.track = pick[0]; }
@@ -682,7 +699,7 @@ int s1_menu_run(s1_race_order *order)
         order->track = pick[0] + 1;
         order->car = pick[1];
         order->difficulty = g_opt_diff == 3 ? 4 : g_opt_diff;                    /* 0x2a131: the fourth is file E */
-        order->laps = atoi(laps[g_opt_laps & 3]);
+        order->laps = g_laps_of[g_opt_laps & 3];
         order->speech = g_opt_speech != 0;
         order->music = g_opt_music != 0;
         order->mode = mode == S1_MODE_CONES || mode == S1_MODE_SLALOM || mode == S1_MODE_ATTACK ? mode : 1;
@@ -701,27 +718,12 @@ int s1_menu_run(s1_race_order *order)
             order->replay = 1;
             snprintf(order->replay_file, sizeof order->replay_file, "%s", rplfile);
         }
-        /*
-         * STILL WRITTEN TO THE OPTIONS, as at every leaving of the menu until the order: what
-         * the options page and the typed words say, and each page's line.  The menu reads them
-         * back when it comes next, and so far that is how it remembers; the race reads none of
-         * them from there any more.  Another game does -- Screamer 2 takes the words' two turned
-         * pictures and the music switched off -- and what a game leaves for the next one is
-         * ended for the three games together, not here.
-         */
-        setenv("OS_FROM_RACE_OPTS", "1", 1);
-        char lines[96];
-        snprintf(lines, sizeof lines, "%d,%d,%d,%d,%d,%d,%d,%d", sel[0], sel[1], sel[2], sel[3], sel[4], sel[5], sel[6], sel[7]);
-        setenv("OS_MENU_LINES", lines, 1);
-        setenv("OS_LAPS", laps[g_opt_laps & 3], 1);
-        char diff[8];
-        snprintf(diff, sizeof diff, "%d", g_opt_diff == 3 ? 4 : g_opt_diff);
-        setenv("OS_DIFF", diff, 1);
-        if (g_opt_speech) unsetenv("OS_NOSPEECH"); else setenv("OS_NOSPEECH", "1", 1);
-        if (g_opt_music) unsetenv("OS_NOMUSIC"); else setenv("OS_NOMUSIC", "1", 1);
-        char word[16];
-        snprintf(word, sizeof word, "%d", cheat_word);
-        setenv("OS_CHEAT", word, 1);
+        /* and what the menu remembers for its next time (s1_menu_memory) */
+        kept->menu.there = 1;
+        kept->menu.difficulty = g_opt_diff; kept->menu.laps = g_opt_laps;
+        kept->menu.speech = g_opt_speech; kept->menu.music = g_opt_music;
+        kept->menu.cheat = cheat_word;
+        memcpy(kept->menu.line, sel, sizeof kept->menu.line);
     }
     snd_close();
     return result;

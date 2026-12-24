@@ -74,7 +74,6 @@ void os_return_to_launcher(void)
 {
     if (!os_both_games() || !getenv("OS_GAME_CHOSEN")) return;
     unsetenv("OS_GAME_CHOSEN");
-    unsetenv("OS_FROM_MENU");
     unsetenv("OS_FROM_RACE");
     unsetenv("OS_INTRO");
     unsetenv("OS_INTRO_DONE");

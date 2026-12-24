@@ -24,31 +24,12 @@ int sr_race_order_entrants(const sr_choice *choice)
     return k && k->battle_active ? k->battle.count : choice->mode >= SR_TIME_ATTACK ? 1 : 6;
 }
 
-/*
- * STILL WRITTEN TO THE OPTIONS, as every launch and every race from the menu did until the
- * order: the six values under the names a race without the menu reads.  Rally reads none of
- * them from there any more.  Another game does while its own passage is the old one -- the
- * level becomes the first value of Screamer's options page -- and what a game leaves for the
- * next one is ended for the three games together, not here.
- */
-static void left_in_options(const sr_race_order *order)
-{
-    char b[64];
-    snprintf(b, sizeof b, "%d", order->choice.track); setenv("OS_TRACK", b, 1);
-    snprintf(b, sizeof b, "%d", order->choice.car); setenv("OS_CAR", b, 1);
-    snprintf(b, sizeof b, "%d", order->choice.condition); setenv("OS_COND", b, 1);
-    snprintf(b, sizeof b, "%d", order->choice.laps); setenv("OS_RALLY_LAPS", b, 1);
-    snprintf(b, sizeof b, "%d", order->choice.difficulty); setenv("OS_DIFF", b, 1);
-    snprintf(b, sizeof b, "%d", order->entrants); setenv("OS_RALLY_ENTRANTS", b, 1);
-}
-
 void sr_race_order_give(sr_ui_state *k, const sr_choice *choice, int replay)
 {
     k->order.choice = *choice;
     k->order.entrants = sr_race_order_entrants(choice);
     k->order.replay = replay;
     k->order.from_menu = 1;
-    left_in_options(&k->order);
 }
 
 /* what a race is told when no menu told it: each option, or the value the race has without it.
@@ -72,7 +53,6 @@ const sr_race_order *sr_race_order_now(void)
         if (k && k->order.from_menu) {
             k->order.entrants = sr_race_order_entrants(&k->order.choice);    /* (a Battle is known as the race begins) */
             g_order = k->order;
-            left_in_options(&g_order);
         } else from_options(&g_order);
         g_order_taken = 1;
     }

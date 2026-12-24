@@ -482,7 +482,6 @@ static void s2_menu_keep(void);
  */
 static void s2_menu_race(void)
 {
-    char v[32];
     const uint32_t me = 0x130c58;                        /* (entry 0: the player's -- 0x339e7) */
     s2_race_order order;
     s2_race_order_from_options(&order);                  /* (what the record has no word for: the ghost, a test's own set-up) */
@@ -514,17 +513,6 @@ static void s2_menu_race(void)
         for (int i = 0; i < order.entrants && i < S2_ORDER_CARS; i++) printf(" %d %d", order.entrant[i].team, order.entrant[i].car);
         printf("; damage %d, 0x130d64 %d, detail %d, 0x130c64 %d\n", I32(0x130d54), I32(0x130d64), I32(0x130c54), I32(0x130c64));
     }
-    /*
-     * STILL WRITTEN TO THE OPTIONS, as before every race of this menu until the order: the five
-     * of its values whose names another game reads.  Screamer 2 reads none of them from there
-     * any more.  Screamer's options page starts from the level and the laps -- and what a game
-     * leaves for the next one is ended for the three games together, not here.
-     */
-    snprintf(v, sizeof v, "%d", order.track); setenv("OS_TRACK", v, 1);
-    snprintf(v, sizeof v, "%d", order.condition); setenv("OS_COND", v, 1);
-    snprintf(v, sizeof v, "%d", order.difficulty); setenv("OS_DIFF", v, 1);
-    snprintf(v, sizeof v, "%d", order.laps); setenv("OS_LAPS", v, 1);
-    snprintf(v, sizeof v, "%d", order.player[0].car); setenv("OS_CAR", v, 1);
     FUN_000331dc();                                       /* (the port's: the settings file written before every race,
                                                               not only as the menu ends -- a window closed in a race
                                                               loses nothing) */

@@ -19,12 +19,13 @@
  * WHERE IT IS.  The menu's order is kept between the parts (os_slot 11).  It is in force while
  * `from_menu` is set: from the menu's leaving for the race until the race is left for the
  * menu, or the game is stopped.  RACE AGAIN starts the race's part once more under the same
- * order.
+ * order.  Nothing of it is written to the options: what Screamer 2's menus chose is not
+ * another game's, and no other game's choice is Screamer 2's.
  *
  * WITHOUT A MENU (OS_NOMENU, the tests' switches, no screen) the race makes its order from the
  * options: OS_TRACK, OS_COND, OS_DIFF, OS_LAPS, OS_S2GAME, OS_S2LEAGUE, OS_S2SEED, OS_S2GHOST,
  * OS_TEAM, OS_CAR, OS_S2AUTO, OS_S2NAME, OS_S2SETUP, each with the value the race had without
- * it.  A switch therefore sets what a race without a menu does; in a race from a menu the
+ * it (and OS_S2SETUPNO, the plain menu's set-up line).  A switch therefore sets what a race without a menu does; in a race from a menu the
  * menu's choice stands.  (OS_S2CARS, OS_S2MODE and OS_S2MTESTLAPS are tests' switches of their
  * own and stay where they are read.)
  */
@@ -39,8 +40,10 @@ typedef struct s2_race_player {
     int car;                /* the team's model, 0..4 (the fifth is the championship's prize) */
     int automatic;          /* the gearbox by itself */
     char name[4];           /* three letters; empty = the name the settings have */
-    int setup_given;        /* the garage's set-up for this race (time attack, free run, championship): */
-    int setup[6];
+    int setup;              /* which of the garage's set-ups: 0 the standard one, 1..4 Custom n */
+    int setup_given;        /* and its six values, when it is not the standard one (time attack, free
+                               run, championship) */
+    int setup_values[6];
 } s2_race_player;
 
 typedef struct s2_race_order {
@@ -69,6 +72,10 @@ const s2_race_order *s2_race_order_now(void);
 
 /* the order a race without a menu gets: each option, or the value the race has without it */
 void s2_race_order_from_options(s2_race_order *order);
+
+/* the order a menu gave last, in force or not; NULL: none has been given.  The plain menu's
+   lines start from it: that is how the menu remembers them. */
+const s2_race_order *s2_race_order_last(void);
 
 /* a menu's order, in force from here */
 void s2_race_order_give(const s2_race_order *order);

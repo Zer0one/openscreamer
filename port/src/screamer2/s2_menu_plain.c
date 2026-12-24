@@ -23,37 +23,31 @@
 #include "screamer2/s2_sim.h"
 
 /*
- * THE ORDER for the race this menu starts.  The menu still writes what its lines say to the
- * options, as before every race of its own until the order, and reads them back when it comes
- * next: so far that is how it remembers them, and a league's later races are run by what the
- * first ENTER wrote.  The order is therefore made from the options as they stand, which also
- * gives it what the menu has no line for (the gearbox, the name).  Other games read some of the
- * same names, and what a game leaves for the next one is ended for the three games together.
+ * THE ORDER for the race this menu starts (s2_race_order.h) is also how the menu remembers its
+ * lines: when it comes next they start from the order it gave last, and a league's later races
+ * are run by what the ENTER that began the league chose (the laps, the set-up).  The menu's
+ * first time its lines start from the run's switches, where one is given.
+ *
+ * The league's next race: its track, the weather drawn, the others' level, over the order the
+ * menu gave last.  Gives the order; the track's number.
  */
-static int s2_menu_order(int track)
-{
-    s2_race_order order;
-    s2_race_order_from_options(&order);
-    order.track = track;
-    s2_race_order_give(&order);
-    return track;
-}
-
-/* the league's next race: its track, the weather drawn, the others' level; the track's number */
 static int s2_champ_race(s2_champ_t *c)
 {
-    char num[24];
+    s2_race_order order;
     const int track = s2_track_order[c->race % 7] + 1;
     const int cond = s2_champ_weather(c->league, c->race, &c->left, c->number);
-    snprintf(num, sizeof num, "%d", track); setenv("OS_TRACK", num, 1);
-    snprintf(num, sizeof num, "%d", cond); setenv("OS_COND", num, 1);
-    snprintf(num, sizeof num, "%d", s2_league[c->league][4]); setenv("OS_DIFF", num, 1);
-    snprintf(num, sizeof num, "%d", c->model); setenv("OS_CAR", num, 1);
-    snprintf(num, sizeof num, "%d", c->team); setenv("OS_TEAM", num, 1);
-    snprintf(num, sizeof num, "%u", s2_race_seed); setenv("OS_S2SEED", num, 1);
-    snprintf(num, sizeof num, "%d", c->league); setenv("OS_S2LEAGUE", num, 1);
-    setenv("OS_S2GAME", "2", 1);
-    return s2_menu_order(track);
+    if (s2_race_order_last()) order = *s2_race_order_last();
+    else s2_race_order_from_options(&order);
+    order.track = track;
+    order.condition = cond;
+    order.difficulty = s2_league[c->league][4];
+    order.player[0].car = c->model;
+    order.player[0].team = c->team;
+    order.seed = s2_race_seed; order.seed_given = 1;
+    order.league = c->league;
+    order.mode = 2;
+    s2_race_order_give(&order);
+    return track;
 }
 
 static void s2_menu_show(void)
@@ -225,9 +219,17 @@ int s2_menu(void)
     enum { NLINE = 8, L_TRACK = 0, L_CAR, L_COND, L_SKILL, L_LAPS, L_GAME, L_TEAM, L_SETUP };
     static const int game_of[4] = { 1, 4, 8, 2 };
     static const int show[NLINE] = { L_GAME, L_TEAM, L_CAR, L_SETUP, L_TRACK, L_COND, L_SKILL, L_LAPS };
+    /* (the lines' first values: what the order this menu gave last said; the first time a line
+       stands as it starts, or as a switch of the run says -- OS_TRACK, OS_CAR, OS_COND, OS_DIFF,
+       OS_LAPS, OS_TEAM, OS_S2GAME, OS_S2GHOST, OS_S2SETUPNO) */
+    const s2_race_order *last = s2_race_order_last();
     int v[NLINE] = { 0, getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 1, getenv("OS_COND") ? atoi(getenv("OS_COND")) : 0,
                      getenv("OS_DIFF") ? 2 - atoi(getenv("OS_DIFF")) : 0, 1, 0, getenv("OS_TEAM") ? atoi(getenv("OS_TEAM")) : 0,
                      getenv("OS_S2SETUPNO") ? atoi(getenv("OS_S2SETUPNO")) : 0 };
+    if (last) {
+        v[L_CAR] = last->player[0].car; v[L_COND] = last->condition; v[L_SKILL] = 2 - last->difficulty;
+        v[L_TEAM] = last->player[0].team; v[L_SETUP] = last->player[0].setup;
+    }
     static const int most[NLINE] = { 7, 5, 3, 3, 4, 4, 4, 5 };
     const char *setup_name[5] = { "Standard", "Custom 1", "Custom 2", "Custom 3", "Custom 4" }, *t_customize = "CUSTOMIZE";
     for (int i = 0; i < nstr; i++) {
@@ -235,11 +237,20 @@ int s2_menu(void)
         if (!strcmp(str[i], "CUSTOMIZE")) t_customize = str[i];
     }
     s2_setups_load();
-    int ghost = getenv("OS_S2GHOST") ? atoi(getenv("OS_S2GHOST")) != 0 : 1;
+    int ghost = last ? last->ghost : getenv("OS_S2GHOST") ? atoi(getenv("OS_S2GHOST")) != 0 : 1;
     int league = champ ? champ->league : 0;
-    if (getenv("OS_TRACK")) for (int k = 0; k < 7; k++) if (s2_track_order[k] == atoi(getenv("OS_TRACK")) - 1) v[L_TRACK] = k;   /* (the track's line counts in the menu's order) */
-    if (getenv("OS_LAPS")) for (int k = 0; k < 4; k++) if (lap_of[k] == atoi(getenv("OS_LAPS"))) v[L_LAPS] = k;
-    if (getenv("OS_S2GAME")) for (int k = 0; k < 4; k++) if (game_of[k] == atoi(getenv("OS_S2GAME"))) v[L_GAME] = k;
+    if (last || getenv("OS_TRACK")) {                /* (the track's line counts in the menu's order) */
+        const int t = last ? last->track : atoi(getenv("OS_TRACK"));
+        for (int k = 0; k < 7; k++) if (s2_track_order[k] == t - 1) v[L_TRACK] = k;
+    }
+    if (last || getenv("OS_LAPS")) {
+        const int l = last ? last->laps : atoi(getenv("OS_LAPS"));
+        for (int k = 0; k < 4; k++) if (lap_of[k] == l) v[L_LAPS] = k;
+    }
+    if (last || getenv("OS_S2GAME")) {
+        const int m = last ? last->mode : atoi(getenv("OS_S2GAME"));
+        for (int k = 0; k < 4; k++) if (game_of[k] == m) v[L_GAME] = k;
+    }
     for (int k = 0; k < NLINE; k++) v[k] = ((v[k] % most[k]) + most[k]) % most[k];
     int sel = 0, pal_of = -1;
     s2_splits_forget();                              /* (0x3f7a3: a free run's best lap is this visit's) */
@@ -331,23 +342,24 @@ int s2_menu(void)
                 continue;
             }
             if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
-                char num[16];
-                snprintf(num, sizeof num, "%d", v[L_SETUP]); setenv("OS_S2SETUPNO", num, 1);
-                if (own_setup && v[L_SETUP]) {
-                    const int *six = g_s2_setup[v[L_TEAM]][v[L_CAR]][v[L_SETUP] - 1];
-                    char sx[64];
-                    snprintf(sx, sizeof sx, "%d,%d,%d,%d,%d,%d", six[0], six[1], six[2], six[3], six[4], six[5]);
-                    setenv("OS_S2SETUP", sx, 1);
-                } else unsetenv("OS_S2SETUP");
-                snprintf(num, sizeof num, "%d", track + 1); setenv("OS_TRACK", num, 1);
-                snprintf(num, sizeof num, "%d", v[L_CAR]); setenv("OS_CAR", num, 1);
-                snprintf(num, sizeof num, "%d", v[L_TEAM]); setenv("OS_TEAM", num, 1);
-                snprintf(num, sizeof num, "%d", g == 0 ? v[L_COND] : 0); setenv("OS_COND", num, 1);
-                snprintf(num, sizeof num, "%d", game_of[g]); setenv("OS_S2GAME", num, 1);
-                snprintf(num, sizeof num, "%d", ghost); setenv("OS_S2GHOST", num, 1);
-                snprintf(num, sizeof num, "%d", 2 - v[L_SKILL]); setenv("OS_DIFF", num, 1);
-                snprintf(num, sizeof num, "%d", lap_of[v[L_LAPS]]); setenv("OS_LAPS", num, 1);
-                unsetenv("OS_S2SEED");
+                /* THE ORDER: what the lines say; what the menu has no line for (the gearbox, the
+                   name) as the run's switches have it */
+                s2_race_order order;
+                s2_race_order_from_options(&order);
+                order.player[0].setup = v[L_SETUP];
+                order.player[0].setup_given = own_setup && v[L_SETUP];
+                if (order.player[0].setup_given)
+                    memcpy(order.player[0].setup_values, g_s2_setup[v[L_TEAM]][v[L_CAR]][v[L_SETUP] - 1], sizeof order.player[0].setup_values);
+                order.track = track + 1;
+                order.player[0].car = v[L_CAR];
+                order.player[0].team = v[L_TEAM];
+                order.condition = g == 0 ? v[L_COND] : 0;
+                order.mode = game_of[g];
+                order.ghost = ghost;
+                order.difficulty = 2 - v[L_SKILL];
+                order.laps = lap_of[v[L_LAPS]];
+                order.seed_given = 0;
+                s2_race_order_give(&order);
                 if (g == 3 && champ) {
                     /* a league begins (0x431ca): no points, its races not in daylight, a
                        number for the random draws */
@@ -358,7 +370,7 @@ int s2_menu(void)
                     champ->team = v[L_TEAM]; champ->model = v[L_CAR];
                     return s2_champ_race(champ);
                 }
-                return s2_menu_order(track + 1);
+                return track + 1;
             }
         }
         host_wait(8);

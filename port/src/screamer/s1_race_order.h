@@ -12,6 +12,10 @@
  * intro's start, until the race is left for the menu or the game is stopped.  What it said
  * stays readable after that: the menu asks what kind of race it comes back from.
  *
+ * NOTHING GOES ON TO ANOTHER GAME.  The menu remembers its options page, the typed words and
+ * each page's line in the same kept record (s1_menu_memory), not in the options: the three
+ * games were three programs, and what is switched on in one is not on in the next.
+ *
  * WITHOUT A MENU (a track on the command line, the tests' switches) the race makes its order
  * from the options: OS_CAR, OS_DIFF, OS_LAPS, OS_MODE, OS_GHOST, OS_CHAMP, OS_CHEAT,
  * OS_INTRO, OS_REPLAYFILE, OS_NOSPEECH, OS_NOMUSIC, each with the value the race had without
@@ -46,11 +50,23 @@ typedef struct s1_race_result {
     int over;               /* out of time */
 } s1_race_result;
 
+/* what the menu remembers from one visit to the next while the program runs: in the game its
+   own variables, which a race does not touch (the settings file keeps the page's values from
+   one day to the next) */
+typedef struct s1_menu_memory {
+    int there;              /* the menu has been left once: the rest is its */
+    int difficulty, laps;   /* the options page's two lines, as the page counts them */
+    int speech, music;      /* and its two switches */
+    int cheat;              /* the option word of the words typed (0x1d270) */
+    int line[8];            /* each page's line (0x1fb04) */
+} s1_menu_memory;
+
 /* what Screamer keeps between its parts */
 typedef struct s1_kept {
     s1_race_order order;    /* the menu's order */
     int back;               /* that order's race was left for the menu, which has not looked yet */
     s1_race_result result;  /* and what it left */
+    s1_menu_memory menu;
 } s1_kept;
 
 s1_kept *s1_kept_get(void);         /* never NULL */

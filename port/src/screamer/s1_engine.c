@@ -105,7 +105,8 @@ int s1_part(int argc, char **argv)
             && !getenv("OS_MENU_KEYS") && !getenv("OS_FROM_RACE")
             && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (both games: the page that chooses comes first) */
             what = 2;                            /* 0x10092: the intro comes before the menu */
-            s1_race_order_from_options(&order);  /* (no menu has said anything yet) */
+            s1_race_order_from_options(&order);  /* (no menu says anything now: the run's switches, */
+            s1_menu_settings(&order);            /* and the options page as it was left, if it was) */
             order.car = 0;
         } else what = s1_menu_run(&order);
         if (!what) return 0;

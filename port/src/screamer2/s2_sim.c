@@ -1688,7 +1688,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
        arcade always the standard one): the six of 0x128aa4[team][car][set-up], into the
        player's entry (0x327ed carries it to the player's car when there is a ghost) */
     if ((s2_mode & (2 | 4 | 8)) && s2_race_order_now()->player[0].setup_given)
-        for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = s2_race_order_now()->player[0].setup[k];
+        for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = s2_race_order_now()->player[0].setup_values[k];
     s2_menu_race_record();
     if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode;
     /* the CD's song (0x2e1f3): the one MISC.DTR's CD_TRACKS has for the track, round and round,
