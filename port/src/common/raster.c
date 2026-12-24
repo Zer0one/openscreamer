@@ -218,6 +218,15 @@ static void rally_raster_columns(const tri_job *j, int rows)
     }
 }
 
+/* A float as a whole number, cut towards zero; the nearest there is when an int cannot hold it. Where a
+   triangle passes the camera's own plane the texture's step has no bound, and C leaves such a conversion
+   open: arm64 stops at the limit, x86 gives the lowest number for both ends. This is arm64's answer. */
+static inline int whole(float x)
+{
+    if (fabsf(x) < 2147483648.0f) return (int)x;
+    return x > 0.0f ? INT32_MAX : x < 0.0f ? INT32_MIN : 0;                  /* (0: not a number) */
+}
+
 static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set = this caller fills row y */
 {
     if (j->soft_face) { rally_raster_columns(j,rows); return; }
@@ -338,8 +347,9 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
           uz += duz * fn_; vz += dvz * fn_;
           rz_ = 1.0f / (iz + diz * fn_);
           const float u_to = uz * rz_, v_to = vz * rz_;
-          int ui = (int)(u_at * 65536.0f), vi = (int)(v_at * 65536.0f);
-          const int dui = (int)((u_to - u_at) * part[n_]), dvi = (int)((v_to - v_at) * part[n_]);
+          int ui = whole(u_at * 65536.0f), vi = whole(v_at * 65536.0f);
+          /* (unsigned: a step that ran into whole()'s limit goes round when it is added, on every processor) */
+          const uint32_t dui = (uint32_t)whole((u_to - u_at) * part[n_]), dvi = (uint32_t)whole((v_to - v_at) * part[n_]);
           u_at = u_to; v_at = v_to;
           if (plain) {
               /* The loop nearly every pixel goes through -- a texture, solid

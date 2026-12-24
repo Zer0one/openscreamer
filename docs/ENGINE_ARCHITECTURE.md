@@ -364,7 +364,11 @@ report no error. It cannot look for leaks on macOS: the highest memory in use af
 a Rally race is 220 MB, against 210 MB after one, and where the 10 MB go was not looked for.
 That build's pictures are not the reference's in 16 of the set's 30 scenarios, a few pictures
 each and in Screamer and Screamer 2 alone; the code from before the bridge, built the same way,
-differs in the same 16 by the same counts (roadmap).
+differs in the same 16 by the same counts. The cause is the last bit of some sums, not memory:
+the checker makes the compiler join other products and sums into one operation, and ask for a
+sine and a cosine apart. To use the checker with a reference, build both programs with
+`-ffp-contract=off -fno-builtin-sin -fno-builtin-cos -fno-builtin-sinf -fno-builtin-cosf`: then
+they agree in every picture, sound and file (roadmap, "One rounding on every system").
 
 The bridge is in one file so that it can go: a loop that has become a step returns to the host by
 itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
