@@ -100,7 +100,23 @@ static int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 tick
     return RALLY_STAY_PAUSED;
 }
 
-static void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
+/* A bar is one pixel wide in every edition. The RGB565 programs use plain
+ * green, yellow and red; the indexed ones take three palette colours. */
+static void rally_pause_bar(int x,int y0,int y1,int part)
+{
+    static const uint8_t indexed[4]={66,33,12,12};
+    static const uint16_t direct[4]={0x07e0,0xffe0,0xf800,0xf800};
+    const os_pixel colour=os_highcolor()?os_pixel565(direct[part]):indexed[part];
+    int low=y0*g_s,high=(y1+1)*g_s;
+    x*=g_s;
+    if(g_rally_glide_hud){
+        /* A Glide line leaves its last point out and lands one column to the left. */
+        low=rally_glide_hud_y(low);high=rally_glide_hud_y(y1*g_s);x--;
+    }
+    for(int y=low;y<high;y++)fb[y*FB_W+x]=colour;
+}
+
+static void rally_pause_draw(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
 {
     Uint32 clock = s->player ? ticks-s->opened : ticks;
     int blink = (clock & 32) != 0;
@@ -111,7 +127,7 @@ static void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint3
         for (int i=0;i<n;i++)
             if (i!=s->menu.selected || blink)
                 s2_text_centred(top+22*i,rally_game_text[36+s->menu.rows[i]],0,1,2);
-        s2_dark_box(80,94-11*n,160,22*n+12);
+        rally_hud_shade(80,94-11*n,160,22*n+12);
         if (!blink) s2_text_centred(top+22*s->menu.selected,
                                    rally_game_text[36+s->menu.rows[s->menu.selected]],0,1,2);
         return;
@@ -130,8 +146,17 @@ static void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint3
     }
     s->last_tick = ticks;
     if (s->button > 3) {
-        static const int bar[4] = {66,33,12,12};
         s2_text(64,69,s->channel?"FX":"CD",5,2,2);
-        for (int i=0;i<volumes[s->channel]/1024;i++) s2_pause_line(85+3*i,69,74,bar[i/10]);
+        for (int i=0;i<volumes[s->channel]/1024;i++) rally_pause_bar(85+3*i,69,74,i/10);
     }
+}
+
+/* STRT3FX places these on the 480 lines of its back buffer, like the race instruments. */
+static void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
+{
+    const int rows=g_3dfx_rows;
+    g_rally_glide_hud=rows && FB_H==480 && g_s==2;
+    if(g_rally_glide_hud)g_3dfx_rows=0;
+    rally_pause_draw(s,volumes,ticks);
+    g_3dfx_rows=rows;g_rally_glide_hud=0;
 }
