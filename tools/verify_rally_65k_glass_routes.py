@@ -11,7 +11,7 @@ from unicorn.x86_const import UC_X86_REG_FS, UC_X86_REG_GS, UC_X86_REG_ES, UC_X8
 from rally_f0_page_routes import profiles, stack
 from rally_f0_replays import Original, STOP
 from verify_rally_indexed_routes import BUILD, DATA, BUNDLE
-from source_tree import SourceTree
+from source_tree import KEPT, SourceTree
 from verify_rally_visibility import descriptor
 
 
@@ -44,14 +44,14 @@ def instrument(tmp):
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static uint32_t buckets[3][2][32];
+KEPT static uint32_t buckets[3][2][32];
 struct sample {uint32_t row,index,palette,before,after,count;};
-static struct sample sample[3][2][32];
-static unsigned char depth_palette[196608];
+KEPT static struct sample sample[3][2][32];
+KEPT static unsigned char depth_palette[196608];
 static void glass_pixel(unsigned idx,unsigned colour,unsigned under,unsigned out,const unsigned char *fade,const unsigned char *depth){
     unsigned group=idx==0?0:idx<240?1:2, f=fade!=NULL;
     unsigned row=fade?(unsigned)(fade-depth)/256:256, bin=(idx^colour^under^row)&31;
-    static int copied;
+    KEPT static int copied;
     if(fade && !copied){memcpy(depth_palette,depth,sizeof depth_palette);copied=1;}
     if(!buckets[group][f][bin]++)sample[group][f][bin]=(struct sample){row,idx,colour,under,out,0};
 }
@@ -64,7 +64,7 @@ __attribute__((destructor)) static void save_glass(void){
     if(fclose(f))abort();
 }
 """
-    tree.prepend(read,preamble)
+    tree.prepend(read,KEPT+preamble)
     return tree.link(BUILD)
 
 

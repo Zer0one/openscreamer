@@ -11,7 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EDI, UC_X86_REG_FS, UC_
 from rally_f0_page_routes import decode, profiles, read, stack
 from rally_f0_replays import Original
 from verify_rally_indexed_208 import dispatch_probe
-from source_tree import SourceTree
+from source_tree import KEPT, SourceTree
 from verify_rally_visibility import descriptor
 
 BUILD = Path('build/macos-arm64').resolve()
@@ -29,10 +29,10 @@ def instrument(tmp):
 #include <stdint.h>
 #include <string.h>
 struct witness {uint32_t phase,src,dst,key,out;};
-static struct witness samples[4][2][3][8];
-static uint32_t counts[4][2][3][8];
-static unsigned char palette_rows[112*256];
-static int captured_table;
+KEPT static struct witness samples[4][2][3][8];
+KEPT static uint32_t counts[4][2][3][8];
+KEPT static unsigned char palette_rows[112*256];
+KEPT static int captured_table;
 static void sample_span(uint32_t phase,int depth,int src,int dst,int key,int out,const void *table){
     if(!captured_table){memcpy(palette_rows,table,sizeof palette_rows);captured_table=1;}
     int f=phase>>17&3, kind=src==0?0:src<112?1:2, bucket=(src^dst)&7;
@@ -57,7 +57,7 @@ __attribute__((destructor)) static void save_span_samples(void){
 '''
     tree.replace(site,'uint8_t under = (uint8_t)fb[pi];\n                '+site+
         '\n                sample_span(j->tex_phase,fade!=NULL,idx,under,key_zero_208,fb[pi],g_smg);')
-    tree.prepend(site,prelude)
+    tree.prepend(site,KEPT+prelude)
     return tree.link(BUILD)
 
 

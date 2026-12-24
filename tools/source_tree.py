@@ -11,6 +11,11 @@ import subprocess
 
 SRC=Path('port/src')
 
+# What a check counts and writes when the program ends (a destructor) stands in a section of its
+# own: the host stops the game before that, and a stop puts the program's data back as they were
+# at the start (os_state_restore: __data, __bss and __common).  macOS.
+KEPT='#define KEPT __attribute__((section("__DATA,__kept")))\n'
+
 
 def code(name):
     """What a check that has stand-ins for the drawing calls compiles of a file of the game:

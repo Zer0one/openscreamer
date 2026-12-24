@@ -9,7 +9,7 @@ import re
 import subprocess
 import tempfile
 
-from source_tree import SourceTree
+from source_tree import KEPT, SourceTree
 
 
 def instrument(build, tmp):
@@ -17,9 +17,9 @@ def instrument(build, tmp):
     lookup='w->length=(float)(((double)w->length-w->rest)*in->easing[in->spring_rate[i]]+w->rest);'
     # Count only actual reads by compressed wheels. Compile and link the same
     # target options and every other object from the normal CMake build.
-    tree.prepend(lookup,'''#include <stdio.h>
+    tree.prepend(lookup,KEPT+'''#include <stdio.h>
 #include <stdlib.h>
-static unsigned long hits[50][200];
+KEPT static unsigned long hits[50][200];
 extern int sr_easing_row(float);
 __attribute__((destructor)) static void emit_reads(void) {
     FILE *out=fopen(getenv("RALLY_SPRING_COUNTS"),"w");
@@ -64,6 +64,7 @@ def main():
             assert states[0]==states[1],(track,states)
             with counts.open() as f:
                 records=[list(map(int,line)) for line in csv.reader(f)]
+            assert records,(track,'no read was counted')
             rows.append(dict(track=track,state_sha256=states[0],finishers=finishers,reads=records))
             print(track,sum(n for r,i,n in records),[(i,n) for r,i,n in records if r==49 and i>=100],flush=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
