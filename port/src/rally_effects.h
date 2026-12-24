@@ -81,8 +81,9 @@ static void rally_effects_show(float alpha)
  }
 }
 
-static void rally_glide_dial(int player,const int points[4][2])
+static void rally_glide_dial(int player,const int points[4][2],const os_pixel *colour)
 {
+    /* The tachometer's own blue comes dithered from the board; another colour is laid flat. */
     /* A 60-pixel radius becomes at most 72 rows after Glide maps the
      * anchor. Align the scratch origin to the physical 4x4 dither grid. */
     enum { W=128,H=152 };
@@ -105,7 +106,7 @@ static void rally_glide_dial(int player,const int points[4][2])
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){
         uint32_t ink=mask[player][y*W+x];
         if((ink&0xffffff) && (unsigned)(x0+x)<(unsigned)FB_W && (unsigned)(y0+y+g_oy)<(unsigned)FB_H)
-            fb[(y0+y+g_oy)*FB_W+x0+x]=os_pixel565(os_pack565(ink));
+            fb[(y0+y+g_oy)*FB_W+x0+x]=colour?*colour:os_pixel565(os_pack565(ink));
     }
 }
 
@@ -143,7 +144,7 @@ static void rally_hud_instruments(const rally_session *session,int player,int su
     rally_needle_points(points,g_s,dial.pivot_y,dial.angle);
     if(g_rally_glide_hud){
         for(int i=0;i<4;i++)points[i][1]=rally_glide_hud_y(points[i][1]);
-        rally_glide_dial(player,points);
+        rally_glide_dial(player,points,NULL);
         return;
     }
     os_pixel colour=os_highcolor()?os_pixel565(0x5b):0x5b;
@@ -176,11 +177,13 @@ static void rally_hud_shade(int x,int y,int w,int h)
 {
     int low=y*g_s,high=(y+h)*g_s;
     if(g_rally_glide_hud){low=rally_glide_hud_y(low);high=rally_glide_hud_y(high);}
+    /* (STRT3FX 0xc0c34: black over it, 0x60 of 255) */
+    const float keep=g_rally_glide_hud?159.f/255.f:.67f;
     s2_dark_make();
     for(int row=low;row<high;row++){
         os_pixel *line=fb+(size_t)row*FB_W;
         for(int col=x*g_s;col<(x+w)*g_s;col++)
-            line[col]=os_pixel_darken(line[col],.67f,g_s2_dark[0]);
+            line[col]=os_pixel_darken(line[col],keep,g_s2_dark[0]);
     }
 }
 

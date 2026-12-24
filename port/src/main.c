@@ -104,8 +104,9 @@ static int g_tall, g_oy;
 /* The DOS 3Dfx race mode has square pixels, 640x480. Its flat assets remain
  * 640x400: keep their size and pin HUD elements to the corresponding edge. */
 static int g_3dfx_rows;
-/* Scoped to the original Rally 3Dfx race HUD. Its services present directly
- * into 480 rows, with separate placement rules for glyphs and sprites. */
+/* Set while the race screens of the original 3Dfx programs are drawn (Rally and
+ * Screamer 2). Their services present directly into 480 rows, with separate
+ * placement rules for glyphs and sprites. */
 #include "rally_instruments.h"
 static int g_rally_glide_hud, g_rally_race_text;
 static int g_mirror_pass;
@@ -4753,9 +4754,8 @@ static void s2_camera_show(camera *cam, float t)
     const int rows = s2_screen_hi() ? b->rows / 2 : b->rows;
     if (rows > 0 && rows <= 200) {
         if (g_3dfx_rows) {
-            /* The fixed-size dashboard moves down by the extra video rows.
-             * Extend the scene to it rather than scaling its old cutoff. */
-            g_vh = rows * SY + g_3dfx_rows; g_cy = EYE_LINE * (float)g_vh;
+            /* The rows are the 400-row picture's, on 480; the dashboard's top edge with them. */
+            g_vh = (int)((float)(rows * SY) * video_y_scale() + 0.5f); g_cy = EYE_LINE * (float)g_vh;
         }
         else if (rows == 200 || !g_tall) { g_vh = rows * SY + (rows == 200 ? g_tall : 0); g_cy = EYE_LINE * (float)g_vh; }
         else {
@@ -7051,8 +7051,10 @@ static void dash_load(int model)
     g_have_dash = (n == 29);
 }
 
+static void rally_needle_put(void *context, int x, int y);
 static void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
 {
+    if (os_game() == 2) { rally_software_needle_line(x0, y0, x1, y1, rally_needle_put, &col); return; }  /* (the same routine in both games) */
     int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
     for (int i = 0; i <= n; i++) {
         int x = n ? x0 + (x1 - x0) * i / n : x0, y = n ? y0 + (y1 - y0) * i / n : y0;
@@ -7062,13 +7064,22 @@ static void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
     }
 }
 
+static void rally_glide_dial(int player, const int points[4][2], const os_pixel *colour);
 static void dash_needle(int px, int py, int len, float angle, int colour)
 {
+    if (g_rally_glide_hud) {                             /* (S2_3DFX 0x4f2c8 is Rally's needle, at the same place) */
+        int points[4][2];
+        rally_needle_points(points, g_s, py, angle);
+        for (int i = 0; i < 4; i++) points[i][1] = rally_glide_hud_y(points[i][1]);
+        rally_glide_dial(0, points, NULL);
+        return;
+    }
     float a = angle - 2.0f;
     px *= g_s; py *= g_s; len *= g_s;
     int tx = (int)((float)px + (float)len * sinf(a));
     int ty = (int)((float)py - (float)len * cosf(a));
-    const uint8_t col = (uint8_t)colour;
+    /* (Screamer 2's high-colour programs write the number itself as the pixel) */
+    const os_pixel col = os_game() == 2 && os_highcolor() ? os_pixel565((uint16_t)colour) : (uint8_t)colour;
     dash_line(px, py, tx, ty, col);
     float b = a + 1.5707964f;
     dash_line((int)((float)px + sinf(b)), (int)((float)py - cosf(b)), tx, ty, col);
@@ -7266,9 +7277,9 @@ static int hud_text(int x, int y, const char *str, int font, int colour, int dra
 {
     if (font < 0 || font >= g_nfont) return 0;
     const hud_font *ft = &g_font[font];
-    /* The Rally RGB565 text dispatcher passes the font index to both the
-     * glyph selector and the sixteen-shade palette lookup. */
-    if (g_hud_highcolor && os_game()==OS_GAME_RALLY) colour=font;
+    /* The RGB565 text dispatchers of Rally and of Screamer 2 (S2_3DFX 0xc1bb3) pass the font
+     * index to both the glyph selector and the sixteen-shade palette lookup. */
+    if (g_hud_highcolor && os_game() != 1) colour=font;
     const int s_ = g_hud_native ? 1 : g_s;
     x *= s_; y *= s_;
     if(g_rally_glide_hud)y=rally_glide_hud_y(y);
@@ -7675,29 +7686,49 @@ static void s2_dark_box(int x, int y, int w, int h)
     const uint8_t *dark = g_s2_dark[0];
     s2_dark_make();
     x &= ~3; w &= ~3;
-    for (int yy = y * SY + g_oy; yy < (y + h) * SY + g_oy && yy < FB_H; yy++)
+    int low = y * SY, high = (y + h) * SY;
+    float keep = 0.67f;
+    if (g_rally_glide_hud) {                             /* (0xc25ed: black over it, 0x60 of 255) */
+        low = rally_glide_hud_y(low); high = rally_glide_hud_y(high);
+        keep = 159.0f / 255.0f;
+    }
+    for (int yy = low + g_oy; yy < high + g_oy && yy < FB_H; yy++)
         for (int xx = x * g_s; xx < (x + w) * g_s && xx < FB_W; xx++) {
-            fb[yy * FB_W + xx] = os_pixel_darken(fb[yy * FB_W + xx], 0.67f, dark);
+            fb[yy * FB_W + xx] = os_pixel_darken(fb[yy * FB_W + xx], keep, dark);
         }
 }
 
 static int s2_text_run(int x, int y, const char *str, int font, int colour, int space, int draw)
 {
-    /* Rally has one text routine (STARTL 0xc5040): the space comes before each letter but the first. */
+    /* One text routine in both games (Rally's STARTL 0xc5040, S2_3DFX 0xdd5e0): the space comes
+       before each letter but the first, and a fixed cell takes it from the second on. */
     const int keep = g_rally_race_text;
-    if (os_game() == OS_GAME_RALLY) g_rally_race_text = 1;
+    if (os_game() != 1) g_rally_race_text = 1;
     g_hud_space = space;
     const int w = hud_text(x, y, str, font, colour, draw);
     g_hud_space = NO_SPACE;
     g_rally_race_text = keep;
     return w;
 }
+/* the race screens of Screamer 2 in the screen's own pixels: its high-resolution programs double
+   the places and the space of 2, and keep the spaces of 1 and -1 (S2_3DFX 0x4c57d, 0x4d825,
+   0x4c831) */
+static int s2_text_px(int x, int y, const char *str, int font, int colour, int space, int draw)
+{
+    const int native = g_hud_native;
+    g_hud_native = 1;
+    const int w = s2_text_run(x, y, str, font, colour, s2_screen_hi() && space > 1 ? space * 2 : space, draw);
+    g_hud_native = native;
+    return w;
+}
 static int s2_text(int x, int y, const char *str, int font, int colour, int space)      /* 0x50f45 */
 {
+    if (os_game() == 2 && s2_screen_hi() && !g_hud_native) return s2_text_px(x * 2, y * 2, str, font, colour, space, 1) / 2;
     return s2_text_run(x, y, str, font, colour, space, 1);
 }
 static int s2_text_wide(const char *str, int font, int space)                           /* 0x51020 */
 {
+    if (os_game() == 2 && s2_screen_hi() && !g_hud_native) return s2_text_px(0, 0, str, font, 0, space, 0) / 2;
     return s2_text_run(0, 0, str, font, 0, space, 0);
 }
 static void s2_text_centred(int y, const char *str, int font, int colour, int space)   /* 0x3327c */
@@ -7747,7 +7778,7 @@ static void s2_race_again(void)
 static int32_t g_s2_cock[FB_MAXW * FB_MAXH];
 static int g_s2_cock_n = -1, g_s2_cock_ok;
 
-static void s2_dash_needle(const int32_t *r, float part)
+static void s2_dash_needle(int which, const int32_t *r, float part)
 {
     float a0, a1;
     memcpy(&a0, r + 3, 4); memcpy(&a1, r + 4, 4);
@@ -7757,7 +7788,15 @@ static void s2_dash_needle(const int32_t *r, float part)
         const int cx = r[0], cy = r[1];
         const int tx = (int)(cosf(a) * (float)r[2] / 1.0f + (float)cx), ty = (int)((float)cy - sinf(a) * (float)r[2] / 1.0f);
         const float b = a + 1.5707964f, c = b - 3.1415927f;
-        const uint8_t col = 12;
+        const os_pixel col = os_highcolor() ? os_pixel565(12) : 12;
+        if (g_rally_glide_hud) {                         /* (Glide's lines, their ends on the 480 rows) */
+            const int points[4][2] = { { cx, rally_glide_hud_y(cy) },
+                { (int)(cosf(b) + (float)cx), rally_glide_hud_y((int)((float)cy - sinf(b))) },
+                { (int)(cosf(c) + (float)cx), rally_glide_hud_y((int)((float)cy - sinf(c))) },
+                { tx, rally_glide_hud_y(ty) } };
+            rally_glide_dial(which, points, &col);
+            return;
+        }
         dash_line(cx, cy, tx, ty, col);
         dash_line((int)(cosf(b) + (float)cx), (int)((float)cy - sinf(b)), tx, ty, col);
         dash_line((int)(cosf(c) + (float)cx), (int)((float)cy - sinf(c)), tx, ty, col);
@@ -7766,7 +7805,7 @@ static void s2_dash_needle(const int32_t *r, float part)
     const int cx = r[0] / 2, cy = r[1] / 2;
     const int tx = (int)(cosf(a) * (float)r[2] * 0.5f + (float)cx), ty = (int)((float)cy - sinf(a) * (float)r[2] * 0.5f);
     const float b = a + 1.5707964f, c = b - 3.1415927f;
-    const uint8_t col = 12;
+    const os_pixel col = os_highcolor() ? os_pixel565(12) : 12;
     dash_line(cx * g_s, cy * g_s, tx * g_s, ty * g_s, col);
     dash_line((int)(cosf(b) + (float)cx) * g_s, (int)((float)cy - sinf(b)) * g_s, tx * g_s, ty * g_s, col);
     dash_line((int)(cosf(c) + (float)cx) * g_s, (int)((float)cy - sinf(c)) * g_s, tx * g_s, ty * g_s, col);
@@ -7785,12 +7824,19 @@ static void s2_dash_draw(const s2_hud_state *h)
     /* (the scene stops at the view's rows; where the picture is open below them -- a few
        pixels at its upper edge -- the port leaves black: its own) */
     if (g_vh < FB_H) os_pixels_fill(fb + g_vh * FB_W, pal_near(0), (size_t)((FB_H - g_vh) * FB_W));
-    if (g_s2_cock_ok) pkc_draw(g_s2_cock);
+    if (g_s2_cock_ok && g_rally_glide_hud) {
+        /* S2_3DFX's picture is the 400 rows brought to 480 as its sprites are */
+        for (int y = 0; y < FB_H; y++) {
+            const int32_t *from = g_s2_cock + rally_glide_sprite_row(y, ART_H, FB_H) * ART_W;
+            os_pixel *to = fb + y * FB_W;
+            for (int x = 0; x < ART_W; x++) if (from[x] >= 0) to[x] = (os_pixel)from[x];
+        }
+    } else if (g_s2_cock_ok) pkc_draw(g_s2_cock);
     const int gear = h->gear < 0 ? 0 : h->gear > 4 ? 4 : h->gear;
     if (s2_screen_hi()) hud_sprite_px(r[12 + gear * 2], r[13 + gear * 2], h->dash * 5 + 0x46 + gear);
     else hud_sprite_draw(r[12 + gear * 2] / 2, r[13 + gear * 2] / 2, h->dash * 5 + 0x46 + gear);
-    s2_dash_needle(r + 1, r[6] ? g_s2_dial_speed / (float)r[6] : 0.0f);
-    s2_dash_needle(r + 7, g_s2_dial_revs);
+    s2_dash_needle(0, r + 1, r[6] ? g_s2_dial_speed / (float)r[6] : 0.0f);
+    s2_dash_needle(1, r + 7, g_s2_dial_revs);
 }
 
 /*
@@ -7823,6 +7869,19 @@ static void s2_attract_fill(uint32_t to, float k)      /* every pixel k of the w
 {
     if (g_show_to_k > 0.0f && !(to & 0xffffffu)) { g_show_fade *= 1.0f - k; return; }   /* (to black after a colour already) */
     g_show_to = to; g_show_to_k = k;
+}
+
+/*
+ * S2_3DFX.EXE draws its race screens on 480 rows as Rally's 3Dfx program does (0xc16ce for the
+ * sprites, 0xc1bb3 for the texts, 0xc25ed for the darkened boxes): a place's row, an offset's and a
+ * sprite's height go to (int)(row * 1.2 + .499), the letters keep their size.
+ */
+static void s2_flat_rows(void (*draw)(float), float dt)
+{
+    const int rows = g_3dfx_rows, was = g_rally_glide_hud;
+    if (rows && FB_H == 480 && g_s == 2) { g_rally_glide_hud = 1; g_3dfx_rows = 0; }
+    draw(dt);
+    g_3dfx_rows = rows; g_rally_glide_hud = was;
 }
 
 static void s2_attract_draw(float dt)
@@ -7927,7 +7986,9 @@ static void s2_pause_open(void)
 
 static void s2_pause_line(int x0, int y0, int y1, int colour)
 {
-    for (int y = y0 * SY + g_oy; y < (y1 + 1) * SY + g_oy && y < FB_H; y++)
+    int low = y0 * SY, high = (y1 + 1) * SY;
+    if (g_rally_glide_hud) { low = rally_glide_hud_y(low); high = rally_glide_hud_y(high); }
+    for (int y = low + g_oy; y < high + g_oy && y < FB_H; y++)
         for (int x = x0 * g_s; x < x0 * g_s + g_s && x < FB_W; x++) fb[y * FB_W + x] = (uint8_t)colour;
 }
 
@@ -7942,7 +8003,8 @@ static void s2_pause_draw(float dt)
     const int blink = ((int)g_s2_pz.clock & 0x20) != 0, n = g_s2_pz.n;
     g_oy = 0;
     s2_dark_box(0, 0, 320, FB_H / SY);
-    {
+    if (g_s2_pz.cd) s2_dark_box(0, 0, 320, FB_H / SY);       /* (the CD player has the screen to itself, twice as dark) */
+    else {
         const int label=34;
         for(int i=0;i<n;i++)
             if(i!=g_s2_pz.sel || blink)s2_text_centred(i*22-n*11+102,g_s2_gt[label+g_s2_pz.item[i]],0,1,2);
@@ -7950,10 +8012,6 @@ static void s2_pause_draw(float dt)
         if(!blink)s2_text_centred(g_s2_pz.sel*22-n*11+102,g_s2_gt[label+g_s2_pz.item[g_s2_pz.sel]],0,1,2);
     }
     if (!g_s2_pz.cd) return;
-    {
-        s2_dark_box(0,0,320,FB_H/SY);
-        s2_dark_box(0,0,320,FB_H/SY);
-    }
     hud_sprite_draw(0x1c, 0x28, 10);
     const int now = snd_cd_track() ? snd_cd_track() : g_s2_pz.track;
     if (now) g_s2_pz.track = now;
@@ -8048,8 +8106,11 @@ static void s2_hud_draw(float dt)
         to_view(w, &v);
         if (v.z > 1.0f && v.z <= 20000.0f) {
             const float f = g_focal_x / (float)g_s / (v.z + g_lens_back);
-            const int lx = (int)(160.0f + v.x * f) - 10, ly = (int)(g_cy / (float)SY - v.y * f) - 12;
-            if (lx > -20 && lx < 320 && ly > -16 && ly < g_vh / SY) { LAY_TOP(); hud_sprite_draw(lx, ly, 0x26); }
+            const float eye = g_cy / (float)SY / (g_rally_glide_hud ? 1.2f : 1.0f);
+            /* (the high-resolution programs double the sum before they cut it to a whole number) */
+            const float k = s2_screen_hi() ? 2.0f : 1.0f;
+            const int lx = (int)((150.0f + v.x * f) * k), ly = (int)((eye - v.y * f - 12.0f) * k), u = g_s / (int)k;
+            if (lx * u > -20 * g_s && lx * u < 320 * g_s && ly * u > -16 * g_s && ly * u < g_vh / SY * g_s) { LAY_TOP(); hud_sprite_px(lx * u, ly * u, 0x26); }
         }
     }
     LAY_TOP();
@@ -8078,10 +8139,11 @@ static void s2_hud_draw(float dt)
         }
     }
     if (!h.finished && h.view != 1) {                    /* (0x45882: not over the trackside cameras) */
+        const int px = s2_screen_hi() ? 2 : 1;
         LAY_TOP();
         if (h.ncars > 1 && (!(h.mode & 4) || h.ghost)) {
             if (h.position == 1) hud_sprite_draw(0x10e, 4, 0x72);
-            s2_text(0x138 - s2_text_wide(g_s2_text[6], 3, -1), 2, g_s2_text[6], 3, 3, -1);
+            s2_text_px(0x138 * px - s2_text_px(0, 0, g_s2_text[6], 3, 3, -1, 0), 2 * px, g_s2_text[6], 3, 3, -1, 1);
             snprintf(buf, sizeof buf, "%d", h.position);
             s2_text(0x11e, 0xb, buf, 1, 1, 2);
         }
@@ -8092,10 +8154,10 @@ static void s2_hud_draw(float dt)
         if (!(h.mode & 8)) {
         s2_text(8, 2, g_s2_text[7], 3, 3, -1);
         snprintf(buf, sizeof buf, "%d:", h.lap);         /* ("%d%c": the figures' font has ':' after '9' and nothing else) */
-        int w = s2_text_wide(buf, 1, 2);
+        const int w = s2_text_px(0, 0, buf, 1, 1, 2, 0);
         s2_text(8, 0xb, buf, 1, 1, 2);
         snprintf(buf, sizeof buf, "%d", h.laps);
-        s2_text(w + 5, 0x14, buf, 4, 1, 2);
+        s2_text_px(w + 5 * px, 0x14 * px, buf, 4, 1, 2, 1);
         buf[0] = 1; s2_clock(buf + 1, sizeof buf - 1, h.this_lap);
         s2_text(8, 0x38, g_s2_text[0], 3, 3, -1);
         s2_text(8, 0x40, buf, 3, 1, -1);
@@ -13005,7 +13067,7 @@ static int session(int argc, char **argv)
                     x += w + 8; if (hh > tall) tall = hh;
                 }
             }
-            else s2_hud_draw(10.0f);                  /* (long enough for the dial to have settled) */
+            else s2_flat_rows(s2_hud_draw, 10.0f);                  /* (long enough for the dial to have settled) */
         }
         if (getenv("OS_INSPECT")) describe_under_crosshair();
         write_ppm(shot);
@@ -13700,10 +13762,10 @@ static int session(int argc, char **argv)
         else if (mode == DRIVE && !overhead && !getenv("OS_NOHUD"))
             hud_draw(!g_swoop.on && !(g_finished || g_game_over));
         else if (mode == RIDE && g_s2_on && (s2_mode & 0x80))
-            { s2_attract_draw(paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
+            { s2_flat_rows(s2_attract_draw, paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
         else if (mode == RIDE && g_s2_on && !overhead && !getenv("OS_NOHUD"))
-            s2_hud_draw(paused || g_s2_pz.on ? 0.0f : dt);
-        if (g_s2_pz.on) s2_pause_draw(dt);
+            s2_flat_rows(s2_hud_draw, paused || g_s2_pz.on ? 0.0f : dt);
+        if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
         if (g_dialog) { static int dtick; dialog_draw(dtick++); }
         if (getenv("OS_CDTEST") && !g_cd.on && g_race_clock > 7.0f) {      /* a test: open it, cursor on button n */
             cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3;

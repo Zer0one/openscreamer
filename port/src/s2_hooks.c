@@ -1587,6 +1587,13 @@ void s2_attract_step(void)
     if ((int)c % 10 == 0 && (int)(c - step) % 10 != 0) I32(CAMERA + 0xae8) = 1;
 }
 
+/* the dashboard is the car's model's; a model 4's is its team's of the second four (0x2e5d0) */
+static int s2_dash_of(int car)
+{
+    const int model = I32(ENTRY(car) + 4);
+    return model == 4 ? I32(ENTRY(car)) + 4 : model;
+}
+
 int s2_race_start(int track, int condition, int ncars, const int *team, const int *model)
 {
     char file[96];
@@ -1655,6 +1662,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     for (int i = 0; i < ncars; i++) {
         static const int settings[6] = { 2, 2, -1, 2, 2, 2 };
         I32(ENTRY(i)) = team[i]; I32(ENTRY(i) + 4) = model[i];
+        I32(0x124574u + 4u * (uint32_t)i) = s2_dash_of(i);         /* (how far down view 6's scene goes: 0x13cbd) */
         I32(ENTRY(i) + 0x0c) = i == s2_me && (!getenv("OS_S2AUTO") || atoi(getenv("OS_S2AUTO")));   /* (the game's menu: AUTOMATIC / MANUAL) */
         for (uint32_t k = 0; k < 6; k++) I32(ENTRY(i) + 0x14 + 4 * k) = settings[k];
     }
@@ -1914,9 +1922,7 @@ void s2_hud(s2_hud_state *h)
         for (int i = 0; i < I32(0x130c48); i++)
             if (i != I32(0x11f0c8) && I32(CAR(i) + 0xc30) == 1) h->leader = i;
     h->bend = F32(0x133090) > 0.0f && !(U8(me + 0x4c) & 1) && h->view != 1 ? I32(0x133088) + 0x1b : -1;
-    /* the dashboard is the car's model's; a model 4's is its team's of the second four (0x2e5d0) */
-    h->dash = I32(ENTRY(I32(0x11f0c8)) + 4);
-    if (h->dash == 4) h->dash = I32(ENTRY(I32(0x11f0c8))) + 4;
+    h->dash = s2_dash_of(I32(0x11f0c8));
     h->dash_rec = MP(0x1242b4 + (uint32_t)(h->dash & 7) * 0x58);
     h->speed = F32(me + 0x500);
     h->revs = F32(me + 0x60) != 0.0f ? F32(me + 0xc78) / F32(me + 0x60) : 0.0f;
