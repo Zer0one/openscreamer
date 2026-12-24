@@ -11720,6 +11720,8 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
         memset(o, 0, sizeof *o);
         o->m = me; o->phase = it[i].frame; o->radius = me->bound_r + 100.0f;
         o->x = (float)it[i].x; o->y = (float)it[i].z; o->z = (float)it[i].y;
+        if (os_game() == OS_GAME_RALLY && it[i].lift && cm->y > it[i].y + it[i].lift)
+            o->zbias = (float)(cm->y - it[i].y) / (float)(cm->y - it[i].y - it[i].lift);
         /* the world directions of the object's own x, y (up), z, each swapped as the places are */
         for (int ax = 0; ax < 3; ax++) {
             const float e[3] = { tr ? r[ax][0] : r[0][ax], tr ? r[ax][1] : r[1][ax], tr ? r[ax][2] : r[2][ax] };

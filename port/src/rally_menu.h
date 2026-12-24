@@ -71,6 +71,37 @@ static int rally_menu_scene_id(int page)
  return page==13?12:page==14 || page==15?1:page==18 || page==19?6:page;
 }
 
+static void rally_menu_label_centred(int x,int y,int width,int label,int font,int colour,int spacing);
+/* STARTL 0x32de6..0x33235, after the heading. */
+static void rally_garage_panel_draw(const rally_garage *garage,const rally_profile *profile,const rally_choice *choice,int banner,unsigned ticks)
+{
+ int slots=garage->car<4;
+ s2_sprite_centred(banner,94+garage->car);
+ if(!garage->stage)return;
+ if(slots){
+  rally_hud_shade(100,84,120,68);
+  for(int i=0,y=88;i<5;i++,y+=g_font[2].height){
+   int lit=i==garage->slot && ((ticks&63)<32 || garage->stage==RALLY_GARAGE_ACTION);
+   s2_text_centred(y,rally_strings[33+i],lit?3:2,lit?3:1,2);
+  }
+  if(garage->slot){
+   const rally_car_setup *s=&profile->setups[choice->team][garage->car][garage->slot-1];
+   const int icon[6][3]={{273,76,123+s->steering},{301,76,123+s->brake_balance},{273,108,128+s->tyre},
+                         {301,108,123+s->gearing},{273,140,123+s->front_spring},{301,140,123+s->rear_spring}};
+   hud_sprite_px(255*g_s,53*g_s,99);
+   for(int i=0;i<6;i++)hud_sprite_px(icon[i][0]*g_s,icon[i][1]*g_s,icon[i][2]);
+  }
+ }
+ if(garage->stage!=RALLY_GARAGE_ACTION)return;
+ int attack=choice->mode==RALLY_TIME_ATTACK,three=attack && slots && garage->slot;
+ int count=three?3:2,width=three?106:160;
+ int label[3]={attack?89:38,attack?90:39,39};
+ for(int i=0;i<count;i++){
+  int lit=i==garage->action && !(ticks&32);
+  rally_menu_label_centred(i*width,155,width,label[i],lit?3:2,lit?3:1,2*g_s);
+ }
+}
+
 #include "rally_menu_fade.h"
 
 static void rally_present_menu(SDL_Renderer *renderer,SDL_Texture *texture,const os_pixel *pixels)
@@ -239,7 +270,7 @@ static int rally_menu(void)
  static os_pixel name_front[FB_MAXW*(FB_MAXH+TALL_ROWS)];
  int last_player=battle_player;
  enum { NAME_ACCEPT,NAME_MULTIPLAYER,NAME_ATTRACT,NAME_QUIT } name_action=NAME_ACCEPT;
- int sprite_page=-1,sprite_selection=-1;
+ int sprite_page=-1,sprite_selection=-1;rally_garage garage_seen={0};unsigned garage_ticks=0;
  float sprite_x[7]={0},sprite_y[7]={0},picture_x=120;
  unsigned circuit_ticks=0,option_ticks=0;
  Uint64 menu_ticks=script || shot?0:SDL_GetTicks64()/10;
@@ -395,10 +426,10 @@ static int rally_menu(void)
    if(page==13 && sprite_page==13 && sprite_selection!=sel)rally_selector.ticks=32;
    selector_player=departing?last_player:battle_player;
   }
-  int room=page==17?rally_room_name_draw(&name_entry,menu_step,name_commit):rally_room_draw(page,sel,c,menu_step,departing);if(room<0){fprintf(stderr,"Rally menu: original room/layout could not be loaded\n");return 1;}
+  int room=page==17?rally_room_name_draw(&name_entry,menu_step,name_commit):rally_room_draw(page,sel,c,menu_step,departing,departing?exit_opacity:0);if(room<0){fprintf(stderr,"Rally menu: original room/layout could not be loaded\n");return 1;}
   /* Keep artwork visible; the original font is drawn over a darkened panel. */
   g_oy=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_hud_native=0;
-  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){champ_darken(12,6,296,188);champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(4,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(4,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==RALLY_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=RALLY_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
+  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){champ_darken(12,6,296,188);champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==RALLY_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=RALLY_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
   if(page==6 && k->race.mode!=RALLY_CHAMPIONSHIP){
    int count=k->race.mode==RALLY_TIME_ATTACK?1+k->ghost_present:6,order[RALLY_ENTRANTS]={0,1,2,3,4,5};
    for(int i=0;i<count;i++)for(int j=i+1;j<count;j++){
@@ -430,7 +461,11 @@ static int rally_menu(void)
     s2_text_centred(70+20*i,rally_strings[93+i],1,1,2);
    if(k->message[0])s2_text_centred(180,k->message,3,3,2);
   }
-  else if(page==1){s2_sprite_centred(175,94+c->car);}
+  else if(page==1 || page==14 || page==15){
+   int restart=rally_menu_scene_id(sprite_page)!=1 || garage_seen.car!=garage.car || garage_seen.slot!=garage.slot || garage_seen.action!=garage.action;
+   garage_ticks=restart?0:garage_ticks+elapsed_ticks;garage_seen=garage;
+   rally_garage_panel_draw(&garage,&k->profile,c,(int)rally_garage_banner,garage_ticks);
+  }
   else if(page==12 || page==13){
    int saved_glide_hud=g_rally_glide_hud;
    g_rally_glide_hud=glide_selector;
@@ -562,7 +597,7 @@ static int rally_menu(void)
    }
    if(name_commit)rally_name_heading_y=(float)((rally_name_heading_y+100.)*rally_name_heading_decay-100.);
   }
-  else if(page==14 || page==15){for(int i=0;i<5;i++){char text[32];snprintf(text,sizeof text,"%s",rally_label(33+i,"SETUP"));hud_text(40,88+i*12,text,3,garage.slot==i?1:3,1);}if(page==15){char action[112];snprintf(action,sizeof action,"< %s >",lines[garage.action]);hud_text_centred(155,action,3,1);}}
+  else if(page==14 || page==15){}
   else if(page==2)rally_setup_editor_draw(&setup_editor,g_s,(unsigned)menu_ticks,menu_step,rally_menu_setup_draw);
   else if(room && page!=6) {
    char selected[128];snprintf(selected,sizeof selected,"< %s >",lines[sel]);
