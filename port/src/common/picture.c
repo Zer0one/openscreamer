@@ -82,7 +82,7 @@ uint8_t pal_near(uint32_t rgb)
     const unsigned h = (rgb * 2654435761u) >> 26;
     if (ok[h] && seen[h] == rgb) return gives[h];
     const int r = (int)(rgb >> 16 & 255), g = (int)(rgb >> 8 & 255), b = (int)(rgb & 255);
-    long best = 1L << 40; int at = 0;
+    long best = INT32_MAX; int at = 0;
     for (int i = 0; i < 256; i++) {
         const long dr = (long)(g_pal[i] >> 16 & 255) - r, dg = (long)(g_pal[i] >> 8 & 255) - g, db = (long)(g_pal[i] & 255) - b;
         const long d = dr * dr + dg * dg + db * db;
@@ -106,7 +106,7 @@ const uint8_t *pal_darker(float share)
     for (int i = 0; i < 256; i++) {
         const int r = (int)((float)(g_pal[i] >> 16 & 255) * share), g = (int)((float)(g_pal[i] >> 8 & 255) * share),
                   b = (int)((float)(g_pal[i] & 255) * share);
-        long best = 1L << 40; int at = 0;
+        long best = INT32_MAX; int at = 0;
         for (int q = 0; q < 256; q++) {
             const long dr = (long)(g_pal[q] >> 16 & 255) - r, dg = (long)(g_pal[q] >> 8 & 255) - g, db = (long)(g_pal[q] & 255) - b;
             const long d = dr * dr + dg * dg + db * db;

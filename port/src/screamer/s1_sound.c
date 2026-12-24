@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "host/clock.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/scene.h"
@@ -229,7 +230,11 @@ void s1_sound_restart(void)
     g_snd_over = 0;
     g_nqueue = 0; g_voice_clock = 0.7f;
     g_had_lead = 0;
-    for (int e = 0; e < EVENTS; e++) { g_ev_timer[e] = 0.0f; g_ev_turn[e] = rand() % 3; }
+    uint32_t lot = host_chance();             /* (not rand(): each C library draws other numbers) */
+    for (int e = 0; e < EVENTS; e++) {
+        lot = lot * 1103515245u + 12345u;     /* the drawing of the games' own C library */
+        g_ev_timer[e] = 0.0f; g_ev_turn[e] = (int)(lot >> 16 & 0x7fff) % 3;
+    }
 }
 
 /*

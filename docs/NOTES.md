@@ -873,6 +873,14 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
 - frame time `0x18e00`, clamped to 0.02..0.2 s; smoothing is
   `v = (v - target) * damp[i] + target` with `damp[fps][i] = pow(0.5 + i*0.005, 50/(fps+1))`
   (table built at `0x1571c`, pointer at `0xcf04`). The port steps at a fixed 50 Hz.
+  The program's sums are the x87's at 53 bits (control word 0x127f at `0x60e0`, loaded at
+  `0xd7033`), each rounded to a float only where it is stored. Written so (24 December 2026),
+  the port's table and its two easings (`0x22b60`, and `0x220fc` for an angle) give the
+  program's own numbers to the last bit: 0 of 100 and 0 of 200,000 apart, its routines run
+  under unicorn (whose sine is this machine's, not a real x87's); in float sums 1 in 6 of
+  the table's and from 1 in 25 to 1 in 12 of the easings' were another number. The other sums of `s1_sim_drive.c` are still in floats, and one thing is
+  larger than any rounding: the program keeps the car's place in whole units, cut after every
+  step (`0x16f24`: `0x4b0`, `0x4b8`), the port keeps the fraction.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;
@@ -2481,12 +2489,14 @@ SDL (section 29) and the framework's is static; the 50 Hz physics against 59.64 
   mistake and took `libSDL2.a`); `%APPDATA%\openscreamer`; `_putenv_s`; files opened binary
   (`_set_fmode`) as on Linux; no console (`-mwindows`): output to the terminal it was started
   from, else `openscreamer.log` in the settings folder, and a message box when the game's
-  files are missing.  `long` is 32 bits there: nothing minded.
+  files are missing.  `long` is 32 bits there: nothing minded
+  (four `1L << 40` did: the nearest colour of the palette; `INT32_MAX` since 24 December 2026).
   Tested under wine 11: the data check; a robot lap with telemetry the same as Linux to the
   last digit; race and menu pictures byte-identical to Linux; four menu -> race -> menu rounds
   (the state restore) hidden and two in a real window with the Direct3D renderer; the log
   file.  Sound: identical but for a few thousand samples (the maths library's last digit in
-  the grid's revving, and `rand() % 3` choosing the commentator's recording).  **Not tried on
+  the grid's revving, and `rand() % 3` choosing the commentator's recording: neither is the C
+  library's any more, `common/maths.h`).  **Not tried on
   a real Windows**, nor with a controller there.  With `SDL_VIDEODRIVER=dummy` under wine the
   Direct3D renderer makes the menu leave at once: test hidden with `SDL_RENDER_DRIVER=software`.
 - The PC builds keep their own two picture sizes, LOW 320x200 and HIGH 640x400 (the game's

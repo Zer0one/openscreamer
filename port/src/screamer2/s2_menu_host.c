@@ -388,7 +388,7 @@ int s2_menu_show_frame(void)
     g_show_src = g_s2m_hw;
     {
         const uint32_t *const was = g_show_src;
-        uint8_t black = 0; long least = 1L << 40;
+        uint8_t black = 0; long least = INT32_MAX;
         for (int i = 0; i < 256; i++) {
             const long d = (long)(was[i] >> 16 & 255) * (was[i] >> 16 & 255) + (long)(was[i] >> 8 & 255) * (was[i] >> 8 & 255) + (long)(was[i] & 255) * (was[i] & 255);
             if (d < least) { least = d; black = (uint8_t)i; }

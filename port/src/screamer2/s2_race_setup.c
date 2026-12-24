@@ -97,7 +97,7 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
             for (int row = 0; row < 64; row++)
                 for (int i = 0; i < 256; i++) {
                     const float k = row >= 32 && row < 48 ? 1.0f - 0.045f * (float)(row - 32) : 1.0f;
-                    long least = 1L << 40; int best = i;
+                    long least = INT32_MAX; int best = i;
                     for (int q = 0; q < 256 && k < 1.0f; q++) {
                         const long dr = (long)((g_pal[q] >> 16) & 255) - (long)((float)((g_pal[i] >> 16) & 255) * k),
                                    dg = (long)((g_pal[q] >> 8) & 255) - (long)((float)((g_pal[i] >> 8) & 255) * k),
