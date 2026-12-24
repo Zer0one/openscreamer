@@ -2481,6 +2481,37 @@ SDL (section 29) and the framework's is static; the 50 Hz physics against 59.64 
   two sets; both shown 4:3), in OPTIONS.  320x240 and the 640x200 / 640x240 "wide" sizes are
   the MiSTer core's and on a PC only the test switches `OS_TALL` / `OS_WIDE` (Danik, 2026-10-12).
 
+### 33. THE MENUS AND SCREENS BESIDE DOS (2026-12-24)
+
+STARTL and STARTH in DOSBox, the port at 320 x 200 and 640 x 400, the same keys, picture beside
+picture. What differed, and what the original does (STARTL addresses):
+
+- **The lens** divides by the depth + 128, as Screamer 2's: PERSP01.TAB from its entry 65536
+  (`0x4cdce`) holds -2^23 / (128 + depth); a corner cut at depth 0 is divided by the word at
+  `0x829ac`. The menu's cars and letters, the track and the cars were all too large near the camera.
+- **The car page** prints `"%d KMH"` (`0x1012dc`): the unit is in the program, not in MENU.TXT.
+- **STARTH's texts** (`0x25020`) double the places but not the room between two letters, which is the
+  same number of pixels as in STARTL.
+- **Another view** is taken only when the camera has arrived (`0x19b5f`). While it flies, the
+  instruments of the outside views stay (`0x19c18`..`0x19c23`); the dashboard waits (`0x1a113`).
+- **The end of a race, or of the time:** the camera flies from the view in use to the trackside one
+  (`0x19c04`). A replay cuts (`0x19cbe`).
+- **PLAY AGAIN?** (`0x219d0`) draws the track again by itself: the whole height, from the cockpit
+  too, no race screen, everything still. The answer blinks on bit 0x10 of the 1/100 s clock.
+- **The CD player** shows the disc's track numbers, 2 to 8: track 1 is the game.
+- **A replay** (`0x23475`) has the "R" (bit 0x80 of the 1/100 s counter `0x107fd`) and the start
+  lights, nothing else.
+- **The championship:** NEW = name, welcome, car, race; the car is asked before every race
+  (`0x291ae`, `0x28f22`). ESC on the car goes back to the welcome page (`0x28123`), ESC on the name to
+  the page it came from (`0x282fa`). The table numbers its rows `-1-` to `-6-` (`0x1011fb`).
+- **What the menu remembers:** each page's line while the program runs (`0x11fb04`), the last track
+  and car from one day to the next (CHOICE.DAT; the port: `track=` and `car=` in `openscreamer.cfg`).
+
+Looked at and the same: loading, options, records, the three special modes with their ends, results
+of places 1 and 3, all the championship's pages to the final one, "network not found", the intro's
+logos and credits (low only). Not looked at: the reversed tracks' pages, a real network.
+The port's own on these pages: ULTRA DETAIL, LEFT / RIGHT to change a value.
+
 ## Legal
 
 The game is **still sold on GOG and Steam** — it is not abandonware. Follow the Dethrace

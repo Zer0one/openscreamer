@@ -2775,5 +2775,8 @@ arcade path and Time Attack too.
 - **Two players on one machine:** `0x4f6c4` gives the rows and the eye's line of the view (96 and
   49), and `0x134794` is moved on 102 rows for the lower half. The port drew one set of emblems
   across both halves. The players' controls and the split screen are still not there.
-- **The port's own:** the RESOLUTION line of the settings page.
-- **Not looked at:** the league report beside DOS, the set-up editor, a real network.
+- **League report, set-up editor** (2026-12-24): the same in STARTL and START65H (a league race left
+  with ESC: 10 / 6 / 3 / 0, the player last; brakes changed from 3 to 4 and saved). STARTL and STARTH,
+  the 256-colour programs: the one-player pages looked at, each in one of the two at least; the same
+  texts at the same places.
+- **Not looked at:** the name, car and circuit pages of two players, a real network.

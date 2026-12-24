@@ -1,6 +1,6 @@
 # Roadmap
 
-🟢 Complete · 🟡 Partial · 🔵 Pending or deferred · ⚪ Optional
+🟢 Done and verified · 🟡 In progress · 🔵 Pending · ⚪ Optional
 
 The original MS-DOS and Windows programs define the behaviour of the port. A row is 🟢 only when the behaviour was checked on the current source, or its evidence was read again. Rows accepted earlier and not checked again say **to confirm**.
 
@@ -19,12 +19,17 @@ This is the only active roadmap. The earlier ones stay as references for address
 | 🔵 | **Screamer Rally: Glide splash** | The DOS 3Dfx edition opens with the 3dfx logo, drawn by the Glide library, not by the game. The port does not show it. Decide whether to leave it out. | Opus, medium |
 | 🟡 | **Screamer 2, 3Dfx: see-through materials and fog** | On the grid of England, in the first seconds of a race and on eight places of a lap of California the picture agrees with S2_3DFX: view, backdrop, instruments, texts, order of objects, shadow, smoke. The cyan edges of the trees on Finland are in the original too. Left to do: material 224, the fog curve and the other tracks beside DOS. | Opus, high |
 | 🔵 | **Screamer 2, 3Dfx: view over a crest** | Compare the horizon, the cockpit and the mirror at the top of a hill with the original at 640 x 480. | Opus, high |
-| 🔵 | **Menus still to compare with DOS** | **Screamer:** every page of the menu, the intro and the results. **Screamer 2:** the league report and the set-up editor in S2_3DFX, and every page in STARTL and STARTH. While waiting on the serial line DOS looks for an opponent before it gives up; the port gives up at once. The port's own RESOLUTION line is in English among translated ones: ask the maintainer whether to translate it. | Opus, high |
+| 🔵 | **Menus: what is left beside DOS** | The pages of Screamer and Screamer 2 were compared on 24 December 2026 (NOTES 33; NOTES2, "the menus beside the original"). Left: Screamer's reversed tracks and its intro at 640 x 400; Screamer 2's name, car and circuit pages for two players, together with the split screen. While waiting on the serial line DOS looks for an opponent before it gives up; the port gives up at once. ULTRA DETAIL, the port's own value, is in English among translated lines: ask the maintainer. | Opus, medium |
 | 🔵 | **Screamer 2: two players** | Split screen is not implemented. Read the original's rules, then build it on the same controls and drawing as Rally's Battle where the two games agree. | Opus, extra high |
+| 🔵 | **Controls page in the launcher** | Decided on 24 December 2026 ([menu entries](docs/MENU_ENTRIES.md), choice C). One CONTROLS page for the three DOS games: keys and controller, two players, kept between runs, with a way back to the original keys. The game's own CONTROLS.CFG still counts when nothing was chosen. Medium. After the Libretro readiness analysis: input belongs at the host boundary. | Opus, high |
+| 🔵 | **Network games: do two machines compute the same race?** | Before the row below. Run the same recorded race of each DOS game on two different machines (Apple silicon and x86) and compare every update of every car. The result decides between sending only the controls and sending the cars' state. Small. | Opus, high |
+| 🔵 | **Network games of the three DOS games** | Choice A. One shared layer at the host boundary, Rally first (up to 6 players), then Screamer 2 (4) and Screamer (8). A race between two copies on a local network ends with the same result on both, and a lost connection is reported. Until then the entries keep the original failure texts. Large. After the row above, the Libretro readiness analysis and Screamer 2's split screen. | Opus, extra high |
+| 🔵 | **Serial connection of Screamer 2 and Rally** | Choice B. Hide the entry in the same change that makes network play available, not before. Small. | Opus, medium |
 | 🔵 | **Screamer 4x4: input, sound and pages** | Reported: the pad moves the pointer in the menus, Fn+Cmd+F11 does nothing, the wait cursor appears when the page changes. The correction passes its automatic checks on both editions: a virtual pad goes through seven menu pages, drives, pauses and resumes, full screen is kept, and the longest gap without serving the window was 0.6 s. To be tried by the maintainer with a real pad. Add an analogue stick (now turned into keys), the launcher's video options and the F5 / F12 keys of the other games. | Opus, high |
 | 🔵 | **Screamer 4x4: the rest of the game** | Verified: English GOG 1.2 and European CD 1.0, OpenGL, one championship event. Play every event, vehicle and terrain, saves included. | Opus, high |
+| 🔵 | **Screamer 4x4: multiplayer** | Choice E. Host and join between two copies on the local network, by name and by address, one race in each of the five modes; correct what fails. Medium, uncertain until tried. After the Libretro readiness analysis. | Opus, high |
 | 🔵 | **Screamer: open judgements** | Smoke lighter than the original, the engine's timbre, music against effects, the heading snapped to 5 degrees, grey backs of the signs, the lop-sided skid. Compare each with a DOS recording, then keep or correct. | Opus, high |
-| 🔵 | **Screamer: high-resolution program** | `STARTH.EXE` was not read; the 640 x 400 layout doubles the low one. Read its screens and compare. | Opus, high |
+| 🟡 | **Screamer: high-resolution program** | `STARTH.EXE` was run beside the port on every page of the menu, the loading, a race start, the question and the championship's table: the room between letters and the choice of the track's set were corrected. Its code was read only for those two. Compare a lap on each track. | Opus, high |
 | 🔵 | **Windows and Linux** | The packages were not tried on a real Windows PC or on a second Linux distribution since the Rally work. | Opus, medium |
 
 **Final checks**
@@ -43,7 +48,7 @@ The register has 88 mandatory requirements, all accepted earlier. The checks it 
 | 🟢 | **43** — F1.02, F1.03, F1.05–F1.08; F2.01, F2.02, F2.04–F2.06, F2.08–F2.10, F2.13, F2.14, F2.16, F2.19, F2.22–F2.24, F2.28, F2.29; F3.01, F3.02, F3.04–F3.07, F3.10–F3.13, F3.17, F3.18, F3.21; F5.01, F5.05, F5.08, F5.09, F5.12, F5.18, F5.20 | Every automatic check cited passed again. |
 | 🟡 | **32** — F2.07, F2.11, F2.12, F2.27; F3.03, F3.09, F3.16, F3.19, F3.20, F3.22, F3.24; F4.01–F4.09; F5.02–F5.04, F5.06, F5.07, F5.10, F5.11, F5.13, F5.14, F5.16, F5.17, F5.19 | Some of the cited checks passed again; the others need a DOS capture made first. To confirm. |
 | 🔵 | **13** — F1.01, F1.04, F2.03, F2.15, F2.20, F2.21, F2.25, F2.26, F3.08, F3.23, F4.10, F4.11, F5.15 | No cited check was run again. F1.01, F1.04, F2.20, F2.21 and F2.25 were looked at beside DOS and agree. To confirm. F3.08 and F3.23 are supported by the seven whole races below. |
-| ⚪ | F2.17, F2.18, F3.14, F3.15 | LAN and serial games. The original failure texts are in place. |
+| 🔵 | F2.17, F2.18, F3.14, F3.15 | LAN and serial games: see "Network games" and "Serial connection" above. The original failure texts are in place. |
 
 **Completed integrations**
 
@@ -74,8 +79,6 @@ Screamer (1995) and Screamer 2 single-player were completed upstream; their reco
 
 | Status | Integration | Scope |
 | --- | --- | --- |
-| ⚪ | **Screamer Rally: LAN and serial games** | Requirements F2.17, F2.18, F3.14 and F3.15. The failure texts for an absent network card and serial port are in place. |
-| ⚪ | **Screamer and Screamer 2: network games** | Not implemented. |
 | ⚪ | **Screamer: demo from a replay file, CD eject, OPL3 music driver** | Read the remaining code of the original, then evaluate. |
-| ⚪ | **Screamer 4x4: Direct3D, Glide, multiplayer** | Outside the first scope. |
+| ⚪ | **Screamer 4x4: Direct3D, Glide** | Outside the first scope. |
 | ⚪ | **Libretro core** | Follow the shared framework once the standalone is stable. Rules, simulation and drawing already keep their state in the caller. |
