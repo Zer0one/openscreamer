@@ -342,6 +342,34 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
 }
 
 
+/* STARTL 0x3cfd4, called at 0x23c05 between the main picture and the mirror.
+ * An Arcade race (mode bit 0) marks the leading car with sprite 34, unless it
+ * is the car the race screen belongs to. The network modes' numbered labels
+ * (mode bits 0x30) share that routine and are not implemented.
+ * 0x3ce00 projects the point 500 above the car with the scene's 128 lens. */
+static void rally_leader_mark(const rally_session *s,int subject)
+{
+    if(!(s->mode&1) || (s->mode&RALLY_RACE_SPLIT_SCREEN))return;
+    for(int i=0;i<s->count;i++){
+        if(i==subject || s->place[i]!=1)continue;
+        const float top[3]={g_car[i].x,g_car[i].y,g_car[i].z+500.f};
+        vtx point;
+        to_view(top,&point);
+        if(point.z<=-128.f || point.z>20000.f)continue;
+        const float scale=128.f/(point.z+128.f);
+        const int x=(int)((point.x*scale+150.f)*g_s),y=(int)((118.f-point.y*scale)*g_s);
+        const int origin=g_oy,rows=g_3dfx_rows;
+        int clip[4];
+        memcpy(clip,g_clip,sizeof clip);
+        g_rally_glide_hud=rows && FB_H==480 && g_s==2;
+        if(g_rally_glide_hud)g_3dfx_rows=0;
+        g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
+        hud_sprite_px(x,y,34);
+        g_oy=origin;memcpy(g_clip,clip,sizeof clip);
+        g_3dfx_rows=rows;g_rally_glide_hud=0;
+    }
+}
+
 /* The logical anchors are shared with the 640x400 software variant. Each
  * Voodoo service maps its own inputs before writing the physical frame. */
 static void rally_present_hud(int view,float easing,rally_clock_sample time,int paused,int failed,int pause_menu)

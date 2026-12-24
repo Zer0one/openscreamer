@@ -833,7 +833,10 @@ static int rally_viewer(int argc,char **argv)
             float alpha=paused || timed?1.f:(float)(accumulator/.04);
             camera views[2]={cam,rally_scene_camera(&rally_second_camera,alpha)};
             rally_battle_render_views(views,&backdrop,chase.view,rally_second_camera.view);
-        }else if(!demo || attract.stage>=3)render_frame(&cam,&backdrop);
+        }else if(!demo || attract.stage>=3){
+            render_frame(&cam,&backdrop);
+            if(rally_session_on && drive_mode)rally_leader_mark(&rally_race_session,chase.trackside.followed);
+        }
         if(rally_mirror_on && !battle && chase.view!=1){
             float alpha=shot || paused || timed?1.f:(float)(accumulator/.04);
             camera rear=rally_scene_camera(&rally_rear_camera,alpha);
