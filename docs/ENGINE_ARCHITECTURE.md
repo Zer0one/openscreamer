@@ -364,6 +364,17 @@ kinds of places: in `os_init`, before there is a game (the command line, no game
 memory); in `os_state_save`, the same; and in `os_fail` itself for a check that runs a piece of
 the program without the bridge.
 
+**What these steps cost, and where a routine begins** (15 to 25 alternated runs of a race a game on
+a quiet machine, programs in a new order each round). The two tables: nothing that can be
+measured. The end of `exit`: 3 to 4 % more cycles in the three games, with the same number of
+instructions, and routines that are the same to the instruction. The cause is where the linker
+puts them: an unrelated change moves every routine after it. Built with each routine on a boundary
+of 32 bytes (64 and 256 give the same) the programs before and after take the same cycles, so
+`port/CMakeLists.txt` now asks for that. Against the program before the tables a race takes 0.3 to
+1 % more instructions and, by the median, up to 1 % more cycles in Rally and 1 to 2 % in the other
+two, where two copies of one program already differ by 1 to 3 %. A comparison of speed between two
+programs built without it says little below 4 %.
+
 **The passage from a menu to a race: what it is today, and what has to be decided.** Since the
 three tables it happens inside the engine as far as a host can see: menu and race are parts of
 one engine, and no host is asked. Inside, the menu still tells the race what to do by writing
@@ -378,17 +389,24 @@ back in between. Read on this day's code, names set by one part for another:
 
 Most of these names are also the switches a tester gives, and `OS_CAR`, `OS_DIFF`, `OS_LAPS`,
 `OS_COND`, `OS_TRACK` and `OS_FROM_MENU` are read by more than one game. A typed order for a race
-would replace them, and this plan does not say how. To decide, before any code:
+would replace them, and this plan does not say how. To decide, before any code (the proposals are
+not decisions yet):
 
-1. One type for the three games with a tail for each, or a type for each game. The rules of the
-   games stay separate, and Rally has its type already (the choice in `sr_ui`), so a type for each,
-   in the same place and with the same name for the same thing, is the proposal.
-2. Which wins when a tester's switch and the menu's choice disagree. Today the last writer does,
-   and each menu treats some switches in its own way (`OS_KEEP_...`).
-3. What a game leaves behind for the next one. Today a name set by Screamer's menu reaches Screamer
-   2 (roadmap, "Screamer 2's race: what it has from Screamer's loop"). A typed order ends that, and
-   so changes behaviour in those cases.
-4. Whether an order stays over a stop, with the menu's state, or goes.
+1. **One type or three.** One type for the three games with a tail for each, or a type for each
+   game. Proposal: a type for each, in the same place and with the same name for the same thing;
+   the rules of the games stay separate, and Rally has its type already (the choice in `sr_ui`).
+2. **A tester's switch against the menu's choice.** Today the last writer wins, and Screamer's menu
+   puts three switches aside and back (`OS_KEEP_...`). Either that, or the switch wins always, or
+   the switch gives the menu its first value and the race the values of a start without a menu,
+   and what is chosen in the menu wins from there on. Proposal: the last.
+3. **What a game leaves behind for the next one.** Of the six names Screamer's menu leaves,
+   Screamer 2's own menu sets `OS_DIFF` and `OS_LAPS` again before its race and never reads
+   `OS_MODE` and `OS_NOSPEECH`; two reach it: `OS_CHEAT` (MIRRO and UPDOW turn its picture) and
+   `OS_NOMUSIC` (no music). Either that is kept on purpose, or a typed order ends it, which changes
+   behaviour in those two cases. Proposal: it ends.
+4. **An order over a stop.** It stays with the menu's state, or it goes and the menu's state stays,
+   or both go. Proposal: the order goes, since it belongs to one race; the menu's state stays, as
+   the contract says today.
 
 The putting back of the program's data between menu and race stays in any case until an engine's
 state is an instance (A6).
@@ -400,15 +418,19 @@ first sound.
 
 **Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
 reference set and the twenty stops and starts of each game, from the menu and from a race,
-report no error. It cannot look for leaks on macOS: the highest memory in use after 60 stops of
-a Rally race is 220 MB, against 210 MB after one, and where the 10 MB go was not looked for.
+report no error. It cannot look for leaks on macOS; the system's `leaks` can, on the normal build.
+After 1, 20 and 60 stops of a Rally race it finds no lost memory at the program's end, and as many
+blocks in use each time (4,024 or 4,025, 72.7 MB). The memory the system counts for the process goes
+from 184 MB to 189 MB by the twentieth stop and stays there up to the sixtieth: it does not grow
+with the stops.
 That build's pictures are not the reference's in 16 of the set's 30 scenarios, a few pictures
 each and in Screamer and Screamer 2 alone; the code from before the bridge, built the same way,
 differs in the same 16 by the same counts. The cause is the last bit of some sums, not memory:
 the checker makes the compiler join other products and sums into one operation, and ask for a
 sine and a cosine apart. To use the checker with a reference, build both programs with
 `-ffp-contract=off -fno-builtin-sin -fno-builtin-cos -fno-builtin-sinf -fno-builtin-cosf`: then
-they agree in every picture, sound and file (roadmap, "One rounding on every system").
+they agree in every picture, sound and file. The normal build is to have one rounding too, right
+after A4 (roadmap, "One rounding on every system").
 
 The bridge is in one file so that it can go: a loop that has become a step returns to the host by
 itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
