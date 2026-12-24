@@ -34,11 +34,16 @@ set(OS_SOURCES
   src/common/rumble.c
   src/common/draw.c
   src/common/draw_frame.c
+  src/screamer/s1_save.c
   src/screamer/s1_sim_markers.c
   src/screamer/s1_sim_player.c
+  src/screamer/s1_race.c
   src/screamer/s1_sim_collision.c
   src/screamer/s1_sim_ai.c
   src/screamer/s1_sim_props.c
+  src/screamer/s1_race_camera.c
+  src/screamer/s1_race_attack.c
+  src/screamer/s1_replay.c
   src/screamer2/s2_world.c
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c
