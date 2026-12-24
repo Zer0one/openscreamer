@@ -159,7 +159,8 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
 port/src/main.c      main(): the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
-                     (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`)
+                     (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`;
+                     what a menu tells a race: `<game>_race_order.c`, docs/ENGINE_ARCHITECTURE.md 3.3)
 port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, on a coroutine (coroutine.c), until they are steps
 port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
                      (what came from main.c and where it is: the second table of `docs/FILE_NAMES.md`)
@@ -208,7 +209,7 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 
 **Test switches** (environment; more in NOTES by section): `OS_DRIVE_DEMO=n` robot,
 `OS_CAR`, `OS_VIEW`, `OS_LAPS`, `OS_TIMER`, `OS_DIFF=0..4`, `OS_MODE=cones|slalom|attack`,
-`OS_GHOST`, `OS_CHEAT=<word|bits>`, `OS_UNLOCK=1`, `OS_RES=low|high`, `OS_DETAIL=0..3`,
+`OS_GHOST`, `OS_CHEAT=<bits>`, `OS_MIRROR=1`, `OS_UPDOWN=1` (the launcher's two turned pictures), `OS_UNLOCK=1`, `OS_RES=low|high`, `OS_DETAIL=0..3`,
 `OS_INTRO=1`, `OS_NOINTRO`, `OS_MENU_SHOT=screen,pick,file`, `OS_MENU_PAGE`,
 `OS_MENU_KEYS="UDLREXS"`, `OS_MENU_STEPS`, `OS_POS=x,y,z` + `OS_HEADING`, `OS_YAW`,
 `OS_PITCH`, `OS_OVERHEAD`, `OS_INSPECT`, `OS_ANIMCLOCK`, `OS_SNDWAV=<file>`, `OS_SNDLOG`,

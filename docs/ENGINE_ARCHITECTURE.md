@@ -375,38 +375,40 @@ of 32 bytes (64 and 256 give the same) the programs before and after take the sa
 two, where two copies of one program already differ by 1 to 3 %. A comparison of speed between two
 programs built without it says little below 4 %.
 
-**The passage from a menu to a race: what it is today, and what has to be decided.** Since the
-three tables it happens inside the engine as far as a host can see: menu and race are parts of
-one engine, and no host is asked. Inside, the menu still tells the race what to do by writing
-options, the race tells the menu the same way or in kept memory, and the program's data are put
-back in between. Read on this day's code, names set by one part for another:
+**The passage from a menu to a race: a typed order in each engine** (24 December 2026). It happens
+inside the engine as far as a host can see: menu and race are parts of one engine, and no host is
+asked. Until that day the menu told the race what to do by writing options (44 names in the three
+games, most of them also the switches a tester gives, six of them read by more than one game).
+Now each game has a type for it, in the same place and with the same names for the same things:
 
-| | Set by the menu (or the race, for the way back) | Kept memory |
-| --- | --- | --- |
-| Screamer, 20 names | the race: `OS_CAR` `OS_DIFF` `OS_LAPS` `OS_MODE` `OS_CHEAT` `OS_GHOST` `OS_CHAMP` `OS_REPLAYFILE` `OS_NOMUSIC` `OS_NOSPEECH`; where the flow is: `OS_FROM_MENU` `OS_INTRO` `OS_INTRO_DONE` `OS_FROM_RACE_OPTS` `OS_CYCLE_AT` `OS_MENU_LINES`; what the menu wants back: `OS_CHAMP_RESULT` `OS_KEEP_CHEAT` `OS_KEEP_DIFF` `OS_KEEP_LAPS` | none |
-| Screamer 2, 18 names | the race: `OS_TRACK` `OS_CAR` `OS_TEAM` `OS_COND` `OS_DIFF` `OS_LAPS` `OS_S2GAME` `OS_S2LEAGUE` `OS_S2SEED` `OS_S2GHOST` `OS_S2ENTRIES` `OS_S2SETUP` `OS_S2SETUPNO` `OS_S2NAME` `OS_S2AUTO`; where the flow is: `OS_FROM_MENU` `OS_S2MENU3D` `OS_S2AGAINTEST` | slots 5 to 10: the menu, the race's result, the recorded race, the championship |
-| Rally, 6 names | the race: `OS_TRACK` `OS_CAR` `OS_COND` `OS_DIFF` `OS_RALLY_LAPS` `OS_RALLY_ENTRANTS` | slot 12: the menu's whole state, which has the same choices again |
+| | The order | Where it is kept | What else the menu keeps |
+| --- | --- | --- | --- |
+| Screamer | `s1_race_order` (`screamer/s1_race_order.h`): track, car, level, laps, mode, ghost, championship, the option word of the typed words, speech, music, a saved replay | slot 4 (`s1_kept`), with the result the race leaves for the menu (`s1_race_result`) | `s1_menu_memory`: the options page, the typed words, each page's line |
+| Screamer 2 | `s2_race_order` (`screamer2/s2_race_order.h`): track, conditions, level, laps, mode, league and its random numbers, ghost, the players (team, car, gearbox, name, set-up; room for the second), the cars the game's menu lists | slot 11 | slots 5 to 10 as before; the plain menu's lines start from the order it gave last |
+| Rally | `sr_race_order` (`screamerrally/sr_race_order.h`): the menu's choice (`sr_choice`), the entrants, a replay | in the menu's state, slot 12 | the menu's whole state |
 
-Most of these names are also the switches a tester gives, and `OS_CAR`, `OS_DIFF`, `OS_LAPS`,
-`OS_COND`, `OS_TRACK` and `OS_FROM_MENU` are read by more than one game. A typed order for a race
-would replace them, and this plan does not say how. To decide, before any code (the proposals are
-not decisions yet):
+The same five calls in each: `<game>_race_order_now` (the order in force, taken once by a part),
+`_from_options` (what a race is told when no menu told it), `_give` (a menu's order), `_done` (the
+race is left for the menu) and `_end` (the engine is stopped). The four questions this needed are
+settled as follows, for now and reversibly; none is a decision of section 8:
 
-1. **One type or three.** One type for the three games with a tail for each, or a type for each
-   game. Proposal: a type for each, in the same place and with the same name for the same thing;
-   the rules of the games stay separate, and Rally has its type already (the choice in `sr_ui`).
-2. **A tester's switch against the menu's choice.** Today the last writer wins, and Screamer's menu
-   puts three switches aside and back (`OS_KEEP_...`). Either that, or the switch wins always, or
-   the switch gives the menu its first value and the race the values of a start without a menu,
-   and what is chosen in the menu wins from there on. Proposal: the last.
-3. **What a game leaves behind for the next one.** Of the six names Screamer's menu leaves,
-   Screamer 2's own menu sets `OS_DIFF` and `OS_LAPS` again before its race and never reads
-   `OS_MODE` and `OS_NOSPEECH`; two reach it: `OS_CHEAT` (MIRRO and UPDOW turn its picture) and
-   `OS_NOMUSIC` (no music). Either that is kept on purpose, or a typed order ends it, which changes
-   behaviour in those two cases. Proposal: it ends.
-4. **An order over a stop.** It stays with the menu's state, or it goes and the menu's state stays,
-   or both go. Proposal: the order goes, since it belongs to one race; the menu's state stays, as
-   the contract says today.
+1. **One type or three.** A type for each game. The rules of the games stay separate.
+2. **A tester's switch against the menu's choice.** A switch gives the first value: to a race
+   without a menu, and to a menu's line or page the first time it is shown. What is chosen in the
+   menu wins from there on. No menu writes a choice to the options any more, so nothing is put
+   aside and back (`OS_KEEP_...` is gone).
+3. **What a game leaves behind for the next one.** Nothing. Until this day MIRRO and UPDOW typed
+   in Screamer turned Screamer 2's picture, music switched off in Screamer's options silenced
+   Screamer 2, and the level and laps of a Screamer 2 or Rally race became the first values of
+   Screamer's options page. The two turned pictures are options of the launcher instead (MIRROR,
+   UPDOWN; `OS_MIRROR`, `OS_UPDOWN`), off unless chosen: Screamer's own two bits there, the port's
+   own on that model in Screamer 2, not in Rally yet.
+4. **An order over a stop.** The order goes, since it belongs to one race; what the menu keeps
+   stays, as the contract says. Seen from outside in one case: Screamer stopped in the middle of a
+   championship race opens its menu on the main page, not on the championship's.
+
+Options that are still the flow's and not a choice: `OS_INTRO_DONE` (Screamer's intro has been
+shown), `OS_GAME_CHOSEN` (the launcher's page has been left), `OS_CYCLE_AT` (a test's count).
 
 The putting back of the program's data between menu and race stays in any case until an engine's
 state is an instance (A6).
@@ -455,7 +457,8 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 **In place since stage A1** (24 December 2026), for the files that existed; the old names are in
 [FILE_NAMES.md](FILE_NAMES.md). **Stage A2** (same day) moved the contents of `main.c` into them and
 divided `session`'s race loop by game: `main.c` keeps `main` and a `session` that calls the part of the game in
-hand. Each game has `<game>_engine.c` (its parts: a menu or a race), and Screamer and Screamer 2 have
+hand. Each game has `<game>_engine.c` (its parts: a menu or a race) and `<game>_race_order.c` (what a menu tells
+a race, since the last part of A4), and Screamer and Screamer 2 have
 `<game>_race_setup.c` (a race made ready) and the race's flow in `<game>_race.c`; Rally's flow was in `sr_race.c`
 already. Two places still know more than one game: `common/draw_frame.c` calls the scene walk of the running
 game, and Screamer's menu loop shows the launcher's two pages. What those pages say and do is in

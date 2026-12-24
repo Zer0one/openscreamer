@@ -1726,7 +1726,8 @@ championship state (`0x203d8`..`0x20428`), and per track (0x50 bytes from `0x204
 best laps and (from `0x2060c`) five best totals with 3-letter names; defaults 180 s /
 900 s. `0x2d348` draws the VIEW RECORDS page.
 **Port:** its own state file `openscreamer.champ` (not the game's); menu and race are
-two runs of the program, the result comes back in `OS_CHAMP_RESULT=pos,time,timeover`;
+two runs of the program, the result comes back in `OS_CHAMP_RESULT=pos,time,timeover`
+(since 24 December 2026 in kept memory, `s1_race_result` of `s1_race_order.h`);
 a finished championship race leaves by itself after the end screen's 5 s (ENTER cannot
 skip the end screen anywhere: Danik, from the original).
 Not done: what winning unlocks (the Bullet, `0x20814` level), records / VIEW RECORDS.

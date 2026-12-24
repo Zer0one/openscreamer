@@ -207,6 +207,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamer/s1_menu_scene.c`, `.h` | The three-dimensional room of Screamer's menu, its letters made of cubes. |
 | `screamer/s1_pause.c`, `.h` | Screamer's CD player and its question at the end of a race. |
 | `screamer/s1_race.c`, `.h` | A race of Screamer. Its state (mode, clocks and laps, the track's own numbers), starting it again, and its flow: keys, the 50 steps a second, the camera, the picture and its screens, until it is left. |
+| `screamer/s1_race_order.c`, `.h` | What a race of Screamer is told: the menu's order, or the run's options without a menu; the result the race leaves for the menu, and what the menu remembers. |
 | `screamer/s1_race_setup.c`, `.h` | A race of Screamer made ready: the track's set, how far it is drawn, path, backdrop, colours, scene, cars, and what the race begins with. |
 | `screamer/s1_race_attack.c`, `.h` | Time attack and its ghost. |
 | `screamer/s1_race_camera.c`, `.h` | Screamer's cameras. The player's views, the flight from one to the next, and the trackside cameras. |
@@ -230,6 +231,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamer2/s2_menu_plain.c`, `.h` | The port's plain menu for Screamer 2. Track and car, the set-up page, the championship's report (OS_S2PLAINMENU=1). |
 | `screamer2/s2_pause.c`, `.h` | Screamer 2's pause screen, with its CD player. |
 | `screamer2/s2_race.c`, `.h` | A race of Screamer 2. Its start, its steps, what a picture needs of the state, its rumble, and its flow: keys, the game's steps, the picture and its screens, until it is left. |
+| `screamer2/s2_race_order.c`, `.h` | What a race of Screamer 2 is told: the order of either menu, or the run's options without a menu; room for the second player. |
 | `screamer2/s2_race_setup.c`, `.h` | A race of Screamer 2 made ready: the track's set by detail and conditions, how far it is drawn, path, backdrop, colours, the see-through and distance tables, scene, and the game's race begun on it. |
 | `screamer2/s2_save.c`, `.h` | Screamer 2's championship and the cars' set-ups as files. |
 | `screamer2/s2_test.c`, `.h` | Screamer 2's tests. The names of its objects for F12's list, the game's car routines run by themselves, a race run for a while before one picture, the sprites' sheet. |
@@ -238,7 +240,8 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamerrally/sr_engine.c`, `.h` | Rally's parts, one after another: the memory check and the race tables, then the menu or a race. |
 | `screamerrally/sr_hud.c`, `.h` | Rally's race screen: its instruments, times, positions and end lists (out of `sr_draw_effects.h`). |
 | `launcher/launcher_pages.c`, `.h` | The launcher's two pages, the choice of the game and its options: their lines, where they stand, a click, the options changed, the game begun. Shown by Screamer's menu loop. |
-| `launcher/launcher_settings.c`, `.h` | The launcher's choices. Game, edition, renderer and picture size, and their file. |
+| `launcher/launcher_settings.c`, `.h` | The launcher's choices. Game, edition, renderer and picture size, the picture's two turns, and their file. |
+| `screamerrally/sr_race_order.c`, `.h` | What a race of Rally is told: the menu's choice, the entrants, a replay; or the run's options without a menu. |
 
 Rally's headers that were compiled inside `main.c` are `.c` files with a header each: `sr_draw_effects`, `sr_hud_battle_result`, `sr_hud_scores`, `sr_hud_solo_result`, `sr_hud_split`, `sr_hud_timing`, `sr_menu`, `sr_menu_attract_draw`, `sr_menu_banks`, `sr_menu_league_report`, `sr_menu_records`, `sr_menu_scene_host`, `sr_pause_host`, `sr_race`, `sr_race_attack`, `sr_race_host`, `sr_race_loading`, `sr_save_host`, `sr_sound`.
 

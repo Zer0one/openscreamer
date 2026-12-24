@@ -1996,7 +1996,8 @@ materials, objects, what the engine's list holds).
   (0x130d48), OS_S2GAME (0x130d10), OS_TEAM / OS_CAR (entry 0 +0 / +4), OS_S2AUTO (+0xc, the
   gearbox: the race part puts it in the player's entry), OS_S2NAME (+8) -- keeps the menu's
   block, the engine's pages and its own tables (os_slot 9, `s2m_keep`), and goes to the race
-  part (`s2m_race_go`, OS_FROM_MENU). When the race is left the menu starts again, puts all of
+  part (`s2m_race_go`, OS_FROM_MENU; since 24 December 2026 these values go as a typed order,
+  `s2_race_order.h`, and none of the names above is written). When the race is left the menu starts again, puts all of
   it back (`s2m_unkeep`) and its loop goes on right after the race's call (`tools/s2c_fix.txt`
   @38540: a jump from its top to a label after the call) -- so the original's own code picks
   the page after the race (an arcade race: the arcade page). Checked live: team, name, room,
