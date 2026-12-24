@@ -15,11 +15,11 @@ from source_tree import SourceTree
 def clock_source(tmp):
     tree=SourceTree(tmp)
     tree.replace('uint64_t now=race_ticks+4;',
-                     'uint64_t now=race_ticks+(sr_ui && sr_ui->replaying?7:probe_ticks(frames));')
+                     'uint64_t now=race_ticks+(sr_ui && sr_ui->order.replay?7:probe_ticks(frames));')
     tree.replace('1,trace,4,0,', '1,trace,probe_ticks(n),0,')
     tree.replace('1,trace,0,0,','1,trace,probe_ticks(sr_race_session.frames),0,')
-    tree.replace('if(!demo && sr_ui && sr_ui->from_menu && getenv("OS_RALLY_FAST_RACE")){',
-                     'if(!demo && sr_ui && sr_ui->from_menu && !sr_ui->replaying && getenv("OS_RALLY_FAST_RACE")){')
+    tree.replace('if(!demo && sr_ui && sr_ui->order.from_menu && getenv("OS_RALLY_FAST_RACE")){',
+                     'if(!demo && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && getenv("OS_RALLY_FAST_RACE")){')
     tree.replace('if(pause_screen.active)sr_pause_paint',
         '''if(getenv("RALLY_CLOCK_DRAW"))printf("draw %d %d %d %u %a %a %a %u %a\\n",
            frames,paused,resumed,ticks,replay_target,sr_race_session.clock,

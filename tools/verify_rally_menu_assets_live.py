@@ -24,7 +24,7 @@ def measured(build,tmp):
         if(stream)printf("bank %s\\n",path+10);
         return stream;
     }''')
-    anchor='  if(page==6 && k->race.mode!=SR_CHAMPIONSHIP){'
+    anchor='  if(page==6 && k->order.choice.mode!=SR_CHAMPIONSHIP){'
     tree.replace(anchor,'''  printf("page-palette %d %08x\\n",page,sr_crc32(0,g_pal,sizeof g_pal));
 '''+anchor)
     anchor='   const sr_page_banks *next=sr_banks_for_page(owner);'

@@ -43,6 +43,7 @@
 #include "screamerrally/sr_menu.h"
 #include "screamerrally/sr_race.h"
 #include "screamerrally/sr_race_host.h"
+#include "screamerrally/sr_race_order.h"
 
 /* a part as the bridge runs it: the DOS program's two memory switches are taken and dropped,
    then what every part begins with, then Rally's own */
@@ -75,6 +76,7 @@ static void sound(os_instance *game, int16_t *frames, int count)
 static void stop(os_instance *game)
 {
     os_flow_stop((os_flow *)game);
+    sr_race_order_end();                    /* (an order is for one race: none is in force after a stop) */
 }
 
 const os_engine sr_engine = {

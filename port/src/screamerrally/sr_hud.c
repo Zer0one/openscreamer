@@ -261,7 +261,7 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
                   paused || pause_menu,view,sr_game_text[27]);
  /* STARTL 0x3adf0..0x3af7d. The replay reader enables this strip for
   * the whole playback. Its text follows the primary camera. */
- if(sr_ui && sr_ui->replaying && !(s->mode&4) && !(s->timing[0].flags&1)){
+ if(sr_ui && sr_ui->order.replay && !(s->mode&4) && !(s->timing[0].flags&1)){
   static const int label[]={0,31,32,33,34,0,35};
   if(view>0 && view<7 && label[view]){
    sr_hud_shade(0,180,320,20);
@@ -277,12 +277,12 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
  else if(s->timing[0].flags&1){
   if(sr_solo_finish_time<4.f)sr_solo_finish_opening(s,sr_solo_finish_time,0);
   else if(sr_ui && sr_ui->score_ready && ((s->mode&7)==4 || (s->mode&7)==1))sr_solo_score_board(
-      &sr_ui->profile.scores,sr_ui->score_group,sr_ui->score_rank,sr_ui->race.track-1,
+      &sr_ui->profile.scores,sr_ui->score_group,sr_ui->score_rank,sr_ui->order.choice.track-1,
       (s->mode&7)==1,(s->mode&7)==1 && sr_ui->score_replay?3:2,
       sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10,sr_solo_finish_time,time.step,&sr_result_scroll);
   else if(sr_ui && sr_ui->score_ready && (s->mode&7)==2){
     if(!sr_ui->champ_saved)sr_ui->champ_table=sr_champ_live_table(s);
-    sr_champ_score_board(&sr_ui->champ_table,sr_ui->champ_saved,sr_ui->race.track-1,
+    sr_champ_score_board(&sr_ui->champ_table,sr_ui->champ_saved,sr_ui->order.choice.track-1,
                             sr_ui->score_replay,sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10);
   }
   sr_solo_finish_time+=time.step;

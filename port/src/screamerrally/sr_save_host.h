@@ -8,6 +8,7 @@
 #include "common/sound.h"
 #include "screamerrally/sr_hud_champ_result.h"
 #include "screamerrally/sr_menu_state.h"
+#include "screamerrally/sr_race_order.h"
 #include "screamerrally/sr_replay_dos.h"
 #include "screamerrally/sr_save_choice.h"
 #include "screamerrally/sr_sim.h"
@@ -15,7 +16,7 @@
 #include "screamerrally/sr_sim_clock.h"
 
 typedef struct {
- sr_profile profile;sr_choice race;
+ sr_profile profile;sr_race_order order; /* the race the menu asked for (sr_race_order.h) */
  uint32_t random_state;
  sr_dos_playback dos_replay;
  sr_dos_playback dos_ghost;
@@ -30,7 +31,7 @@ typedef struct {
  int cd_repeat_track,menu_cd_track;
  sr_champ_standings champ_table;
  int champ_saved,score_group,score_rank,score_ready,score_replay,replay_from_score;
- int race_side,roster_fifth,name_needed;int loaded,profile_error,from_menu,replaying,result,reported,league,champ_status,continuing;
+ int race_side,roster_fifth,name_needed;int loaded,profile_error,result,reported,league,champ_status,continuing;
  int ghost_present;int places[SR_ENTRANTS];float times[SR_ENTRANTS],best_lap;unsigned frames;
  int variant_set,renderer,highcolor;
  int startup_seen,attract,name_player_after_demo;
@@ -51,8 +52,9 @@ extern unsigned sr_storage_slots;
 extern int sr_record_usable;
 
 sr_ui_state*sr_ui_state_get(void);
+/* the menu orders a race: this choice, to drive or (replay) to see again; in force from now on (sr_race_order.h) */
+void sr_race_order_give(sr_ui_state*k,const sr_choice*choice,int replay);
 int sr_ui_save(void);
-void sr_ui_env(const sr_choice*c);
 int sr_ui_launch(sr_choice choice,int replay);
 int sr_ui_launch_private(const sr_replay_info *info);
 int sr_ui_launch_ranked(int length,int category,int circuit,const sr_score_row *score);

@@ -1,7 +1,7 @@
 {
   "revision": "F0.9",
   "scope": "Compiled dedicated Rally functions in the current standalone target. Rows group helpers by their owner and disposition. Runtime equivalence and unknown shared callers require separate evidence.",
-  "dedicated_functions": 483,
+  "dedicated_functions": 488,
   "groups": [
     {
       "source": "port/src/screamerrally/sr_race_battle.c",
@@ -467,10 +467,26 @@
       ]
     },
     {
+      "source": "port/src/screamerrally/sr_race_order.c",
+      "names": [
+        "from_options",
+        "left_in_options",
+        "sr_race_order_end",
+        "sr_race_order_entrants",
+        "sr_race_order_give",
+        "sr_race_order_now"
+      ],
+      "action": "review_host_contract",
+      "startl_anchors": [],
+      "reason": "Hand the race what the menu chose as one typed order, where the original program keeps it in its own variables. A start without a menu makes the order from the run's options.",
+      "evidence": [
+        "port/src/screamerrally/sr_race_order.h"
+      ]
+    },
+    {
       "source": "port/src/screamerrally/sr_save_host.c",
       "names": [
         "sr_ui_content_crc",
-        "sr_ui_env",
         "sr_ui_finish",
         "sr_ui_get32",
         "sr_ui_launch",

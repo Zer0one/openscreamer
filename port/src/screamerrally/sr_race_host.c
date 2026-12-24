@@ -81,13 +81,13 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  memset(sr_direction_state,0,sizeof sr_direction_state);
  sr_split_times=(sr_timing_hud){0};
  memset(sr_wrong_way_time,0,sizeof sr_wrong_way_time);
- sr_drive cars[SR_ENTRANTS];int count=getenv("OS_RALLY_ENTRANTS")?atoi(getenv("OS_RALLY_ENTRANTS")):6;
+ sr_drive cars[SR_ENTRANTS];int count=sr_race_order_now()->entrants;
  if(count<1 || count>SR_ENTRANTS)return 0;
- int ui=sr_ui && sr_ui->from_menu;
- int mode=ui && sr_ui->race.mode==SR_CHAMPIONSHIP?0:ui && sr_ui->race.mode>=SR_TIME_ATTACK?2:1;
+ int ui=sr_ui && sr_ui->order.from_menu;
+ int mode=ui && sr_ui->order.choice.mode==SR_CHAMPIONSHIP?0:ui && sr_ui->order.choice.mode>=SR_TIME_ATTACK?2:1;
  int league=ui?sr_ui->profile.championship.league:0;
  int fifth=ui?sr_ui->roster_fifth:0;
- int difficulty=getenv("OS_DIFF")?atoi(getenv("OS_DIFF")):2;
+ int difficulty=sr_race_order_now()->choice.difficulty;
  if(ui && sr_ui->dos_replay.count)memcpy(sr_entrant_model,sr_ui->dos_replay.models,sizeof sr_entrant_model);
  else if(ui && sr_ui->battle_active)memcpy(sr_entrant_model,sr_ui->battle.models,sizeof sr_ui->battle.models);
  else if(ui && sr_ui->attract){for(int i=0;i<count;i++)sr_entrant_model[i]=i%4;}
@@ -103,7 +103,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  /* 0x272a8 samples the road direction at the first OPP anchor. The
   * cinematic camera spline does not determine the starting grid heading. */
  if(!sr_world_service.nearest(sr_world_service.user,0,(int)x,(int)z,road))return 0;float yaw=road[0];
- int laps=getenv("OS_RALLY_LAPS")?atoi(getenv("OS_RALLY_LAPS")):3;
+ int laps=sr_race_order_now()->choice.laps;
  if(sr_attack.active){
   sr_drive ghost;os_rally_paths content=*graphics;int position[2];const sr_choice*c=&sr_attack.info.choice;
   snprintf(content.car,sizeof content.car,"%s/AUTO%d",graphics->cars,c->car+1);
@@ -121,7 +121,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
   }
  }
  for(int i=0;i<count;i++) {
-  int position[2];if(ui && sr_ui->race.mode==SR_TIME_ATTACK){if(!sr_attack_position(position,x,z,yaw,sr_ui->race_side))return 0;}else if(!sr_grid_position(position,x,z,yaw,count-1-i))return 0;
+  int position[2];if(ui && sr_ui->order.choice.mode==SR_TIME_ATTACK){if(!sr_attack_position(position,x,z,yaw,sr_ui->race_side))return 0;}else if(!sr_grid_position(position,x,z,yaw,count-1-i))return 0;
   if(!i) {
    if(!sr_drive_init(cars,&player->tuning,&player->track,&player->model,&sr_world_service,position[0],position[1],yaw))return 0;
    cars[0].damage_factor=player->damage_factor;
@@ -131,7 +131,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
    int local_second=ui && sr_ui->battle_active && i==1;
    sr_choice settings;
    if(ui){
-    settings=sr_ui->race;
+    settings=sr_ui->order.choice;
     if(local_second){settings.car=sr_entrant_model[i];settings.automatic=sr_ui->battle.automatic[1];}
    }
    int arcade_ai=mode==1 && !(ui && (sr_ui->attract || sr_ui->battle_active));
@@ -147,7 +147,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  sr_session_on=sr_session_init_mode(&sr_race_session,cars,count,&path,&path,laps,split,&sr_world_service);
  if(sr_session_on) {
   if(sr_ui)sr_race_session.seed=sr_ui->random_state;
-  unsigned flags=ui?sr_ui->race.mode==SR_ARCADE?1:sr_ui->race.mode==SR_CHAMPIONSHIP?2:sr_ui->race.mode==SR_TIME_ATTACK?4:8:1;
+  unsigned flags=ui?sr_ui->order.choice.mode==SR_ARCADE?1:sr_ui->order.choice.mode==SR_CHAMPIONSHIP?2:sr_ui->order.choice.mode==SR_TIME_ATTACK?4:8:1;
   if(split)flags=split;
   if(ui && sr_ui->attract)flags=SR_MODE_ATTRACT;
   sr_session_on=sr_session_competition(&sr_race_session,&sr_route_metrics,&sr_route_metrics ,&sr_tables.competition,difficulty,flags);
@@ -155,7 +155,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  }
  /* The DOS race descriptor takes the selected length even in Time Attack.
   * The loading screen and the results page have their own total-time rule. */
- if(sr_session_on && ui && !split && !sr_ui->attract && sr_ui->race.mode!=SR_FREE_DRIVING){
+ if(sr_session_on && ui && !split && !sr_ui->attract && sr_ui->order.choice.mode!=SR_FREE_DRIVING){
   int length=sr_lap_slot(sr_ui->profile.choice.laps);
   sr_score_row best_lap,best_total;
   if(sr_score_read(&sr_ui->profile.scores,sr_score_group(mode,track-1,length,1),0,&best_lap))
@@ -286,7 +286,7 @@ static int sr_prepare_vehicle(sr_drive *drive,const os_rally_paths *paths,int tr
  }
  else if(choice){
   if(!ai){setup=choice->setup;team=choice->team;}
-  else if(entrant>0 && choice->mode==SR_CHAMPIONSHIP && !sr_ui->replaying){
+  else if(entrant>0 && choice->mode==SR_CHAMPIONSHIP && !sr_ui->order.replay){
    const unsigned char *prior=sr_ui->settings_initialized?sr_ui->last_settings+16:NULL;
    setup=sr_dos_ranked_setup(&sr_ui->profile,choice,entrant,prior);
   }
@@ -306,10 +306,10 @@ static int sr_prepare_vehicle(sr_drive *drive,const os_rally_paths *paths,int tr
  if(!(ai?sr_car_tune_ai(&tuning,spec,&setup,track-1,terrain.gearing,mode):sr_car_tune(&tuning,spec,&setup,track-1,terrain.gearing,!controls.steer_analog)))return 0;
  if(!sr_drive_init(drive,&tuning,&terrain,&model,&sr_world_service,x,z,heading))return 0;
  drive->ai_driver=ai;
- int level=choice?choice->difficulty:getenv("OS_DIFF")?atoi(getenv("OS_DIFF")):2;
+ int level=choice?choice->difficulty:sr_race_order_now()->choice.difficulty;
  if(level<0 || level>2)return 0;drive->damage_factor=choice && choice->disable_damage?0:sr_tables.damage[level];return 1;
 }
-int sr_prepare_drive(sr_drive*d,const os_rally_paths*p,int t,int c,const camera*point){return sr_prepare_vehicle(d,p,t,c,(int)point->x,(int)point->y,point->yaw+1.57079637f,sr_ui && sr_ui->attract,0,sr_ui && sr_ui->from_menu?&sr_ui->race:NULL,-1);}
+int sr_prepare_drive(sr_drive*d,const os_rally_paths*p,int t,int c,const camera*point){return sr_prepare_vehicle(d,p,t,c,(int)point->x,(int)point->y,point->yaw+1.57079637f,sr_ui && sr_ui->attract,0,sr_ui && sr_ui->order.from_menu?&sr_ui->order.choice:NULL,-1);}
 sr_host_camera sr_second_camera,sr_rear_camera;
 int sr_mirror_on;
 
@@ -440,7 +440,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
    count=2;
   }
   const int32_t *recorded=NULL;
-  if(!pilot && !(sr_ui && sr_ui->replaying) && !sr_input_replay &&
+  if(!pilot && !(sr_ui && sr_ui->order.replay) && !sr_input_replay &&
      !getenv("OS_RALLY_STEER") && !getenv("OS_RALLY_BRAKE")){
    for(int player=0;player<count;player++){
     int kind=g_player[player].sampled_kind_plus_one-1;
@@ -450,7 +450,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
     if(player==0)recorded=g_player[player].words;
    }
   }
-  if(sr_ui && sr_ui->replaying && sr_ui->dos_replay.count)
+  if(sr_ui && sr_ui->order.replay && sr_ui->dos_replay.count)
    ok=sr_session_replay_tick(&sr_race_session,&sr_world_service,players,sr_ranked_cursor.sample.clock,sr_ui->dos_replay.steering_kind);
   else ok=sr_session_tick_players(&sr_race_session,&sr_world_service,players,count,pilot,ticks);
   if(ok)sr_ui_record_controls(&c,&input,pilot,sr_race_session.time,recorded);
@@ -518,7 +518,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
  }
  /* Publish on the simulation tick that finished, so the recording and its
   * checksum cover the same inputs regardless of how often we present. */
- if(sr_session_on && !split && sr_ui && !sr_ui->attract && !sr_ui->replaying &&
+ if(sr_session_on && !split && sr_ui && !sr_ui->attract && !sr_ui->order.replay &&
     (sr_race_session.event[0].events & SR_EVENT_FINISH))
   sr_ui_finish(&sr_race_session);
  if(!defer_camera && sr_mirror_on && !split)sr_host_camera_update(&sr_rear_camera,drive,0,sr_race_session.time.step);
@@ -548,7 +548,7 @@ void sr_host_close(void)
 {
  if(sr_public_record){
   fclose(sr_public_record);sr_public_record=NULL;
-  char temporary[1200];sr_ui_replay_path(temporary,sizeof temporary,sr_ui->race.track,1);
+  char temporary[1200];sr_ui_replay_path(temporary,sizeof temporary,sr_ui->order.choice.track,1);
   remove(temporary);
  }
  free(sr_attack.private_inputs);sr_attack.private_inputs=NULL;sr_attack.inputs=NULL;

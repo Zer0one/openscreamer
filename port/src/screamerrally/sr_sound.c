@@ -50,7 +50,7 @@ void sr_audio_reset_distances(void)
 static int sr_engine_id(int entrant)
 {
  int model=sr_entrant_model[entrant];
- if(model==4 && sr_ui && sr_ui->from_menu && sr_ui->settings_initialized){
+ if(model==4 && sr_ui && sr_ui->order.from_menu && sr_ui->settings_initialized){
   int team=sr_dos_word(sr_ui->last_settings+16+44*entrant);
   if((unsigned)team<4)return 4+team;
  }
@@ -106,7 +106,7 @@ void sr_audio_start(int track)
  snd_init_rally("build/dec/SOUND");sr_audio_table("build/dec/SOUND/GAME.DTR");
  char file[128];snprintf(file,sizeof file,"build/dec/SOUND/AMBIENT%d.DTR",track-1);sr_audio_table(file);
  sr_sound_on=snd_open();
- sr_set_fx_master(sr_ui && sr_ui->from_menu?sr_ui->volume[1]:24575);
+ sr_set_fx_master(sr_ui && sr_ui->order.from_menu?sr_ui->volume[1]:24575);
  for(int i=0;i<sr_race_session.count;i++){sr_engine_sample[i]=sr_engine_id(i);sr_engine_voice[i]=sr_audio_play(sr_engine_sample[i]);snd_volume(sr_engine_voice[i],0);sr_engine_distance[i]=-1;}
  size_t nt=0,np=0;char dtr[128],pth[128];snprintf(dtr,sizeof dtr,"build/dec/MAP%d/MAP%dDAT.DTR",track,track);snprintf(pth,sizeof pth,"build/dec/MAP%d/MAP%d.PTH",track,track);
  unsigned char*text=sr_read_content(dtr,&nt),*paths=sr_read_content(pth,&np);memset(&sr_ambient_state,0,sizeof sr_ambient_state);
@@ -224,6 +224,6 @@ void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second)
 void sr_audio_pause(int paused)
 {
  if(!sr_sound_on)return;
- int gain=sr_ui && sr_ui->from_menu?sr_ui->volume[1]:24575;
+ int gain=sr_ui && sr_ui->order.from_menu?sr_ui->volume[1]:24575;
  sr_set_fx_master(paused?0:gain);
 }

@@ -56,7 +56,7 @@ def probe(build, root, reference):
     car->effect_ticks=original_clock[n+1][i].ticks;
    }''')
     marker = '  if(ok)sr_ui_record_controls'
-    tree.replace(marker,'''  if(ok && sr_race_session.frames>=75 && sr_ui && sr_ui->replaying){
+    tree.replace(marker,'''  if(ok && sr_race_session.frames>=75 && sr_ui && sr_ui->order.replay){
    for(int car=0;car<2;car++){
     const sr_drive *d=sr_race_session.car+car;
     printf("SMOKE CAR %u %d %d %d %d %d %d %d\\n",sr_race_session.frames,car,chase->view,

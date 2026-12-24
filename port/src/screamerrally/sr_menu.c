@@ -235,7 +235,7 @@ static void sr_menu_label_centred(int x,int y,int width,int label,int font,int c
 int sr_menu(void)
 {
  sr_ui_state*k=sr_ui_state_get();if(!k)return 1;int after_ranked=k->dos_replay.count!=0;
- k->dos_replay=(sr_dos_playback){0};k->from_menu=0;k->replaying=0;
+ k->dos_replay=(sr_dos_playback){0};k->order.from_menu=0;k->order.replay=0;
  if(!k->variant_set){k->renderer=os_renderer();k->highcolor=os_highcolor();k->variant_set=1;}
  /* Existing page fixtures start at their named page. Interactive entry and
   * the full-route script both pass through the original demo callback. */
@@ -246,7 +246,7 @@ int sr_menu(void)
  /* The -1 request returns from 0x23670 to the High Scores callback at 0x2fff5. */
  int page=after_ranked?4:k->name_needed?17:k->result?6:0,sel=0,league=k->league,edit=0;int lap_values[4]={1,3,5,10};sr_garage garage={0,k->profile.choice.car,0,0};sr_name_entry name_entry;sr_name_init(&name_entry,k->profile.name);int name_return=0,name_commit=0;sr_setup_editor setup_editor={0};
  if(k->profile.championship.prize_pending){
-  k->race.mode=SR_CHAMPIONSHIP;k->champ_status=2;k->result=1;
+  k->order.choice.mode=SR_CHAMPIONSHIP;k->champ_status=2;k->result=1;
   if(page==17)name_return=6;
   else page=6;
  }
@@ -260,7 +260,7 @@ int sr_menu(void)
  if(k->return_to_circuit){
   if(k->battle_active)battle_player=1;
   page=8;
-  while(sel+1<k->profile.open_tracks && sr_track_order[sel]+1!=k->race.track)sel++;
+  while(sel+1<k->profile.open_tracks && sr_track_order[sel]+1!=k->order.choice.track)sel++;
   k->profile.circuit_slot=sel;
   k->return_to_circuit=0;
  }
@@ -429,7 +429,7 @@ int sr_menu(void)
    if(sprite_page!=page)sr_records_load(&records,&k->profile.scores);
    n=5;
   }else if(page==5){strcpy(title,"REPLAY");n=8;for(int i=0;i<7;i++){char name[1200];sr_ui_replay_path(name,sizeof name,i+1,0);FILE*f=fopen(name,"rb");snprintf(lines[i],96,"%s%s",sr_tracks[i],f?"":" - NON DISPONIBILE");if(f)fclose(f);}strcpy(lines[7],"INDIETRO");
-  }else if(page==6 && k->race.mode==SR_CHAMPIONSHIP){n=1;
+  }else if(page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){n=1;
   }else if(page==6){snprintf(title,sizeof title,"RISULTATI");n=3;strcpy(lines[0],"CONTINUA");strcpy(lines[1],"VEDI REPLAY");strcpy(lines[2],"MENU PRINCIPALE");
   }else if(page==18 || page==19){n=1;}
   else if(page==7){strcpy(title,"NUOVO CAMPIONATO?");n=2;strcpy(lines[0],"NO - CONSERVA QUELLO IN CORSO");strcpy(lines[1],"SI - INIZIA NUOVA LEGA");}
@@ -463,15 +463,15 @@ int sr_menu(void)
   /* Keep artwork visible; the original font is drawn over a darkened panel. */
   g_oy=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_hud_native=0;
   int menu_glide_hud=g_rally_glide_hud;g_rally_glide_hud=glide_selector;
-  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=SR_MENU_MULTIPLAYER){s1_champ_darken(12,6,296,188);s1_champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==SR_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=SR_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
-  if(page==6 && k->race.mode!=SR_CHAMPIONSHIP){
-   int count=k->race.mode==SR_TIME_ATTACK?1+k->ghost_present:6,order[SR_ENTRANTS]={0,1,2,3,4,5};
+  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=SR_MENU_MULTIPLAYER){s1_champ_darken(12,6,296,188);s1_champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==SR_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->order.choice.mode!=SR_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
+  if(page==6 && k->order.choice.mode!=SR_CHAMPIONSHIP){
+   int count=k->order.choice.mode==SR_TIME_ATTACK?1+k->ghost_present:6,order[SR_ENTRANTS]={0,1,2,3,4,5};
    for(int i=0;i<count;i++)for(int j=i+1;j<count;j++){
     int before=k->places[order[j]]<k->places[order[i]];
     if(before){int t=order[i];order[i]=order[j];order[j]=t;}
    }
    for(int row=0;row<count;row++){
-    int i=order[row];char line[96],time[24],who[24];if(i && k->race.mode==SR_TIME_ATTACK)snprintf(who,sizeof who,"GHOST");else if(i)snprintf(who,sizeof who,"CPU %d",i);else snprintf(who,sizeof who,"%s",k->profile.name);
+    int i=order[row];char line[96],time[24],who[24];if(i && k->order.choice.mode==SR_TIME_ATTACK)snprintf(who,sizeof who,"GHOST");else if(i)snprintf(who,sizeof who,"CPU %d",i);else snprintf(who,sizeof who,"%s",k->profile.name);
     sr_menu_clock(time,sizeof time,(uint32_t)lroundf(k->times[i]*1000));
     snprintf(line,sizeof line,"%d. %s  %s",k->places[i],who,time);
     hud_text(28,42+row*15,line,3,1,1);
@@ -480,7 +480,7 @@ int sr_menu(void)
   }
   if(page==4){
    sr_records_draw(&records,&k->profile.scores,menu_ticks-record_blink_origin);
-  }else if(page==6 && k->race.mode==SR_CHAMPIONSHIP){
+  }else if(page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){
    const sr_championship *ch=&k->profile.championship;
    int previous_glide=g_rally_glide_hud,spacing=g_rally_race_text;
    g_rally_glide_hud=glide_selector;g_rally_race_text=1;
@@ -821,7 +821,7 @@ int sr_menu(void)
    }
    continue;
   }
-  if(page==6 && k->race.mode==SR_CHAMPIONSHIP){
+  if(page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){
    if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
     k->result=0;sel=0;league=k->profile.championship.league;
     if(k->profile.championship.active){
@@ -935,7 +935,7 @@ int sr_menu(void)
   }
 
   else if(page==5 && enter){if(sel==7){page=3;sel=3;}else{sr_replay_info info;if(!sr_ui_replay_inspect(sel+1,&info)){snprintf(k->message,sizeof k->message,"REPLAY ASSENTE O DANNEGGIATO");continue;}k->result=0;if(!sr_ui_launch_private(&info))return 1;page=SR_MENU_DISPATCH;continue;}}
-  else if(page==6 && enter){if(sel==1){sr_replay_info info;if(sr_ui_replay_inspect(k->race.track,&info)){if(!sr_ui_launch_private(&info))return 1;page=SR_MENU_DISPATCH;continue;}snprintf(k->message,sizeof k->message,"REPLAY NON DISPONIBILE");}else{k->result=0;page=0;sel=0;}}
+  else if(page==6 && enter){if(sel==1){sr_replay_info info;if(sr_ui_replay_inspect(k->order.choice.track,&info)){if(!sr_ui_launch_private(&info))return 1;page=SR_MENU_DISPATCH;continue;}snprintf(k->message,sizeof k->message,"REPLAY NON DISPONIBILE");}else{k->result=0;page=0;sel=0;}}
   else if(page==7 && enter){if(sel==0){page=garage.stage==SR_GARAGE_SLOT?14:15;sel=garage.action;}else{sr_championship_start(&k->profile,k->league,host_chance()|1);sr_choice next;sr_championship_next(&k->profile,&next);sr_ui_save();if(!sr_ui_launch(next,0))return 1;page=SR_MENU_DISPATCH;continue;}}
  }
 }

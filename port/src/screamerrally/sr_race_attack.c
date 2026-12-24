@@ -42,15 +42,15 @@ static int sr_attack_native_winner(int track,const os_rally_paths *paths)
  sr_attack_path(path,sizeof path,track,0);
  sr_replay_info info;uint32_t state;
  return sr_ui_replay_read(path,&info,&state) && info.choice.mode==SR_TIME_ATTACK &&
-        info.choice.track==track && info.choice.laps==sr_ui->race.laps &&
-        info.choice.condition==sr_ui->race.condition && info.content_crc==sr_ui_content_crc(paths,track) &&
+        info.choice.track==track && info.choice.laps==sr_ui->order.choice.laps &&
+        info.choice.condition==sr_ui->order.choice.condition && info.content_crc==sr_ui_content_crc(paths,track) &&
         info.input_crc==sr_ui_get32(link+8) && state==sr_ui_get32(link+12);
 }
 void sr_attack_prefer_native(void)
 {
  if(!sr_attack.kept_private || !sr_ui->dos_ghost.count)return;
  char path[1200],tmp[1250];
- snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_home_dir(),sr_ui->race.track);
+ snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_home_dir(),sr_ui->order.choice.track);
  snprintf(tmp,sizeof tmp,"%s.%ld",path,(long)getpid());
  FILE *file=fopen(tmp,"wb");if(!file)return;
  unsigned char link[16]="WIN1";
@@ -115,25 +115,25 @@ void sr_attack_select(sr_choice *choice)
 int sr_attack_plan(int track,const os_rally_paths*paths)
 {
  memset(&sr_attack,0,sizeof sr_attack);sr_attack.place=1;
- if(!sr_ui || !sr_ui->from_menu || sr_ui->race.mode!=SR_TIME_ATTACK)return 1;
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->order.choice.mode!=SR_TIME_ATTACK)return 1;
  /* 0x2c2b1 reserves both slots even without a saved lap. The fresh
   * driver is entrant zero, whose reversed grid slot is one. Replays
   * carry the side on which their input was actually recorded. */
  sr_ui->race_side=1;
- if(sr_ui->replaying){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info))return 0;sr_ui->race_side=info.start_side;return 1;}
+ if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info))return 0;sr_ui->race_side=info.start_side;return 1;}
  const sr_dos_playback *dos=&sr_ui->dos_ghost;
- if(dos->count && (sr_ui->race.hide_ghost || !sr_attack_native_winner(track,paths))){
+ if(dos->count && (sr_ui->order.choice.hide_ghost || !sr_attack_native_winner(track,paths))){
   /* 0x2810d rebuilds the grid after reading the header. Both saved rows
    * can contain slot five when the second driver wins. */
   int side=1-dos->pilot;
   sr_ui->race_side=1-side;
-  if(sr_ui->race.hide_ghost)return 1;
+  if(sr_ui->order.choice.hide_ghost)return 1;
   if(!sr_record_storage ||
      (dos->count<sr_storage_slots/2 && !sr_read_dos_records(dos,sr_record_storage,sr_storage_slots/2))){
    snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY ASSENTE O NON COMPATIBILE");
    return 0;
   }
-  if(dos->count>=sr_storage_slots/2){sr_ui->race.hide_ghost=1;return 1;}
+  if(dos->count>=sr_storage_slots/2){sr_ui->order.choice.hide_ghost=1;return 1;}
   sr_attack.inputs=sr_record_storage;
   sr_attack.info=(sr_replay_info){.choice=dos->race,.frames=dos->count-1,.start_side=side,.version=SR_PRIVATE_REPLAY_VERSION};
   sr_attack.active=1;
@@ -141,12 +141,12 @@ int sr_attack_plan(int track,const os_rally_paths*paths)
          dos->filename,dos->pilot,dos->count,side,sr_ui->race_side);
   return 1;
  }
- if(sr_ui->race.hide_ghost)return 1;
+ if(sr_ui->order.choice.hide_ghost)return 1;
  char name[1200];sr_attack_path(name,sizeof name,track,0);sr_replay_info info;uint32_t state;
  FILE*check=fopen(name,"rb");if(!check)return 1;fclose(check);
  uint32_t content=sr_ui_content_crc(paths,track);
  if(!sr_ui_replay_read(name,&info,&state) || info.choice.mode!=SR_TIME_ATTACK || info.choice.track!=track || info.content_crc!=content){sr_attack.preserve_existing=1;printf("Rally ghost: incompatible file preserved\n");return 1;}
- if(info.choice.condition!=sr_ui->race.condition || info.choice.laps!=sr_ui->race.laps)return 1;
+ if(info.choice.condition!=sr_ui->order.choice.condition || info.choice.laps!=sr_ui->order.choice.laps)return 1;
  unsigned char*inputs=malloc((size_t)info.frames*24);if(!inputs)return 0;FILE*f=fopen(name,"rb");int ok=f && !fseek(f,80,SEEK_SET) && fread(inputs,24,info.frames,f)==info.frames;if(f)fclose(f);if(!ok){free(inputs);return 0;}
  sr_attack.private_inputs=sr_attack.inputs=inputs;sr_attack.info=info;sr_attack.expected_state=state;sr_attack.content=content;sr_attack.active=1;sr_ui->race_side=1-info.start_side;
  sr_ui->private_ghost=1;
@@ -228,15 +228,15 @@ int sr_attack_tick(const sr_world*w)
 }
 void sr_attack_keep(const sr_session*s)
 {
- if(!sr_ui || sr_attack.preserve_existing || sr_ui->replaying || sr_ui->race.hide_ghost || sr_ui->race.mode!=SR_TIME_ATTACK || !(s->timing[0].flags&1) || (sr_attack.active && sr_attack.place!=1))return;
- char source[1200],temporary[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->race.track,0);sr_attack_path(temporary,sizeof temporary,sr_ui->race.track,1);sr_attack_path(destination,sizeof destination,sr_ui->race.track,0);
+ if(!sr_ui || sr_attack.preserve_existing || sr_ui->order.replay || sr_ui->order.choice.hide_ghost || sr_ui->order.choice.mode!=SR_TIME_ATTACK || !(s->timing[0].flags&1) || (sr_attack.active && sr_attack.place!=1))return;
+ char source[1200],temporary[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->order.choice.track,0);sr_attack_path(temporary,sizeof temporary,sr_ui->order.choice.track,1);sr_attack_path(destination,sizeof destination,sr_ui->order.choice.track,0);
  sr_replay_info verified;uint32_t expected;if(!sr_ui_replay_read(source,&verified,&expected) || verified.frames!=s->frames || expected!=sr_ui_session_crc(s))return;
  FILE*in=fopen(source,"rb");if(!in)return;FILE*out=fopen(temporary,"wb");if(!out){fclose(in);return;}unsigned char buffer[8192];size_t n;int ok=1;
  while((n=fread(buffer,1,sizeof buffer,in)))if(fwrite(buffer,1,n,out)!=n){ok=0;break;}
  if(ferror(in))ok=0;fclose(in);if(fflush(out) || fsync(fileno(out)))ok=0;if(fclose(out))ok=0;
  if(ok && !rename(temporary,destination)){
   sr_attack.kept_private=1;sr_attack.winner_inputs=verified.input_crc;sr_attack.winner_state=expected;
-  printf("Rally ghost: kept track=%d frames=%u side=%d\n",sr_ui->race.track,s->frames,sr_ui->race_side);
+  printf("Rally ghost: kept track=%d frames=%u side=%d\n",sr_ui->order.choice.track,s->frames,sr_ui->race_side);
  }
 }
 

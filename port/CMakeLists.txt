@@ -139,6 +139,7 @@ set(OS_SOURCES
   src/screamerrally/sr_race_attack.c
   src/screamerrally/sr_race_host.c
   src/screamerrally/sr_race_loading.c
+  src/screamerrally/sr_race_order.c
   src/screamerrally/sr_save_host.c
   src/screamerrally/sr_sound.c
 )

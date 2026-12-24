@@ -84,10 +84,6 @@ int sr_ui_save(void)
  char temporary[1200],destination[1200];snprintf(temporary,sizeof temporary,"%s.%ld",os_path("openscreamer.rally.profile.tmp"),(long)getpid());snprintf(destination,sizeof destination,"%s",os_path("openscreamer.rally.profile"));
  FILE*f=fopen(temporary,"wb");if(!f)return 0;int ok=fwrite(bytes,1,sizeof bytes,f)==sizeof bytes;if(fflush(f) || fsync(fileno(f)))ok=0;if(fclose(f))ok=0;if(ok && rename(temporary,destination)==0)return 1;snprintf(sr_ui->message,sizeof sr_ui->message,"SALVATAGGIO FALLITO: DATI PRECEDENTI CONSERVATI");return 0;
 }
-void sr_ui_env(const sr_choice*c)
-{
- char b[64];snprintf(b,sizeof b,"%d",c->track);setenv("OS_TRACK",b,1);snprintf(b,sizeof b,"%d",c->car);setenv("OS_CAR",b,1);snprintf(b,sizeof b,"%d",c->condition);setenv("OS_COND",b,1);snprintf(b,sizeof b,"%d",c->laps);setenv("OS_RALLY_LAPS",b,1);snprintf(b,sizeof b,"%d",c->difficulty);setenv("OS_DIFF",b,1);snprintf(b,sizeof b,"%d",sr_ui->battle_active?sr_ui->battle.count:c->mode>=SR_TIME_ATTACK?1:6);setenv("OS_RALLY_ENTRANTS",b,1);
-}
 int sr_ui_launch(sr_choice choice,int replay)
 {
  if(!sr_choice_valid(&choice))return 0;
@@ -109,7 +105,7 @@ int sr_ui_launch(sr_choice choice,int replay)
    sr_attack_select(&choice);
   }
  }
- sr_ui->race_side=0;sr_ui->from_menu=1;sr_ui->replaying=replay;sr_ui->race=choice;if(!replay){sr_ui->result=0;sr_ui->reported=0;sr_ui->champ_saved=0;sr_ui->score_ready=0;sr_ui->score_replay=0;sr_ui->replay_from_score=0;}sr_ui_env(&choice);
+ sr_ui->race_side=0;sr_race_order_give(sr_ui,&choice,replay);if(!replay){sr_ui->result=0;sr_ui->reported=0;sr_ui->champ_saved=0;sr_ui->score_ready=0;sr_ui->score_replay=0;sr_ui->replay_from_score=0;}
  /* GRAF2 menu artwork is RGB565 in every original variant. Restore the
   * selected race path before the fresh race session, including indexed Rally. */
  if(sr_ui->variant_set)os_select_renderer(sr_ui->renderer,sr_ui->highcolor);
@@ -180,8 +176,8 @@ int sr_ui_launch_ranked(int length,int category,int circuit,const sr_score_row *
 
 void sr_ui_reserve_replay(void)
 {
- if(!sr_ui || !sr_ui->from_menu || sr_ui->battle_active || sr_ui->attract ||
-    sr_ui->race.mode==SR_FREE_DRIVING || (sr_ui->replaying && !sr_ui->dos_replay.count))return;
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active || sr_ui->attract ||
+    sr_ui->order.choice.mode==SR_FREE_DRIVING || (sr_ui->order.replay && !sr_ui->dos_replay.count))return;
  unsigned slots=sr_dos_slots(3000000);
  if(slots<200)return;
  sr_record_storage=malloc((size_t)slots*SR_DOS_FRAME);
@@ -311,24 +307,24 @@ static int sr_read_next_input(void)
 }
 int sr_ui_replay_begin(const os_rally_paths*p,int track,sr_session *session)
 {
- if(sr_ui && sr_ui->replaying && sr_ui->dos_replay.count)return sr_ui_open_ranked();
- if(!sr_ui || !sr_ui->from_menu || sr_ui->battle_active)return 1;sr_public_crc=0;sr_public_frames=0;sr_public_error=0;sr_public_content=sr_ui_content_crc(p,track);if(!sr_public_content)return 0;
- char name[1200];if(sr_ui->replaying){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || memcmp(&info.choice,&sr_ui->race,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY INCOMPATIBILE O DANNEGGIATO");return 0;}
+ if(sr_ui && sr_ui->order.replay && sr_ui->dos_replay.count)return sr_ui_open_ranked();
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active)return 1;sr_public_crc=0;sr_public_frames=0;sr_public_error=0;sr_public_content=sr_ui_content_crc(p,track);if(!sr_public_content)return 0;
+ char name[1200];if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY INCOMPATIBILE O DANNEGGIATO");return 0;}
  for(int i=0;i<session->count;i++)session->car[i].physics=sr_private_physics(info.version);
  sr_public_frames=info.frames;sr_ui_replay_path(name,sizeof name,track,0);sr_public_replay=fopen(name,"rb");return sr_public_replay && fseek(sr_public_replay,80,SEEK_SET)==0 && sr_read_next_input();}
- sr_ui_replay_path(name,sizeof name,track,1);sr_public_record=fopen(name,"wb");if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"REGISTRAZIONE REPLAY NON DISPONIBILE");return 1;}unsigned char h[80];sr_replay_info info={sr_ui->race,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80) || fwrite(h,1,80,sr_public_record)!=80)sr_public_error=1;return 1;
+ sr_ui_replay_path(name,sizeof name,track,1);sr_public_record=fopen(name,"wb");if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"REGISTRAZIONE REPLAY NON DISPONIBILE");return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80) || fwrite(h,1,80,sr_public_record)!=80)sr_public_error=1;return 1;
 }
 int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned frame,unsigned*ticks)
 {
- if(!sr_ui || !sr_ui->from_menu)return 1;unsigned char bytes[24];sr_replay_frame f={*input,*steer,*analog,*pilot,*ticks};
- if(sr_ui->replaying && sr_ui->dos_replay.count){
+ if(!sr_ui || !sr_ui->order.from_menu)return 1;unsigned char bytes[24];sr_replay_frame f={*input,*steer,*analog,*pilot,*ticks};
+ if(sr_ui->order.replay && sr_ui->dos_replay.count){
   unsigned flags=0;
   if(frame!=sr_ranked_cursor.index || !sr_dos_advance(&sr_ranked_cursor,&flags))return 0;
   *analog=*pilot=0;
   sr_dos_controls(&sr_ui->dos_replay,&sr_ranked_cursor.sample,input,steer);
   return 1;
  }
- if(sr_ui->replaying){if(!sr_public_replay || frame>=sr_public_frames)return 0;f=sr_next_input;
+ if(sr_ui->order.replay){if(!sr_public_replay || frame>=sr_public_frames)return 0;f=sr_next_input;
   if(frame+1<sr_public_frames && !sr_read_next_input())return 0;
   *input=f.pedals;*steer=f.steer;*analog=f.analog;*pilot=f.pilot;*ticks=f.ticks;}
  else if(sr_public_record && !sr_public_error){if(frame>=100000 || !sr_replay_frame_encode(&f,bytes,24) || fwrite(bytes,1,24,sr_public_record)!=24)sr_public_error=1;else{sr_public_crc=sr_crc32(sr_public_crc,bytes,24);sr_public_frames++;}}
@@ -336,26 +332,26 @@ int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned fra
 }
 static int sr_ui_replay_complete(sr_session*s)
 {
- if(sr_ui->replaying && sr_ui->dos_replay.count){
+ if(sr_ui->order.replay && sr_ui->dos_replay.count){
   if(sr_ranked_cursor.index!=sr_public_frames || s->frames!=sr_public_frames)return 0;
   sr_dos_advance(&sr_ranked_cursor,&s->timing[0].flags);
   s->timing[0].finish_delay=0; /* car +4 at 0x3dc92 */
   printf("Rally DOS replay: %s consumed=%u records=%u\n",sr_ui->dos_replay.filename,s->frames,sr_ui->dos_replay.count);
   return 1;
  }
- if(sr_ui->replaying){int ok=s->frames==sr_public_frames && sr_ui_session_crc(s)==sr_public_expected_state;printf("Rally replay: verified=%d frames=%u crc=%08x expected=%08x\n",ok,s->frames,sr_ui_session_crc(s),sr_public_expected_state);return ok;}
- if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->race,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};int ok=!sr_public_error && fwrite(tail,1,16,sr_public_record)==16 && sr_replay_header_encode(&info,h,80) && fseek(sr_public_record,0,SEEK_SET)==0 && fwrite(h,1,80,sr_public_record)==80;
- if(fflush(sr_public_record) || fsync(fileno(sr_public_record)))ok=0;if(fclose(sr_public_record))ok=0;sr_public_record=NULL;char source[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->race.track,1);sr_ui_replay_path(destination,sizeof destination,sr_ui->race.track,0);if(ok && rename(source,destination))ok=0;return ok;
+ if(sr_ui->order.replay){int ok=s->frames==sr_public_frames && sr_ui_session_crc(s)==sr_public_expected_state;printf("Rally replay: verified=%d frames=%u crc=%08x expected=%08x\n",ok,s->frames,sr_ui_session_crc(s),sr_public_expected_state);return ok;}
+ if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->order.choice,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};int ok=!sr_public_error && fwrite(tail,1,16,sr_public_record)==16 && sr_replay_header_encode(&info,h,80) && fseek(sr_public_record,0,SEEK_SET)==0 && fwrite(h,1,80,sr_public_record)==80;
+ if(fflush(sr_public_record) || fsync(fileno(sr_public_record)))ok=0;if(fclose(sr_public_record))ok=0;sr_public_record=NULL;char source[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->order.choice.track,1);sr_ui_replay_path(destination,sizeof destination,sr_ui->order.choice.track,0);if(ok && rename(source,destination))ok=0;return ok;
 }
 void sr_ui_record_race(const sr_session *s,const int models[6])
 {
- if(!sr_ui || !sr_ui->from_menu)return;
- const sr_choice *race=&sr_ui->race;
+ if(!sr_ui || !sr_ui->order.from_menu)return;
+ const sr_choice *race=&sr_ui->order.choice;
  unsigned char *rows=sr_ui->last_settings+16;
  if(sr_ui->attract)sr_ui->last_difficulty=0;
  else if(!sr_ui->battle_active && race->mode!=SR_FREE_DRIVING)
   sr_ui->last_difficulty=race->difficulty;
- if(sr_ui->replaying){
+ if(sr_ui->order.replay){
   if(sr_ui->dos_replay.count){
    memcpy(sr_ui->last_settings,sr_ui->dos_replay.header+344,sizeof sr_ui->last_settings);
    for(int i=0;i<s->count;i++)sr_dos_store(rows+44*i+16,s->count-1-i);
@@ -409,7 +405,7 @@ void sr_ui_record_controls(const controls_state *c,const sr_car_input *input,
 {
  /* 0x3b843 / 0x3c00f save when the results table opens. Keep the
   * recorded clocks and inputs during the preceding finish-camera interval. */
- if(!sr_record_usable || (sr_ui->score_ready && sr_ui->race.mode!=SR_TIME_ATTACK))return;
+ if(!sr_record_usable || (sr_ui->score_ready && sr_ui->order.choice.mode!=SR_TIME_ATTACK))return;
  sr_dos_sample sample={.clock=clock};
  const unsigned char *bank=sr_record_header+8+168*sr_dos_word(sr_record_header+4);
  if(recorded_words)memcpy(sample.controls,recorded_words,sizeof sample.controls);
@@ -442,7 +438,7 @@ static int sr_score_write(const char *directory,const char *path)
 /* 0x23743 writes the winning Time Attack driver on leaving the race. */
 void sr_ui_save_attack(const sr_session *session)
 {
- if(sr_ui->race.mode!=SR_TIME_ATTACK || sr_ui->replaying || sr_ui->invalid_dos_ghost ||
+ if(sr_ui->order.choice.mode!=SR_TIME_ATTACK || sr_ui->order.replay || sr_ui->invalid_dos_ghost ||
     !(session->timing[0].flags&1) || sr_ui->places[0]!=1)return;
  if(!sr_record_usable || !sr_recording.active || !sr_recording.count){
   sr_attack_prefer_native();
@@ -450,20 +446,20 @@ void sr_ui_save_attack(const sr_session *session)
  }
  const char *directory=os_path("openscreamer.rally.replays");
  char path[1200];
- int n=snprintf(path,sizeof path,"%s/ATTACK%d.RPL",directory,sr_ui->race.track-1);
+ int n=snprintf(path,sizeof path,"%s/ATTACK%d.RPL",directory,sr_ui->order.choice.track-1);
  if(n<0 || (size_t)n>=sizeof path || !sr_score_write(directory,path)){
   snprintf(sr_ui->message,sizeof sr_ui->message,"SCRITTURA REPLAY FALLITA");
   return;
  }
  if(getenv("OS_RALLY_NAME_TRACE"))
-  printf("Rally DOS ghost: saved track=%d pilot=%d records=%u\n",sr_ui->race.track,
+  printf("Rally DOS ghost: saved track=%d pilot=%d records=%u\n",sr_ui->order.choice.track,
          (int)sr_dos_word(sr_record_header+4),sr_recording.count);
 }
 
 /* STARTL 0x3c7e7 calls 0x2ce80 once when the opening gives way to the table. */
 void sr_ui_race_score(const sr_session *s)
 {
-  sr_choice *race=&sr_ui->race;
+  sr_choice *race=&sr_ui->order.choice;
   sr_score_row score={.time=s->timing[0].race_time,.team=0,.model=race->car};
   snprintf(score.name,sizeof score.name,"%.3s",sr_ui->profile.name);
   int category=race->mode==SR_CHAMPIONSHIP?0:race->mode==SR_TIME_ATTACK?2:1;
@@ -502,15 +498,15 @@ void sr_ui_race_score(const sr_session *s)
 
 void sr_ui_finish(sr_session*s)
 {
- if(!sr_ui || !sr_ui->from_menu || (sr_ui->reported && !sr_ui->replaying))return;
+ if(!sr_ui || !sr_ui->order.from_menu || (sr_ui->reported && !sr_ui->order.replay))return;
  int recorded=sr_public_record && !sr_public_error;
  int replay_ok=sr_ui_replay_complete(s);
- if(!sr_ui->replaying)sr_ui->score_replay=recorded && replay_ok;
+ if(!sr_ui->order.replay)sr_ui->score_replay=recorded && replay_ok;
  if(!replay_ok)snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY NON VERIFICATO / SCRITTURA FALLITA");
- if(sr_ui->replaying){sr_ui->replaying=0;sr_ui->from_menu=0;return;}
+ if(sr_ui->order.replay){sr_ui->order.replay=0;sr_ui->order.from_menu=0;return;}
  sr_attack_keep(s);
  for(int i=0;i<s->count;i++){sr_ui->places[i]=s->finish_place[i];sr_ui->times[i]=s->timing[i].race_time;}sr_attack_result();sr_ui->best_lap=s->timing[0].best_lap;sr_ui->frames=s->frames;sr_ui->result=1;sr_ui->reported=1;
- printf("Rally frontend: results track=%d mode=%d frames=%u championship=%d round=%d crc=%08x\n",sr_ui->race.track,sr_ui->race.mode,s->frames,sr_ui->champ_status,sr_ui->profile.championship.round,sr_ui_session_crc(s));fflush(stdout);
+ printf("Rally frontend: results track=%d mode=%d frames=%u championship=%d round=%d crc=%08x\n",sr_ui->order.choice.track,sr_ui->order.choice.mode,s->frames,sr_ui->champ_status,sr_ui->profile.championship.round,sr_ui_session_crc(s));fflush(stdout);
 }
 void sr_ui_leave_championship(const sr_session *session)
 {
@@ -523,7 +519,7 @@ void sr_ui_leave_championship(const sr_session *session)
   snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
  if(getenv("OS_RALLY_NAME_TRACE"))
   printf("Rally Championship abandoned: track=%d round=%d weather_left=%d\n",
-         sr_ui->race.track,sr_ui->profile.championship.round,sr_ui->profile.championship.weather_left);
+         sr_ui->order.choice.track,sr_ui->profile.championship.round,sr_ui->profile.championship.weather_left);
 }
 /* STARTL 0x40b00 sends at least one unit per CD channel, even with the
  * player slider at zero. Disabling music is a separate transport action. */
@@ -555,7 +551,7 @@ void sr_cd_poll(uint32_t now)
 }
 int sr_ui_music_start(int track)
 {
- if(!sr_ui || !sr_ui->from_menu || !sr_ui->race.music || sr_ui->cd_tray_open || track<1 || track>7)return 0;
+ if(!sr_ui || !sr_ui->order.from_menu || !sr_ui->order.choice.music || sr_ui->cd_tray_open || track<1 || track>7)return 0;
  int song=sr_tables.cd_tracks[track-1];
  int ok=sr_cd_request(song,1);
  printf("Rally CD: track=%d playing=%d\n",song,ok);
