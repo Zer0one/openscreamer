@@ -5,5 +5,8 @@
 #include "common/view.h"
 
 void shot_report(const char *ppm, const camera *cam);
+int s2_test_phys(int track);
+void s2_test_run(camera *cam);
+void s2_test_sprites(void);
 
 #endif
