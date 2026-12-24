@@ -8419,7 +8419,14 @@ static void s2_hud_draw(float dt)
 static void hud_draw(int instruments)
 {
     char buf[64];
-    if (g_replay) instruments = 0;
+    if (g_replay) {                                          /* 0x23475: the blinking R, the lights and nothing else */
+        if ((SDL_GetTicks() / 10) & 0x80)                    /* (its clock: 1/100 s) */
+            { LAY_BOT(); hud_text(8, 0xaa, "R", 0, 6, 1); }
+        LAY_TOP();
+        if (g_race_clock < 8.0f) hud_sprite_draw(0x78, 0x36, (int)(g_race_clock) / 2);
+        LAY_MID();
+        return;
+    }
     /* (a taller picture: the labels and what goes with them at the top, the
        instruments and the radar at the bottom, the end's words in the middle) */
     LAY_TOP();
@@ -8454,20 +8461,15 @@ static void hud_draw(int instruments)
     hud_text(w + 5, 0x14, buf, 4, 5, 1);
     snprintf(buf, sizeof buf, "%d", g_player_rank);
     hud_text(0x114, 0xb, buf, 1, 5, 1);
-    if (g_replay) {
-        if (((int)(g_race_clock * 30.0f)) & 0x80 || ((int)(g_race_clock * 2.0f) & 1))
-            { LAY_BOT(); hud_text(8, 0xaa, "R", 0, 6, 1); LAY_TOP(); }
-    } else {
-        hud_clock(buf, sizeof buf, g_total_time);
-        hud_text(8, 0x38, buf, 3, 2, 1);
-        hud_clock(buf, sizeof buf, g_lap_time);
-        hud_text(8, 0x48, buf, 3, 2, 1);
-        hud_clock(buf, sizeof buf, g_record_shown);     /* 0x23658: the record, not this race's best */
-        hud_text(8, 0x58, buf, 3, 2, 1);
-        LAY_BOT();
-        hud_radar();
-        LAY_TOP();
-    }
+    hud_clock(buf, sizeof buf, g_total_time);
+    hud_text(8, 0x38, buf, 3, 2, 1);
+    hud_clock(buf, sizeof buf, g_lap_time);
+    hud_text(8, 0x48, buf, 3, 2, 1);
+    hud_clock(buf, sizeof buf, g_record_shown);     /* 0x23658: the record, not this race's best */
+    hud_text(8, 0x58, buf, 3, 2, 1);
+    LAY_BOT();
+    hud_radar();
+    LAY_TOP();
 
     if (g_race_clock < 8.0f) hud_sprite_draw(0x78, 0x36, (int)(g_race_clock) / 2);
     LAY_MID();

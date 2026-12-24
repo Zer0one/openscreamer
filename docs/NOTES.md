@@ -1743,9 +1743,8 @@ time over, not left — the recording is written to `REPLAYS\TEMP.RPL` (`0x1b728
 the records) and, in mode 1 only, the race is set up again with `0xcf50` = 1:
 `0x22d98` turns playback on, view-table row 3 (trackside cameras) is requested
 (`0x12afe`), views cut instead of flying (`0x10a98`), the crash camera is not used
-(`0x1857a`). On screen (`0x2346c`): labels, lap, position and countdown stay; the
-instruments, clocks and radar are skipped and an **"R"** blinks at (8, 170), font 0
-colour 6. When the recording runs out the race is left (`0x22dd8`).
+(`0x1857a`). On screen (`0x23475`): only an **"R"** that blinks at (8, 170), font 0 colour 6, and the start
+lights (corrected on 2026-12-24, §33: labels, lap, position and countdown are not there). When the recording runs out the race is left (`0x22dd8`).
 Then, except in the championship and network game, **`PLAY AGAIN?` / `YES` / `NO`**
 (`0x219d0`; GAME.TXT 19–21): the picture darkened three times, the texts at y 52 / 92 /
 122 in font 0, the chosen one blinking between colours 2 and 14. YES sets the race up
