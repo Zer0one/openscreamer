@@ -1,6 +1,6 @@
 /*
  * window.c - the window, its texture and the events every screen reads.  Showing a picture,
- * F5's frame rate, and going on to the program's next part (os_go).
+ * and going on to the program's next part (os_go).
  */
 
 #include <SDL.h>
@@ -213,21 +213,6 @@ void os_go(int argc, const char *a1, const char *a2)
 
 int g_window_closed;
 
-/*
- * THE FPS COUNTER (F5; the port's own, not the game's): a
- * number at the top left, counted over the last half second, in a tiny
- * 3 x 5 figure of its own so that it works on every screen whatever font is
- * loaded.  Remembered for the session through OS_FPS.
- */
-
-static int g_fps_on = -1, g_fps_shown;
-
-void fps_toggle(void)
-{
-    g_fps_on = !g_fps_on;
-    if (g_fps_on) setenv("OS_FPS", "1", 1); else unsetenv("OS_FPS");
-}
-
 /* every screen's events: F5 turns the frames a second on and off wherever it is pressed, and
    no screen sees it */
 static int poll_event(SDL_Event *e)
@@ -299,38 +284,4 @@ int host_key_held(int place)
 void host_mouse_capture(int on)
 {
     SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
-}
-
-/* a number in the port's own 3 x 5 figures, at the top left, on line `line` */
-static void tiny_number(int value, int line)
-{
-    static const char *digit[10] = {
-        "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
-        "111100111001111", "111100111101111", "111001010010010", "111101111101111", "111101111001111" };
-    char text[16];
-    snprintf(text, sizeof text, "%d", value > 999999 ? 999999 : value < 0 ? 0 : value);
-    int k = g_s * 2, x0 = 2 * g_s, y0 = 2 * g_s + line * 7 * k;
-    for (int pass = 0; pass < 2; pass++)             /* a dark edge first, then the figure */
-        for (int c = 0; text[c]; c++)
-            for (int r = 0; r < 5; r++)
-                for (int q = 0; q < 3; q++) {
-                    if (digit[text[c] - '0'][r * 3 + q] != '1') continue;
-                    for (int yy = -1 + pass; yy < k + 1 - pass; yy++)
-                        for (int xx = -1 + pass; xx < k + 1 - pass; xx++) {
-                            int x = x0 + (c * 4 + q) * k + xx, y = y0 + r * k + yy;
-                            if (x >= 0 && y >= 0 && x < FB_W && y < FB_H)
-                                fb[y * FB_W + x] = pass ? pal_near(0xffff00) : pal_near(0);
-                        }
-                }
-}
-
-void fps_draw(void)
-{
-    static uint32_t since;
-    static int frames;
-    if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
-    uint32_t now = (uint32_t)host_ms();
-    frames++;
-    if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }
-    if (g_fps_on) tiny_number(g_fps_shown, 0);
 }
