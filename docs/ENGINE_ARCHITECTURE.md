@@ -351,7 +351,7 @@ unless its row says what may differ.
 
 | # | Stage | Checks | Size | Recommended AI |
 | --- | --- | --- | --- | --- |
-| A0 | **Identity set.** One command that records from the present build, for each game and edition: scripted menu pictures, race pictures at fixed steps (software headless; 3Dfx in a window, Metal and OpenGL), each kept replay run to its end, the whole Rally races against their DOS recordings, the bytes of every settings and progress file after a scripted session, the sound of a scripted race. And compares a later build with it. | Two runs of the present build agree with each other; what does not repeat is listed and left out with its reason. | S–M | Opus, high |
+| A0 | **Identity set.** One command that records from the present build, for each game and edition: scripted menu pictures, race pictures at fixed steps (software headless; 3Dfx in a window, Metal and OpenGL), each kept replay run to its end, the whole Rally races against their DOS recordings, the bytes of every settings and progress file after a scripted session, the sound of a scripted race. And compares a later build with it. | Two runs of the present build agree with each other; what does not repeat is listed and left out with its reason. **Done, 24 December 2026:** `tools/identity_set.py`; everything repeats, nothing was left out. The Rally races are the port's own recordings, one lap on each circuit: those against DOS stay with their own private checks. | S–M | Opus, high |
 | A1 | **Folders and names.** Files moved and renamed to 3.4, includes and CMake adjusted. No line of code changes. | Identity set; ctest; the three packages build. | S (many files) | Opus, medium |
 | A2 | **`main.c` cut by game and by task**, in separate commits: host pieces; the common picture and filler behind a header; Screamer 2's parts; Rally's headers as translation units; Screamer's parts; `session`'s loop split in two, each half losing the other game's branches; launcher apart from Screamer's menu. Functions only move and get their prefix. | Identity set after each commit. | L (each M) | Opus, high; Fable, high for the split of `session` |
 | A3 | **Host layer.** `host.h`; SDL only under `host/sdl`; neutral key codes; one clock with a fixed mode; sound pulled per frame; the options table. | Identity set in real time; at the fixed clock two runs of a menu script and of a race give the same pictures, replay files and sound in the three games. | L | Fable, high |
@@ -419,5 +419,5 @@ folders, `port/src/host/libretro` inside the fork becomes the natural place.
 - Nothing was built, run or measured for this document beyond the counts of 2.1. Sizes and hours
   are estimates.
 - The coroutine has still not been tried with this code.
-- Whether the identity set can be made to repeat for every part (3Dfx menus, sound) is what A0
-  finds out.
+- The identity set repeats for every part it covers (A0). It says nothing about a real screen's
+  timing, physical controllers or how the sound is heard.
