@@ -19,7 +19,6 @@
 
 #include <SDL.h>
 #include <ctype.h>
-#include <errno.h>
 #include <math.h>
 #include <setjmp.h>
 #include <stdint.h>
@@ -45,6 +44,7 @@
 #include "common/glide/render_3dfx.h"
 #include "common/materials.h"
 #include "common/mesh.h"
+#include "common/needle.h"
 #include "common/path.h"
 #include "common/picture.h"
 #include "common/raster.h"
@@ -58,43 +58,21 @@
 #include "common/view.h"
 #include "screamer/s1_draw.h"
 #include "screamer/s1_menu.h"
+#include "screamer/s1_menu_records.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer2/s2_draw.h"
+#include "screamer2/s2_hud.h"
+#include "screamer2/s2_menu_host.h"
+#include "screamer2/s2_race.h"
 #include "screamer2/s2_sim.h"
 #include "screamerrally/sr_draw_order.h"
 #include "screamerrally/sr_draw_transform.h"
-#include "screamerrally/sr_draw_world.h"
-#include "screamerrally/sr_hud_champ_result.h"
+#include "screamerrally/sr_hud.h"
 #include "screamerrally/sr_hud_instruments.h"
-#include "screamerrally/sr_menu_attract.h"
-#include "screamerrally/sr_menu_fade.h"
-#include "screamerrally/sr_menu_page_banks.h"
-#include "screamerrally/sr_menu_scene.h"
-#include "screamerrally/sr_menu_state.h"
-#include "screamerrally/sr_menu_text.h"
-#include "screamerrally/sr_pause.h"
-#include "screamerrally/sr_race_camera.h"
-#include "screamerrally/sr_race_trackside.h"
-#include "screamerrally/sr_replay_dos.h"
-#include "screamerrally/sr_save_choice.h"
-#include "screamerrally/sr_sim.h"
-#include "screamerrally/sr_sim_ai.h"
-#include "screamerrally/sr_sim_angles.h"
-#include "screamerrally/sr_sim_car.h"
-#include "screamerrally/sr_sim_clock.h"
-#include "screamerrally/sr_sim_collision.h"
-#include "screamerrally/sr_sim_competition.h"
-#include "screamerrally/sr_sim_drive.h"
-#include "screamerrally/sr_sim_grid.h"
-#include "screamerrally/sr_sim_laps.h"
-#include "screamerrally/sr_sim_smoke.h"
-#include "screamerrally/sr_sim_sparks.h"
-#include "screamerrally/sr_sim_tables.h"
-#include "screamerrally/sr_sound_ambient.h"
-#include "screamerrally/sr_sound_position.h"
-#include "screamerrally/sr_world.h"
-#include "screamerrally/sr_world_path.h"
+#include "screamerrally/sr_menu.h"
+#include "screamerrally/sr_race.h"
+#include "screamerrally/sr_race_host.h"
 #include "launcher/launcher_profile.h"
 #include "launcher/launcher_settings.h"
 
@@ -139,81 +117,6 @@ void s2_dark_make(void)
             g_s2_dark[t][i] = (uint8_t)best;
         }
     g_s2_dark_ok = 1;
-}
-typedef struct {
-    int id;
-    int tie;
-    int16_t weight;
-} rally_draw_entry;
-
-static int rally_draw_order(const void *left, const void *right)
-{
-    const rally_draw_entry *a = left, *b = right;
-    return a->weight == b->weight ? a->tie - b->tie : a->weight - b->weight;
-}
-
-void rally_draw_world(const camera *cam)
-{
-    static rally_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
-    int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
-    rally_rotation camera_axes = rally_rotation_make(angles), view = rally_rotation_inverse(&camera_axes);
-    const int16_t *turn = rally_turn_table[2047-angles[1]];
-    int far_z = g_rally_track_far, end = -far_z-4096;
-    rally_scene_axis xbounds=rally_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
-    rally_scene_axis zbounds=rally_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
-    const uint8_t *cells;
-    int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
-    uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
-    int extent = rally_view_bottom();
-    int center = g_mirror_pass ? (int)(extent*.65) : g_rally_projection_centre;
-    int count = 0;
-    for (int id = 0; id < g_scene->count + g_ncar; id++) {
-        int dynamic = id >= g_scene->count;
-        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
-        if (!so->m || (dynamic ? so == g_hide || (g_hide && so->shadow_owner == g_hide) : !layer_wanted(so))) continue;
-        if (!dynamic) {
-            int x = so->cell & 255, z = so->cell >> 8;
-            if (x<xbounds.first_cell || x>xbounds.last_cell || z<zbounds.first_cell || z>zbounds.last_cell) continue;
-            uint32_t code = (uint32_t)z<<16 | (unsigned)x;
-            if (cell_count) {
-                while (cell_index<cell_count && scene_cell_word(cells+4*cell_index)<code) cell_index++;
-                if (cell_index==cell_count || scene_cell_word(cells+4*cell_index)!=code) continue;
-            }
-        }
-        scene_object shadow;
-        if (so->shadow_owner) {
-            if (!place_scene_shadow(&shadow,so,cam)) continue;
-            so = &shadow;
-        }
-        int dx = (int)so->x - (int)cam->x, dy = (int)so->y - (int)cam->y, dz = (int)so->z - (int)cam->z;
-        if (dynamic && !rally_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
-        uint32_t units=rally_scene_distance(dx,dy,dz);
-        const int delta[3] = {dx,dz,dy};
-        if (units>=range || !rally_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
-        /* The low word of the DOS sort key is the insertion offset. Within
-         * each cell layer 1 precedes layer 0. Dynamic effects follow scenery,
-         * then each driver's shadow is inserted just before its body. */
-        int tie;
-        if (dynamic) {
-            const scene_object *owner = so->shadow_owner;
-            int slot = id-g_scene->count;
-            if (owner || so->pose)
-                slot = MAX_CARS + 2*(owner ? (int)(owner-g_car) : slot) + (owner == NULL);
-            tie = INT32_MAX-3*MAX_CARS + slot;
-        } else {
-            tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
-        }
-        entries[count++] = (rally_draw_entry){id,tie,rally_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
-    }
-    qsort(entries, (size_t)count, sizeof *entries, rally_draw_order);
-    for (int i = 0; i < count; ++i) {
-        int id = entries[i].id;
-        int dynamic = id >= g_scene->count;
-        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
-        g_ground_now = !dynamic && so->layer == 0;
-        draw_object(so,id,0,cam);
-    }
-    g_ground_now = 0;
 }
 
 /* SCREAMER 2'S PIECES BY THE CAMERA'S CELL: each cell of the road lists the cells seen from it (the
@@ -498,8 +401,6 @@ void s2_env_slide(const camera *cam)
         if (g_s2_obj[i]) car_reflection_slide(&g_s2_slide[i], g_s2_obj[i], &g_s2_pose[i], cam, rate);
 }
 
-static void s2_race_read(void);
-
 /* the race: four cars, one of each team, the player's (car 0; OS_CAR=0..4 its model) last
    on the grid as the game puts it; the others drive themselves */
 scene_object *g_s2_shadow[S2_CARS];
@@ -648,12 +549,8 @@ static void s2_puffs_show(float t)
             }
     }
 }
-
-static void s2_hud_load(void);
-static float g_s2_end_t;
-static int   g_s2_end_sel, g_s2_track;
 static void s2_attract_start(void);
-static void s2_race_begin(int track, const char *gfxdir)
+void s2_race_begin(int track, const char *gfxdir)
 {
     if (getenv("OS_LAPS")) s2_laps = atoi(getenv("OS_LAPS")) > 0 ? atoi(getenv("OS_LAPS")) : 3;
     g_s2_track = track; g_s2_end_t = 0.0f; g_s2_end_sel = 0;
@@ -836,13 +733,13 @@ static float s2_hz(void)
     }
     return hz;
 }
-static float s2_step(void) { return 1.1f / s2_hz(); }          /* the step of the game's routines */
-static float s2_every(void) { return 1.0f / s2_hz(); }         /* seconds between two frames */
+float s2_step(void) { return 1.1f / s2_hz(); }          /* the step of the game's routines */
+float s2_every(void) { return 1.0f / s2_hz(); }         /* seconds between two frames */
 
-static s2_car_state    g_s2_was[S2_CARS], g_s2_is[S2_CARS];
-static s2_camera_state g_s2_cam_was, g_s2_cam_is;
+s2_car_state    g_s2_was[S2_CARS], g_s2_is[S2_CARS];
+s2_camera_state g_s2_cam_was, g_s2_cam_is;
 
-static void s2_race_read(void)
+void s2_race_read(void)
 {
     for (int i = 0; i < g_s2_on; i++) { g_s2_was[i] = g_s2_is[i]; s2_car(i, &g_s2_is[i]); }
     {   /* the sparks and the obstacles, by the game's own record numbers */
@@ -867,7 +764,7 @@ static void s2_race_read(void)
 static void s2_rumble_step(float dt);
 
 /* one frame of the game's race */
-static void s2_race_step(void)
+void s2_race_step(void)
 {
     if (s2_mode & 0x80) s2_attract_step();               /* (the attract race: the game drives every car) */
     if (getenv("OS_S2ROBOT")) {                          /* a test: the game's driver has the player's car for so many frames */
@@ -1713,7 +1610,7 @@ static void smoke_dump(void)
  * response are off (each tests the state), and the shadow stays flat.
  */
 static struct { int on, bounces, view; float vy, height, pitch, roll, pitch_rate, roll_rate; } g_crash;
-static int g_s2_feel_finished;                   /* (Screamer 2: the player's car has finished -- s2_rumble_step) */
+int g_s2_feel_finished;                   /* (Screamer 2: the player's car has finished -- s2_rumble_step) */
 
 /* one 1/50 s step of the race */
 static void rumble_step(float dt)
@@ -2342,7 +2239,7 @@ void s2_blend_make(const int smoke[3], const int dust[3])
 
 /* the first numbers of TRACK_DATA in MAPnDAT.DTR: the depth, the background's rgb and palette
    entry, asmoke's rgb, a2smoke's rgb */
-static int s2_track_data(const char *file, int v[11])
+int s2_track_data(const char *file, int v[11])
 {
     FILE *f = fopen(file, "r");
     char line[256];
@@ -3124,41 +3021,6 @@ static void dash_load(int model)
     g_have_dash = (n == 29);
 }
 
-static void rally_needle_put(void *context, int x, int y);
-static void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
-{
-    if (os_game() == 2) { rally_software_needle_line(x0, y0, x1, y1, rally_needle_put, &col); return; }  /* (the same routine in both games) */
-    int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
-    for (int i = 0; i <= n; i++) {
-        int x = n ? x0 + (x1 - x0) * i / n : x0, y = n ? y0 + (y1 - y0) * i / n : y0;
-        if (g_yd == 2) { if (y & 1) continue; y >>= 1; }
-        y += g_oy;
-        if (x >= 0 && y >= 0 && x < FB_W && y < FB_H) fb[y * FB_W + x] = col;
-    }
-}
-
-static void rally_glide_dial(int player, const int points[4][2], const os_pixel *colour);
-static void dash_needle(int px, int py, int len, float angle, int colour)
-{
-    if (g_rally_glide_hud) {                             /* (S2_3DFX 0x4f2c8 is Rally's needle, at the same place) */
-        int points[4][2];
-        rally_needle_points(points, g_s, py, angle);
-        for (int i = 0; i < 4; i++) points[i][1] = rally_glide_hud_y(points[i][1]);
-        rally_glide_dial(0, points, NULL);
-        return;
-    }
-    float a = angle - 2.0f;
-    px *= g_s; py *= g_s; len *= g_s;
-    int tx = (int)((float)px + (float)len * sinf(a));
-    int ty = (int)((float)py - (float)len * cosf(a));
-    /* (Screamer 2's high-colour programs write the number itself as the pixel) */
-    const os_pixel col = os_game() == 2 && os_highcolor() ? os_pixel565((uint16_t)colour) : (uint8_t)colour;
-    dash_line(px, py, tx, ty, col);
-    float b = a + 1.5707964f;
-    dash_line((int)((float)px + sinf(b)), (int)((float)py - cosf(b)), tx, ty, col);
-    dash_line((int)((float)px - sinf(b)), (int)((float)py + cosf(b)), tx, ty, col);
-}
-
 /* one 1/50 s step of the needles' easing */
 static void dash_step(void)
 {
@@ -3345,7 +3207,6 @@ static int   g_dialog_sel, g_rpl_view = -1;
  */
 static struct { int on, sel, chan, track; float press, fade; } g_cd;
 static int     g_song_now;
-static void champ_darken(int x0, int y0, int w, int h);
 
 static void cd_open(void)
 {
@@ -3427,17 +3288,17 @@ static void cd_draw(float dt)
  * the game's memory (s2_hud).  Not here yet: the bend arrows (0x454fc), the other modes'
  * tables, the replay's and the end's screens.
  */
-static char g_s2_gt[64][40];        /* GAME.TXT's lines, the notes (*) left out: 0 1ST .. 3 4TH, 4 POSITION,
+char g_s2_gt[64][40];        /* GAME.TXT's lines, the notes (*) left out: 0 1ST .. 3 4TH, 4 POSITION,
                                        5 CONGRATULATIONS !, 11 REPLAY, 12 RACE AGAIN, 13 EXIT, 20 THIS LAP ... */
 #define g_s2_text (g_s2_gt + 20)    /* THIS LAP, TOTAL, BEST LAP, BEST TOTAL, BEST LAP!, WRONG WAY, POSITION, LAP */
-static float g_s2_dial_speed, g_s2_dial_revs;
-static float g_s2_end_t;            /* seconds since the player's car finished (0x133050) */
-static int   g_s2_end_sel;          /* the end's choice, from the left (0x13306c) */
+float g_s2_dial_speed, g_s2_dial_revs;
+float g_s2_end_t;            /* seconds since the player's car finished (0x133050) */
+int   g_s2_end_sel;          /* the end's choice, from the left (0x13306c) */
 static int   s2_champ_kept(s2_result *r);
-static int   g_s2_track;
-static char  g_s2_team[4][16] = { "CONDOR", "ANGELS", "WASP", "ZEUS" };     /* (STRINGS.TXT's, 0x127edc) */
+int   g_s2_track;
+char  g_s2_team[4][16] = { "CONDOR", "ANGELS", "WASP", "ZEUS" };     /* (STRINGS.TXT's, 0x127edc) */
 
-static void s2_hud_load(void)
+void s2_hud_load(void)
 {
     {
         static char str[260][40];
@@ -3468,7 +3329,7 @@ static void s2_hud_load(void)
  * colour itself, the nearest to 0.7 of that again.  (The routine builds a second table,
  * 0.6, for another use.)
  */
-static void s2_dark_box(int x, int y, int w, int h)
+void s2_dark_box(int x, int y, int w, int h)
 {
     const uint8_t *dark = g_s2_dark[0];
     s2_dark_make();
@@ -3508,17 +3369,17 @@ static int s2_text_px(int x, int y, const char *str, int font, int colour, int s
     g_hud_native = native;
     return w;
 }
-static int s2_text(int x, int y, const char *str, int font, int colour, int space)      /* 0x50f45 */
+int s2_text(int x, int y, const char *str, int font, int colour, int space)      /* 0x50f45 */
 {
     if (os_game() == 2 && s2_screen_hi() && !g_hud_native) return s2_text_px(x * 2, y * 2, str, font, colour, space, 1) / 2;
     return s2_text_run(x, y, str, font, colour, space, 1);
 }
-static int s2_text_wide(const char *str, int font, int space)                           /* 0x51020 */
+int s2_text_wide(const char *str, int font, int space)                           /* 0x51020 */
 {
     if (os_game() == 2 && s2_screen_hi() && !g_hud_native) return s2_text_px(0, 0, str, font, 0, space, 0) / 2;
     return s2_text_run(0, 0, str, font, 0, space, 0);
 }
-static void s2_text_centred(int y, const char *str, int font, int colour, int space)   /* 0x3327c */
+void s2_text_centred(int y, const char *str, int font, int colour, int space)   /* 0x3327c */
 {
     if (os_game() == OS_GAME_RALLY) {
         /* STARTL 0x2a990. The high-resolution programs (STARTH 0x2aa20) halve the width, double
@@ -3533,7 +3394,7 @@ static void s2_text_centred(int y, const char *str, int font, int colour, int sp
     s2_text((320 - s2_text_wide(str, font, space)) >> 1, y, str, font, colour, space);
 }
 
-static void s2_sprite_centred(int y, int n)              /* 0x333c1 */
+void s2_sprite_centred(int y, int n)              /* 0x333c1 */
 {
     if (n < 0 || n >= g_nspr) return;
     hud_sprite_draw((320 - (g_spr[n].w / g_s + g_spr[n].ox / g_s)) / 2 - g_spr[n].ox / g_s / 2, y, n);
@@ -3541,7 +3402,7 @@ static void s2_sprite_centred(int y, int n)              /* 0x333c1 */
 
 /* RACE AGAIN: this part once more, with its own two arguments (the track's directory and
    number) */
-static void s2_race_again(void)
+void s2_race_again(void)
 {
     char dir[64], num[16];
     snprintf(dir, sizeof dir, "build/dec/MAP%d", g_s2_track);
@@ -3871,7 +3732,7 @@ static int s2_pause_key(SDL_Keycode k)
     return 0;
 }
 
-static void s2_hud_draw(float dt)
+void s2_hud_draw(float dt)
 {
     s2_hud_state h;
     char buf[64];
@@ -5444,10 +5305,8 @@ static const menu_item g_page_records[] = {      /* the game's page 6: a track's
     { 31, 1, NULL, 0 }, { 32, 1, NULL, 0 }, { 33, 1, NULL, 0 }, { 34, 1, NULL, 0 }, { 35, 1, NULL, 0 }, { 36, 1, NULL, 0 },
 };
 
-static void champ_darken(int x0, int y0, int w, int h);
-
 /* 0x2d348: a track's records, over the track's loading picture (0x2c897: "load%d%c.pcx") */
-static void records_draw(const uint8_t *bg, int track, int sel)
+void records_draw(const uint8_t *bg, int track, int sel)
 {
     const track_records *r = &g_save.t[track];
     char buf[64];
@@ -5470,7 +5329,7 @@ static void records_draw(const uint8_t *bg, int track, int sel)
 }
 
 /* 0x2e4f8: ENTER YOUR NAME, the three letters and a dash under the one being set */
-static void name_draw(const uint8_t *bg, int pos)
+void name_draw(const uint8_t *bg, int pos)
 {
     char buf[16];
     if (bg) pic_put(bg, 0);
@@ -5612,7 +5471,7 @@ static int champ_enter(void)
     return ret;
 }
 
-static void champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 75% */
+void champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 75% */
 {
     x0 *= g_s; y0 = y0 * SY + g_oy; w *= g_s; h *= SY;
     for (int y = y0; y < y0 + h && y < FB_H; y++)
@@ -5628,7 +5487,7 @@ static const char *champ_line(int block, int line)
     return at < g_champ_block[block + 1] - 1 ? g_champ_text[at] : "";
 }
 
-static void champ_draw(const uint8_t *bg, int tick)
+void champ_draw(const uint8_t *bg, int tick)
 {
     champ_stage st = champ_stage_at(g_ch.stage);
     char buf[64];
@@ -7251,17 +7110,12 @@ void s2m_clear(uint8_t idx, int row, int rows)
     const int y = s2m_row(row), end = s2m_row(row + rows);
     os_pixels_fill(fb + y * FB_W, idx, (size_t)FB_W * (size_t)(end - y));
 }
-
-/* the engine's objects in its draw list (0x753a0), as s2_menu.h finds them, drawn by the
-   port's renderer over what is on the screen.  Meshes by container and name, loaded once;
-   their materials are the library the container had when the object was loaded. */
-#define S2M_MESHES 160
-static struct { char key[64]; mesh m; int ok; } g_s2m_mesh[S2M_MESHES];
-static int g_s2m_nmesh;
+struct s2m_mesh g_s2m_mesh[S2M_MESHES];
+int g_s2m_nmesh;
 /* the material libraries, by "CONTAINER/NAME" (a car's container has one for every car:
    AUTO1.MLB .. AUTO5.MLB); an object's is the one that was current when it was loaded */
-static struct { char lib[32]; int base,count; uint8_t *storage; } g_s2m_mlb[48];
-static int g_s2m_nmlb;
+struct s2m_mlb g_s2m_mlb[48];
+int g_s2m_nmlb;
 static char g_s2m_env[32];          /* "CONTAINER/NAME" of the reflections' map (0xae4e8), "" none */
 void s2m_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 */
 {
@@ -7284,7 +7138,7 @@ void s2m_materials_go(const char *cont, const char *name)
     if (!strcmp(lib, g_s2m_env)) { g_s2m_env[0] = 0; g_env_mat = -1; }
 }
 void s2m_materials_all_go(void) { g_s2m_env[0] = 0; g_env_mat = -1; }
-static const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
+const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
 {
     char key[64], file[160];
     snprintf(key, sizeof key, "%s/%s@%s", cont, name, lib);
@@ -7318,9 +7172,9 @@ static void s2m_turn(const int a[3], float m[3][3])
 /* A ROOM (0x4fca9 "map1" of the container: the options room, the car's garage ...): a scene
    built like a track's (MAPn.MMP / .UNR / .MLB, its backdrop MAPn.BCK), loaded as the race
    loads its track; its library is the materials' first (base 0), the objects' come after it */
-static scene g_s2m_scene;
-static sky   g_s2m_sky;
-static int   g_s2m_have_scene, g_s2m_have_sky;
+scene g_s2m_scene;
+sky   g_s2m_sky;
+int   g_s2m_have_scene, g_s2m_have_sky;
 void s2m_scene_load(const char *cont, const char *name)
 {
     char dir[64], file[160];
@@ -7550,7 +7404,7 @@ void s2m_race_go(int track)
 }
 
 /* the game's own menu, from its loop (0x38540) -- the port's first steps with it: OS_S2MENU3D=1 */
-static int s2_menu3d(void)
+int s2_menu3d(void)
 {
     setenv("OS_S2MENU3D", "1", 1);      /* (its races know they are its: their results go back to it) */
     g_focal_x = GAME_FOCAL * (float)g_s; g_focal_y = GAME_FOCAL * (float)SY;
@@ -7922,9 +7776,6 @@ static int s2_menu(void)
         SDL_Delay(8);
     }
 }
-
-#include "screamerrally/sr_race.h"
-#include "screamerrally/sr_menu.h"
 
 static int session(int argc, char **argv)
 {

@@ -22,6 +22,7 @@ set(OS_SOURCES
   src/common/picture.c
   src/common/art.c
   src/common/text.c
+  src/common/needle.c
   src/common/view.c
   src/common/materials.c
   src/common/raster.c
@@ -63,6 +64,27 @@ set(OS_SOURCES
   src/screamerrally/sr_sim_tables.c
   src/screamerrally/sr_menu_state.c
   src/screamerrally/sr_save_choice.c
+  src/screamerrally/sr_draw_world.c
+  src/screamerrally/sr_hud.c
+  src/screamerrally/sr_draw_effects.c
+  src/screamerrally/sr_hud_battle_result.c
+  src/screamerrally/sr_hud_scores.c
+  src/screamerrally/sr_hud_solo_result.c
+  src/screamerrally/sr_hud_split.c
+  src/screamerrally/sr_hud_timing.c
+  src/screamerrally/sr_menu.c
+  src/screamerrally/sr_menu_attract_draw.c
+  src/screamerrally/sr_menu_banks.c
+  src/screamerrally/sr_menu_league_report.c
+  src/screamerrally/sr_menu_records.c
+  src/screamerrally/sr_menu_scene_host.c
+  src/screamerrally/sr_pause_host.c
+  src/screamerrally/sr_race.c
+  src/screamerrally/sr_race_attack.c
+  src/screamerrally/sr_race_host.c
+  src/screamerrally/sr_race_loading.c
+  src/screamerrally/sr_save_host.c
+  src/screamerrally/sr_sound.c
 )
 
 add_executable(openscreamer ${OS_SOURCES})

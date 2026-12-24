@@ -1,3 +1,7 @@
+#ifndef OPENSCREAMER_SR_PAUSE_HOST_H
+#define OPENSCREAMER_SR_PAUSE_HOST_H
+
+#include <SDL.h>
 #include "screamerrally/sr_pause.h"
 
 /* 0x3d838, 0x3d37c and 0x3d2c0. The frontend supplies key edges, a
@@ -9,154 +13,8 @@ typedef struct {
     int pressed;
 } rally_pause_screen;
 
-static void rally_pause_begin(rally_pause_screen *screen, int championship, Uint32 ticks)
-{
-    rally_cd_toc toc=rally_ui->cd_toc;
-    int selected = snd_cd_track();
-    if (!selected) selected = screen->track;
-    int tray_open = rally_ui->cd_tray_open;
-    *screen = (rally_pause_screen){.active=1, .first_track=toc.first,.last_track=toc.last,
-                                   .track=selected, .tray_open=tray_open, .opened=ticks};
-    rally_pause_list(&screen->menu, championship, toc.enabled);
-}
+void rally_pause_begin(rally_pause_screen *screen, int championship, Uint32 ticks);
+int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 ticks, int volumes[2]);
+void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint32 ticks);
 
-static int rally_pause_input(rally_pause_screen *s, SDL_Keycode key, Uint32 ticks, int volumes[2])
-{
-    int enter = key == SDLK_RETURN || key == SDLK_KP_ENTER;
-    int escape = key == SDLK_ESCAPE || key == SDLK_PAUSE || key == SDLK_SPACE;
-    if (!s->player) {
-        int action = rally_pause_select(&s->menu, (key==SDLK_DOWN)-(key==SDLK_UP), enter, escape);
-        if (action == RALLY_CD_PLAYER) {
-            s->player = 1;
-            s->opened = ticks;
-            s->last_tick = ticks;
-            if (!s->tray_open && s->track < s->first_track) s->track = s->first_track;
-            if (!s->tray_open && s->track > s->last_track) s->track = s->last_track;
-            return RALLY_STAY_PAUSED;
-        }
-        if (action != RALLY_STAY_PAUSED) s->active = 0;
-        return action;
-    }
-    if (escape) {
-        s->active = 0;
-        return RALLY_RESUME;
-    }
-    if (key == SDLK_LEFT || key == SDLK_RIGHT) {
-        int button = s->button + (key == SDLK_RIGHT ? 1 : -1);
-        if (button >= 0 && button <= 6) {
-            s->button = button;
-            s->pressed = 0;
-        }
-    }
-    if (!enter) return RALLY_STAY_PAUSED;
-    s->pressed_at = ticks;
-    s->pressed = 1;
-    int playing = snd_cd_track() && !snd_cd_paused();
-    switch (s->button) {
-    case 0:
-        if (!s->tray_open) {
-            if (playing) snd_cd_pause(1);
-            else if (snd_cd_track()==s->track && snd_cd_paused()) snd_cd_pause(0);
-            else rally_cd_request(s->track,1);
-        }
-        break;
-    case 1:
-        if (s->tray_open) {
-            rally_cd_toc disc=cd_audio_rally_toc(rally_ui->cd_toc);
-            rally_ui->cd_toc=disc;
-            s->first_track=disc.first;
-            s->last_track=disc.last;
-            s->tray_open=disc.status==RALLY_CD_DATA_ONLY || disc.status==RALLY_CD_ABSENT;
-            if (!s->tray_open) s->track=s->first_track;
-        } else {
-            s->tray_open=1;
-            rally_cd_request(0,0);
-        }
-        rally_ui->cd_tray_open=s->tray_open;
-        break;
-    case 2: case 3: {
-        int track = s->track + (s->button==2 ? -1 : 1);
-        if (!s->tray_open && track>=s->first_track && track<=s->last_track) {
-            s->track = track;
-            rally_cd_request(playing ? track : 0,playing);
-        }
-        break;
-    }
-    case 4: case 5: {
-        /* One make code (including keyboard repeat) consumes this frame's
-         * 100 Hz delta. Further frames without a make leave the gain alone. */
-        Uint32 elapsed = ticks - s->last_tick;
-        int change = 480 * (int)(elapsed > 69 ? 69 : elapsed);
-        int value = volumes[s->channel] + (s->button == 5 ? change : -change);
-        volumes[s->channel] = value < 0 ? 0 : value > 32767 ? 32767 : value;
-        if (!s->channel) rally_cd_volume(volumes[0]);
-        s->last_tick = ticks;
-        break;
-    }
-    case 6:
-        s->channel ^= 1;
-        break;
-    }
-    return RALLY_STAY_PAUSED;
-}
-
-/* A bar is one pixel wide in every edition. The RGB565 programs use plain
- * green, yellow and red; the indexed ones take three palette colours. */
-static void rally_pause_bar(int x,int y0,int y1,int part)
-{
-    static const uint8_t indexed[4]={66,33,12,12};
-    static const uint16_t direct[4]={0x07e0,0xffe0,0xf800,0xf800};
-    const os_pixel colour=os_highcolor()?os_pixel565(direct[part]):indexed[part];
-    int low=y0*g_s,high=(y1+1)*g_s;
-    x*=g_s;
-    if(g_rally_glide_hud){
-        /* A Glide line leaves its last point out and lands one column to the left. */
-        low=rally_glide_hud_y(low);high=rally_glide_hud_y(y1*g_s);x--;
-    }
-    for(int y=low;y<high;y++)fb[y*FB_W+x]=colour;
-}
-
-static void rally_pause_draw(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
-{
-    Uint32 clock = s->player ? ticks-s->opened : ticks;
-    int blink = (clock & 32) != 0;
-    g_oy = 0;
-    s2_dark_box(0,0,320,FB_H/SY);
-    if (!s->player) {
-        int n = s->menu.count, top = 102 - 11*n;
-        for (int i=0;i<n;i++)
-            if (i!=s->menu.selected || blink)
-                s2_text_centred(top+22*i,rally_game_text[36+s->menu.rows[i]],0,1,2);
-        rally_hud_shade(80,94-11*n,160,22*n+12);
-        if (!blink) s2_text_centred(top+22*s->menu.selected,
-                                   rally_game_text[36+s->menu.rows[s->menu.selected]],0,1,2);
-        return;
-    }
-    s2_dark_box(0,0,320,FB_H/SY);
-    static const int button[7][3] = {{59,11,7},{83,12,8},{113,13,9},{137,14,10},
-                                     {167,18,16},{167,19,17},{217,21,20}};
-    hud_sprite_draw(28,40,6);
-    const int *sprite = button[s->button];
-    hud_sprite_draw(sprite[0],97,sprite[s->pressed && ticks-s->pressed_at<20 ? 1 : 2]);
-    for (int i=0; !s->tray_open && i<=s->last_track-s->first_track; i++) {
-        if (i+s->first_track == s->track && !blink) continue;
-        char label[16];
-        snprintf(label,sizeof label,"\3%d",i+s->first_track);
-        s2_text(64+13*(i<10?i:i-10),78+(i<10?0:7),label,5,4,2);
-    }
-    s->last_tick = ticks;
-    if (s->button > 3) {
-        s2_text(64,69,s->channel?"FX":"CD",5,2,2);
-        for (int i=0;i<volumes[s->channel]/1024;i++) rally_pause_bar(85+3*i,69,74,i/10);
-    }
-}
-
-/* STRT3FX places these on the 480 lines of its back buffer, like the race instruments. */
-static void rally_pause_paint(rally_pause_screen *s, const int volumes[2], Uint32 ticks)
-{
-    const int rows=g_3dfx_rows;
-    g_rally_glide_hud=rows && FB_H==480 && g_s==2;
-    if(g_rally_glide_hud)g_3dfx_rows=0;
-    rally_pause_draw(s,volumes,ticks);
-    g_3dfx_rows=rows;g_rally_glide_hud=0;
-}
+#endif

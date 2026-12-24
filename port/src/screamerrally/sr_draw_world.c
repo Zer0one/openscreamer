@@ -1,0 +1,96 @@
+/*
+ * sr_draw_world.c - Rally's walk through the scene.  Its order, its visibility, its projection
+ * of a polygon.
+ */
+
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#include "common/draw.h"
+#include "common/draw_frame.h"
+#include "common/mesh.h"
+#include "common/picture.h"
+#include "common/raster.h"
+#include "common/scene.h"
+#include "common/shadows.h"
+#include "common/view.h"
+#include "screamerrally/sr_draw_order.h"
+#include "screamerrally/sr_draw_transform.h"
+#include "screamerrally/sr_draw_world.h"
+
+typedef struct {
+    int id;
+    int tie;
+    int16_t weight;
+} rally_draw_entry;
+
+static int rally_draw_order(const void *left, const void *right)
+{
+    const rally_draw_entry *a = left, *b = right;
+    return a->weight == b->weight ? a->tie - b->tie : a->weight - b->weight;
+}
+
+void rally_draw_world(const camera *cam)
+{
+    static rally_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
+    int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
+    rally_rotation camera_axes = rally_rotation_make(angles), view = rally_rotation_inverse(&camera_axes);
+    const int16_t *turn = rally_turn_table[2047-angles[1]];
+    int far_z = g_rally_track_far, end = -far_z-4096;
+    rally_scene_axis xbounds=rally_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
+    rally_scene_axis zbounds=rally_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
+    const uint8_t *cells;
+    int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
+    uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
+    int extent = rally_view_bottom();
+    int center = g_mirror_pass ? (int)(extent*.65) : g_rally_projection_centre;
+    int count = 0;
+    for (int id = 0; id < g_scene->count + g_ncar; id++) {
+        int dynamic = id >= g_scene->count;
+        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+        if (!so->m || (dynamic ? so == g_hide || (g_hide && so->shadow_owner == g_hide) : !layer_wanted(so))) continue;
+        if (!dynamic) {
+            int x = so->cell & 255, z = so->cell >> 8;
+            if (x<xbounds.first_cell || x>xbounds.last_cell || z<zbounds.first_cell || z>zbounds.last_cell) continue;
+            uint32_t code = (uint32_t)z<<16 | (unsigned)x;
+            if (cell_count) {
+                while (cell_index<cell_count && scene_cell_word(cells+4*cell_index)<code) cell_index++;
+                if (cell_index==cell_count || scene_cell_word(cells+4*cell_index)!=code) continue;
+            }
+        }
+        scene_object shadow;
+        if (so->shadow_owner) {
+            if (!place_scene_shadow(&shadow,so,cam)) continue;
+            so = &shadow;
+        }
+        int dx = (int)so->x - (int)cam->x, dy = (int)so->y - (int)cam->y, dz = (int)so->z - (int)cam->z;
+        if (dynamic && !rally_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
+        uint32_t units=rally_scene_distance(dx,dy,dz);
+        const int delta[3] = {dx,dz,dy};
+        if (units>=range || !rally_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
+        /* The low word of the DOS sort key is the insertion offset. Within
+         * each cell layer 1 precedes layer 0. Dynamic effects follow scenery,
+         * then each driver's shadow is inserted just before its body. */
+        int tie;
+        if (dynamic) {
+            const scene_object *owner = so->shadow_owner;
+            int slot = id-g_scene->count;
+            if (owner || so->pose)
+                slot = MAX_CARS + 2*(owner ? (int)(owner-g_car) : slot) + (owner == NULL);
+            tie = INT32_MAX-3*MAX_CARS + slot;
+        } else {
+            tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
+        }
+        entries[count++] = (rally_draw_entry){id,tie,rally_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
+    }
+    qsort(entries, (size_t)count, sizeof *entries, rally_draw_order);
+    for (int i = 0; i < count; ++i) {
+        int id = entries[i].id;
+        int dynamic = id >= g_scene->count;
+        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+        g_ground_now = !dynamic && so->layer == 0;
+        draw_object(so,id,0,cam);
+    }
+    g_ground_now = 0;
+}
