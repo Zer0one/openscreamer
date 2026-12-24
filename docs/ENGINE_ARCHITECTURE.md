@@ -295,10 +295,28 @@ What still names SDL outside `host/sdl/`, and what waits for it:
 | Where | What | When |
 | --- | --- | --- |
 | `common/raster.c` | The second thread that fills triangles: a thread, semaphores, atomic numbers. Private to the file; `OS_ONETHREAD` does without it | A thread service of the host, or none, when a host needs it (A4) |
-| `main.c` | `SDL_main.h`: on Windows the program starts in SDL | The one loop in the host, A4 |
+| `main.c` | `SDL_main.h`: on Windows the program starts in SDL. `main.c` is the SDL host's own file since it holds the one loop | With the second host: it moves to `host/sdl/` |
 | `host/port.c` | The name of the variable `SDL_VIDEODRIVER`, in the Windows error box. It is SDL's own variable and is read from the environment, not from the options | The error messages in the host, A4 |
 
-The loops still ask for events and show pictures themselves; the host calls the engine only from A4.
+**The one loop, since the second step of A4** (24 December 2026). `main()` starts the games, then
+does one thing in a loop: a picture's worth of the game (`os_flow_frame`), and the picture on the
+screen (`host_show`). No other place shows a picture. The menus and races are still loops of
+their own, so they stand behind a bridge, `engine/flow.c`:
+
+- what `main()` did before (a part, the sound closed, the program's state put back, the part it
+  named) runs on one coroutine (3.7), unchanged and in the same order;
+- `host_present`, which every loop calls where its picture is finished, no longer shows it: it
+  stops the coroutine there. The host's loop shows the picture and goes on;
+- `os_go` and its jump moved from the SDL host to the bridge: they are the games' own way from
+  one part to the next, and now run on the coroutine's stack.
+
+Nothing a game does changed, and the calls to SDL come in the order they came before (the
+reference set records them). The events are still asked for by the loops themselves, and the
+clock is still asked, not told: both wait for the loops to become steps (A5).
+
+The bridge is in one file so that it can go: a loop that has become a step returns to the host by
+itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
+removed, and only Screamer 2's own menu keeps a coroutine, inside its engine.
 
 Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
 dummy video driver and test switches), later `libretro`, and `mister` if the archived host comes back
@@ -447,6 +465,11 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   Metal does when a command queue is made. On a stack that ends where its memory ends the walk
   runs off the end. The stack therefore ends a little below, and the room above stays zero.
 - The address checker is told of each change of stack.
+- **What runs on it**, since the second step of A4: the parts of the three games and the
+  launcher, behind the bridge of 3.3. Its stack is 8 MB, the size of a program's first thread on
+  macOS and Linux, of which only what is used becomes real memory. Measured with `OS_FLOWLOG=1`
+  over twenty seconds of each game's menu and of a race, under the reference set's recorder:
+  31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally.
 
 ## 4. The Libretro decision, looked at again
 
@@ -592,6 +615,7 @@ folders, `port/src/host/libretro` inside the fork becomes the natural place.
   declared `static` inside functions were not looked for, in any engine.
 - Nothing was built, run or measured for this document beyond the counts of 2.1. Sizes and hours
   are estimates.
-- The coroutine has still not been tried with this code.
+- The coroutine carries the whole program on macOS arm64 (3.7). It was not built for Linux or
+  Windows, and the whole program was not run as x86_64 (SDL2 is installed for arm64 only).
 - The identity set repeats for every part it covers (A0). It says nothing about a real screen's
   timing, physical controllers or how the sound is heard.

@@ -1,10 +1,8 @@
 /*
- * window.c - the window, its texture and the events every screen reads.  Showing a picture,
- * and going on to the program's next part (os_go).
+ * window.c - the window, its texture and the events every screen reads, and showing a picture.
  */
 
 #include <SDL.h>
-#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,8 +61,6 @@ player_input g_player[OS_PLAYERS];       /* what each player's controls keep fro
  * 1 / 2: window, renderer, the picture's texture -- the last one made again
  * when the picture's size changes).
  */
-jmp_buf *g_next_part;           /* where os_go() jumps back to: the loop in main() */
-
 
 int host_memory_mb(void)
 {
@@ -168,7 +164,7 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
     host_log_picture(rgb, width, rows);
 }
 
-void host_present(void)
+void host_show(void)
 {
     SDL_Renderer *ren = os_slot(1);
     SDL_RenderClear(ren);
@@ -200,15 +196,6 @@ int host_picture_place(int window[2], int picture[4])
     }
 #endif
     return 0;
-}
-
-/* run another part of the program next (a1 / a2: its arguments), from a clean
-   slate; does not come back */
-void os_go(int argc, const char *a1, const char *a2)
-{
-    glide_close();
-    os_next(argc, a1, a2);
-    longjmp(*g_next_part, 1);
 }
 
 int g_window_closed;

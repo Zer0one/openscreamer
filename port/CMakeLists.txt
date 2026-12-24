@@ -95,6 +95,7 @@ set(OS_SOURCES
   src/host/port.c
   src/engine/options.c
   src/engine/coroutine.c
+  src/engine/flow.c
   src/host/sdl/controls.c
   src/host/sdl/keys.c
   src/screamer2/s2_sim.c

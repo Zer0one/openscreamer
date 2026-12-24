@@ -167,12 +167,15 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 
 | File | What it has |
 | --- | --- |
-| `host/sdl/window.c` | The window, its texture and the events every screen reads. Showing a picture, and going on to the program's next part (os_go). Declared in `host/host.h`, which names no SDL. |
+| `host/sdl/window.c` | The window, its texture and the events every screen reads. Showing a picture (`host_show`, since A4 called by `main()`'s loop alone). Declared in `host/host.h`, which names no SDL. Going on to the next part (`os_go`) is in `engine/flow.c` since A4. |
 | `host/frame.c`, `.h` | A picture's turn in a race of Screamer or Screamer 2. Its time from the fine clock, showing it, the half-second fades, the test switches that hold the time still or keep pictures, and F5's frame rate. Until the second half of stage A3 `host/sdl/frame.c`; it names no SDL. |
 | `host/clock.c`, `.h` | New in stage A3: the one clock the games ask. The computer's, or a fixed one that moves by pictures and waits (`OS_CLOCK`), and the seed of what is drawn by lot. `host/sdl/clock.c` is SDL's clock and the switches read at the start. |
 | `host/sound.h`, `host/sdl/sound.c` | New in stage A3: the sound device. It asks the mixer for frames (`snd_frames`): SDL's thread on the computer's clock, the program's own thread on the fixed one. |
 | `host/log.c`, `.h` | New in stage A3: `OS_HOSTLOG`, a line for every picture shown and every quarter of a second of sound. |
 | `engine/options.c`, `.h` | New in stage A3: the options of a run, a table in place of the environment. |
+| `engine/engine.h` | New in stage A4: the contract between a host and a game, types only. |
+| `engine/coroutine.c`, `.h` | New in stage A4: a routine that stops in the middle and goes on later, by the system's own calls. |
+| `engine/flow.c`, `.h` | New in stage A4: the bridge. The games' parts one after another on a coroutine, a stop at each picture; `os_go`. What `main()` did until then. |
 | `host/sdl/keys.c`, `.h` | New in stage A3: SDL's keys and events turned into those of `engine/keys.h`, the only ones the games know. |
 | `host/settings.c`, `.h` | openscreamer.cfg and the picture's size. Reading and writing the settings, low or high resolution with the fall-back after a crash, the volumes. |
 | `common/art.c`, `.h` | Flat pictures from the games' files. PCX and the run-length PKC. |

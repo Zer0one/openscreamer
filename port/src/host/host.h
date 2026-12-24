@@ -1,6 +1,7 @@
 /*
  * host.h - what the games ask of the machine they run on: a window with one picture in it, the
- * keys, the mouse and what else happens to the window, and the way on to the program's next part.
+ * keys, the mouse and what else happens to the window.  (The way on to a game's next part is
+ * declared here too, and is the games' own: engine/flow.c.)
  *
  * Nothing here names SDL.  host/sdl/ answers it for a computer with a window (window.c); another
  * host -- a Libretro core, the MiSTer -- answers the same calls in its own way.  The controls a
@@ -48,7 +49,11 @@ void host_full_screen(void);            /* to the full screen, or back from it *
    screen has a palette can keep the two apart (show_pixel puts one through it). */
 int  host_picture(int width, int height);
 void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_t *palette);
+/* The picture handed over is finished.  A game says so, and stands still there until the host
+   has shown it and asks for the next (engine/flow.c: a game's loops are not steps yet). */
 void host_present(void);
+/* The host's own loop shows it: on the screen, with whatever wait the screen asks for. */
+void host_show(void);
 /* where the picture is in the window: x, y, width, height; 0: the host cannot tell */
 int  host_picture_place(int window[2], int picture[4]);
 
@@ -64,7 +69,7 @@ int  host_key_held(int place);          /* is it down now: a key by where it is,
 int  host_gui_held(void);               /* the Command or Windows key */
 void host_mouse_capture(int on);        /* the pointer is gone, and only its movements come */
 
-/* on with another part of the program (argc, its arguments a1, a2); does not come back */
+/* on with another part of the game (argc, its arguments a1, a2); does not come back (engine/flow.c) */
 void os_go(int argc, const char *a1, const char *a2);
 
 /* the frames a second, at the top left of whatever is on the screen */
