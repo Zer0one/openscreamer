@@ -2112,6 +2112,11 @@ wrong, and only text.
   pieces to a fixed 140000 units -- no key, no setting); `detail=low|mid|hi|ultra` in the
   settings file, default HI as the game's; `OS_DETAIL=0..3`.  The page has the game's six
   lines, and 96 letter cubes for the launcher's pages (the game: 80).
+- **DETAIL also chooses the track's SET** (`0x131ca` in STARTL, `0x131ce` in STARTH, found on
+  2026-12-24): `MAPnL.DAT` only at LOW, `MAPnH.DAT` at MID and above, whatever the picture's
+  size.  The port took H for 640x400 alone, so the low resolution had no turning helmet and no
+  BULLS board at the start of track 1 (192 objects and 809 records against 223 and 1164).  A
+  missing `MAPnH` is said on the terminal.
 - **What is under a point** (`track_under()`): the game stops at the FIRST face it finds
   -- nine cells in the order of the table at `0x1cec` (own, +x, −x, +z, −z, corners),
   run-0 records in stored order, the piece's FIRST block only, its bounding circle

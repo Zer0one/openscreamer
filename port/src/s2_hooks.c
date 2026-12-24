@@ -725,6 +725,17 @@ static void s2m_race_record(void)
     s2_master_set(I32(0x130d58));                        /* (the effects' volume, as the race's load sets it: 0x2e1f3) */
 }
 
+/* the detail of a race from the game's menu (0x130c54: 0 low, 1 medium, 2 high), before the race
+   part has a record of its own; -1: not from the menu */
+int s2_menu_detail(void)
+{
+    const s2_menu_kept_t *k = os_slot(9);
+    if (!k || !getenv("OS_FROM_MENU")) return -1;
+    int32_t d;
+    memcpy(&d, k->mem + (0x130c54 - S2_BASE), sizeof d);
+    return d < 0 ? 0 : d > 2 ? 2 : d;
+}
+
 /* and the best times: in the game one set of lists, in its settings file (0x1290bc..); a race
    from the game's menu starts with the menu's (the port's own file, openscreamer.s2records,
    follows them: it is what the port's plain menu reads) */

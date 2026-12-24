@@ -12626,7 +12626,21 @@ static int session(int argc, char **argv)
     float cam_height  = (argc > 6) ? (float)atof(argv[6]) : 600.0f;
     if (argc > 7) g_layer = atoi(argv[7]);
     char gfxdir[512];
+    /* the DETAIL option; OS_DETAIL=0..3 for one run */
+    g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
+#ifdef MISTER_HYBRID
+    if (g_detail == 3) g_detail = 2;
     snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c", track, g_s == 2 && g_yd == 1 ? 'H' : 'L');     /* (a wide picture has the low set's tracks) */
+#else
+    /* the track's set is the DETAIL's, not the picture's size, in STARTL and STARTH alike (0x131ca):
+       MAPnL only at LOW, MAPnH (more scenery) at MID and above */
+    if (os_game() == OS_GAME_SCREAMER) {
+        snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%dH/MAP%d.UNR", track, track);
+        const int full = g_detail > 0 && os_exists(gfxdir);
+        if (g_detail > 0 && !full) fprintf(stderr, "GFX/MAP%dH.DAT is not there: the track is drawn as at LOW detail\n", track);
+        snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c", track, full ? 'H' : 'L');
+    }
+#endif
     if (os_game() == 2) {
         /* SCREAMER 2: MAP<track><L|H><look><colours> (0x2e676).  The look is the track's
            condition & 1 (see g_s2_cond; tracks 5 and 7 have look 0 only); colours 1 = 256.
@@ -12635,23 +12649,22 @@ static int session(int argc, char **argv)
         if (g_s2_cond < 0 || g_s2_cond > 2) g_s2_cond = 0;
         if (g_s2_cond == 1 && (track == 5 || track == 7)) g_s2_cond = 0;      /* (they have no look 1) */
         /* the track's set is the DETAIL's, not the picture's size (0x2e676): L only at detail 0,
-           H otherwise -- and the race's detail is 2 (the options', 0x128a2c).  The two sets are
-           different pieces: other objects on the road itself, so other ground under the car.
-           OS_S2SET=L for the other; L too when there is no H container. */
+           H otherwise.  The two sets are different pieces: other objects on the road itself, so
+           other ground under the car.  OS_S2SET=L|H for one of them; L too when there is no H
+           container.  A race from the game's menu has the menu's own LEVEL OF DETAIL (the
+           record's 0x130c54); ULTRA, the port's, goes on from its highest. */
+        const int menu_detail = s2_menu_detail();
+        if (!getenv("OS_DETAIL") && menu_detail >= 0 && !(menu_detail == 2 && g_detail == 3)) g_detail = menu_detail;
         {
-            char set = getenv("OS_S2SET") ? getenv("OS_S2SET")[0] : 'H';
+            char set = getenv("OS_S2SET") ? getenv("OS_S2SET")[0] : g_detail > 0 ? 'H' : 'L';
             snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c%d1/MAP%d.MMP", track, set, g_s2_cond & 1, track);
             if (set != 'L' && !os_exists(gfxdir)) set = 'L';
             snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c%d1", track, set, g_s2_cond & 1);
         }
     }
 
-    /* the DETAIL option; OS_DETAIL=0..3 for one run, OS_DRAWDIST=<units> the
-       old test switch (no far plane, pieces out to that distance) */
-    g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
-#ifdef MISTER_HYBRID
-    if (g_detail == 3) g_detail = 2;
-#endif
+    /* how far the DETAIL draws; OS_DRAWDIST=<units> the old test switch (no far plane, pieces
+       out to that distance) */
     if (g_detail == 3) { g_far_z = 0.0f; g_drawdist = DRAWDIST_FAR; }
     else { g_far_z = g_detail == 2 ? 43808.0f : 27808.0f; g_drawdist = DRAWDIST_ORIGINAL; }
     if (getenv("OS_DRAWDIST")) { g_far_z = 0.0f; g_drawdist = (float)atof(getenv("OS_DRAWDIST")); }
