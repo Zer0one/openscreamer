@@ -310,27 +310,53 @@ void controls_rally_menu_bindings(int on)
     g_rally_menu_held = 0;
 }
 
+static const struct { unsigned mask; SDL_Keycode key; } g_rally_commands[] = {
+    {32, SDLK_ESCAPE}, {16, SDLK_RETURN}, {2, SDLK_DOWN}, {1, SDLK_UP},
+    {4, SDLK_LEFT}, {8, SDLK_RIGHT}, {64, SDLK_BACKSPACE}
+};
+#define RALLY_COMMANDS (sizeof g_rally_commands / sizeof *g_rally_commands)
+
+/* The arrows a result page has used (rally_consume_arrow), and when: what was
+   in the event queue already had set its byte before the page cleared it. */
+static unsigned g_rally_consumed;
+static Uint32 g_rally_consumed_at;
+
+static unsigned rally_command(SDL_Keycode key)
+{
+    for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
+        if (g_rally_commands[i].key == key) return g_rally_commands[i].mask;
+    return key == SDLK_KP_ENTER ? 16 : 0;
+}
+
+void controls_rally_consume(SDL_Keycode key)
+{
+    rally_consume_arrow(rally_command(key), &g_rally_consumed);
+    g_rally_consumed_at = SDL_GetTicks();
+}
+
+static void rally_make(const SDL_Event *ev)
+{
+    if (ev->type == SDL_KEYDOWN && SDL_TICKS_PASSED(ev->key.timestamp, g_rally_consumed_at + 1))
+        g_rally_consumed &= ~rally_command(ev->key.keysym.sym);
+}
+
 SDL_Keycode controls_rally_menu_key(SDL_Keycode event, int allow_accelerator)
 {
     if (!g_rally_menu_active || event == SDLK_F10 || event == SDLK_F11) return event;
-    static const struct { int mask; SDL_Keycode key; } commands[] = {
-        {32, SDLK_ESCAPE}, {16, SDLK_RETURN}, {2, SDLK_DOWN}, {1, SDLK_UP},
-        {4, SDLK_LEFT}, {8, SDLK_RIGHT}, {64, SDLK_BACKSPACE}
-    };
     const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
     controls_state sampled;
     const rally_binding *bank = g_rally_have_bank && g_rally_menu_device ? g_rally_bindings.bank[0] : NULL;
     if (bank) rally_custom_input(0, &sampled, keyboard);
-    int keys = 0;
-    for (unsigned i = 0; i < sizeof commands / sizeof *commands; ++i) {
-        if (keyboard[SDL_GetScancodeFromKey(commands[i].key)] || event == commands[i].key)
-            keys |= commands[i].mask;
-    }
-    if (event == SDLK_KP_ENTER || keyboard[SDL_SCANCODE_KP_ENTER]) keys |= 16;
+    unsigned keys = rally_command(event);
+    for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
+        if (keyboard[SDL_GetScancodeFromKey(g_rally_commands[i].key)]) keys |= g_rally_commands[i].mask;
+    if (keyboard[SDL_SCANCODE_KP_ENTER]) keys |= 16;
+    keys = rally_live_keys(keys, &g_rally_consumed);
+    if (rally_command(event) & g_rally_consumed) event = 0;
     int mask = rally_navigation_mask(bank, g_rally_words[0], keys,
                                      allow_accelerator, &g_rally_menu_held);
-    for (unsigned i = 0; i < sizeof commands / sizeof *commands; ++i)
-        if (mask == commands[i].mask) return commands[i].key;
+    for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
+        if (mask == (int)g_rally_commands[i].mask) return g_rally_commands[i].key;
     return keys || g_rally_menu_held ? 0 : event;
 }
 
@@ -462,7 +488,7 @@ static SDL_Keycode button_key(int button)
    up again: a menu that keeps the keys held (Screamer 2's) had the arrows
    stuck down -- the gearbox went back to AUTOMATIC as the stick came back to
    the middle, and the menus took keys nobody pressed (Danik, 2026-10-17). */
-int controls_poll(SDL_Event *ev)
+static int poll_controls(SDL_Event *ev)
 {
     static SDL_Keycode down_key[SDL_CONTROLLER_BUTTON_MAX], pending;
     if (!g_pad) pad_find();
@@ -523,4 +549,11 @@ int controls_poll(SDL_Event *ev)
         }
     }
     return 0;
+}
+
+int controls_poll(SDL_Event *ev)
+{
+    const int got = poll_controls(ev);
+    if (got) rally_make(ev);
+    return got;
 }

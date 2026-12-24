@@ -32,6 +32,9 @@ void controls_read(controls_state *out);
 int controls_rally_words(int player, int32_t words[6]);
 void controls_rally_menu_bindings(int on);
 SDL_Keycode controls_rally_menu_key(SDL_Keycode event, int allow_accelerator);
+/* A result page has moved its choice with this arrow: the key, and the ones beside it that
+   the original clears with it, are not seen again until their next make. */
+void controls_rally_consume(SDL_Keycode key);
 void controls_rally_second(controls_state *out);
 /* SDL_PollEvent, with the game controller's buttons turned into the keys the
    program already knows (see controls.c) */

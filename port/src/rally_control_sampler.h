@@ -72,6 +72,23 @@ static inline void rally_sample_bank(const rally_control_file *file, int player,
     }
 }
 
+/* The live key bytes at 0x3fef8, one bit a menu command. Every make code,
+ * a held key's repeats too, sets a byte (0x3fec4) and a break clears it.
+ * 0x3ff99 clears four bytes from the scan code of the arrow just used, so
+ * Left (0x4b) takes Right (0x4d) with it and Right takes Down (0x50). The
+ * keys stay unseen until their next make. */
+static inline void rally_consume_arrow(unsigned command, unsigned *consumed)
+{
+    if (command == 4) *consumed |= 4|8;
+    if (command == 8) *consumed |= 8|2;
+}
+
+static inline unsigned rally_live_keys(unsigned down, unsigned *consumed)
+{
+    *consumed &= down;
+    return down & ~*consumed;
+}
+
 /* STARTL 0x3045c / 0x302e0. A held binding consumes the poll even
  * when its menu command was already emitted on the previous frame. */
 static inline int rally_navigation_mask(const rally_binding bank[6], const int32_t words[6],

@@ -8,7 +8,9 @@ Of the 4,871 original Rally entries, 1,314 (26.98%) now have a documented role o
 
 ### Simultaneous arrows on the Battle result page
 
-F5.12 is reopened for the keyboard path. Starting on the second choice, press both arrows, release only Left, then release and press Right again. In all five DOS executables the selected indices are 0, 0, 0, 1. The native navigation and result routines produce 0, 1, 1, 1. STARTL 0x3ff99 clears four consecutive live scan bytes at the selected scan code, including Right when it consumes Left. The published keyboard snapshot changes on the next poll. The clear was measured at 125 in-bounds indices in each Rally image and Italian S2. The result test executes the original snapshot, navigation dispatcher and Battle choice branch. The native comparison uses the standalone command and result routines with a supplied sequence of key states. Installed virtual gamepad results remain covered separately. See `tools/verify_rally_result_chord.py` and `build/verification/rally-f0/{result-chord,runtime-services}.json`.
+F5.12 covers the keyboard path. Starting on the second choice, press both arrows, release only Left, then release and press Right again. In all five DOS executables the selected indices are 0, 0, 0, 1. STARTL 0x3ff99 clears four consecutive live scan bytes at the selected scan code, including Right when it consumes Left. The published keyboard snapshot changes on the next poll. The interrupt at 0x3fec4 writes 1 again for every make code, typematic repeats included, so a held key returns only through a new make.
+
+The port now keeps the consumed arrows until a newer key-down event, repeats included. `controls_rally_consume` is called by the one path that serves the four result pages, on a change of choice. `tools/verify_rally_result_chord.py` compares 973 key walks with the routines of each executable. `tools/verify_rally_result_keyboard.py` drives six sequences through a finished Battle in the built game: the previous build chose differently in two of them, and the corrected build gives the original choice in all six on the six installed profiles.
 
 ### Localized text and file services
 

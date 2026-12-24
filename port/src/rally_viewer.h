@@ -577,7 +577,10 @@ static int rally_viewer(int argc,char **argv)
                             play_replay=rally_battle_choice==0;
                         }
                     }else flags=rally_battle_result_event(&rally_battle_choice,event);
-                    if(rally_battle_choice!=before)rally_battle_blink_origin=SDL_GetTicks()-320;
+                    if(rally_battle_choice!=before){
+                        rally_battle_blink_origin=SDL_GetTicks()-320;
+                        controls_rally_consume(key);
+                    }
                     if(flags){
                         if(solo_result)rally_ui_save_attack(&rally_race_session);
                         if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally %s result: exit_flags=%d\n",arcade?"Arcade":championship?"Championship":solo_result?"Time Attack":"Battle",flags);
