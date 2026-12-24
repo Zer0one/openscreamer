@@ -166,7 +166,9 @@ port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
 port/src/screamer/s1_sim_drive.c     the player's car (header comment lists every game routine)
 port/src/common/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nuked OPL3, LGPL)
 port/src/host/host.h controls.h frame.h  window, picture, events, keys held; the car's controls; a race picture's turn: no SDL
-port/src/host/sdl/   window.c keys.c controls.c frame.c: SDL's answer to them (controls.c: keys, CONTROLS.CFG, controllers)
+port/src/host/clock.h sound.h log.h     the one clock (fixed with OS_CLOCK), the sound device, OS_HOSTLOG: no SDL
+port/src/host/sdl/   window.c keys.c controls.c clock.c sound.c: SDL's answer to them (controls.c: keys, CONTROLS.CFG, controllers)
+port/src/engine/options.h  the switches of a run, a table filled from the environment at the start (getenv / setenv in the code)
 port/src/engine/keys.h    the keys and events the games know (OS_KEY_, os_event)
 port/src/engine/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
 port/src/host/port.c      one-program glue, directories, containers, Windows differences
@@ -210,7 +212,8 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 `OS_MENU_KEYS="UDLREXS"`, `OS_MENU_STEPS`, `OS_POS=x,y,z` + `OS_HEADING`, `OS_YAW`,
 `OS_PITCH`, `OS_OVERHEAD`, `OS_INSPECT`, `OS_ANIMCLOCK`, `OS_SNDWAV=<file>`, `OS_SNDLOG`,
 `OS_MUSIC=n`, `OS_MUSICVOL`, `OS_SFXVOL`, `OS_SFXLP`, `OS_MUSICLOG`, `OS_PADTEST`,
-`OS_REPLAYCHECK`, `OS_CYCLETEST`, `OS_LOAD_SHOT`, `OS_FRAMELOG=1` (frames a second and the port's work on one); off-switches `OS_NOCARS NOOPP NOHUD
+`OS_REPLAYCHECK`, `OS_CYCLETEST`, `OS_LOAD_SHOT`, `OS_FRAMELOG=1` (frames a second and the port's work on one),
+`OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`; off-switches `OS_NOCARS NOOPP NOHUD
 NOTIMER NOPROPS NOANIMS NOSOUND NOMUSIC NOSPEECH NOREPLAY NOCRASH NOLEAN NOSNAP NOTIE
 NORUMBLE`; dumps `OS_WALLCHECK HOLES TRACKMASK WHATAT HITDUMP GROUNDDUMP OPPDUMP PROPDUMP
 MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.

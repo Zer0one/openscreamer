@@ -195,21 +195,65 @@ The only code that includes SDL or a system header:
 
 - `host/host.h` is the window, its picture, the events, the keys held and the mouse; `host/controls.h` the
   controls a car is driven with; `host/frame.h` a picture's turn in a race. None names SDL, and neither do the
-  files of the three games and of the launcher but for the clock. `host/sdl/` answers them.
+  files of the three games and of the launcher. `host/sdl/` answers them.
 - `engine/keys.h` has the keys and events. A key's number is Libretro's (`RETROK_`); no number of a key is
   written to a file, so settings and saves are as they were.
 - A picture is handed over as the engine drew it with its 256 colours beside it (`host_picture_put`): a host
   whose screen has a palette can keep the two apart (3.6).
 
+**In place since the second half** (the same day):
+
+- **One clock**, `host/clock.h`: milliseconds, a fine counter with its rate, a wait. The games ask it and
+  nothing else. With the computer's clock it is SDL's, read where it was read before. With `OS_CLOCK=<microseconds>`
+  it is a fixed clock that stands still while the program works and moves by that much with each picture shown,
+  by the time of each wait, and by a millisecond after 200,000 askings in a row (a loop that waits for time to
+  pass must end). Nothing waits for the real time then. `host/clock.c` has the rules and names no SDL: a host
+  without SDL gives the four `host_real_` functions, or sets the fixed clock and says when a picture was shown
+  (`host_clock_shown`).
+- **What the games draw by lot from the clock** — the number of a championship in Rally's menu and in Screamer
+  2's plain one — is asked as `host_chance()`: the clock's milliseconds as before, and on the fixed clock the same
+  plus the seed the host gave (`OS_SEED`), so a run repeats and another seed gives another draw.
+- **Sound on request**, `host/sound.h`: the mixer has `snd_frames(out, n)`, which makes the next n frames at
+  44100 Hz and keeps no clock of its own; the device belongs to the host. On the computer's clock SDL's thread
+  asks for 1024 frames at a time, as before. On the fixed clock the program's own thread makes, each time the
+  clock moves, exactly the frames of the time gone by (or whole blocks with `OS_SOUND_BLOCK`), so a picture's
+  sound is a known piece of the stream: what a Libretro core hands over once a frame.
+- **The options of a run**, `engine/options.h`: a table of names and values. The standalone fills it once from
+  the environment variables that begin with `OS_` or `OPENSCREAMER_` and from the command line; the code's
+  `getenv`, `setenv` and `unsetenv` read and write the table and nothing reaches the process around the program.
+  A host with options of its own fills it from those. `HOME`, `XDG_CONFIG_HOME`, `APPDATA` and SDL's own
+  `SDL_VIDEODRIVER` are still asked of the environment. A part of the program linked into a check that never
+  calls `os_init` has no table and reads the environment as before.
+- `host/frame.c` (a race picture's turn) and the frames-a-second counter name no SDL and left `host/sdl/`.
+- `OS_HOSTLOG=<file>` writes a line for every picture shown and every quarter of a second of sound, with the
+  hash the reference set uses (`host/log.h`). The whole reference set, run on the fixed clock with the sound taken
+  in blocks of 1024 frames, gives the reference's pictures, sound, files and printed text: the set no longer
+  needs a library put under the program for its clock and its sound, only for the keys and for a renderer where
+  there is no screen.
+
+Three traps met on the way, for whoever goes on:
+
+- What must outlive the parts and is small must come from `os_keep_calloc` or from the host's kept block. A small
+  block that a file makes for itself with `calloc` and never lets go can be turned into a static by the compiler
+  (clang at `-O2` did, in the options table), and the statics are put back between the parts.
+- The answers remembered by `os_getenv` (one per place that asks) are statics too: an option asked before the
+  program's state is saved is answered between the parts as it was then. No option read that early is changed
+  later today; A4, which ends the putting back, ends this.
+- Without a screen (SDL's dummy video driver) there is no renderer, no picture is ever shown and the fixed
+  clock moves by waits alone. A run that must show pictures there needs a host that takes them.
+
+**What A4 can build on.** The contract's Frame can be told the time (`host/clock.h` is the only source, and the
+fixed clock already moves by pictures); its Sound entry is `snd_frames`; its options are the table; a picture
+is handed over with its palette (`host_picture_put`); keys and events are the engine's own. What is missing is
+the loop itself: every part still asks for events, waits and shows pictures from inside its own loop.
+
 What still names SDL outside `host/sdl/`, and what waits for it:
 
 | Where | What | When |
 | --- | --- | --- |
-| Ten files of the three games (`s1_hud`, `s1_menu`, `s1_pause`, `s1_race`, `s1_race_loading`, `s2_menu_host`, `s2_menu_plain`, `sr_hud`, `sr_menu`, `sr_race`) | The clock and the waits; they include `SDL_timer.h` alone. Rally's menu and Screamer 2's plain one also take a championship's number from it. | One clock, second half of A3 |
-| `common/sound.c` | The sound device, which pulls from its own thread | Sound per frame, second half of A3 |
 | `common/raster.c` | The second thread that fills triangles: a thread, semaphores, atomic numbers. Private to the file; `OS_ONETHREAD` does without it | A thread service of the host, or none, when a host needs it (A4) |
 | `main.c` | `SDL_main.h`: on Windows the program starts in SDL | The one loop in the host, A4 |
-| `host/port.c` | The name of the variable `SDL_VIDEODRIVER`, in the Windows error box | The options table, second half of A3 |
+| `host/port.c` | The name of the variable `SDL_VIDEODRIVER`, in the Windows error box. It is SDL's own variable and is read from the environment, not from the options | The error messages in the host, A4 |
 
 The loops still ask for events and show pictures themselves; the host calls the engine only from A4.
 
