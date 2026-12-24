@@ -167,6 +167,7 @@ static int load_unr(mesh **out, const char *gfxdir, const char *stem, int *count
         if (!obj) continue;
         int result=rally ? mesh_load_rally_scenery_at(&unr_mesh[k],obj,len)
                                             : mesh_load_at(&unr_mesh[k],obj,len);
+        if (result == 0 && !rally && os_game() == 2) mesh_load_face_order(&unr_mesh[k],obj,len);
         if (result == 0)
             ok++;
         else

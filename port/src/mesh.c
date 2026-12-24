@@ -293,6 +293,13 @@ int mesh_load_rally_scenery_at(mesh *m, const uint8_t *buf, long len)
     return -1;
 }
 
+void mesh_load_face_order(mesh *m, const uint8_t *buf, long len)
+{
+    if (!load_face_rows(m,buf,len,0)) return;
+    free(m->ordered_faces); free(m->face_rows);
+    m->ordered_faces = NULL; m->face_rows = NULL;
+}
+
 static int mesh_load_bank(mesh *m, const uint8_t *buf, long len, int bank)
 {
     mesh_drop(m);                       /* loaded before (the menu's models): give the old arrays back */

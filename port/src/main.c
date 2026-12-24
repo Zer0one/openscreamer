@@ -163,7 +163,7 @@ static int g_ground_now, g_obj_sprite;               /* the object being drawn: 
 static unsigned char g_obj_carpet[4096 + MAX_OBJS + 8];   /* this picture: the object is a ground carpet (mesh.carpet) */
 static int   g_tiemark;                           /* OS_TIEMARK, a test (render_frame) */
 static float g_obj_d2[4096 + MAX_OBJS + 8];   /* this picture: camera to each object's own position, squared (by object id) */
-static struct { float distance2; int group, shadow, layered, vehicle, weight; } g_obj_painter[4096 + MAX_OBJS + 8];
+static struct { float distance2; int group, shadow, layered, vehicle, ordered, weight; } g_obj_painter[4096 + MAX_OBJS + 8];
 static uint8_t   g_smg[112 * 256];  /* MAPn.SMG, see raster_tri; Screamer 2 makes its own, of 112 rows (s2_blend_make) */
 static int       g_smg_rows = 64;
 static int       g_dbg_quad;        /* OS_S2PUFFQUAD: a test, the dust's square shown whole */
@@ -2094,7 +2094,7 @@ static int glide_order(const void *left, const void *right)
     if (ga != gb) return ga < gb ? -1 : 1;
     int sa = ia >= 0 && g_obj_painter[ia].shadow, sb = ib >= 0 && g_obj_painter[ib].shadow;
     if (sa != sb) return sb - sa;
-    if (ia == ib && !(ia>=0 && g_obj_painter[ia].vehicle)) {
+    if (ia == ib && !(ia>=0 && (g_obj_painter[ia].vehicle || g_obj_painter[ia].ordered))) {
         int ta = g_tri[a].m->type, tb = g_tri[b].m->type;
         int pa = ta == 128 ? 0 : ta == 160 ? 1 : material_blends(ta) ? 3 : 2;
         int pb = tb == 128 ? 0 : tb == 160 ? 1 : material_blends(tb) ? 3 : 2;
@@ -2656,7 +2656,9 @@ static void draw_object(const scene_object *so, int id, int pass,
     }
     const mesh *mm = so->m;
     const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite;
-    const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world);
+    const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world ||
+                              /* (S2_3DFX 0x838e5 takes the row by the eye's side as Rally's 0x81eb5 does) */
+                              (piece && os_renderer() && os_game() == 2));
     if (authored_vehicle && pass == 1) return;
     g_tex_phase = (so->phase < 0) ? (g_anim_clock & 0x3fff) : so->phase >> 2;
     g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
@@ -2692,6 +2694,7 @@ static void draw_object(const scene_object *so, int id, int pass,
         g_obj_ground[id] = (unsigned char)g_ground_now;
         g_obj_painter[id].distance2 = g_obj_d2[id];
         g_obj_painter[id].vehicle = authored_vehicle;
+        g_obj_painter[id].ordered = ordered_faces;
         g_obj_painter[id].group = id;
         g_obj_painter[id].shadow = so->shadow_owner != NULL;
         g_obj_painter[id].layered = so->pose != NULL || so->mat != NULL;

@@ -211,5 +211,7 @@ int mesh_vehicle_detail(float x, float y, float z, int mirror, int far_distance)
 int mesh_load_at(mesh *m, const uint8_t *buf, long len);
 void mesh_drop(mesh *m);
 int mesh_load_rally_scenery_at(mesh *m, const uint8_t *buf, long len);
+/* The authored face order of a loaded object; without one it keeps its faces as stored. */
+void mesh_load_face_order(mesh *m, const uint8_t *buf, long len);
 
 #endif /* SCREAMER_MESH_H */

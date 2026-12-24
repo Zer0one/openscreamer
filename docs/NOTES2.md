@@ -2734,6 +2734,10 @@ answers both games now.
   400 rows are brought to 480.
 - **Order in 3Dfx:** by distance less the model's bias, moving things 300 nearer (`0x83c2b`),
   equal ones in the order of the list.
+- **Order of the faces in 3Dfx:** a block of the track has sixteen rows of face order; the row is
+  taken by the side the eye is on (`0x838e5`, the same instructions as Rally's `0x81eb5`). Without
+  it a barrier in front of a mound on California went behind the mound. Checked with the DOS car
+  put at the same place. The software picture has its depth test and does not need the rows.
 - **Shadow in software:** the texture is stepped evenly along the screen, by the column writers,
   which keeps the dark middle longer.
 - **Smoke:** the side a puff goes to (`0x204af`) and the sparks (`0x2aeb9`) use the program's
