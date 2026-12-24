@@ -94,6 +94,7 @@ set(OS_SOURCES
   src/common/nuked/opl3.c
   src/host/port.c
   src/engine/options.c
+  src/engine/coroutine.c
   src/host/sdl/controls.c
   src/host/sdl/keys.c
   src/screamer2/s2_sim.c
@@ -267,6 +268,9 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_mesh_reach_test tests/mesh_reach.c src/common/mesh.c)
   target_include_directories(os_mesh_reach_test PRIVATE src)
   add_test(NAME mesh_reach COMMAND os_mesh_reach_test)
+  add_executable(os_coroutine_test tests/coroutine.c src/engine/coroutine.c)
+  target_include_directories(os_coroutine_test PRIVATE src)
+  add_test(NAME coroutine COMMAND os_coroutine_test)
   add_executable(os_player_input_test tests/player_input.c)
   target_include_directories(os_player_input_test PRIVATE src)
   target_compile_options(os_player_input_test PRIVATE -UNDEBUG)

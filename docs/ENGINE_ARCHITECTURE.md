@@ -421,6 +421,33 @@ Kept in the shared code, because they help every host: filling by two threads in
 loop without divisions in a row, the quick path for the track's pieces, the palette fades, the small mesh
 limits, the sound device at 44100 Hz, the shorter start check of the files.
 
+### 3.7 The coroutine
+
+A routine that stops in the middle and is gone on with later, on a stack of its own
+(`engine/coroutine.h`): what lets a loop that shows pictures stand behind a host that asks for one
+picture a call. Written on 24 December 2026, with the system's own calls and nothing to install:
+
+| Where | By | State |
+| --- | --- | --- |
+| macOS, arm64 and x86_64 | The POSIX contexts of libSystem (`makecontext`, `swapcontext`) | Built and run on arm64; the file's own check also as x86_64 under Rosetta and under the address checker |
+| Linux with glibc | The same calls of glibc | **Not built here** |
+| Windows | Fibers of kernel32 (`CreateFiberEx`, `SwitchToFiber`) | **Not built here** |
+
+- **Licence.** No code of another project: the calls belong to the system's C library, which the
+  program is linked to anyway.
+- **Why not another way.** A second thread that is handed the turn needs no change of stacks, but
+  SDL and macOS want the window's work on the program's first thread, and the loops call both. The
+  small library other cores use for this (libco, ISC) would do, and is code to copy in, with machine
+  code written out for each processor; so would a change of stacks of our own. Either can replace
+  `coroutine.c` without another file noticing.
+- **What it does not cover.** A C library without the contexts: musl, and Android before API 28.
+  Apple has marked the calls deprecated since macOS 10.6 and still ships them; the warning is
+  silenced in the one file.
+- **A trap, met and kept in the check.** A library may list its callers by walking up the stack;
+  Metal does when a command queue is made. On a stack that ends where its memory ends the walk
+  runs off the end. The stack therefore ends a little below, and the room above stays zero.
+- The address checker is told of each change of stack.
+
 ## 4. The Libretro decision, looked at again
 
 **Decided earlier on 24 December (LIBRETRO_READINESS, section 4), replaced by what follows:** way C — the existing flow on a
