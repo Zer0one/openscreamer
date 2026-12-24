@@ -255,7 +255,7 @@ static int rally_menu(void)
   rally_cd_volume(k->volume[0]);
   rally_cd_request(k->profile.choice.music && !k->cd_tray_open?k->menu_cd_track:0,1);
  }
- rally_record_page records;unsigned record_blink_origin=0;
+ rally_record_page records;unsigned record_blink_origin=0;Uint64 connection_until=0;
  if(getenv("OS_RALLY_ATTRACT_TRACE"))printf("Rally frontend: page=%d next_demo=%u\n",page,rally_ui_attract_index(k));
  const int menu_height=FB_H;
  rally_menu_bkk background={.owner=-1};
@@ -459,6 +459,7 @@ static int rally_menu(void)
    s2_sprite_centred(2,13);
    for(int i=0;i<3;i++)if(i!=sel || (menu_ticks&32))
     s2_text_centred(70+20*i,rally_strings[93+i],1,1,2);
+   if(menu_ticks>=connection_until)k->message[0]=0;
    if(k->message[0])s2_text_centred(180,k->message,3,3,2);
   }
   else if(page==1 || page==14 || page==15){
@@ -740,19 +741,24 @@ static int rally_menu(void)
    }continue;
   }
   if(page==RALLY_MENU_MULTIPLAYER){
-   k->message[0]=0;
-   if(key==SDLK_ESCAPE){page=0;sel=3;}
+   if(key==SDLK_ESCAPE){page=0;sel=3;k->message[0]=0;}
    else if(key==SDLK_UP && sel>0)sel--;
    else if(key==SDLK_DOWN && sel<2)sel++;
    else if(key==SDLK_RETURN || key==SDLK_KP_ENTER || key==SDLK_SPACE){
     if(sel==0){
+     k->message[0]=0;
      for(int i=0;i<2;i++){
       battle_choices[i]=k->profile.choice;
       battle_choices[i].automatic=!k->profile.manual[i];
      }
      battle_player=1;name_idle=30.f;page=17;
      rally_name_init(&name_entry,k->profile.name);
-    }else snprintf(k->message,sizeof k->message,"%s %s",rally_strings[23],rally_strings[24]);
+    }else{
+     /* 0x318b8 and 0x31951: no network, no serial port. 0x31b91 shows the
+      * text for five seconds whatever is pressed. */
+     snprintf(k->message,sizeof k->message,"%s",rally_strings[sel==1?96:101]);
+     connection_until=menu_ticks+500;
+    }
    }
    continue;
   }
