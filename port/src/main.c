@@ -1,8 +1,7 @@
 /*
  * main.c - OpenScreamer: the program with a window.  One start, then the host's one loop: a
  * picture's worth of the game in hand, asked through the contract (engine/engine.h), and the
- * picture shown.  Screamer Rally answers by its own table (screamerrally/sr_engine.c);
- * Screamer and Screamer 2 by one for both, below, until each has its own.
+ * picture shown.
  */
 
 #include <SDL_main.h>          /* on Windows the program starts in SDL, which calls main() */
@@ -23,26 +22,25 @@
 /*
  * THE GAMES AS THE HOST KNOWS THEM: by a table of entries each (engine/engine.h).
  *
- * Screamer Rally has its own (screamerrally/sr_engine.c).  Screamer, Screamer 2 and the
- * chooser, whose pages are still Screamer's menu, share the one below until each has one: it
- * is the bridge again (engine/flow.h), over the parts of both, so that going from one of the
- * two to the other stays inside it as it was.
+ * Screamer (screamer/s1_engine.c) and Screamer Rally (screamerrally/sr_engine.c) have their
+ * own; the chooser's pages are still shown by Screamer's menu, so it is behind Screamer's.
+ * Screamer 2 has the one below until it has its own: the bridge again (engine/flow.h).
  */
 static int rest_part(int argc, char **argv)
 {
     part_begin(argc, argv);
-    return os_game() == OS_GAME_SCREAMER2 ? s2_part(argc, argv) : s1_part(argc, argv);
+    return s2_part(argc, argv);
 }
 static os_instance *rest_start(const os_start *how)
 {
-    return (os_instance *)os_flow_start(rest_part, 1u << OS_GAME_SCREAMER | 1u << OS_GAME_SCREAMER2, how);
+    return (os_instance *)os_flow_start(rest_part, 1u << OS_GAME_SCREAMER2, how);
 }
 static void rest_frame(os_instance *game, const os_frame_in *in, os_frame_out *out) { (void)in; os_flow_frame((os_flow *)game, out); }
 static void rest_sound(os_instance *game, int16_t *frames, int count) { (void)game; snd_frames(frames, count); }
 static void rest_stop(os_instance *game) { os_flow_stop((os_flow *)game); }
 
 static const os_engine rest_engine = {
-    0, "Screamer and Screamer 2",
+    OS_GAME_SCREAMER2, "Screamer 2",
     rest_start, rest_frame, rest_sound,
     NULL, NULL, NULL,
     rest_stop
@@ -50,7 +48,7 @@ static const os_engine rest_engine = {
 
 static const os_engine *engine_of(int game)
 {
-    return game == OS_GAME_RALLY ? &sr_engine : &rest_engine;
+    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &rest_engine : &s1_engine;
 }
 
 /*

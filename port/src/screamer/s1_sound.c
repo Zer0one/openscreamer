@@ -214,7 +214,6 @@ void s1_sound_load(const char *data, int track)
         volumes_apply(0.0f);
         if (getenv("OS_SNDLOG")) printf("music: track %d plays MUSIC%d.HMP\n", track, n);
     }
-    if (os_once(2)) atexit(snd_close);
 }
 
 void s1_sound_restart(void)

@@ -1,20 +1,79 @@
 /*
- * s1_engine.c - Screamer's parts, one after another.  With no arguments the intro, or the
- * menu; with a track on the command line a race on it.  A part names the next (os_next) and
- * ends; main() begins that one from the program's untouched state.
+ * s1_engine.c - Screamer as a host knows it: the entries of the contract (engine/engine.h),
+ * and behind them the game's parts, one after another.
+ *
+ * THE ENTRIES.  The menu (s1_menu_run) and the race (s1_race) are still loops that show their
+ * own pictures, so start, frame and stop are the bridge's (engine/flow.h): the parts run on a
+ * coroutine and `frame` goes on to the next picture.  The pages that choose the game and set
+ * its options (launcher/) are shown by Screamer's menu, so they are this engine's too: when
+ * another game is chosen there, the flow ends and `frame` tells the host which.
+ *
+ *   start   nothing runs yet; the first frame begins the first part
+ *   frame   to the next picture of the menu, the intro or the race in hand
+ *   sound   the mixer's frames (common/sound.c): the effects, the voice, the music chip
+ *   save    not yet (stage A6)
+ *   stop    the bridge's: sound closed, the program's memory and variables put back.  So
+ *           nothing here asks to be called at the program's end (atexit)
+ *
+ * What stays over a stop is what Screamer keeps between its own parts: the options its menu
+ * left for the race (OS_CAR, OS_INTRO_DONE ...).
+ *
+ * A PART.  With no arguments the intro, or the menu; with a track on the command line a race
+ * on it.  A part names the next (os_next) and ends; the bridge begins that one from the
+ * program's untouched state.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/content_profile.h"
+#include "engine/engine.h"
+#include "engine/flow.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "common/sound.h"
 #include "screamer/s1_engine.h"
 #include "screamer/s1_menu.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_loading.h"
 #include "screamer/s1_save.h"
+
+/* a part as the bridge runs it: what every part begins with, then Screamer's own */
+static int part(int argc, char **argv)
+{
+    part_begin(argc, argv);
+    return s1_part(argc, argv);
+}
+
+static os_instance *start(const os_start *how)
+{
+    return (os_instance *)os_flow_start(part, 1u << OS_GAME_SCREAMER, how);
+}
+
+static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
+{
+    (void)in;                               /* (the loops ask the clock themselves and always draw: engine.h) */
+    os_flow_frame((os_flow *)game, out);
+}
+
+static void sound(os_instance *game, int16_t *frames, int count)
+{
+    (void)game;
+    snd_frames(frames, count);
+}
+
+static void stop(os_instance *game)
+{
+    os_flow_stop((os_flow *)game);
+}
+
+const os_engine s1_engine = {
+    OS_GAME_SCREAMER, "Screamer",
+    start, frame, sound,
+    NULL, NULL, NULL,
+    stop
+};
 
 int s1_part(int argc, char **argv)
 {

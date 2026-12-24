@@ -318,8 +318,8 @@ clock is still asked, not told: both wait for the loops to become steps (A5).
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,
 over Rally's two parts alone; `sound` is the mixer's routine; the save entries wait for A6.
-Screamer, Screamer 2 and the chooser, whose pages are still Screamer's menu, share one table
-in `main.c` until each has its own. Leaving a game for the chooser, or the chooser for a game,
+Screamer, Screamer 2 and the chooser, whose pages are still Screamer's menu, shared one table
+in `main.c` until each had its own. Leaving a game for the chooser, or the chooser for a game,
 now goes through the host when Rally is on either side: `frame` says which game is next
 (`OS_FRAME_GAME`), the host stops the one and starts the other. The calls are the ones that were
 made between two parts before, in the same order.
@@ -344,6 +344,11 @@ A race takes the processor time, cycles and instructions it took before, in the 
 (seven alternated runs each, old, new and old again). The program's end has one cost more: the
 last game is stopped like any other, so the program's data, 55 MB, are put back once more,
 about 27 million instructions.
+
+**Screamer behind its table** (`screamer/s1_engine.c`, the same day), on Rally's model: the
+bridge over its two parts, and over the chooser's pages, which its menu shows. So the chooser
+and a game chosen there are two engines now, and the host stops the one and starts the other,
+for Screamer 2 as for Rally. Its request to be called at the program's end went.
 
 **The model for the other two.** For Screamer and for Screamer 2, one commit each:
 

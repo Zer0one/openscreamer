@@ -198,7 +198,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `common/viewer.c`, `.h` | The look round a track: a ride along the lap and, with `-d`, on foot or flying, from above. The port's own, what is left of the track viewer the port began as; a race of either game runs inside it. Also the camera of a single picture (`--shot`). |
 | `screamer/s1_draw.c`, `.h` | Screamer's walk through the scene, and the cars' models. |
 | `screamer/s1_draw_smoke.c`, `.h` | The smoke of Screamer's tyres and crashes. |
-| `screamer/s1_engine.c`, `.h` | Screamer's parts, one after another: the intro or the menu, or a race on the track of the command line. |
+| `screamer/s1_engine.c`, `.h` | Screamer's entries for a host (since A4), and its parts, one after another: the intro or the menu, or a race on the track of the command line. |
 | `screamer/s1_hud.c`, `.h` | Screamer's race screen. |
 | `screamer/s1_hud_cockpit.c`, `.h` | Screamer's dashboard and the cockpit picture. |
 | `screamer/s1_menu.c`, `.h` | Screamer's menu. Its loop also shows the launcher's two pages (`launcher/launcher_pages.c`). |
