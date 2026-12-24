@@ -802,8 +802,9 @@ static uint32_t FUN_000b743d(uint32_t v, uint32_t buf, uint32_t radix)
 #define FUN_000b5e08(...) 0
 #define HOOK_b5fa4
 #define FUN_000b5fa4(...) 0
-#define HOOK_b66e0
-#define FUN_000b66e0(...) 0
+#define HOOK_b66e0                     /* the network opened: 0 = done. There is none, so the page writes the game's own
+                                          "network not started" for five seconds, as DOS does without IPX (0x3bf06) */
+#define FUN_000b66e0(...) 1
 #define HOOK_b68c5
 #define FUN_000b68c5(...) 0
 #define HOOK_b7356
