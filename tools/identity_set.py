@@ -11,6 +11,11 @@ keys from a script, every picture and every quarter of a second of sound as a ha
 left, what it printed. A run is therefore the same on every try and does not wait for real time.
 On a difference both builds run again up to it, and the two pictures are kept side by side.
 
+A check works in build/scratch/identity, which it makes and empties itself (tools/identity/scratch.py):
+only the scenarios that differ stay, up to --limit, and results.txt; --keep keeps them all. The
+next check clears what the last one left. A reference is never replaced: record refuses one that is
+there, move it away or name another.
+
 Everything recorded comes from the player's own copy of the games and stays in build/ (ignored).
 macOS only.
 """
@@ -30,6 +35,7 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from identity.scenarios import scenarios          # noqa: E402
+from identity.scratch import Scratch               # noqa: E402
 
 KEYS = dict(U='Up', D='Down', L='Left', R='Right', E='Return', X='Escape')
 
@@ -190,8 +196,12 @@ def tested(args, cases, run):
     order = sorted(cases, key=lambda c: -args.times.get(c['name'], 5))
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futures = {pool.submit(run, c): c for c in order}
-        for f in concurrent.futures.as_completed(futures):
-            yield futures[f], f.result()
+        try:
+            for f in concurrent.futures.as_completed(futures):
+                yield futures[f], f.result()
+        except BaseException:                      # (Ctrl-C too: do not begin those that wait)
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
 
 
 def chosen(args):
@@ -206,10 +216,10 @@ def chosen(args):
 def record(args):
     ref = args.reference
     binary = args.binary.resolve()
+    if not args.only and (ref / 'runs').exists():
+        sys.exit(f'{ref} is a reference already: move it away, or name another folder with --reference')
     ref.mkdir(parents=True, exist_ok=True)
     kept = ref / 'openscreamer'
-    if not args.only:
-        shutil.rmtree(ref / 'runs', ignore_errors=True)
     if not args.only or not kept.exists():
         shutil.copy2(binary, kept)
     elif hashlib.sha256(binary.read_bytes()).digest() != hashlib.sha256(kept.read_bytes()).digest():
@@ -245,45 +255,57 @@ def check(args):
     if not (ref / 'runs').is_dir():
         sys.exit(f'no reference in {ref}: run "record" with the build to compare with')
     lib = recorder(ref.parent)
-    out = args.output
-    mark = out / 'made-by-identity_set'
-    if out.exists():
-        if any(out.iterdir()) and not mark.exists():
-            sys.exit(f'{out} holds something else: name another folder with --output')
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    mark.touch()
+    work = Scratch(args.output, args.limit * 1000000, (ref, args.data, ROOT / 'port', ROOT / 'tools'))
+    try:
+        return compare(args, work, ref, binary, lib)
+    finally:
+        work.close()
+
+
+def compare(args, work, ref, binary, lib):
+    results = work.entry('results.txt').open('w')
+    work.done.add('results.txt')
+
+    def say(text):
+        print(text, flush=True)
+        results.write(text + '\n')
+        results.flush()
     began, differ = time.monotonic(), []
     cases = chosen(args)
     absent = [c['name'] for c in cases if not (ref / 'runs' / c['name'] / 'exit').exists()]
     cases = [c for c in cases if c['name'] not in absent]
 
     def one(case):
-        old, new = ref / 'runs' / case['name'], out / case['name']
+        old, new = ref / 'runs' / case['name'], work.entry(case['name'])
         play(case, binary, lib, args.data, new, ref / 'fixtures')
         said, first = differences(old, new)
         if said and first is not None and not args.quick:
-            pair = out / 'pictures'
+            pair = work.entry('pictures')
+            work.done.add('pictures')
             pair.mkdir(exist_ok=True)
             for which, b in (('kept', ref / 'openscreamer'), ('new', binary)):
-                again = out / f"again-{case['name']}-{which}"
+                again = work.entry(f"again-{case['name']}-{which}")
                 play(case, b, lib, args.data, again, ref / 'fixtures', pick=[first])
                 for p in (again / 'out').glob('f*.png'):
                     p.rename(pair / f"{case['name']}-{first}-{which}.png")
-                shutil.rmtree(again)
-        if not said:
-            shutil.rmtree(new)
+                work.drop(again.name)
+        if said or args.keep:
+            work.keep(case['name'])
+        else:
+            work.drop(case['name'])
         return said
     for case, said in tested(args, cases, one):
         if said:
             differ.append(case['name'])
-            print(f"DIFFERS {case['name']}\n    " + '\n    '.join(said), flush=True)
+            say(f"DIFFERS {case['name']}\n    " + '\n    '.join(said))
         elif args.verbose:
-            print(f"same    {case['name']}", flush=True)
+            say(f"same    {case['name']}")
     for name in absent:
-        print(f'NOT IN THE REFERENCE {name}')
-    print(f"{len(cases) - len(differ)} of {len(cases)} scenarios the same, {len(differ)} differ, {time.monotonic() - began:.0f} s"
-          + (f'; details in {out}' if differ else ''))
+        say(f'NOT IN THE REFERENCE {name}')
+    if work.short:
+        say(f'over --limit {args.limit} MB: {work.short} scenarios without their pictures')
+    say(f"{len(cases) - len(differ)} of {len(cases)} scenarios the same, {len(differ)} differ, {time.monotonic() - began:.0f} s"
+          + (f'; details in {work.path}' if differ else ''))
     return 1 if differ or absent else 0
 
 
@@ -294,15 +316,18 @@ def main():
     p.add_argument('--data', type=Path, default=Path(os.environ.get('OPENSCREAMER_GAMES', ROOT / 'build/games')),
                    help='the folder with screamer, screamer2 and screamerrally (default: $OPENSCREAMER_GAMES, build/games)')
     p.add_argument('--reference', type=Path, default=ROOT / 'build/identity/reference')
-    p.add_argument('--output', type=Path, default=ROOT / 'build/identity/check')
+    p.add_argument('--output', type=Path, default=ROOT / 'build/scratch/identity', help='the folder a check works in and empties (default: build/scratch/identity)')
+    p.add_argument('--keep', action='store_true', help='keep every scenario\'s files, not only of those that differ')
+    p.add_argument('--limit', type=int, default=500, metavar='MB', help='of what is kept; over it the pictures of a scenario go (default: 500)')
     p.add_argument('--short', action='store_true', help='the short version')
     p.add_argument('--only', help='only the scenarios whose name has this pattern')
     p.add_argument('--jobs', type=int, help='runs at the same time (default: processors less three)')
     p.add_argument('--quick', action='store_true', help='do not run again for the pictures')
     p.add_argument('--verbose', action='store_true')
     args = p.parse_args()
-    for name in ('data', 'reference', 'output'):
+    for name in ('data', 'reference'):
         setattr(args, name, getattr(args, name).resolve())
+    args.output = args.output.absolute()           # (not resolved: a link is refused, not followed)
     times = args.reference / 'times.json'
     args.times = json.loads(times.read_text()) if times.exists() else {}
     if args.what == 'list':
