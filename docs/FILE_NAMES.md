@@ -2,8 +2,8 @@
 
 On 24 December 2026 the files of `port/src/` got one scheme for the three games
 ([ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md), 3.4). The dated records (NOTES, NOTES2, the
-assessments) keep the names of their day; this table leads from those to today's. `main.c` stays
-where it was until it is cut by game and task. Names are relative to `port/src/`.
+assessments) keep the names of their day; this table leads from those to today's. `main.c` is
+cut by game and task since; the second table says what went where. Names are relative to `port/src/`.
 
 The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/rally_...`; they are
 `screamerrally/sr_...` since, with the rest of the name unchanged.
@@ -152,3 +152,66 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `unr.c` | `common/unr.c` |
 | `unr.h` | `common/unr.h` |
 | `vehicle_lean.h` | `common/series/lean.h` |
+
+## Where the parts of `main.c` went
+
+Stage A2, 24 December 2026. The routines and their variables moved as they were, with their names; `main.c`
+keeps `main` and `session`. To find a routine of an older note, search its name.
+
+| File | What it has |
+| --- | --- |
+| `host/sdl/window.c`, `.h` | The window, its texture and the events every screen reads. Showing a picture, F5's frame rate, and going on to the program's next part (os_go). |
+| `host/settings.c`, `.h` | openscreamer.cfg and the picture's size. Reading and writing the settings, low or high resolution with the fall-back after a crash, the volumes. |
+| `common/art.c`, `.h` | Flat pictures from the games' files. PCX and the run-length PKC. |
+| `common/backdrop.c`, `.h` | The backdrop behind the track. |
+| `common/draw.c`, `.h` | An object of the scene: placed, turned, its faces sent to the filler. |
+| `common/draw_frame.c`, `.h` | One picture of the world. The backdrop, then the scene as the running game walks it. |
+| `common/materials.c`, `.h` | MAPn.MLB, the materials and their textures, and the palettes. |
+| `common/needle.c`, `.h` | The needles of the dials. Used by the three games' dashboards. |
+| `common/path.c`, `.h` | The road's centre line, for the cameras and the robot driver. |
+| `common/picture.c`, `.h` | The picture: its size, its memory, its palette. Where flat things are put, the fades as it is shown, and writing it to a file. |
+| `common/raster.c`, `.h` | The triangle filler. The list of a scene's triangles, the two threads that fill it, the depth rules, the see-through table, and the hand-over to the 3Dfx interface. |
+| `common/rumble.c`, `.h` | The controller's two motors. The port's own; the strengths are each game's. |
+| `common/shadows.c`, `.h` | A car's shadow as an object of the scene. |
+| `common/splines.c`, `.h` | The tables of the .DTR files and the .SPL splines. |
+| `common/text.c`, `.h` | Fonts and sprites. Loading them, in 256 colours and in 65K, and drawing text and sprites with them. |
+| `common/track.c`, `.h` | What is under a point of the track. The drivable ground, its height and slope, the walls. |
+| `common/view.c`, `.h` | The camera and the lens. From the world to the view, how far the view reaches, the level of detail. |
+| `screamer/s1_draw.c`, `.h` | Screamer's walk through the scene, and the cars' models. |
+| `screamer/s1_draw_smoke.c`, `.h` | The smoke of Screamer's tyres and crashes. |
+| `screamer/s1_hud.c`, `.h` | Screamer's race screen. |
+| `screamer/s1_hud_cockpit.c`, `.h` | Screamer's dashboard and the cockpit picture. |
+| `screamer/s1_menu.c`, `.h` | Screamer's menu, and today the launcher's pages in it. |
+| `screamer/s1_menu_intro.c`, `.h` | Screamer's introduction race with its credits. |
+| `screamer/s1_menu_records.c`, `.h` | The pages with lists. Records, the name, the championship's standings. |
+| `screamer/s1_menu_scene.c`, `.h` | The three-dimensional room of Screamer's menu, its letters made of cubes. |
+| `screamer/s1_pause.c`, `.h` | Screamer's CD player and its question at the end of a race. |
+| `screamer/s1_race.c`, `.h` | The state of a race of Screamer. Its mode, clocks and laps, the track's own numbers, and starting it again. |
+| `screamer/s1_race_attack.c`, `.h` | Time attack and its ghost. |
+| `screamer/s1_race_camera.c`, `.h` | Screamer's cameras. The player's views, the flight from one to the next, and the trackside cameras. |
+| `screamer/s1_race_loading.c`, `.h` | The loading screen before a race. |
+| `screamer/s1_replay.c`, `.h` | Screamer's replay. The controls of a race, written and read. |
+| `screamer/s1_save.c`, `.h` | Screamer's records, the name and the kept replays as files. |
+| `screamer/s1_save_champ.c`, `.h` | Screamer's championship. Its stages, points and leagues, and its file. |
+| `screamer/s1_sim_ai.c`, `.h` | The opponents. Their splines, their speeds, the running order. |
+| `screamer/s1_sim_collision.c`, `.h` | Cars against cars, and the four wheels on the ground. |
+| `screamer/s1_sim_markers.c`, `.h` | The lap's markers and the gates of the slalom. Laps, the countdown and its bonus, the bends' commentary. |
+| `screamer/s1_sim_player.c`, `.h` | The player's car around its physics (s1_sim_drive.c). Controls, body, wheels, walls, crashes, and what the controller feels of them. |
+| `screamer/s1_sim_props.c`, `.h` | The objects beside the road that can be hit, and the moving scenery. |
+| `screamer/s1_sound.c`, `.h` | Screamer's sounds. Engines, tyres, knocks, scenery, and the commentary. |
+| `screamer2/s2_draw.c`, `.h` | Screamer 2's race as it is seen. Cars, smoke, sparks, obstacles, the cameras and the mirror. |
+| `screamer2/s2_hud.c`, `.h` | Screamer 2's race screen. Its texts, its dark boxes, the instruments and the end's lists. |
+| `screamer2/s2_hud_attract.c`, `.h` | The texts over Screamer 2's attract race. |
+| `screamer2/s2_hud_cockpit.c`, `.h` | The dashboard of Screamer 2's view from inside. |
+| `screamer2/s2_menu_host.c`, `.h` | What stands under Screamer 2's own menu. The game's routines (s2_menu.h) ask here for pictures, texts, rooms, keys and time. |
+| `screamer2/s2_menu_plain.c`, `.h` | The port's plain menu for Screamer 2. Track and car, the set-up page, the championship's report (OS_S2PLAINMENU=1). |
+| `screamer2/s2_pause.c`, `.h` | Screamer 2's pause screen, with its CD player. |
+| `screamer2/s2_race.c`, `.h` | A race of Screamer 2. Its start, its steps, what a picture needs of the state, its rumble. |
+| `screamer2/s2_save.c`, `.h` | Screamer 2's championship and the cars' set-ups as files. |
+| `screamer2/s2_test.c`, `.h` | Screamer 2's test reports. What is on the screen, beside a screenshot. |
+| `screamer2/s2_world.c`, `.h` | What Screamer 2's routines ask of the track. Its ground and its walls. |
+| `screamerrally/sr_draw_world.c`, `.h` | Rally's walk through the scene. Its order, its visibility, its projection of a polygon. |
+| `screamerrally/sr_hud.c`, `.h` | Rally's race screen: its instruments, times, positions and end lists (out of `sr_draw_effects.h`). |
+| `launcher/launcher_settings.c`, `.h` | The launcher's choices. Game, edition, renderer and picture size, and their file. |
+
+Rally's headers that were compiled inside `main.c` are `.c` files with a header each: `sr_draw_effects`, `sr_hud_battle_result`, `sr_hud_scores`, `sr_hud_solo_result`, `sr_hud_split`, `sr_hud_timing`, `sr_menu`, `sr_menu_attract_draw`, `sr_menu_banks`, `sr_menu_league_report`, `sr_menu_records`, `sr_menu_scene_host`, `sr_pause_host`, `sr_race`, `sr_race_attack`, `sr_race_host`, `sr_race_loading`, `sr_save_host`, `sr_sound`.

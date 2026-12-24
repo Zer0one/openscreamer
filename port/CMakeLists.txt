@@ -34,6 +34,7 @@ set(OS_SOURCES
   src/common/rumble.c
   src/common/draw.c
   src/common/draw_frame.c
+  src/launcher/launcher_settings.c
   src/screamer/s1_draw.c
   src/screamer/s1_draw_smoke.c
   src/screamer/s1_save.c
@@ -50,6 +51,12 @@ set(OS_SOURCES
   src/screamer/s1_replay.c
   src/screamer/s1_pause.c
   src/screamer/s1_sound.c
+  src/screamer/s1_menu_scene.c
+  src/screamer/s1_save_champ.c
+  src/screamer/s1_menu_records.c
+  src/screamer/s1_menu.c
+  src/screamer/s1_menu_intro.c
+  src/screamer/s1_race_loading.c
   src/screamer2/s2_world.c
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c

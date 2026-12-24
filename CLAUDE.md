@@ -158,7 +158,9 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
-port/src/main.c      materials, rasteriser, cameras, race, HUD, menus, modes (most of it)
+port/src/main.c      main() and session(): the order of the parts, the race loop of Screamer and Screamer 2
+port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
+                     (what came from main.c and where it is: the second table of `docs/FILE_NAMES.md`)
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
 port/src/screamer/s1_sim_drive.c     the player's car (header comment lists every game routine)
 port/src/common/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nuked OPL3, LGPL)

@@ -208,7 +208,10 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 | `port/src/launcher/` | Game choice, options, the CONTROLS page; standalone only |
 
 **In place since stage A1** (24 December 2026), for the files that existed; the old names are in
-[FILE_NAMES.md](FILE_NAMES.md). `main.c` holds what stage A2 distributes.
+[FILE_NAMES.md](FILE_NAMES.md). **Stage A2** (same day) moved the contents of `main.c` into them, but for
+`main` and `session`: the split of `session`'s loop is what is left of it. Three places still know more than one
+game: `common/draw_frame.c` calls the scene walk of the running game, `screamer/s1_menu.c` has the launcher's
+pages in Screamer's menu loop, and `session`.
 
 A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
 the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
@@ -235,8 +238,8 @@ The one clash is settled: Rally's lap and split rules, once `rally_race.c`, are 
 `sr_race.h` is the race's flow, once `rally_viewer.h`.
 
 Left for the later stages, because a move changes no code: `common/sound.c` and
-`host/port.c` still mix host and services; the contents of `sr_draw_effects.h` (scene and
-instruments) are cut in A2.
+`host/port.c` still mix host and services; the files of A2 share
+what were `main.c`'s variables through their headers, about 280 of them, until A4 to A6 give each engine its state.
 
 Function and variable names are not part of A1 and A2. Rally's begin with `rally_`, most of Screamer 2's
 with `s2_`, `s2m_`, `s2p_` or `s2r_`, Screamer's have no prefix. They become `s1_`, `s2_` and `sr_` in A4,
