@@ -10,6 +10,9 @@ endif()
 
 # -fno-math-errno: sqrtf() and the like as the processor's own instruction
 add_compile_options(-Wall -Wextra -O2 -fno-math-errno)
+# Where a routine happens to begin costs or gains up to 4 % of a race: an unrelated change moved
+# them, and the same instructions took more cycles.  On a boundary of their own they stay equal.
+add_compile_options(-falign-functions=32)
 
 # SDL2, not SDL3
 find_package(PkgConfig REQUIRED)
