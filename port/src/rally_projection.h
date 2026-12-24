@@ -30,6 +30,25 @@ static inline void rally_project_words(int64_t vx,int64_t vy,int64_t depth,
     xy[1]=(int16_t)(centre+((int32_t)(-vy*reciprocal)>>shift));
 }
 
+/* The face test in block space uses the eye shifted by the block's center, so
+ * a car seen from its own bonnet lists panels that are turned away on screen.
+ * The software span writers leave such a polygon empty. STRT3FX tests vehicle
+ * faces before Glide (0xce3ac..0xce402): the first three packed corners, twice
+ * the signed area, drawn down to -20. Its mirror and the scenery skip the test. */
+static inline int rally_face_turned_away(const float points[][3], int count, int glide)
+{
+    if (glide) {
+        int x[3], y[3];
+        for (int i = 0; i < 3; ++i) { x[i] = (int)points[i][0]; y[i] = (int)points[i][1]; }
+        return (int64_t)(x[0]-x[1])*(y[0]-y[2])-(int64_t)(y[0]-y[1])*(x[0]-x[2]) < -20;
+    }
+    double area = 0;
+    for (int i = 1; i + 1 < count; ++i)
+        area += ((double)points[i][0]-points[0][0])*((double)points[i+1][1]-points[0][1]) -
+                ((double)points[i][1]-points[0][1])*((double)points[i+1][0]-points[0][0]);
+    return area < 0;
+}
+
 /* Bounds are tested on DOS packed words before the viewport lookup.
  * Some material writers preserve the Y in the leftmost packed vertex
  * until after the horizontal subtraction (START65H 0xda01c). */

@@ -2431,6 +2431,8 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
             prj=screen;
             in=clipped;
         }
+        if (glide ? !g_mirror_pass && id >= 0 && g_obj_painter[id].vehicle : 1)
+            if (rally_face_turned_away(prj,nc,glide)) return;
         if (glide) for (int k = 0; k < nc; k++)
             rally_glide_viewport(prj[k],g_mirror_pass,FB_W,g_rally_projection_rows);
     }
