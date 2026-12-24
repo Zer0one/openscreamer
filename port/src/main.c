@@ -126,7 +126,6 @@ static int g_clip[4] = { 0, 320, 0, 200 };     /* where flat things may be drawn
 #define ASPECT 1.2f
 
 #define MAX_SAMPLES 8192
-#define NEAR_Z      24.0f     /* near clip plane, world units */
 
 #define COL_SKY_FALLBACK 0xFF161320u
 #define COL_GROUND       0xFF23282Eu
@@ -713,6 +712,15 @@ static void res_init(void)
 }
 
 static float g_focal_x, g_focal_y;
+/* Screamer 2's engine divides by the depth + 128 (S2_3DFX 0xcbce1 with the word at 0x7b8fc, -128
+ * while it runs) and cuts at depth 0. Screamer 1's port divides by the depth itself. */
+static float g_lens_back, g_near_z = 24.0f;
+static void lens_set(int s2, float focal)
+{
+    g_lens_back = s2 ? 128.0f : 0.0f;
+    g_near_z = s2 ? 0.0f : 24.0f;
+    g_focal_x = focal * (float)g_s;
+}
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
 static SDL_Texture *g_s2m_tex;                       /* (... and its picture while it runs) */
 #ifdef MISTER_HYBRID
@@ -749,7 +757,7 @@ static void tall_follow(void)
         g_s = wide ? 2 : 1; g_yd = wide ? 2 : 1;
         FB_W = 320 * g_s; FB_H = 200 + g_tall;
         g_clip[1] = FB_W;
-        g_focal_x = GAME_FOCAL * (float)g_s; g_focal_y = GAME_FOCAL * (float)SY;
+        lens_set(os_game() == 2, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
         race_art_load();
     }
     FB_H += tall - g_tall;
@@ -1492,7 +1500,7 @@ static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
 {
     tri_job j;
     j.soft_face = NULL;
-    j.ia = 1.0f / a->z; j.ib = 1.0f / b->z; j.ic = 1.0f / c->z;
+    j.ia = 1.0f / (a->z + g_lens_back); j.ib = 1.0f / (b->z + g_lens_back); j.ic = 1.0f / (c->z + g_lens_back);
     j.ax = FB_W * 0.5f + a->x * g_focal_x * j.ia;
     j.ay = g_cy - a->y * g_focal_y * j.ia;
     j.bx = FB_W * 0.5f + b->x * g_focal_x * j.ib;
@@ -2319,14 +2327,14 @@ static void draw_poly_view(const vtx *in, int n, const material *m, int id)
     fade_for(in, n);
     for (int k = 0; k < n; k++) {
         const vtx *p = &in[k], *q = &in[k + 1 < n ? k + 1 : 0];
-        int pin = p->z >= NEAR_Z, qin = q->z >= NEAR_Z;
+        int pin = p->z >= g_near_z, qin = q->z >= g_near_z;
         if (pin) out[no++] = *p;
         if (pin != qin) {
-            float t = (NEAR_Z - p->z) / (q->z - p->z);
+            float t = (g_near_z - p->z) / (q->z - p->z);
             vtx *o = &out[no++];
             o->x = p->x + (q->x - p->x) * t;
             o->y = p->y + (q->y - p->y) * t;
-            o->z = NEAR_Z;
+            o->z = g_near_z;
             o->u = p->u + (q->u - p->u) * t;
             o->v = p->v + (q->v - p->v) * t;
         }
@@ -2673,7 +2681,7 @@ static void draw_object(const scene_object *so, int id, int pass,
        corner is 1.61 times as far out as it is deep, whichever way it leans */
     {
         const float out = sqrtf(vc.x * vc.x + vc.y * vc.y) - so->radius, deep = vc.z + so->radius;
-        if (!g_rally_paint_world && out > (deep + (g_rally_race_projection ? 128.f : 0.f)) * 1.7f) return;
+        if (!g_rally_paint_world && out > (deep + (g_rally_race_projection ? 128.f : g_lens_back)) * 1.7f) return;
     }
     if (sorted && pass == 0 && !(has[id] & 2)) return;
 
@@ -2763,11 +2771,12 @@ static void draw_object(const scene_object *so, int id, int pass,
                     if (g_rally_race_projection) {
                         seen_out[vi] = rally_project_cached(x, y, z, seen_prj[vi]);
                     } else {
-                        seen_out[vi] = (unsigned char)((z < NEAR_Z) | (far_z > 0.0f && z >= far_z) << 1 |
-                                                       (x > z * side) << 2 | (x < -z * side) << 3 |
-                                                       (y > z * top) << 4 | (y < -z * bottom) << 5);
-                        if (z >= NEAR_Z) {
-                            const float iz = 1.0f / z;
+                        const float deep = z + g_lens_back;
+                        seen_out[vi] = (unsigned char)((z < g_near_z) | (far_z > 0.0f && z >= far_z) << 1 |
+                                                       (x > deep * side) << 2 | (x < -deep * side) << 3 |
+                                                       (y > deep * top) << 4 | (y < -deep * bottom) << 5);
+                        if (z >= g_near_z) {
+                            const float iz = 1.0f / (z + g_lens_back);
                             seen_prj[vi][0] = half_w + x * g_focal_x * iz;
                             seen_prj[vi][1] = g_cy - y * g_focal_y * iz;
                             seen_prj[vi][2] = iz;
@@ -3116,11 +3125,12 @@ static void draw_object(const scene_object *so, int id, int pass,
                         if (g_rally_race_projection) {
                             q_out[vi] = rally_project_cached(x, y, z, q_prj[vi]);
                         } else {
-                            q_out[vi] = (unsigned char)((z < NEAR_Z) | (g_far_z > 0.0f && z >= g_far_z) << 1 |
-                                                        (x > z * q_side) << 2 | (x < -z * q_side) << 3 |
-                                                        (y > z * q_top) << 4 | (y < -z * q_bottom) << 5);
-                            if (z >= NEAR_Z) {
-                                const float iz = 1.0f / z;
+                            const float deep = z + g_lens_back;
+                            q_out[vi] = (unsigned char)((z < g_near_z) | (g_far_z > 0.0f && z >= g_far_z) << 1 |
+                                                        (x > deep * q_side) << 2 | (x < -deep * q_side) << 3 |
+                                                        (y > deep * q_top) << 4 | (y < -deep * q_bottom) << 5);
+                            if (z >= g_near_z) {
+                                const float iz = 1.0f / (z + g_lens_back);
                                 q_prj[vi][0] = FB_W * 0.5f + x * g_focal_x * iz;
                                 q_prj[vi][1] = g_cy - y * g_focal_y * iz;
                                 q_prj[vi][2] = iz;
@@ -3271,9 +3281,9 @@ static void draw_guides(void)
     for (int i = 0; i < g_guide_n; i++) {
         vtx v;
         to_view(g_guide[i], &v);
-        if (v.z < NEAR_Z) continue;
-        int x = (int)(FB_W * 0.5f + v.x * g_focal_x / v.z);
-        int y = (int)(g_cy - v.y * g_focal_y / v.z);
+        if (v.z < g_near_z) continue;
+        int x = (int)(FB_W * 0.5f + v.x * g_focal_x / (v.z + g_lens_back));
+        int y = (int)(g_cy - v.y * g_focal_y / (v.z + g_lens_back));
         if (x < 1 || y < 1 || x >= FB_W - 1 || y >= FB_H - 1) continue;
         const uint8_t col = pal_near(0xffff00);
         fb[y * FB_W + x] = col;
@@ -8018,8 +8028,8 @@ static void s2_hud_draw(float dt)
         vtx v;
         to_view(w, &v);
         if (v.z > 1.0f && v.z <= 20000.0f) {
-            const float f = g_focal_x / (float)g_s;
-            const int lx = (int)(160.0f + v.x * f / v.z) - 10, ly = (int)(g_cy / (float)SY - v.y * f / v.z) - 12;
+            const float f = g_focal_x / (float)g_s / (v.z + g_lens_back);
+            const int lx = (int)(160.0f + v.x * f) - 10, ly = (int)(g_cy / (float)SY - v.y * f) - 12;
             if (lx > -20 && lx < 320 && ly > -16 && ly < g_vh / SY) { LAY_TOP(); hud_sprite_draw(lx, ly, 0x26); }
         }
     }
@@ -12687,10 +12697,7 @@ static int session(int argc, char **argv)
         trackside_init(data, track);
     }
 
-    /* SCREAMER 2's lens is wider: 112 where Screamer's is 128 -- measured, not read: the port's
-       picture of the very state of one of the original's (tools/s2replay.py's script, the same
-       camera to the unit) was 1 / 0.871 the size about the same eye line (NOTES2 S2-5y) */
-    g_focal_x = (getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : os_game() == 2 ? 112.0f : GAME_FOCAL) * (float)g_s;
+    lens_set(os_game() == 2, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
     g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
 #ifdef MISTER_HYBRID
     g_in_race = 1;
