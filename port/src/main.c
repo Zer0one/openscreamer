@@ -10108,7 +10108,7 @@ static void champ_draw(const uint8_t *bg, int tick)
         hud_text(0xf6, 0x30, champ_line(3, 0), 0, 0xf, 1);
         int y = 0x3e;
         for (int i = 0; i < 6; i++, y += 0xe) {
-            snprintf(buf, sizeof buf, "\x01%d", i + 1);
+            snprintf(buf, sizeof buf, "-%d-", i + 1);
             hud_text(0x26, y, buf, 0, 0xf, 1);
             if (g_ch.pos[i] == -1) {
                 hud_text(0x58, y, "\x01-", 0, 0xf, 1);
