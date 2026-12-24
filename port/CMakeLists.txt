@@ -19,6 +19,9 @@ set(OS_SOURCES
   src/main.c
   src/host/sdl/window.c
   src/host/settings.c
+  src/common/picture.c
+  src/common/art.c
+  src/common/text.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
