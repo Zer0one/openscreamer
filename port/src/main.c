@@ -34,6 +34,7 @@ static int session(int argc, char **argv);
 int main(int argc, char **argv)
 {
     os_init(argc, argv);
+    host_begin();
     os_state_save();
     static jmp_buf back;                     /* (static: it is put back with everything else, and set again below) */
     for (;;) {

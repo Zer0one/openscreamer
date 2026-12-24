@@ -2,9 +2,14 @@
  * clock.h - the one clock.  No game reads the time anywhere else: every wait, every step that
  * follows the time and every blinking light asks here, and the host answers.
  *
- * Nothing here names SDL.  host/sdl/clock.c answers with the computer's clock; a host that is
- * called once a picture -- a Libretro core, the MiSTer, a check that has to repeat -- answers
- * with a clock that goes on by one picture's time when a picture is shown (the fixed clock).
+ * Nothing here names SDL.  There are two clocks behind it (clock.c):
+ *
+ *   the computer's   the time as it passes: what a player plays by.  The host supplies it
+ *                    (host/sdl/clock.c: SDL's).
+ *   the fixed one    time stands still, and goes on by one picture's worth when a picture is
+ *                    shown and by what a wait asks for.  For a host that is called once a
+ *                    picture and counts the time itself -- a Libretro core, the MiSTer's
+ *                    fields -- and for checks: a run on it is the same every time.
  */
 #ifndef OPENSCREAMER_HOST_CLOCK_H
 #define OPENSCREAMER_HOST_CLOCK_H
@@ -15,5 +20,27 @@ uint64_t host_ms(void);              /* whole milliseconds; where it starts is t
 uint64_t host_fine(void);            /* the same time counted finely ... */
 uint64_t host_fine_rate(void);       /* ... this many to the second */
 void     host_wait(unsigned ms);     /* let this much time go by */
+
+/* A number nobody can foresee, for what a game draws by lot (a championship's): in play the
+   clock's milliseconds, as the games always took them.  On the fixed clock the same clock with
+   the host's seed added: the same seed, the same draws. */
+uint32_t host_chance(void);
+
+/* ---- for the host ---- */
+
+/* From now on the fixed clock: `step_us` microseconds a picture, `seed` for host_chance.  To be
+   called before the program's first part (it outlives the parts only then). */
+void     host_clock_fixed(uint64_t step_us, uint32_t seed);
+int      host_clock_is_fixed(void);
+void     host_clock_shown(void);     /* a picture was shown: the host's present says so */
+/* the fixed clock's `ms` milliseconds after its start are over: 1 once, when they are (0: no end) */
+void     host_clock_end(uint64_t ms);
+int      host_clock_ended(void);
+
+/* the computer's clock, by the host that has one */
+uint64_t host_real_ms(void);
+uint64_t host_real_fine(void);
+uint64_t host_real_fine_rate(void);
+void     host_real_wait(unsigned ms);
 
 #endif

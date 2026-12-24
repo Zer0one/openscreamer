@@ -17,6 +17,8 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 
 set(OS_SOURCES
   src/main.c
+  src/host/clock.c
+  src/host/log.c
   src/host/sdl/clock.c
   src/host/sdl/window.c
   src/host/sdl/frame.c

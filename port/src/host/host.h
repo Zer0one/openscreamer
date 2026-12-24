@@ -25,6 +25,9 @@ extern player_input g_player[OS_PLAYERS];
 extern jmp_buf *g_next_part;
 extern int g_window_closed;
 
+/* once, before the program's first part: what the run asks of the host itself (host/clock.h) */
+void host_begin(void);
+
 /* what the machine is: its memory in megabytes, 0 if it does not say */
 int  host_memory_mb(void);
 /* The tests run without a screen: is this run one of them -- asked for at the start, and in fact,

@@ -14,6 +14,7 @@
 #include "engine/render_format.h"
 #include "host/clock.h"
 #include "host/host.h"
+#include "host/log.h"
 #include "host/port.h"
 #include "host/sdl/keys.h"
 #include "common/glide/gpu_backend.h"
@@ -164,6 +165,7 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
     for (int i = 0; i < width * rows; i++) rgb[i] = show_pixel(pixels[i], palette);
     SDL_UpdateTexture(os_slot(2), NULL, rgb, width * (int)sizeof(uint32_t));
+    host_log_picture(rgb, width, rows);
 }
 
 void host_present(void)
@@ -172,6 +174,14 @@ void host_present(void)
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, os_slot(2), NULL, NULL);
     SDL_RenderPresent(ren);
+    host_log_shown();
+    host_clock_shown();
+    if (host_clock_ended()) {                    /* OS_CLOCK_END: as if the window were closed */
+        SDL_Event quit;
+        memset(&quit, 0, sizeof quit);
+        quit.type = SDL_QUIT;
+        SDL_PushEvent(&quit);
+    }
 }
 
 int host_picture_place(int window[2], int picture[4])

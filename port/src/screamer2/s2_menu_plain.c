@@ -336,7 +336,7 @@ int s2_menu(void)
                     memset(champ->points, 0, sizeof champ->points);
                     champ->on = 1; champ->league = league; champ->race = 0; champ->report = 0;
                     champ->left = league < 2 ? league : 2;
-                    champ->number = (unsigned)(uint32_t)host_ms() | 1u;
+                    champ->number = (unsigned)host_chance() | 1u;
                     champ->team = v[L_TEAM]; champ->model = v[L_CAR];
                     return s2_champ_race(champ);
                 }
