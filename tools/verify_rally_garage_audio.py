@@ -80,7 +80,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         lib=Path(work)/'garage.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','-o',lib],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','-o',lib],check=True)
         native=C.CDLL(str(lib)).rally_garage_input
         base=section('rally')[1]
         rows={name:compare(name,base,native) for name in profiles if name!='s2'}

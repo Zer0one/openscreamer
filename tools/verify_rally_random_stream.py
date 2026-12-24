@@ -27,7 +27,7 @@ def generator_layout(image):
 
 def instrument(build,root):
     source_copy(root)
-    source=Path('port/src/rally/rally_menu_scene.c').read_text()
+    source=Path('port/src/screamerrally/sr_menu_scene.c').read_text()
     at=' if(!tokens || !seed)return 0;'
     assert source.count(at)==1
     source=source.replace(at,at+'\n uint32_t first=*seed;')
@@ -39,9 +39,9 @@ def instrument(build,root):
  for(int i=0;i<28;i++)fwrite(tokens[i].velocity,sizeof(float),3,audit);
  fclose(audit);
 '''+at)
-    test=root/'rally/rally_menu_scene.c'
+    test=root/'screamerrally/sr_menu_scene.c'
     test.write_text('#include <stdio.h>\n#include <stdlib.h>\n'+source)
-    sparks=Path('port/src/rally/rally_sim_sparks.c').read_text()
+    sparks=Path('port/src/screamerrally/sr_sim_sparks.c').read_text()
     hook=' *state=seed;'
     assert sparks.count(hook)==1
     sparks=sparks.replace(' for(int i=0;i<count;i++)',' uint32_t first=seed;\n for(int i=0;i<count;i++)').replace(hook,hook+'''
@@ -50,9 +50,9 @@ def instrument(build,root):
   FILE *audit=fopen(path,"ab");if(!audit)abort();
   uint32_t words[]={first,count,seed};fwrite(words,sizeof words,1,audit);fclose(audit);
  }''')
-    particle=root/'rally/rally_sim_sparks.c'
+    particle=root/'screamerrally/sr_sim_sparks.c'
     particle.write_text('#include <stdio.h>\n#include <stdlib.h>\n'+sparks)
-    return link_probes(build.resolve(),root,{'rally/rally_menu_scene':test,'rally/rally_sim_sparks':particle})
+    return link_probes(build.resolve(),root,{'screamerrally/sr_menu_scene':test,'screamerrally/sr_sim_sparks':particle})
 
 
 

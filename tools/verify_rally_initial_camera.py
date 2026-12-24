@@ -102,7 +102,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         library=Path(tmp)/'initial.dylib'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',library],check=True,
-                       input='#include "rally/rally_race_camera.h"\n#include "rally/rally_race_trackside.h"\nint request(float c,float e){return rally_trackside_request(c,e);}\nint view(unsigned m,int s){return rally_camera_initial_view(m,s);}\nint follow(unsigned m,unsigned f,int c,int n){return rally_camera_replay_target(m,f,c,n);}',text=True)
+                       input='#include "screamerrally/sr_race_camera.h"\n#include "screamerrally/sr_race_trackside.h"\nint request(float c,float e){return rally_trackside_request(c,e);}\nint view(unsigned m,int s){return rally_camera_initial_view(m,s);}\nint follow(unsigned m,unsigned f,int c,int n){return rally_camera_replay_target(m,f,c,n);}',text=True)
         native=ctypes.CDLL(str(library))
         native.request.argtypes=[ctypes.c_float,ctypes.c_float]
         rows={name:compare(name,native) for name,*_ in PROFILES}

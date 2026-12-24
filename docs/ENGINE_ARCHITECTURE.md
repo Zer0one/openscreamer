@@ -204,16 +204,17 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 | `port/src/common/` | Services every engine uses: triangle filler and picture, palettes and materials, fonts and sprites, containers and meshes, mixer, music and CD decoders, the 3Dfx interface. And, in `common/series/`, what Screamer 2 and Rally share by proof (shadow, lean, split-view layout, text layer) |
 | `port/src/screamer/` | Screamer |
 | `port/src/screamer2/` | Screamer 2; its translated routines in `screamer2/routines/` |
-| `port/src/rally/` | Rally |
+| `port/src/screamerrally/` | Screamer Rally |
 | `port/src/launcher/` | Game choice, options, the CONTROLS page; standalone only |
 
 **In place since stage A1** (24 December 2026), for the files that existed; the old names are in
 [FILE_NAMES.md](FILE_NAMES.md). `main.c` holds what stage A2 distributes.
 
-File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
-(`rally_sim_drive.c`, `rally_draw_projection.h`, `s1_sim_drive.c`): prefixes `s1_`, `s2_`, `rally_`,
+A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
+the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
+(`sr_sim_drive.c`, `sr_draw_projection.h`, `s1_sim_drive.c`): prefixes `s1_`, `s2_`, `sr_`,
 `launcher_`; tasks from one list, the same in each folder. An `#include` names a header by its path
-from `port/src` (`"rally/rally_sim.h"`), so that what a file depends on can be read in it:
+from `port/src` (`"screamerrally/sr_sim.h"`), so that what a file depends on can be read in it:
 
 | Task name | Content | Today's code that becomes it |
 | --- | --- | --- |
@@ -230,17 +231,22 @@ from `port/src` (`"rally/rally_sim.h"`), so that what a file depends on can be r
 | `save` | Settings, records, progress | `save_*`, Screamer 2's four files, Rally's profile |
 | `test` | The test switches of that game | the `OS_...` diagnostics inside `session` and the Rally headers |
 
-The one clash is settled: Rally's lap and split rules, once `rally_race.c`, are `rally_sim_laps.c`, and
-`rally_race.h` is the race's flow, once `rally_viewer.h`.
+The one clash is settled: Rally's lap and split rules, once `rally_race.c`, are `sr_sim_laps.c`, and
+`sr_race.h` is the race's flow, once `rally_viewer.h`.
 
 Left for the later stages, because a move changes no code: `common/sound.c` and
-`host/port.c` still mix host and services; the contents of `rally_draw_effects.h` (scene and
-instruments) are cut in A2; functions keep their names until then.
+`host/port.c` still mix host and services; the contents of `sr_draw_effects.h` (scene and
+instruments) are cut in A2.
+
+Function and variable names are not part of A1 and A2. Rally's begin with `rally_`, most of Screamer 2's
+with `s2_`, `s2m_`, `s2p_` or `s2r_`, Screamer's have no prefix. They become `s1_`, `s2_` and `sr_` in A4,
+engine by engine, when its contract is written and what leaves its folder is known: one commit of names
+only for each engine, with the same machine code before and after.
 
 ### 3.5 What changes for each engine
 
 - **Rally.** The simulation stays as it is. The 15 host headers become translation units of
-  `rally/` that reach the picture and the window through `common/` and `host.h`. `rally_viewer`
+  `screamerrally/` that reach the picture and the window through `common/` and `host.h`. `rally_viewer`
   and `rally_menu` turn from loops into Frame functions: their local variables go into the
   instance. Medium.
 - **Screamer 2.** `s2_hooks.c` and the routines stay. The Screamer 2 half of `session`, its HUD,
@@ -362,9 +368,9 @@ unless its row says what may differ.
 | --- | --- | --- | --- | --- |
 | A0 | **Identity set.** One command that records from the present build, for each game and edition: scripted menu pictures, race pictures at fixed steps (software headless; 3Dfx in a window, Metal and OpenGL), each kept replay run to its end, the whole Rally races against their DOS recordings, the bytes of every settings and progress file after a scripted session, the sound of a scripted race. And compares a later build with it. | Two runs of the present build agree with each other; what does not repeat is listed and left out with its reason. **Done, 24 December 2026:** `tools/identity_set.py`; everything repeats, nothing was left out. The Rally races are the port's own recordings, one lap on each circuit: those against DOS stay with their own private checks. | S–M | Opus, high |
 | A1 | **Folders and names.** Files moved and renamed to 3.4, includes and CMake adjusted. No line of code changes. | Identity set; ctest; the three packages build. | S (many files) | Opus, medium |
-| A2 | **`main.c` cut by game and by task**, in separate commits: host pieces; the common picture and filler behind a header; Screamer 2's parts; Rally's headers as translation units; Screamer's parts; `session`'s loop split in two, each half losing the other game's branches; launcher apart from Screamer's menu. Functions only move and get their prefix. | Identity set after each commit. | L (each M) | Opus, high; Fable, high for the split of `session` |
+| A2 | **`main.c` cut by game and by task**, in separate commits: host pieces; the common picture and filler behind a header; Screamer 2's parts; Rally's headers as translation units; Screamer's parts; `session`'s loop split in two, each half losing the other game's branches; launcher apart from Screamer's menu. Functions only move; their names wait for A4. | Identity set after each commit. | L (each M) | Opus, high; Fable, high for the split of `session` |
 | A3 | **Host layer.** `host.h`; SDL only under `host/sdl`; neutral key codes; one clock with a fixed mode; sound pulled per frame; the options table. | Identity set in real time; at the fixed clock two runs of a menu script and of a race give the same pictures, replay files and sound in the three games. | L | Fable, high |
-| A4 | **The contract.** Each engine and the launcher answer Content, Start, Frame, Sound, Stop; the host has one loop; menu-to-race hand-over inside the engine; unconverted loops on a coroutine; no `exit`, no `atexit`, no restore of the program's data for an engine whose state is an instance. | Identity set; menu, race, menu, another game, quit under the address checker with no live thread and no leak; start and stop each engine twenty times in one process. | L | Fable, high |
+| A4 | **The contract.** Each engine's functions first get its prefix (3.4). Each engine and the launcher answer Content, Start, Frame, Sound, Stop; the host has one loop; menu-to-race hand-over inside the engine; unconverted loops on a coroutine; no `exit`, no `atexit`, no restore of the program's data for an engine whose state is an instance. | Identity set; menu, race, menu, another game, quit under the address checker with no live thread and no leak; start and stop each engine twenty times in one process. | L | Fable, high |
 | A5 | **Loops into steps**, one at a time: Rally's race, Rally's menu, Screamer 2's race, launcher, Screamer's race, Screamer's menu. | Identity set; for races also the whole-race comparisons. | M each | Fable, high |
 | A6 | **State as an instance, and snapshots**: Rally, Screamer 2, Screamer. | A race saved at step N and loaded in a new process ends as the uninterrupted one and as its B6 replay; a state of another version is refused. | M, M, L | Fable, high |
 

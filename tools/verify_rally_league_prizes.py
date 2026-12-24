@@ -11,7 +11,7 @@ from rally_f0_page_routes import decode, profiles, read
 from verify_rally_car import Original
 
 SHIM="""
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 int prize(int level,int team,int extra,int unlocked,int mask,int winner,int *out){
     rally_profile p;
     rally_profile_init(&p);
@@ -71,7 +71,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/'award.c';path.write_text(SHIM)
         lib=path.with_suffix('.dylib')
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',path,'port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','-o',lib],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',path,'port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','-o',lib],check=True)
         award=C.CDLL(str(lib)).prize
         reports={name:compare(name,award) for name in profiles if name!='s2'}
     out=Path('build/verification/rally-f2/league-prize/original-branches.json')

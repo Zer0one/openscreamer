@@ -7,7 +7,7 @@ from verify_rally_car import Original
 class Group(C.Structure):_fields_=[('count',C.c_int),('eye',(C.c_int*3)*15),('target',(C.c_int*3)*15)]
 class Layout(C.Structure):_fields_=[('group',Group*3)]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--s2-image',type=Path);p.add_argument('--data',type=Path,required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-menu-motion'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
-lib=a.output.resolve()/'motion.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/rally/rally_menu_scene.c','-o',str(lib)],check=True)
+lib=a.output.resolve()/'motion.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/screamerrally/sr_menu_scene.c','-o',str(lib)],check=True)
 l=C.CDLL(str(lib));l.rally_menu_layout_read.argtypes=[C.c_void_p,C.c_size_t,C.POINTER(Layout)];l.rally_menu_eye_ease.argtypes=[C.POINTER(C.c_int),C.POINTER(C.c_int),C.c_float];l.rally_menu_look.argtypes=[C.POINTER(C.c_float),C.POINTER(C.c_int),C.POINTER(C.c_int)]
 l.rally_menu_rotate.argtypes=[C.POINTER(C.c_int),C.POINTER(C.c_int),C.c_float]
 l.rally_menu_lerp.argtypes=[C.POINTER(C.c_int),C.POINTER(C.c_int),C.POINTER(C.c_int),C.c_float]

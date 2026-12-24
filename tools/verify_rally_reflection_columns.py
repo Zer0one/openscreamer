@@ -21,8 +21,8 @@ class Vertex(C.Structure):
 def adapter(root):
     source=root/'columns.c'
     source.write_text('''
-#include "rally/rally_draw_column.h"
-#include "rally/rally_draw_clip.h"
+#include "screamerrally/sr_draw_column.h"
+#include "screamerrally/sr_draw_clip.h"
 #include "common/reflection_uv.h"
 void columns(rally_column_vertex *v,int count,int lo,int hi,int pitch,int glass,int indexed,unsigned short *image){
     for(int x=lo;x<=hi;x++){

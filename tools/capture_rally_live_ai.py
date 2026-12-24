@@ -5,7 +5,7 @@ Private pre-unlocked profiles only; this does not certify gameplay-earned unlock
 import argparse,ctypes as C,hashlib,json,os,subprocess,time
 from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',type=Path,default=Path('build/macos-arm64/openscreamer'));p.add_argument('--data',type=Path,required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-g2-live'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'captures.json').unlink(missing_ok=True)
-lib=a.output.resolve()/'profile.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','port/tests/rally_profile_bridge.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.verification_profile.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int]
+lib=a.output.resolve()/'profile.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','port/tests/rally_profile_bridge.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.verification_profile.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int]
 order=[3,4,5,6,2,1,7];cases=[];tag=str(time.time_ns())
 plans=[(f'arcade-t{t}',0,t,(t-1)%5,(t-1)%3) for t in range(1,8)]+[(f'champ-d{d}',1,3,d,d) for d in range(3)]+[(f'attack-d{d}',2,[1,4,7][d],4-d,d) for d in range(3)]
 for name,mode,track,car,difficulty in plans:

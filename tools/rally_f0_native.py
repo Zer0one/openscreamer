@@ -21,6 +21,12 @@ DIRECT = re.compile(r'\b(?:call|invoke)\b.*?@('+SYMBOL+r')\(')
 INDIRECT = re.compile(r'\b(?:call|invoke)\b.*?%'+SYMBOL+r'\(')
 
 
+def rally_source(path):
+    """A file written for Rally, also the two that now stand under common/."""
+    path = str(path)
+    return Path(path).name.startswith('sr_') or path.endswith(('common/sound_sb16.h','common/series/control_sampler.h'))
+
+
 def make_commands(build):
     target = build/'CMakeFiles/openscreamer.dir'
     variables = dict(re.findall(r'^(\w+) = (.*)$', (target/'flags.make').read_text(), re.M))
@@ -141,13 +147,13 @@ def main():
         r['direct_path_from_rally_entry'] = key in seen
         r['possible_path_including_bindings'] = key in with_bindings
     dedicated = {(r['source'],r['line'],name) for (unit,name),r in records.items()
-                 if Path(r['source']).name.startswith('rally_')}
+                 if rally_source(r['source'])}
     summary = dict(translation_units=len(units), dedicated_definitions=len(dedicated),
                    direct_reachable_unit_functions=len(seen),
                    dedicated_direct_reachable=len({(records[k]['source'],records[k]['line'],k[1])
-                       for k in seen if Path(records[k]['source']).name.startswith('rally_')}),
+                       for k in seen if rally_source(records[k]['source'])}),
                    dedicated_including_bindings=len({(records[k]['source'],k[1]) for k in with_bindings
-                       if Path(records[k]['source']).name.startswith('rally_')}),
+                       if rally_source(records[k]['source'])}),
                    scope='Compiled call graph. Conditions, external libraries, indirect calls and universal dispatch require separate review.')
     args.output.write_text(json.dumps(dict(summary=summary,units=units),indent=2)+'\n')
     print(json.dumps(summary))

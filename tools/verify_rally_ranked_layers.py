@@ -14,11 +14,11 @@ from verify_rally_spring_reach import link_probe, source_copy
 def instrument(build, work, seam=False):
     source_copy(work)
     src=Path('port/src/main.c').read_text()
-    view=Path('port/src/rally/rally_race.h').read_text()
+    view=Path('port/src/screamerrally/sr_race.h').read_text()
     marker='        g_hide=drive_mode'
     assert view.count(marker)==1
     view=view.replace(marker,'        observed_record=rally_ranked_cursor.index;\n'+marker)
-    (work/'rally/rally_race.h').write_text(view)
+    (work/'screamerrally/sr_race.h').write_text(view)
     marker='static void rally_raster_columns('
     watch=r'''
 static int observed_record;

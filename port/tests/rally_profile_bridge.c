@@ -1,6 +1,6 @@
 /* Private unlocked profiles for bounded integration campaigns. No user file
  * or production unlock rule is changed. */
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 int verification_profile(unsigned char*out,int car,int difficulty,int laps)
 {
  rally_profile p;rally_profile_init(&p);p.open_tracks=7;p.open_league=3;

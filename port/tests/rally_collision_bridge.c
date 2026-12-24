@@ -1,6 +1,6 @@
 /* Private executable-record adapter for differential tests only. */
 #include "rally_reference_bridge.c"
-#include "rally/rally_sim_collision.h"
+#include "screamerrally/sr_sim_collision.h"
 static int fixture(void*p,const float*input,int count,unsigned char*before,unsigned char*after,rally_collision_event*event,int separate,int damage_enabled)
 {
  if(count<1 || count>6)return 0;rally_drive cars[6],old[6];

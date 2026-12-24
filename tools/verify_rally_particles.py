@@ -35,7 +35,7 @@ digest = hashlib.sha256(image).hexdigest()
 assert digest == '87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 lib = a.output.resolve()/'particles.dylib'
 subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-Iport/src',
-                'port/src/rally/rally_sim_sparks.c', '-o', str(lib)], check=True)
+                'port/src/screamerrally/sr_sim_sparks.c', '-o', str(lib)], check=True)
 l = C.CDLL(str(lib))
 l.rally_sparks_emit_state.argtypes = [C.POINTER(Spark), C.POINTER(C.c_float),
     C.POINTER(C.c_float), C.c_float, C.c_int, C.c_uint32, C.POINTER(C.c_uint32)]

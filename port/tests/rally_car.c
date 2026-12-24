@@ -4,7 +4,7 @@
 #include <locale.h>
 #include <stdio.h>
 #include <string.h>
-#include "rally/rally_sim_car.h"
+#include "screamerrally/sr_sim_car.h"
 
 int main(void)
 {

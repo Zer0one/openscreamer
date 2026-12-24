@@ -13,7 +13,7 @@ from verify_rally_car import Original
 from verify_series_camera_modes import fixtures, PAIRS
 
 wrapper = """
-#include "rally/rally_race_trackside.h"
+#include "screamerrally/sr_race_trackside.h"
 void pose(unsigned char *c,const unsigned char *object,int kind,float dt){
     rally_trackside_row row;
     rally_chase_pose p;

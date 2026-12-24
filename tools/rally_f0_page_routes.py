@@ -259,7 +259,7 @@ def page_paths(pages, edges, dispatcher):
 
 def native_prompt_sequence():
     source = r"""
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 #include <stdio.h>
 int main(void) {
     rally_name_entry name;
@@ -275,7 +275,7 @@ int main(void) {
 """
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / 'name'
-        subprocess.run(['cc', '-Iport/src', '-x', 'c', '-', 'port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c',
+        subprocess.run(['cc', '-Iport/src', '-x', 'c', '-', 'port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c',
                         '-o', str(binary)], input=source, text=True, check=True)
         lines = subprocess.check_output([str(binary)], text=True).splitlines()
     return [dict(zip(('dialog', 'answer', 'result'), map(int, line.split()), strict=True))

@@ -162,7 +162,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         lib=Path(work)/'clip.dylib'
-        source='#include "rally/rally_draw_clip.h"\nint clip(rally_screen_vertex *p,int n,int r,int b,int flat){return rally_screen_clip(p,n,r,b,flat);}'
+        source='#include "screamerrally/sr_draw_clip.h"\nint clip(rally_screen_vertex *p,int n,int r,int b,int flat){return rally_screen_clip(p,n,r,b,flat);}'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',lib],input=source,text=True,check=True)
         clip=C.CDLL(str(lib)).clip
         result={}

@@ -12,7 +12,7 @@ from verify_rally_spring_reach import link_probe, source_copy
 
 def measured(build,root):
     source_copy(root)
-    name='rally/rally_menu_scene_host.h'
+    name='screamerrally/sr_menu_scene_host.h'
     s=Path('port/src',name).read_text()
     marker='rally_draw_menu_objects(objects,count,&cam);'
     assert s.count(marker)==1
@@ -37,7 +37,7 @@ def measured(build,root):
   }
 ''')
     (root/name).write_text(s)
-    (root/'rally/rally_menu.h').write_bytes(Path('port/src/rally/rally_menu.h').read_bytes())
+    (root/'screamerrally/sr_menu.h').write_bytes(Path('port/src/screamerrally/sr_menu.h').read_bytes())
     src=root/'main.c'
     src.write_text(Path('port/src/main.c').read_text())
     return link_probe(build.resolve(),root,'main',src)

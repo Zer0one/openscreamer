@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <string.h>
 #include <math.h>
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 int main(void){rally_profile p,q;rally_profile_init(&p);assert(rally_profile_valid(&p));unsigned char bytes[RALLY_PROFILE_BYTES];assert(rally_profile_encode(&p,bytes,sizeof bytes));assert(rally_profile_decode(&q,bytes,sizeof bytes));assert(!memcmp(&p,&q,sizeof p));rally_profile saved=q;bytes[900]^=1;assert(!rally_profile_decode(&q,bytes,sizeof bytes));assert(!memcmp(&q,&saved,sizeof q));assert(!rally_profile_decode(&q,bytes,16));
  int win[6]={1,2,3,4,5,6},lose[6]={6,1,2,3,4,5},invalid[6]={1,2,3,4,5,5};assert(!rally_championship_start(&p,1,1));
  for(int league=0;league<4;league++){assert(rally_championship_start(&p,league,123));for(int round=0;round<rally_league[league][0];round++){rally_choice a,b;assert(rally_championship_next(&p,&a));assert(rally_championship_next(&p,&b));assert(!memcmp(&a,&b,sizeof a));assert(a.track==rally_track_order[round]+1);saved=p;assert(!rally_championship_result(&p,invalid));assert(!memcmp(&p,&saved,sizeof p));assert(rally_profile_encode(&p,bytes,sizeof bytes));assert(rally_profile_decode(&p,bytes,sizeof bytes));assert(rally_championship_result(&p,win)==(round+1==rally_league[league][0]?2:1));}assert(!rally_championship_result(&p,win));if(league==3)assert(!p.fifth[0] && p.open_tracks==6);assert(rally_championship_collect_prize(&p));assert(p.championship.points[3]==rally_league[league][0]);}assert(p.championship.points[4]==0 && p.championship.points[5]==0);assert(p.fifth[0] && !p.fifth[1] && p.open_tracks==7);

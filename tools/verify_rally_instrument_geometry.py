@@ -157,7 +157,7 @@ def check(profile,lib):
 def main():
     with tempfile.TemporaryDirectory() as work:
         src=Path(work)/'instrument.c'
-        src.write_text('#include "rally/rally_hud_instruments.h"\n'
+        src.write_text('#include "screamerrally/sr_hud_instruments.h"\n'
                        'void time_string(char *s,float t){rally_format_race_time(s,32,t);}\n'
                        'int start_sprite(float t,unsigned m,unsigned f){return rally_start_sprite(t,m,f);}\n'
                        'void points(int p[4][2],int s,int y,float a){rally_needle_points(p,s,y,a);}\n'

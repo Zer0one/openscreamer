@@ -165,7 +165,7 @@ port/src/common/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL c
 port/src/host/sdl/controls.c  keys, CONTROLS.CFG, game controllers: what each player holds (SDL)
 port/src/engine/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
 port/src/host/port.c      one-program glue, directories, containers, Windows differences
-port/src/rally/ screamer2/ screamer/   the three games, `<game>_<task>[_<part>]` in each
+port/src/screamer/ screamer2/ screamerrally/   the three games, prefixes s1_ s2_ sr_, `<game>_<task>[_<part>]` in each
 port/attic/          dead first versions, kept as a record only
 ```
 
@@ -318,10 +318,10 @@ extracted assets and captures remain private under ignored `build/`.
 Rally R0–R2 are implemented; R3/R4 remain partial (see
 `docs/assessment/SCREAMER_RALLY_CLOSURE.md`); see `docs/SCREAMER_RALLY.md`
 and `docs/assessment/SCREAMER_RALLY_RACE.md` for launch, evidence and limits.
-`rally_sim_car`, `rally_sim_drive`, `rally_world_path`, `rally_sim_ai`,
-`rally_sim_laps` and `rally_sim` are caller-owned frontend-neutral C services. Keep world queries
+`sr_sim_car`, `sr_sim_drive`, `sr_world_path`, `sr_sim_ai`,
+`sr_sim_laps` and `sr_sim` are caller-owned frontend-neutral C services. Keep world queries
 injected, borrowed path bytes immutable, and UI/audio/files in standalone adapters
-(`rally_race_host.h`, `rally_race.h`, `rally_draw_effects.h`, `rally_sound.h`). Never alias
+(`sr_race_host.h`, `sr_race.h`, `sr_draw_effects.h`, `sr_sound.h`). Never alias
 S2 raw records or link original x86. All race entrants track OPP, not the DIR
 bend-arrow catalogue. Use reciprocal scene depth only for Rally driving; preserve
 S1/S2 rendering defaults. Test foreground car/background road occlusion on both
@@ -339,8 +339,8 @@ same-backend state and capture exact; cross-backend image rounding tolerance is
 explicit in `tools/rally_image_compare.py`. Session fingerprints are private
 fixtures, not a public save-state format.
 
-R4 adds `rally_menu_state.c/.h` (caller-owned choices/profile/championship/codecs)
-and standalone `rally_save_host.h`/`rally_menu.h`. See
+R4 adds `sr_menu_state.c/.h` (caller-owned choices/profile/championship/codecs)
+and standalone `sr_save_host.h`/`sr_menu.h`. See
 `docs/assessment/SCREAMER_RALLY_FRONTEND.md`. Native menus use Rally text/fonts/BKK
 art plus original room/car/map meshes and checked camera arithmetic. Five main
 choices and separate mode paths are integrated; native garage controls, setup
@@ -354,7 +354,7 @@ S2's different tables. CD music maps through Rally MISC.DTR; media stays private
 No Libretro core is implemented; retain caller ownership and opaque boundaries.
 
 
-Rally's 3DFX profile is separate from S2: `rally_draw_glide.c` reconstructs original
+Rally's 3DFX profile is separate from S2: `sr_draw_glide.c` reconstructs original
 texture resampling/conversion, material state and fog tables (private original
 oracle: `verify_rally_glide.py`). Preserve explicit native scene visibility depth
 until original painter subdivision is integrated; do not claim Voodoo pixel

@@ -24,7 +24,7 @@ a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.j
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest()
 assert digest=='a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154'
 lib=a.output.resolve()/'rally-glide.dylib'
-subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/rally/rally_draw_glide.c','port/src/screamer2/s2_draw_glide.c','-o',str(lib)],check=True)
+subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/screamerrally/sr_draw_glide.c','port/src/screamer2/s2_draw_glide.c','-o',str(lib)],check=True)
 l=C.CDLL(str(lib));l.rally_glide_texture.argtypes=[C.POINTER(Info),C.POINTER(C.c_uint),C.c_size_t,C.c_void_p,C.c_size_t,C.POINTER(C.c_ushort),C.c_uint,C.c_uint,C.c_uint,C.c_float,C.POINTER(C.c_uint)]
 l.s2_glide_texture.argtypes=[C.c_ushort,*l.rally_glide_texture.argtypes]
 l.rally_glide_material_state.argtypes=[C.POINTER(State),C.c_uint,C.c_int,C.c_uint]

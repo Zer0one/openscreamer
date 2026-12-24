@@ -3,6 +3,7 @@ from collections import Counter,defaultdict
 import hashlib
 import json
 from pathlib import Path
+from rally_f0_native import rally_source
 from rally_f0_page_routes import directory, read
 
 
@@ -58,7 +59,7 @@ def audit():
     for key,v in defs.items():
         path,name=key.split('::')
         file=Path(path)
-        if file.name.startswith('rally_'):
+        if rally_source(path):
             continue
         if path=='port/src/main.c':
             group=group_by_main[name]

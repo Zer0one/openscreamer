@@ -18,10 +18,10 @@ from verify_rally_spring_reach import link_probe, source_copy
 
 def collect(build, data, tmp):
     source_copy(tmp)
-    src = Path('port/src/rally/rally_sim_drive.c').read_text()
+    src = Path('port/src/screamerrally/sr_sim_drive.c').read_text()
     marker = 'const int order[4]={2,0,3,1};'
     assert src.count(marker) == 1
-    probe = tmp/'rally/rally_sim_drive.c'
+    probe = tmp/'screamerrally/sr_sim_drive.c'
     probe.write_text(src.replace(marker, '''
  if (r.frames%19==0) {
   static FILE *log;
@@ -36,7 +36,7 @@ def collect(build, data, tmp):
   if(!log || fwrite(row,sizeof row,1,log)!=1)abort();
  }
  '''+marker))
-    binary = link_probe(build,tmp,'rally/rally_sim_drive',probe)
+    binary = link_probe(build,tmp,'screamerrally/sr_sim_drive',probe)
     samples = []
     for track in range(1,8):
         trace = tmp/'sample.bin'

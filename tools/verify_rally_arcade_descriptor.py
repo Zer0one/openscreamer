@@ -12,8 +12,8 @@ from verify_rally_battle_grid import entries
 from verify_rally_dos_profile_routes import crypt
 
 BRIDGE="""
-#include "rally/rally_replay_dos.h"
-#include "rally/rally_sim_grid.h"
+#include "screamerrally/sr_replay_dos.h"
+#include "screamerrally/sr_sim_grid.h"
 int describe(const unsigned char *disk,const unsigned char *bank,unsigned char *header, int category, int round, int slot,const unsigned char *prior) {
     rally_profile p;
     if(!rally_profile_from_dos(&p,disk,RALLY_CHOICE_DISK_BYTES))return 0;
@@ -159,8 +159,8 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp);source=root/'bridge.c';source.write_text(BRIDGE)
         libpath=root/'bridge.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'port/src/rally/rally_menu_state.c',
-                        'port/src/rally/rally_save_choice.c','port/src/rally/rally_sim_grid.c','port/src/rally/rally_race_battle.c','-o',libpath],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'port/src/screamerrally/sr_menu_state.c',
+                        'port/src/screamerrally/sr_save_choice.c','port/src/screamerrally/sr_sim_grid.c','port/src/screamerrally/sr_race_battle.c','-o',libpath],check=True)
         lib=C.CDLL(str(libpath))
         base=indexed('rally')[entries['rally']]
         seed=args.previous_replay.read_bytes()[344:724] if args.previous_replay else bytes(380)

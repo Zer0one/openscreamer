@@ -55,8 +55,8 @@ def compare(name, profile, native, baseline):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib = Path(tmp)/'easing.dylib'
-        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/rally/rally_sim_drive.c',
-                        'port/src/rally/rally_sim_car.c','-o',str(lib)],check=True)
+        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/screamerrally/sr_sim_drive.c',
+                        'port/src/screamerrally/sr_sim_car.c','-o',str(lib)],check=True)
         native = ctypes.CDLL(str(lib))
         native.rally_easing_row.argtypes = [ctypes.c_float]
         native.rally_easing_coefficients.argtypes = [ctypes.c_int,ctypes.POINTER(ctypes.c_float)]

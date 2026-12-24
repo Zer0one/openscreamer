@@ -32,7 +32,7 @@ image = a.image.read_bytes()
 digest = hashlib.sha256(image).hexdigest()
 assert digest == '87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
 lib = a.output.resolve() / 'distance.dylib'
-subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-fno-fast-math', '-Iport/src', 'port/src/rally/rally_world_path.c', '-o', str(lib)], check=True)
+subprocess.run(['cc', '-dynamiclib', '-O2', '-ffp-contract=off', '-fno-fast-math', '-Iport/src', 'port/src/screamerrally/sr_world_path.c', '-o', str(lib)], check=True)
 l = C.CDLL(str(lib))
 l.rally_path_read.argtypes = [C.c_void_p, C.c_size_t, C.POINTER(View)]
 l.rally_path_measure.argtypes = [C.POINTER(View), C.POINTER(Metrics)]

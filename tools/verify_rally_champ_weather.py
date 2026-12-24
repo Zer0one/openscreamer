@@ -47,7 +47,7 @@ def translate(base, target):
     return fields
 
 shim=r'''
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 int initial_quota(int league,int highest_unlocked) {
     rally_profile profile;
     rally_profile_init(&profile);
@@ -84,8 +84,8 @@ def main():
         tmp=Path(directory)
         (tmp/'shim.c').write_text(shim)
         lab=tmp/'weather.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',tmp/'shim.c','port/src/rally/rally_menu_state.c',
-                        'port/src/rally/rally_save_choice.c','-o',lab],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',tmp/'shim.c','port/src/screamerrally/sr_menu_state.c',
+                        'port/src/screamerrally/sr_save_choice.c','-o',lab],check=True)
         lib=CDLL(str(lab))
         lib.initial_quota.argtypes=[c_int,c_int]
         lib.select_weather.argtypes=[c_uint32,c_int,c_int,c_int,POINTER(c_int)]

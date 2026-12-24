@@ -62,7 +62,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)
         source=root/'needle.c'
-        source.write_text('#include "rally/rally_hud_instruments.h"\n'
+        source.write_text('#include "screamerrally/sr_hud_instruments.h"\n'
                           'static void put(void *p,int x,int y){((unsigned char*)p)[128*y+x]=91;}\n'
                           'void line(void *p,int x,int y,int ex,int ey){rally_software_needle_line(x,y,ex,ey,put,p);}\n')
         lib=root/'needle.dylib'

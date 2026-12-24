@@ -11,7 +11,7 @@ from verify_rally_car import Original
 class Garage(C.Structure):_fields_=[(n,C.c_int) for n in ['stage','car','slot','action']]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--output',type=Path,default=Path('build/verification/rally-garage'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 b=a.image.read_bytes();sha=hashlib.sha256(b).hexdigest();assert sha=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'garage.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/rally/rally_menu_state.c','port/src/rally/rally_save_choice.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_garage_event.argtypes=[C.POINTER(Garage),C.c_int,C.c_int,C.c_int]
+lib=a.output.resolve()/'garage.dylib';subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','port/src/screamerrally/sr_menu_state.c','port/src/screamerrally/sr_save_choice.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_garage_event.argtypes=[C.POINTER(Garage),C.c_int,C.c_int,C.c_int]
 o=Original(b)
 def ignore(u,addr,size,_):
  sp=u.reg_read(UC_X86_REG_ESP);ret=o.geti(sp);u.reg_write(UC_X86_REG_ESP,sp+12);u.reg_write(UC_X86_REG_EIP,ret)

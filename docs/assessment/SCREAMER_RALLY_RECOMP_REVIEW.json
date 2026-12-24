@@ -340,7 +340,7 @@
       "title": "Presentazioni Virgin / Milestone",
       "assessment": "Il launcher avvia i marchi Virgin e Milestone con sprite, testo e timer di Rally. Verificati i due marchi nelle cinque varianti DOSBox-X e nelle sei configurazioni native.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "docs/assessment/SCREAMER_RALLY_F1.md"
       ],
       "status": "partially_verified",
@@ -389,7 +389,7 @@
       "title": "Logo e ordine delle schermate",
       "assessment": "L’emblema è visibile nei cinque eseguibili originali. Nelle due versioni indicizzate il ciclo gara lo presenta dopo il ripristino della palette. Quattro confronti documentano il percorso verso la pagina del nome.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "docs/assessment/SCREAMER_RALLY_F1.md",
         "tools/verify_rally_indexed_handoff.py"
       ],
@@ -413,7 +413,7 @@
       "title": "Conferma di uscita",
       "assessment": "La conferma singola usa il titolo 5 e le stringhe 163/52/53. Il C conserva No alla riapertura. Dieci transizioni coincidono con ciascuno dei cinque originali. Ripristinata la camera del nome, verificata in tutte le build. Il Sì termina la sessione Rally e richiama il launcher. Esc nei due nomi Battle torna a Multigiocatore. Verificati 25 casi originali e sei percorsi del bundle. Uscita singola verificata dal launcher alla gara dimostrativa e ritorno al launcher dopo No e Sì, in 6/6 profili.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "tools/verify_rally_battle_name.py",
         "tools/verify_rally_battle_routes.py",
         "docs/assessment/SCREAMER_RALLY_F1.md",
@@ -438,7 +438,7 @@
       "title": "HUD e tachimetro",
       "assessment": "Ripristinati in gara singola quadrante 22, lancetta, velocità, marcia e tempi. I quattro sprite originali di partenza sono selezionati in base a clock, modalità e flag veicolo. Il risultato, gli altri modi e le condizioni di tutti i messaggi restano aperti.",
       "evidence": [
-        "port/src/rally/rally_draw_effects.h",
+        "port/src/screamerrally/sr_draw_effects.h",
         "tools/rally_f0_instruments.py"
       ],
       "status": "open",
@@ -462,7 +462,7 @@
       "title": "Profili colore dei menu",
       "assessment": "GRAF2 is the original menu artwork bank. The native forced high-colour mesh bank was incorrect for STARTL and STARTH. The five original archive selectors and both indexed palette converters have been checked.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "build/verification/rally-f0/owners.log",
         "build/verification/rally-f0/selected-owners.json",
         "tools/verify_rally_menu_banks.py",
@@ -584,7 +584,7 @@
       "title": "Proiezione e composizione",
       "assessment": "original_projection è abilitato per drive_mode con render 3Dfx; software usa un altro focale. Verificare la differenza contro ciascun originale, non presumere che debbano essere identici.",
       "evidence": [
-        "port/src/rally/rally_race.h"
+        "port/src/screamerrally/sr_race.h"
       ],
       "status": "open",
       "f0_decision": {
@@ -629,7 +629,7 @@
       "title": "Clock e interpolazione",
       "assessment": "Simulazione nativa a 25 Hz, parametri di easing e interpolazione host richiedono verifica del contratto temporale e dei side effect nei diversi modi. La frequenza fissa non è, da sola, prova di errore. Confrontate sei sequenze per ciascuno dei due clock nelle sei immagini. Le cinque SR attendono almeno un tick contro due in S2 italiano. Verificati filtro, clamp, azzeramento e selettore easing menu. Il passo fisso del port diverge sugli input temporali variabili. Il menu nativo ora usa il suo filtro originale, con 105 passi verificati; la gara resta aperta. Verificati i 5.000 coefficienti ordinari in ciascuna edizione e il selettore della riga su 155 passi.",
       "evidence": [
-        "port/src/rally/rally_race.h",
+        "port/src/screamerrally/sr_race.h",
         "tools/rally_f0_clocks.py"
       ],
       "status": "open",
@@ -674,7 +674,7 @@
       "title": "Ghost e replay",
       "assessment": "Record nativi fissi da 40 ms sostituiscono record DOS temporizzati; file OSR e un ultimo replay per pista. Confrontare 0x3dd28/0x3dc60, clock, fine record, selezione, sostituzione e riproduzione. Verificati i due clock, sei controlli, arresto, scrittura e lettura originali in cinque SR e S2 italiano. Header 724/636 byte, record 32 byte. Integrazione aperta.",
       "evidence": [
-        "port/src/rally/rally_race_attack.h",
+        "port/src/screamerrally/sr_race_attack.h",
         "tools/rally_f0_replays.py"
       ],
       "status": "open",
@@ -857,7 +857,7 @@
       "title": "Servizi e gestione errori",
       "assessment": "Classificare filesystem, video, audio, input, caricamento, CD e fallimenti: separare sostituzione di piattaforma da logica di gioco. Verificare reset e lifetime delle risorse.",
       "evidence": [
-        "port/src/rally/rally_race_host.h"
+        "port/src/screamerrally/sr_race_host.h"
       ],
       "status": "open",
       "f0_decision": {
@@ -882,7 +882,7 @@
       "title": "Casi limite e parser",
       "assessment": "The original PTH name selector was executed on 60 supplied headers in each Rally image and S2. The native loader now matches the original slots on all seven tracks. The installed game and the MAP5 live DOS captures confirm the resulting anchors. Six track-specific grip coefficients beyond the last easing row match 630 spring fixtures. Seven races reached the exceptional index 114 five times. In a passive STARTL Arcade capture on MAP7 the affected wheel reached INT_MIN and recovered to height 12 two updates later. The native finite-coefficient substitution remains an open difference.",
       "evidence": [
-        "port/src/rally/rally_sim_drive.c",
+        "port/src/screamerrally/sr_sim_drive.c",
         "docs/assessment/SCREAMER_RALLY_RACE.md"
       ],
       "status": "open",
@@ -905,7 +905,7 @@
       "title": "Classifiche ridotte a un record",
       "assessment": "I cinque originali inizializzano 105 classifiche da 15 posti. Il profilo standalone v7 conserva il blocco CHOICE originale e legge i profili precedenti. Arcade, Campionato e Time Attack inseriscono il totale e il giro migliore nelle rispettive tabelle. La pagina Record usa la routine di riferimento 0x37944 per filtri, scorrimento e disegno. Restano aperti il replay DOS associato al singolo record e gli altri chiamanti.",
       "evidence": [
-        "port/src/rally/rally_menu_state.h",
+        "port/src/screamerrally/sr_menu_state.h",
         "docs/assessment/SCREAMER_RALLY_F0.md",
         "tools/rally_f0_choice.py",
         "tools/rally_f0_replays.py"
@@ -932,7 +932,7 @@
       "title": "Presentazione e risultati per due giocatori",
       "assessment": "Due piloti, due strumenti e due visuali sono attivi dal launcher. Griglie da due e sei verificate nei sei profili. Lo schermo intero è 4:3 in sei finestre Cocoa. Verificati anche posizione, tempo e scelta dopo il traguardo con 800 casi contro i cinque originali. Restano il confronto visivo a fine gara e i contratti audio.",
       "evidence": [
-        "port/src/rally/rally_draw_effects.h",
+        "port/src/screamerrally/sr_draw_effects.h",
         "docs/assessment/SCREAMER_RALLY_F0.md",
         "docs/assessment/SCREAMER_RALLY_F2.md",
         "tools/verify_rally_battle_results.py",
@@ -959,7 +959,7 @@
       "title": "Guadagni ed eventi audio host",
       "assessment": "rally_audio_position applica fattore .5, lo skid segue una curva locale, gli impatti hanno guadagni locali. Rimosso il campione di pubblico aggiunto al traguardo. F5.16 verificato su 54 arrivi. Occorre confronto originale per certificare la resa; PCM non basta.",
       "evidence": [
-        "port/src/rally/rally_sound.h",
+        "port/src/screamerrally/sr_sound.h",
         "docs/assessment/SCREAMER_RALLY_F0.md"
       ],
       "status": "open",

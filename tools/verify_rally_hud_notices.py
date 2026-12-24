@@ -14,12 +14,12 @@ from rally_f0_replays import Original,u32
 
 shim=r'''
 #include <string.h>
-#include "rally/rally_hud_instruments.h"
-#include "rally/rally_sim_laps.h"
+#include "screamerrally/sr_hud_instruments.h"
+#include "screamerrally/sr_sim_laps.h"
 static int g_hud_native,g_s;
 static void s2_text(int x,int y,const char*s,int f,int c,int gap){}
 static void (*s2_text_centred)(int,const char*,int,int,int);
-#include "rally/rally_hud_timing.h"
+#include "screamerrally/sr_hud_timing.h"
 void init(void *fn){s2_text_centred=fn;}
 void gap(int split,int player,int place,int sign,float time){
     rally_timing_hud hud={0};

@@ -48,7 +48,7 @@ def check(native,fixture):
 if __name__=='__main__':
     fixture=Path('build/assessment/rally-dosbox/SR/CONFIG/CHOICE.DAT').read_bytes()
     with tempfile.TemporaryDirectory() as t:
-        lib=Path(t)/'choice.dylib';subprocess.run(['cc','-Iport/src','-dynamiclib','port/src/rally/rally_save_choice.c','-o',lib],check=True)
+        lib=Path(t)/'choice.dylib';subprocess.run(['cc','-Iport/src','-dynamiclib','port/src/screamerrally/sr_save_choice.c','-o',lib],check=True)
         result=check(C.CDLL(str(lib)),fixture)
     output=Path('build/verification/rally-f4');output.mkdir(parents=True,exist_ok=True)
     (output/'choice-disk.json').write_text(json.dumps(result,indent=2)+'\n')

@@ -79,7 +79,7 @@ def verify(name,lib):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         dll=Path(tmp)/'path.dylib'
-        subprocess.run(['cc','-Iport/src','-shared','port/src/rally/rally_world_path.c','-o',dll],check=True)
+        subprocess.run(['cc','-Iport/src','-shared','port/src/screamerrally/sr_world_path.c','-o',dll],check=True)
         lib=C.CDLL(str(dll))
         report={name:verify(name,lib) for name in profiles if name!='s2'}
     out=Path('build/verification/rally-f2/direction-signs')

@@ -14,13 +14,13 @@ from verify_rally_spring_reach import link_probe, source_copy
 
 def observer(build, work):
     source_copy(work)
-    header = 'rally/rally_menu_scene_host.h'
+    header = 'screamerrally/sr_menu_scene_host.h'
     source = Path('port/src', header).read_text()
     anchor = 'rally_draw_menu_objects(&cup,1,&cam,0);'
     assert source.count(anchor) == 1
     trace = 'printf("CUP %zu %d %d\\n",rally_ui->script_at,cam.z,cup.a[1]);'
     (work/header).write_text(source.replace(anchor, trace + anchor))
-    for name in ('main.c', 'rally/rally_menu.h'):
+    for name in ('main.c', 'screamerrally/sr_menu.h'):
         (work/name).write_bytes(Path('port/src', name).read_bytes())
     return link_probe(build.resolve(), work, 'main', work/'main.c')
 

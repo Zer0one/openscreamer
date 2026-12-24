@@ -54,13 +54,13 @@ def compare(name,lib):
                 assert service(out,x,z,yaw,side)==1
                 assert list(out)==[dos.geti(dos.CAR+o) for o in (0x4d8,0x4e0)], (name,i,attack,side)
     return dict(attack=hex(start),grid=hex(grid),stop=hex(end),slot=hex(slot),
-                normal_cases=960,attack_cases=320,source_sha256=hashlib.sha256(Path('port/src/rally/rally_sim_grid.c').read_bytes()).hexdigest())
+                normal_cases=960,attack_cases=320,source_sha256=hashlib.sha256(Path('port/src/screamerrally/sr_sim_grid.c').read_bytes()).hexdigest())
 
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         dylib=Path(tmp)/'grid.dylib'
-        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/rally/rally_sim_grid.c','-o',str(dylib)],check=True)
+        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','-ffp-contract=off','port/src/screamerrally/sr_sim_grid.c','-o',str(dylib)],check=True)
         lib=C.CDLL(str(dylib))
         for service in (lib.rally_grid_position,lib.rally_attack_position):
             service.argtypes=[C.POINTER(C.c_int),C.c_float,C.c_float,C.c_float,C.c_int]

@@ -18,7 +18,7 @@ static char rally_strings[200][40]={[15]="NEXT",[159]="DONE",[160]="LEFT"};
 static void (*send)(int,int,int,int,const char*);
 static void s2_sprite_centred(int y,int id){send(y,id,0,0,"");}
 static void s2_text_centred(int y,const char*s,int font,int clr,int gap){send(y,font,clr,gap,s);}
-#include "rally/rally_menu_league_report.h"
+#include "screamerrally/sr_menu_league_report.h"
 void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;rally_league_report(points,"ABC",round,rounds,ticks);}
 """
 def verify(name,lib):

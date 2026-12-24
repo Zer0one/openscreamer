@@ -14,7 +14,7 @@ from rally_f0_page_routes import directory, profiles, read, stack
 
 WRAPPER = """
 #include "common/mesh.h"
-#include "rally/rally_draw_visibility.h"
+#include "screamerrally/sr_draw_visibility.h"
 static mesh model;
 int load(const char *file){mesh_drop(&model);return mesh_load_rally_vehicle(&model,file);}
 int packet(int bank,int index,const int eye[3],int output[],int capacity)

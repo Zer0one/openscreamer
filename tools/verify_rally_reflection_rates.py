@@ -55,7 +55,7 @@ def original(name):
 def instrument(build,folder):
     source_copy(folder)
     src=Path('port/src')
-    viewer=(src/'rally/rally_race.h').read_text()
+    viewer=(src/'screamerrally/sr_race.h').read_text()
     helper='''static void audit_rates(const char *route,int eye){
         for(int i=0;i<rally_race_session.count;i++)
             printf("rate %s %d %d %d %a\\n",route,eye,i,rally_race_session.car[i].contact[2].kind,
@@ -68,7 +68,7 @@ def instrument(build,folder):
         assert viewer.count(anchor)==1
         eye='player' if route=='battle' else '0'
         viewer=viewer.replace(anchor,f'audit_rates("{route}",{eye}), '+anchor)
-    (folder/'rally/rally_race.h').write_text(viewer)
+    (folder/'screamerrally/sr_race.h').write_text(viewer)
     main=folder/'main.c';main.write_bytes((src/'main.c').read_bytes())
     return link_probe(build,folder,'main',main)
 

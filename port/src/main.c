@@ -38,14 +38,14 @@
 #include "screamer2/s2_draw_glide.h"
 #endif
 #include "common/reflection_uv.h"
-#include "rally/rally_draw_column.h"
-#include "rally/rally_sim_drive.h"
-#include "rally/rally_draw_projection.h"
-#include "rally/rally_draw_clip.h"
-#include "rally/rally_draw_order.h"
-#include "rally/rally_draw_visibility.h"
-#include "rally/rally_draw_backdrop.h"
-#include "rally/rally_draw_indexed.h"
+#include "screamerrally/sr_draw_column.h"
+#include "screamerrally/sr_sim_drive.h"
+#include "screamerrally/sr_draw_projection.h"
+#include "screamerrally/sr_draw_clip.h"
+#include "screamerrally/sr_draw_order.h"
+#include "screamerrally/sr_draw_visibility.h"
+#include "screamerrally/sr_draw_backdrop.h"
+#include "screamerrally/sr_draw_indexed.h"
 #include "screamer2/s2_sim.h"
 #include "host/sdl/controls.h"
 static player_input g_player[OS_PLAYERS];       /* what each player's controls keep from step to step */
@@ -100,7 +100,7 @@ static int g_3dfx_rows;
 /* Set while the race screens of the original 3Dfx programs are drawn (Rally and
  * Screamer 2). Their services present directly into 480 rows, with separate
  * placement rules for glyphs and sprites. */
-#include "rally/rally_hud_instruments.h"
+#include "screamerrally/sr_hud_instruments.h"
 static int g_rally_glide_hud, g_rally_race_text;
 static int g_mirror_pass;
 static float video_y_scale(void) { return 1.0f + (float)g_3dfx_rows / (float)ART_H; }
@@ -664,7 +664,7 @@ static float g_focal_x, g_focal_y;
 /* The engine of Screamer and Screamer 2 divides by the depth + 128 and cuts at depth 0: PERSP01.TAB,
  * read from its entry 65536 (STARTL 0x4cdce), holds -2^23 / (128 + depth), and a cut corner is divided
  * by the -128 at 0x829ac (0xd7497; Screamer 2: S2_3DFX 0xcbce1 with the word at 0x7b8fc).
- * Rally has its own (rally_draw_projection.h). */
+ * Rally has its own (sr_draw_projection.h). */
 static float g_lens_back, g_near_z = 24.0f;
 static void lens_set(int behind, float focal)
 {
@@ -2583,7 +2583,7 @@ static void draw_object(const scene_object *so, int id, int pass,
         }
         if (os_game() == 2 && (os_renderer() || !piece)) {
             /* Screamer 2 sorts its objects as Rally's program does (S2_3DFX 0x83c2b,
-             * rally_draw_order.h): by the distance less the model's own bias, what moves 300
+             * sr_draw_order.h): by the distance less the model's own bias, what moves 300
              * nearer.  The software picture has a depth test instead and asks this order only
              * where smoke meets a car (raster_job). */
             const scene_object *at = so->shadow_owner ? so->shadow_owner : so;
@@ -12254,8 +12254,8 @@ static int s2_menu(void)
     }
 }
 
-#include "rally/rally_race.h"
-#include "rally/rally_menu.h"
+#include "screamerrally/sr_race.h"
+#include "screamerrally/sr_menu.h"
 
 static int session(int argc, char **argv)
 {

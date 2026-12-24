@@ -30,23 +30,23 @@ set(OS_SOURCES
   src/host/port.c
   src/host/sdl/controls.c
   src/screamer2/s2_sim.c
-  src/rally/rally_sim_car.c
-  src/rally/rally_sim_drive.c
-  src/rally/rally_world.c
-  src/rally/rally_sim_laps.c
-  src/rally/rally_world_path.c
-  src/rally/rally_sim_ai.c
-  src/rally/rally_sim.c
-  src/rally/rally_sim_collision.c
-  src/rally/rally_menu_scene.c
-  src/rally/rally_sim_sparks.c
-  src/rally/rally_sim_grid.c
-  src/rally/rally_race_battle.c
-  src/rally/rally_sim_frame.c src/rally/rally_sound_ambient.c
-  src/rally/rally_sim_competition.c
-  src/rally/rally_sim_tables.c
-  src/rally/rally_menu_state.c
-  src/rally/rally_save_choice.c
+  src/screamerrally/sr_sim_car.c
+  src/screamerrally/sr_sim_drive.c
+  src/screamerrally/sr_world.c
+  src/screamerrally/sr_sim_laps.c
+  src/screamerrally/sr_world_path.c
+  src/screamerrally/sr_sim_ai.c
+  src/screamerrally/sr_sim.c
+  src/screamerrally/sr_sim_collision.c
+  src/screamerrally/sr_menu_scene.c
+  src/screamerrally/sr_sim_sparks.c
+  src/screamerrally/sr_sim_grid.c
+  src/screamerrally/sr_race_battle.c
+  src/screamerrally/sr_sim_frame.c src/screamerrally/sr_sound_ambient.c
+  src/screamerrally/sr_sim_competition.c
+  src/screamerrally/sr_sim_tables.c
+  src/screamerrally/sr_menu_state.c
+  src/screamerrally/sr_save_choice.c
 )
 
 add_executable(openscreamer ${OS_SOURCES})
@@ -58,7 +58,7 @@ add_custom_target(os_version
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/os_version.h)
 add_dependencies(openscreamer os_version)
 
-# headers are named by their path from src: "rally/rally_sim.h"
+# headers are named by their path from src: "screamerrally/sr_sim.h"
 target_include_directories(openscreamer PRIVATE src ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_link_directories(openscreamer PRIVATE ${SDL2_LIBRARY_DIRS})
 target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
@@ -112,7 +112,7 @@ if(OS_3DFX AND APPLE)
     string(APPEND GL_HEADER "static const char os_glide_gl_${GL_STAGE}[] = \"${GL_SOURCE}\";\n")
   endforeach()
   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/glide_gl_shaders.h" "${GL_HEADER}")
-  set(GLIDE_GPU_SOURCES src/common/glide/render_3dfx.c src/rally/rally_draw_glide.c src/screamer2/s2_draw_glide.c src/common/glide/glide_gpu.c src/common/glide/glide_metal.m src/common/glide/glide_opengl.c)
+  set(GLIDE_GPU_SOURCES src/common/glide/render_3dfx.c src/screamerrally/sr_draw_glide.c src/screamer2/s2_draw_glide.c src/common/glide/glide_gpu.c src/common/glide/glide_metal.m src/common/glide/glide_opengl.c)
   target_sources(openscreamer PRIVATE ${GLIDE_GPU_SOURCES})
   target_compile_definitions(openscreamer PRIVATE OS_NATIVE_GLIDE=1)
   target_link_libraries(openscreamer PRIVATE "-framework Foundation" "-framework Metal" "-framework OpenGL")
@@ -161,7 +161,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i[3-6]86")
 endif()
 set_source_files_properties(src/screamer2/s2_sim.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
 # Rally's standalone simulation service also uses explicitly ordered double sums.
-set_source_files_properties(src/rally/rally_sim_car.c src/rally/rally_sim_drive.c src/rally/rally_sim_laps.c src/rally/rally_world_path.c src/rally/rally_sim_ai.c src/rally/rally_sim.c src/rally/rally_sim_competition.c src/rally/rally_sim_collision.c src/rally/rally_menu_scene.c src/rally/rally_sim_sparks.c src/rally/rally_draw_glide.c src/screamer2/s2_draw_glide.c src/rally/rally_sim_grid.c src/rally/rally_sim_frame.c src/rally/rally_world.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
+set_source_files_properties(src/screamerrally/sr_sim_car.c src/screamerrally/sr_sim_drive.c src/screamerrally/sr_sim_laps.c src/screamerrally/sr_world_path.c src/screamerrally/sr_sim_ai.c src/screamerrally/sr_sim.c src/screamerrally/sr_sim_competition.c src/screamerrally/sr_sim_collision.c src/screamerrally/sr_menu_scene.c src/screamerrally/sr_sim_sparks.c src/screamerrally/sr_draw_glide.c src/screamer2/s2_draw_glide.c src/screamerrally/sr_sim_grid.c src/screamerrally/sr_sim_frame.c src/screamerrally/sr_world.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
 
 # Standalone platform checks: no game data, SDL device or frontend is needed.
 option(OS_PLATFORM_TESTS "Build Darwin platform regression checks" OFF)
@@ -182,22 +182,22 @@ if(OS_PLATFORM_TESTS AND APPLE)
   target_include_directories(os_player_input_test PRIVATE src)
   target_compile_options(os_player_input_test PRIVATE -UNDEBUG)
   add_test(NAME player_input COMMAND os_player_input_test)
-  add_executable(os_rally_car_test tests/rally_car.c src/rally/rally_sim_car.c)
+  add_executable(os_rally_car_test tests/rally_car.c src/screamerrally/sr_sim_car.c)
   target_include_directories(os_rally_car_test PRIVATE src)
   add_test(NAME rally_car COMMAND os_rally_car_test)
-  add_executable(os_rally_drive_test tests/rally_drive.c src/rally/rally_sim_car.c src/rally/rally_sim_drive.c)
+  add_executable(os_rally_drive_test tests/rally_drive.c src/screamerrally/sr_sim_car.c src/screamerrally/sr_sim_drive.c)
   target_include_directories(os_rally_drive_test PRIVATE src)
   add_test(NAME rally_drive COMMAND os_rally_drive_test)
-  add_executable(os_rally_race_test tests/rally_race.c src/rally/rally_sim_laps.c)
+  add_executable(os_rally_race_test tests/rally_race.c src/screamerrally/sr_sim_laps.c)
   target_include_directories(os_rally_race_test PRIVATE src)
   add_test(NAME rally_race COMMAND os_rally_race_test)
-  add_executable(os_rally_path_test tests/rally_path.c src/rally/rally_world_path.c)
+  add_executable(os_rally_path_test tests/rally_path.c src/screamerrally/sr_world_path.c)
   target_include_directories(os_rally_path_test PRIVATE src)
   add_test(NAME rally_path COMMAND os_rally_path_test)
-  add_executable(os_rally_frontend_test tests/rally_frontend.c src/rally/rally_menu_state.c src/rally/rally_save_choice.c)
+  add_executable(os_rally_frontend_test tests/rally_frontend.c src/screamerrally/sr_menu_state.c src/screamerrally/sr_save_choice.c)
   target_include_directories(os_rally_frontend_test PRIVATE src)
   add_test(NAME rally_frontend COMMAND os_rally_frontend_test)
-  add_executable(os_rally_session_test tests/rally_session.c src/rally/rally_sim_car.c src/rally/rally_sim_drive.c src/rally/rally_world_path.c src/rally/rally_sim_laps.c src/rally/rally_sim_ai.c src/rally/rally_sim.c src/rally/rally_sim_competition.c src/rally/rally_sim_collision.c src/rally/rally_sim_sparks.c src/rally/rally_sim_frame.c)
+  add_executable(os_rally_session_test tests/rally_session.c src/screamerrally/sr_sim_car.c src/screamerrally/sr_sim_drive.c src/screamerrally/sr_world_path.c src/screamerrally/sr_sim_laps.c src/screamerrally/sr_sim_ai.c src/screamerrally/sr_sim.c src/screamerrally/sr_sim_competition.c src/screamerrally/sr_sim_collision.c src/screamerrally/sr_sim_sparks.c src/screamerrally/sr_sim_frame.c)
   target_include_directories(os_rally_session_test PRIVATE src)
   add_test(NAME rally_session COMMAND os_rally_session_test)
   add_executable(os_rally_turns_test tests/rally_turns.c)

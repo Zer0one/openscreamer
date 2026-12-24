@@ -7,7 +7,7 @@ from verify_rally_car import Original
 class View(C.Structure):_fields_=[('bytes',C.c_void_p),('size',C.c_size_t),('count',C.c_int)]
 a=argparse.ArgumentParser(description=__doc__);a.add_argument('--image',type=Path,required=True);a.add_argument('--data',type=Path,required=True);a.add_argument('--s2-image',type=Path);a.add_argument('--output',type=Path,default=Path('build/verification/rally-path'));a=a.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'path.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/rally/rally_world_path.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_path_read.argtypes=[C.c_void_p,C.c_size_t,C.POINTER(View)];l.rally_path_sample.argtypes=[C.POINTER(View),C.c_int,C.c_int,C.c_float,C.POINTER(C.c_float)]
+lib=a.output.resolve()/'path.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/screamerrally/sr_world_path.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_path_read.argtypes=[C.c_void_p,C.c_size_t,C.POINTER(View)];l.rally_path_sample.argtypes=[C.POINTER(View),C.c_int,C.c_int,C.c_float,C.POINTER(C.c_float)]
 s2=None
 if a.s2_image:
  raw=a.s2_image.read_bytes();s2sha=hashlib.sha256(raw).hexdigest();assert s2sha=='cd437a8a46f150ff828561f12815482e652b8afb92524219d82ae6764904415b';s2=Original(raw)

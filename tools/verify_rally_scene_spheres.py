@@ -57,7 +57,7 @@ def check(ed,fn):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as work:
         lib=Path(work)/'scene.dylib'
-        source='''#include "rally/rally_draw_order.h"
+        source='''#include "screamerrally/sr_draw_order.h"
         int test(const int *v,int r,int f,int scale,int m,int cy,int bottom){
             const rally_rotation identity={{{16384,0,0},{0,16384,0},{0,0,16384}}};
             return rally_sphere_in_view(v,&identity,r,f,scale,m,cy,bottom);

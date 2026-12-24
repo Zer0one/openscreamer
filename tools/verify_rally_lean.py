@@ -8,7 +8,7 @@ from verify_rally_car import Original,Suspension,f32
 class Lean(C.Structure):_fields_=[('goal',C.c_float*4),('pitch',C.c_float),('roll',C.c_float)]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--image',type=Path,required=True);p.add_argument('--s2-image',type=Path);p.add_argument('--output',type=Path,default=Path('build/verification/rally-lean'));a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 b=a.image.read_bytes();sha=hashlib.sha256(b).hexdigest();assert sha=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-lib=a.output.resolve()/'lean.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/rally/rally_sim_car.c','port/src/rally/rally_sim_drive.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_lean_step.argtypes=[C.POINTER(Lean),C.POINTER(Suspension)]+[C.c_float]*5+[C.c_int]*3+[C.POINTER(C.c_float)]
+lib=a.output.resolve()/'lean.dylib';subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/screamerrally/sr_sim_car.c','port/src/screamerrally/sr_sim_drive.c','-o',str(lib)],check=True);l=C.CDLL(str(lib));l.rally_lean_step.argtypes=[C.POINTER(Lean),C.POINTER(Suspension)]+[C.c_float]*5+[C.c_int]*3+[C.POINTER(C.c_float)]
 s2=None
 if a.s2_image:
  raw=a.s2_image.read_bytes();s2sha=hashlib.sha256(raw).hexdigest();assert s2sha=='cd437a8a46f150ff828561f12815482e652b8afb92524219d82ae6764904415b';s2=Original(raw)

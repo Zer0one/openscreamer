@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include "rally/rally_sim.h"
+#include "screamerrally/sr_sim.h"
 static void put(unsigned char*b,int at,int value){uint32_t v=(uint32_t)value;for(int k=0;k<4;k++)b[at+k]=(unsigned char)(v>>(k*8));}
 static int ground(void*u,int only,int x,int z,int*h,int n[3],int*kind){(void)u;(void)only;(void)x;(void)z;*h=0;n[0]=n[2]=0;n[1]=16384;*kind=3;return 1;}
 static int nearest(void*u,int walls,int x,int z,float rec[7]){(void)u;memset(rec,0,28);if(walls)return 0;rec[0]=atan2f((float)-z,(float)-x);return 1;}

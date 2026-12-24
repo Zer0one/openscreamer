@@ -1,7 +1,7 @@
 #include "common/glide/render_3dfx.h"
 #include "common/glide/glide_gpu.h"
 #include "engine/render_format.h"
-#include "rally/rally_draw_glide.h"
+#include "screamerrally/sr_draw_glide.h"
 #include "screamer2/s2_draw_glide.h"
 #include <math.h>
 #include <stdlib.h>

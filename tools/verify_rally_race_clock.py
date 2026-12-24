@@ -15,8 +15,8 @@ from verify_rally_spring_reach import link_probe, source_copy
 def clock_source(tmp):
     source_copy(tmp)
     src = Path('port/src')
-    viewer = (src/'rally/rally_race.h').read_text()
-    host = (src/'rally/rally_race_host.h').read_text()
+    viewer = (src/'screamerrally/sr_race.h').read_text()
+    host = (src/'screamerrally/sr_race_host.h').read_text()
     def replace(source, before, after):
         assert source.count(before) == 1, before
         return source.replace(before, after)
@@ -39,8 +39,8 @@ def clock_source(tmp):
           rally_easing_row(rally_race_session.time.step),camera_ease[50],
           rally_attack.session.clock,rally_attack.session.frames);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g''')
-    (tmp/'rally/rally_race_host.h').write_text(host)
-    (tmp/'rally/rally_race.h').write_text('''static unsigned probe_ticks(unsigned n){
+    (tmp/'screamerrally/sr_race_host.h').write_text(host)
+    (tmp/'screamerrally/sr_race.h').write_text('''static unsigned probe_ticks(unsigned n){
       static const unsigned pattern[]={1,2,3,4,6,2,5,3,2,1,4};
       if(getenv("RALLY_STEADY"))return 4;
       if(n<5)return 100;

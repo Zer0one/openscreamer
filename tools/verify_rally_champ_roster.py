@@ -81,7 +81,7 @@ def main():
     result = {}
     with tempfile.TemporaryDirectory() as tmp:
         library = Path(tmp)/'grid.dylib'
-        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','port/src/rally/rally_sim_grid.c','-o',library],check=True)
+        subprocess.run(['cc','-Iport/src','-dynamiclib','-O2','port/src/screamerrally/sr_sim_grid.c','-o',library],check=True)
         lib = C.CDLL(str(library))
         native = lib.rally_roster_models
         native.argtypes = [C.POINTER(C.c_int)]+[C.c_int]*5

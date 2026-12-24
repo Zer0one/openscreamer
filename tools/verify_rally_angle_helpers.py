@@ -18,8 +18,8 @@ from verify_rally_textured_clip import vertex_segments
 FLOAT3 = C.c_float * 3
 INT3 = C.c_int * 3
 WRAP = '''
-#include "rally/rally_sim_angles.h"
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_sim_angles.h"
+#include "screamerrally/sr_menu_state.h"
 float replay_turn(unsigned version,float a,float b){return rally_physics_difference(rally_private_physics(version),a,b);}
 float turn(float a,float b){return rally_angle_difference(a,b);}
 float ease(float a,float b,float k){return rally_angle_ease(a,b,k);}

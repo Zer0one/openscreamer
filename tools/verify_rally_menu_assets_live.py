@@ -28,7 +28,7 @@ def measured(build,tmp):
         return stream;
     }''')
     (tmp/'host/port.c').write_text(port)
-    menu=(src/'rally/rally_menu.h').read_text()
+    menu=(src/'screamerrally/sr_menu.h').read_text()
     anchor='  if(page==6 && k->race.mode!=RALLY_CHAMPIONSHIP){'
     assert menu.count(anchor)==1
     menu=menu.replace(anchor,'''  printf("page-palette %d %08x\\n",page,rally_crc32(0,g_pal,sizeof g_pal));
@@ -36,19 +36,19 @@ def measured(build,tmp):
     anchor='   const rally_page_banks *next=rally_banks_for_page(owner);'
     assert menu.count(anchor)==1
     menu=menu.replace(anchor,'   printf("resource-page %d\\n",owner);\n'+anchor)
-    banks=(src/'rally/rally_menu_banks.h').read_text()
+    banks=(src/'screamerrally/sr_menu_banks.h').read_text()
     anchor='  *active^=bit;'
     assert banks.count(anchor)==1
     banks=banks.replace(anchor,'  printf("geometry %d\\n",acquire?bank:-bank);\n'+anchor)
-    (tmp/'rally/rally_menu_banks.h').write_text(banks)
+    (tmp/'screamerrally/sr_menu_banks.h').write_text(banks)
     # The scene header includes the bank implementations relative to its own directory.
-    (tmp/'rally/rally_menu.h').write_text(menu)
-    scene=(src/'rally/rally_menu_scene_host.h').read_text()
+    (tmp/'screamerrally/sr_menu.h').write_text(menu)
+    scene=(src/'screamerrally/sr_menu_scene_host.h').read_text()
     anchor='   eye[0]=0;eye[1]=800;eye[2]=-1100;'
     assert scene.count(anchor)==1
     scene=scene.replace(anchor,'''   printf("selector %s %d %a %d %d %d %d\\n",o->name,page,dt,o->x,o->y,o->z,o->a[1]);
 '''+anchor)
-    (tmp/'rally/rally_menu_scene_host.h').write_text(scene)
+    (tmp/'screamerrally/sr_menu_scene_host.h').write_text(scene)
     (tmp/'main.c').write_text((src/'main.c').read_text())
     return link_probes(build,tmp,{name:tmp/(name+'.c') for name in ('main','host/port')})
 

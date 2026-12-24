@@ -4,7 +4,7 @@
   "dedicated_functions": 483,
   "groups": [
     {
-      "source": "port/src/rally/rally_race_battle.c",
+      "source": "port/src/screamerrally/sr_race_battle.c",
       "names": [
         "rally_battle_prepare"
       ],
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_ai.c",
+      "source": "port/src/screamerrally/sr_sim_ai.c",
       "names": [
         "ai",
         "heading",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sound_ambient.c",
+      "source": "port/src/screamerrally/sr_sound_ambient.c",
       "names": [
         "number",
         "rally_ambient_read",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_attack.h",
+      "source": "port/src/screamerrally/sr_race_attack.h",
       "names": [
         "rally_attack_path",
         "rally_attack_keep",
@@ -77,13 +77,13 @@
       ],
       "reason": "Private ghost filenames, winner sidecar and checksum validation preserve existing standalone recordings. DOS ghosts take their timing and controls from ATTACKn.RPL.",
       "evidence": [
-        "port/src/rally/rally_race_attack.h",
+        "port/src/screamerrally/sr_race_attack.h",
         "tools/verify_rally_attack_recording.py",
         "tools/verify_rally_ghost_clock.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_race_attack.h",
+      "source": "port/src/screamerrally/sr_race_attack.h",
       "names": [
         "rally_attack_plan",
         "rally_attack_tick",
@@ -99,14 +99,14 @@
       ],
       "reason": "Both original player slots and DOS ghost handoff are exercised through a complete Time Attack. The private recording compatibility branch keeps its own finish validation.",
       "evidence": [
-        "port/src/rally/rally_race_attack.h",
+        "port/src/screamerrally/sr_race_attack.h",
         "tools/verify_rally_time_attack_finish.py",
         "tools/verify_rally_attack_board.py",
         "tools/verify_rally_ghost_clock.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_sound.h",
+      "source": "port/src/screamerrally/sr_sound.h",
       "names": [
         "rally_audio_pause",
         "rally_audio_play",
@@ -126,12 +126,12 @@
       "reason": "Keep the audio device boundary. Compare event, channel, parameter and timing fields, especially locally chosen gains.",
       "evidence": [
         "tools/verify_rally_audio.py",
-        "port/src/rally/rally_sound.h",
+        "port/src/screamerrally/sr_sound.h",
         "tools/verify_rally_compound_contacts.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_car.c",
+      "source": "port/src/screamerrally/sr_sim_car.c",
       "names": [
         "body_angles_kernel",
         "body_corners_kernel",
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_collision.c",
+      "source": "port/src/screamerrally/sr_sim_collision.c",
       "names": [
         "angle",
         "expanded",
@@ -213,7 +213,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_competition.c",
+      "source": "port/src/screamerrally/sr_sim_competition.c",
       "names": [
         "config_valid",
         "rally_competition_read",
@@ -231,7 +231,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_drive.c",
+      "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
         "le32",
         "rally_chase_step",
@@ -260,7 +260,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_drive.c",
+      "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
         "rally_easing_coefficients",
         "rally_easing_row",
@@ -273,7 +273,7 @@
       ],
       "reason": "Ordinary rows and their selector match the five original images. Preserve the verified track-specific suspension coefficients and investigate the downstream state of the non-finite word at index 114.",
       "evidence": [
-        "port/src/rally/rally_sim_drive.c",
+        "port/src/screamerrally/sr_sim_drive.c",
         "docs/assessment/SCREAMER_RALLY_RECOMP_ROADMAP.md",
         "tools/verify_rally_easing.py",
         "tools/verify_rally_spring_tail.py",
@@ -281,7 +281,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_effects_init",
         "rally_effects_show"
@@ -300,7 +300,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_race_hud"
       ],
@@ -320,7 +320,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_frame.c",
+      "source": "port/src/screamerrally/sr_sim_frame.c",
       "names": [
         "rally_frame_step",
         "wall_event"
@@ -337,7 +337,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "get",
         "name_valid",
@@ -354,12 +354,12 @@
       ],
       "reason": "Review general serialization helpers. Keep helpers needed for safe migration of existing profiles or for an equivalent host boundary.",
       "evidence": [
-        "port/src/rally/rally_menu_state.c",
+        "port/src/screamerrally/sr_menu_state.c",
         "build/verification/rally-f0/persistence.log"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_profile_encode",
         "rally_profile_decode",
@@ -375,13 +375,13 @@
       ],
       "reason": "Read and write versioned standalone saves and input headers, including the original CHOICE score table and older standalone records.",
       "evidence": [
-        "port/src/rally/rally_menu_state.c",
+        "port/src/screamerrally/sr_menu_state.c",
         "port/tests/rally_frontend.c",
         "tools/verify_rally_dos_profile_routes.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_profile_init",
         "rally_profile_valid",
@@ -397,14 +397,14 @@
       ],
       "reason": "Validate native profile data and apply per-car setup choice. DOS defaults, setup persistence and rankings have independent checks and owners.",
       "evidence": [
-        "port/src/rally/rally_menu_state.c",
+        "port/src/screamerrally/sr_menu_state.c",
         "tools/verify_rally_choice_disk.py",
         "tools/verify_rally_setup_routes.py",
         "tools/verify_rally_setup_inheritance.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_replay_header_encode",
         "rally_replay_header_decode",
@@ -427,7 +427,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_garage_event",
         "rally_setup_editor_init",
@@ -445,11 +445,11 @@
       "evidence": [
         "tools/verify_rally_garage.py",
         "tools/verify_rally_setup_editor.py",
-        "port/src/rally/rally_menu.h"
+        "port/src/screamerrally/sr_menu.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_championship_start",
         "rally_championship_next",
@@ -467,7 +467,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_content_crc",
         "rally_ui_env",
@@ -487,11 +487,11 @@
       ],
       "reason": "Keep host services for I/O, input and launch only when the original caller contract is preserved. Audit finish, music and re-entry.",
       "evidence": [
-        "port/src/rally/rally_save_host.h"
+        "port/src/screamerrally/sr_save_host.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_replay_path",
         "rally_ui_replay_read",
@@ -508,13 +508,13 @@
       ],
       "reason": "Standalone replay storage and compatibility checks. Ranked DOS file selection has a separate owner.",
       "evidence": [
-        "port/src/rally/rally_save_host.h",
+        "port/src/screamerrally/sr_save_host.h",
         "tools/verify_rally_recorded_race.py",
         "tools/verify_rally_ranked_replay.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_replay_begin",
         "rally_ui_input",
@@ -530,14 +530,14 @@
       ],
       "reason": "Dispatch the ranked DOS stream before the private path. Record locally driven races and consume imported DOS input through the game, with timing and restart checks.",
       "evidence": [
-        "port/src/rally/rally_save_host.h",
+        "port/src/screamerrally/sr_save_host.h",
         "tools/verify_rally_ranked_replay.py",
         "tools/verify_rally_recorded_race.py",
         "tools/verify_rally_attack_recording.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_glide.c",
+      "source": "port/src/screamerrally/sr_draw_glide.c",
       "names": [
         "dimension",
         "pack444",
@@ -564,7 +564,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_grid.c",
+      "source": "port/src/screamerrally/sr_sim_grid.c",
       "names": [
         "rally_attack_position",
         "rally_grid_position",
@@ -583,7 +583,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_host.h",
+      "source": "port/src/screamerrally/sr_race_host.h",
       "names": [
         "rally_host_ai_observe",
         "rally_host_camera_update",
@@ -608,14 +608,14 @@
       ],
       "reason": "Keep the host-facing world, lifecycle and device interfaces. Validate actual queries, camera ownership and original frame ordering.",
       "evidence": [
-        "port/src/rally/rally_race_host.h",
+        "port/src/screamerrally/sr_race_host.h",
         "tools/verify_rally_drive_scenes.py",
         "tools/verify_rally_world.py",
         "tools/verify_rally_tracking_routes.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu.h",
+      "source": "port/src/screamerrally/sr_menu.h",
       "names": [
         "rally_menu",
         "rally_menu_row",
@@ -631,12 +631,12 @@
       ],
       "reason": "Remove synthetic dispatch, rows, fixed presentation times and formatting from the game path as original page owners take over.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "build/verification/rally-f0/page-write-evidence.json"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu.h",
+      "source": "port/src/screamerrally/sr_menu.h",
       "names": [
         "rally_menu_background",
         "rally_label"
@@ -649,12 +649,12 @@
       ],
       "reason": "Keep proven asset access. Restore original caller, resource lifetime, string table and compositing policy.",
       "evidence": [
-        "port/src/rally/rally_menu.h",
+        "port/src/screamerrally/sr_menu.h",
         "build/verification/rally-f0/owners.log"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu.h",
+      "source": "port/src/screamerrally/sr_menu.h",
       "names": [
         "rally_menu_option_text",
         "rally_present_menu",
@@ -667,11 +667,11 @@
       ],
       "reason": "Keep host frame presentation and return to launcher. Enter launcher only after the original confirmed exit.",
       "evidence": [
-        "port/src/rally/rally_menu.h"
+        "port/src/screamerrally/sr_menu.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene.c",
+      "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
         "rally_car_selector_step",
         "rally_options_draw",
@@ -704,7 +704,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene_host.h",
+      "source": "port/src/screamerrally/sr_menu_scene_host.h",
       "names": [
         "rally_award_cup",
         "rally_room_draw",
@@ -723,11 +723,11 @@
       ],
       "reason": "Keep proven model/scene asset decoding. Restore original resource ownership, room composition and transitions.",
       "evidence": [
-        "port/src/rally/rally_menu_scene_host.h"
+        "port/src/screamerrally/sr_menu_scene_host.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_sparks.c",
+      "source": "port/src/screamerrally/sr_sim_sparks.c",
       "names": [
         "rally_spark_pose",
         "rally_sparks_emit",
@@ -745,7 +745,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_world_path.c",
+      "source": "port/src/screamerrally/sr_world_path.c",
       "names": [
         "at",
         "curve_length",
@@ -776,7 +776,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_projection.h",
+      "source": "port/src/screamerrally/sr_draw_projection.h",
       "names": [
         "rally_near_coordinate",
         "rally_project_software_mirror"
@@ -787,13 +787,13 @@
       ],
       "reason": "Measure the actual software and Glide focal/clip contract at equivalent poses before choosing a common operation.",
       "evidence": [
-        "port/src/rally/rally_draw_projection.h",
+        "port/src/screamerrally/sr_draw_projection.h",
         "tools/verify_rally_projection.py",
         "tools/verify_rally_mirror_software.py"
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_laps.c",
+      "source": "port/src/screamerrally/sr_sim_laps.c",
       "names": [
         "rally_race_init",
         "rally_race_lap",
@@ -818,7 +818,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim.c",
+      "source": "port/src/screamerrally/sr_sim.c",
       "names": [
         "competition",
         "control",
@@ -843,7 +843,7 @@
       ],
       "reason": "Keep tested inner kernels. Replace fixed native clock assumptions and reconcile dispatcher ordering including two-player and replay paths.",
       "evidence": [
-        "port/src/rally/rally_sim.c",
+        "port/src/screamerrally/sr_sim.c",
         "tools/verify_rally_session.py",
         "tools/verify_rally_battle_keys.py",
         "port/tests/rally_session.c",
@@ -851,7 +851,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race.h",
+      "source": "port/src/screamerrally/sr_race.h",
       "names": [
         "rally_viewer"
       ],
@@ -864,11 +864,11 @@
       ],
       "reason": "Separate diagnostic viewer from game dispatch. Restore original race/attract/overlay/pause/result selection and remove substitute game paths.",
       "evidence": [
-        "port/src/rally/rally_race.h"
+        "port/src/screamerrally/sr_race.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_world.c",
+      "source": "port/src/screamerrally/sr_world.c",
       "names": [
         "cell_at",
         "cell_index",
@@ -898,7 +898,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_pause.h",
+      "source": "port/src/screamerrally/sr_pause.h",
       "names": [
         "rally_pause_list",
         "rally_pause_select"
@@ -914,7 +914,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_pause_host.h",
+      "source": "port/src/screamerrally/sr_pause_host.h",
       "names": [
         "rally_pause_begin",
         "rally_pause_input",
@@ -928,11 +928,11 @@
       ],
       "reason": "Dedicated Rally adapter for race pause, CD and framebuffer services. Review CD transport, fade, input timing and profile-specific drawing.",
       "evidence": [
-        "port/src/rally/rally_pause_host.h"
+        "port/src/screamerrally/sr_pause_host.h"
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_instruments.h",
+      "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
         "rally_instruments_update",
         "rally_needle_points",
@@ -954,7 +954,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_hud_instruments",
         "rally_hud_times"
@@ -972,7 +972,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene.c",
+      "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
         "rally_menu_clock_step"
       ],
@@ -986,7 +986,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_camera.h",
+      "source": "port/src/screamerrally/sr_race_camera.h",
       "names": [
         "rally_camera_in_car",
         "rally_camera_attached",
@@ -1007,7 +1007,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sound_position.h",
+      "source": "port/src/screamerrally/sr_sound_position.h",
       "names": [
         "rally_positional_sound"
       ],
@@ -1021,7 +1021,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_attract.h",
+      "source": "port/src/screamerrally/sr_menu_attract.h",
       "names": [
         "rally_attract_step"
       ],
@@ -1036,7 +1036,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_attract_draw.h",
+      "source": "port/src/screamerrally/sr_menu_attract_draw.h",
       "names": [
         "rally_attract_draw",
         "rally_attract_blank"
@@ -1053,7 +1053,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_trackside.h",
+      "source": "port/src/screamerrally/sr_race_trackside.h",
       "names": [
         "rally_trackside_nearest",
         "rally_trackside_pose"
@@ -1073,7 +1073,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_host.h",
+      "source": "port/src/screamerrally/sr_race_host.h",
       "names": [
         "rally_host_load_cameras"
       ],
@@ -1087,7 +1087,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_attract_launch"
       ],
@@ -1101,7 +1101,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_battle_result.h",
+      "source": "port/src/screamerrally/sr_hud_battle_result.h",
       "names": [
         "rally_battle_result_event",
         "rally_battle_results"
@@ -1118,7 +1118,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_present_hud",
         "rally_hud_positions",
@@ -1138,7 +1138,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_hud_direction"
       ],
@@ -1153,7 +1153,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_battle_launch"
       ],
@@ -1168,7 +1168,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_world_path.c",
+      "source": "port/src/screamerrally/sr_world_path.c",
       "names": [
         "rally_direction_step"
       ],
@@ -1184,7 +1184,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_split.h",
+      "source": "port/src/screamerrally/sr_hud_split.h",
       "names": [
         "rally_battle_marker_x",
         "rally_battle_standing"
@@ -1200,7 +1200,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race.h",
+      "source": "port/src/screamerrally/sr_race.h",
       "names": [
         "rally_battle_render_views",
         "rally_render_mirror",
@@ -1220,7 +1220,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_instruments.h",
+      "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
         "rally_glide_hud_y",
         "rally_glide_sprite_row"
@@ -1236,7 +1236,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_timing.h",
+      "source": "port/src/screamerrally/sr_hud_timing.h",
       "names": [
         "rally_timing_event",
         "rally_draw_gap",
@@ -1256,7 +1256,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_timing.h",
+      "source": "port/src/screamerrally/sr_hud_timing.h",
       "names": [
         "rally_sector_reset",
         "rally_sector_event",
@@ -1276,7 +1276,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_choice.c",
+      "source": "port/src/screamerrally/sr_save_choice.c",
       "names": [
         "load32",
         "store32",
@@ -1299,7 +1299,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_solo_result.h",
+      "source": "port/src/screamerrally/sr_hud_solo_result.h",
       "names": [
         "rally_solo_finish_opening"
       ],
@@ -1315,7 +1315,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_scores.h",
+      "source": "port/src/screamerrally/sr_hud_scores.h",
       "names": [
         "rally_solo_score_board"
       ],
@@ -1330,7 +1330,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_result_clip"
       ],
@@ -1344,7 +1344,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_race_score"
       ],
@@ -1360,7 +1360,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_scores.h",
+      "source": "port/src/screamerrally/sr_hud_scores.h",
       "names": [
         "rally_champ_score_board"
       ],
@@ -1374,7 +1374,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_league_report.h",
+      "source": "port/src/screamerrally/sr_menu_league_report.h",
       "names": [
         "rally_league_report"
       ],
@@ -1388,7 +1388,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_records.h",
+      "source": "port/src/screamerrally/sr_menu_records.h",
       "names": [
         "rally_records_load",
         "rally_records_event",
@@ -1405,7 +1405,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene.c",
+      "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
         "rally_menu_palette565"
       ],
@@ -1419,7 +1419,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene_host.h",
+      "source": "port/src/screamerrally/sr_menu_scene_host.h",
       "names": [
         "rally_room_palette"
       ],
@@ -1437,7 +1437,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_indexed.h",
+      "source": "port/src/screamerrally/sr_draw_indexed.h",
       "names": [
         "rally_indexed_208"
       ],
@@ -1453,7 +1453,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_angles.h",
+      "source": "port/src/screamerrally/sr_sim_angles.h",
       "names": [
         "rally_angle_difference",
         "rally_angle_ease",
@@ -1475,7 +1475,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_attack.h",
+      "source": "port/src/screamerrally/sr_race_attack.h",
       "names": [
         "rally_attack_native_winner",
         "rally_attack_prefer_native"
@@ -1489,7 +1489,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_attack.h",
+      "source": "port/src/screamerrally/sr_race_attack.h",
       "names": [
         "rally_attack_advance",
         "rally_attack_rank",
@@ -1506,7 +1506,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sound.h",
+      "source": "port/src/screamerrally/sr_sound.h",
       "names": [
         "rally_audio_reset_distances",
         "rally_menu_audio_play",
@@ -1524,7 +1524,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_backdrop.h",
+      "source": "port/src/screamerrally/sr_draw_backdrop.h",
       "names": [
         "rally_backdrop_projection",
         "rally_glide_backdrop_view",
@@ -1539,7 +1539,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_camera.h",
+      "source": "port/src/screamerrally/sr_race_camera.h",
       "names": [
         "rally_camera_initial_view",
         "rally_camera_replay_target"
@@ -1553,7 +1553,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_car.c",
+      "source": "port/src/screamerrally/sr_sim_car.c",
       "names": [
         "rally_body_angles_versioned",
         "rally_body_motion_physics",
@@ -1574,7 +1574,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_car.h",
+      "source": "port/src/screamerrally/sr_sim_car.h",
       "names": [
         "rally_add_i32",
         "rally_physics_before_v10",
@@ -1591,7 +1591,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_choice.c",
+      "source": "port/src/screamerrally/sr_save_choice.c",
       "names": [
         "rally_score_free_replay",
         "rally_score_length_group"
@@ -1605,7 +1605,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_clock.h",
+      "source": "port/src/screamerrally/sr_sim_clock.h",
       "names": [
         "rally_mesh_phase",
         "rally_race_clock",
@@ -1620,7 +1620,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_collision.c",
+      "source": "port/src/screamerrally/sr_sim_collision.c",
       "names": [
         "collision_gate"
       ],
@@ -1633,7 +1633,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_column.h",
+      "source": "port/src/screamerrally/sr_draw_column.h",
       "names": [
         "rally_column_texel",
         "rally_edge_at",
@@ -1649,7 +1649,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_competition.c",
+      "source": "port/src/screamerrally/sr_sim_competition.c",
       "names": [
         "rally_competition_rank"
       ],
@@ -1675,7 +1675,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_replay_dos.h",
+      "source": "port/src/screamerrally/sr_replay_dos.h",
       "names": [
         "rally_dos_advance",
         "rally_dos_append",
@@ -1707,7 +1707,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_drive.c",
+      "source": "port/src/screamerrally/sr_sim_drive.c",
       "names": [
         "rally_drive_publish_pose",
         "rally_drive_stage_sampled",
@@ -1727,7 +1727,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_drive.h",
+      "source": "port/src/screamerrally/sr_sim_drive.h",
       "names": [
         "rally_tyre_cue"
       ],
@@ -1739,7 +1739,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_glide_dial",
         "rally_needle_put"
@@ -1753,7 +1753,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_effects.h",
+      "source": "port/src/screamerrally/sr_draw_effects.h",
       "names": [
         "rally_champ_live_table",
         "rally_scene_actor",
@@ -1769,7 +1769,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_championship_abandon",
         "rally_championship_collect_prize",
@@ -1786,7 +1786,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_lap_slot",
         "rally_profile_from_dos",
@@ -1800,7 +1800,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.c",
+      "source": "port/src/screamerrally/sr_menu_state.c",
       "names": [
         "rally_garage_input",
         "rally_name_input",
@@ -1817,7 +1817,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_state.h",
+      "source": "port/src/screamerrally/sr_menu_state.h",
       "names": [
         "rally_private_physics"
       ],
@@ -1830,7 +1830,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_cd_poll",
         "rally_cd_request",
@@ -1850,7 +1850,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_ui_launch_private",
         "rally_ui_leave_championship"
@@ -1864,7 +1864,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_save_host.h",
+      "source": "port/src/screamerrally/sr_save_host.h",
       "names": [
         "rally_read_dos_records",
         "rally_read_next_input",
@@ -1891,7 +1891,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_host.h",
+      "source": "port/src/screamerrally/sr_race_host.h",
       "names": [
         "rally_load_race_tables"
       ],
@@ -1903,7 +1903,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_indexed.h",
+      "source": "port/src/screamerrally/sr_draw_indexed.h",
       "names": [
         "rally_indexed_208_key"
       ],
@@ -1915,7 +1915,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_hud_instruments.h",
+      "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
         "rally_software_needle_line"
       ],
@@ -1928,7 +1928,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_loading.h",
+      "source": "port/src/screamerrally/sr_race_loading.h",
       "names": [
         "rally_loading_records"
       ],
@@ -1940,7 +1940,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu.h",
+      "source": "port/src/screamerrally/sr_menu.h",
       "names": [
         "rally_faded_menu",
         "rally_league_preview_shade",
@@ -1958,7 +1958,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_banks.h",
+      "source": "port/src/screamerrally/sr_menu_banks.h",
       "names": [
         "rally_menu_geometry_bank",
         "rally_menu_geometry_list",
@@ -1974,7 +1974,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_fade.h",
+      "source": "port/src/screamerrally/sr_menu_fade.h",
       "names": [
         "rally_menu_fade_channels",
         "rally_menu_fade_level",
@@ -1989,7 +1989,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene.c",
+      "source": "port/src/screamerrally/sr_menu_scene.c",
       "names": [
         "rally_league_preview_event"
       ],
@@ -2001,7 +2001,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_scene_host.h",
+      "source": "port/src/screamerrally/sr_menu_scene_host.h",
       "names": [
         "rally_apply_room_palette",
         "rally_draw_menu_objects"
@@ -2015,7 +2015,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_page_banks.h",
+      "source": "port/src/screamerrally/sr_menu_page_banks.h",
       "names": [
         "rally_banks_for_page"
       ],
@@ -2028,7 +2028,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_sparks.c",
+      "source": "port/src/screamerrally/sr_sim_sparks.c",
       "names": [
         "rally_sparks_emit_state"
       ],
@@ -2041,7 +2041,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_pause.h",
+      "source": "port/src/screamerrally/sr_pause.h",
       "names": [
         "rally_master_step",
         "rally_result_master"
@@ -2055,7 +2055,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_projection.h",
+      "source": "port/src/screamerrally/sr_draw_projection.h",
       "names": [
         "rally_clipped_screen_axis",
         "rally_face_extents_visible",
@@ -2084,7 +2084,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_tables.c",
+      "source": "port/src/screamerrally/sr_sim_tables.c",
       "names": [
         "rally_race_tables_read",
         "section_words"
@@ -2097,7 +2097,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim_random.h",
+      "source": "port/src/screamerrally/sr_sim_random.h",
       "names": [
         "rally_random_next"
       ],
@@ -2124,7 +2124,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_order.h",
+      "source": "port/src/screamerrally/sr_draw_order.h",
       "names": [
         "rally_dynamic_in_bounds",
         "rally_scan_axis",
@@ -2143,7 +2143,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_clip.h",
+      "source": "port/src/screamerrally/sr_draw_clip.h",
       "names": [
         "rally_screen_clip",
         "rally_screen_intersection"
@@ -2156,7 +2156,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_sim.c",
+      "source": "port/src/screamerrally/sr_sim.c",
       "names": [
         "advance_players",
         "rally_session_replay_tick",
@@ -2172,7 +2172,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_trackside.h",
+      "source": "port/src/screamerrally/sr_race_trackside.h",
       "names": [
         "rally_trackside_request"
       ],
@@ -2185,7 +2185,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_transform.h",
+      "source": "port/src/screamerrally/sr_draw_transform.h",
       "names": [
         "rally_block_eye",
         "rally_body_transform",
@@ -2203,7 +2203,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race.h",
+      "source": "port/src/screamerrally/sr_race.h",
       "names": [
         "rally_bkk_draw",
         "rally_bkk_load",
@@ -2221,7 +2221,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_draw_visibility.h",
+      "source": "port/src/screamerrally/sr_draw_visibility.h",
       "names": [
         "rally_face_front",
         "rally_visibility_decision"
@@ -2235,7 +2235,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_race_host.h",
+      "source": "port/src/screamerrally/sr_race_host.h",
       "names": [
         "rally_load_local_text"
       ],
@@ -2250,7 +2250,7 @@
       ]
     },
     {
-      "source": "port/src/rally/rally_menu_text.h",
+      "source": "port/src/screamerrally/sr_menu_text.h",
       "names": [
         "rally_read_local_lines"
       ],

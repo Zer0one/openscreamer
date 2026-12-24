@@ -178,7 +178,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp)/'smoke.dylib'
         bridge=Path(temp)/'publish.c'
-        bridge.write_text('''#include "rally/rally_sim_drive.h"
+        bridge.write_text('''#include "screamerrally/sr_sim_drive.h"
 #include <string.h>
 void publish(rally_vehicle_pose *out,const rally_vehicle_pose *before,const rally_vehicle_pose *after,float t){
  rally_drive d={0};
@@ -190,8 +190,8 @@ void publish(rally_vehicle_pose *out,const rally_vehicle_pose *before,const rall
  *out=d.using_display_pose?d.display_pose:*after;
 }
 ''')
-        subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/rally/rally_sim_car.c',
-                        'port/src/rally/rally_sim_drive.c',bridge,'-o',path],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src','port/src/screamerrally/sr_sim_car.c',
+                        'port/src/screamerrally/sr_sim_drive.c',bridge,'-o',path],check=True)
         lib = C.CDLL(str(path))
         lib.publish.argtypes=[C.POINTER(Pose)]*3+[C.c_float]
         lib.rally_smoke_emit.argtypes = [C.POINTER(Smoke),C.POINTER(Input),C.c_float]

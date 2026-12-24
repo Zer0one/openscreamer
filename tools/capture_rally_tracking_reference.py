@@ -49,7 +49,7 @@ def main():
     assert image[last:last+3]==bytes.fromhex('89ec5d') or image[last:last+3]==bytes.fromhex('8be55d')
     with tempfile.TemporaryDirectory() as scratch, original_session(args) as (cmd,tmp):
         dll=Path(scratch)/'path.dylib'
-        subprocess.run(['cc','-Iport/src','-O2','-ffp-contract=off','-dynamiclib','port/src/rally/rally_world_path.c','-o',dll],check=True)
+        subprocess.run(['cc','-Iport/src','-O2','-ffp-contract=off','-dynamiclib','port/src/screamerrally/sr_world_path.c','-o',dll],check=True)
         native=C.CDLL(str(dll))
         native.rally_path_track.argtypes=[C.POINTER(PathView),C.POINTER(Cursor),C.POINTER(C.c_float),C.c_float]
         def read(addr,size):

@@ -10,7 +10,7 @@ import tempfile
 from rally_menu_fixups import profiles
 
 WRAPPER = """
-#include "rally/rally_draw_transform.h"
+#include "screamerrally/sr_draw_transform.h"
 int trig(int angle,int component){return rally_turn_table[angle][component];}
 void pose(const int *actor,const int *eye,const int *block,int *out)
 {

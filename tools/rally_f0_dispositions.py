@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
+from rally_f0_native import rally_source
 
 
 def main():
@@ -15,7 +16,7 @@ def main():
     for tu, fs in units.items():
         for name, fn in fs.items():
             by_name[name].append((tu, fn['source']))
-            if Path(fn['source']).name.startswith('rally_'):
+            if rally_source(fn['source']):
                 actual.add((fn['source'], name))
     callers = defaultdict(set)
     for tu, fs in units.items():

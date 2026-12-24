@@ -73,11 +73,11 @@ def instrument(build,root):
     marker='        g_rally_memory_profile=os_rally_memory_profile('
     assert source.count(marker)==1
     source=source.replace(marker,'        if(getenv("RALLY_TEST_POOL"))memory_bytes=strtoull(getenv("RALLY_TEST_POOL"),NULL,10);\n'+marker)
-    header=Path('port/src/rally/rally_race.h').read_text()
+    header=Path('port/src/screamerrally/sr_race.h').read_text()
     marker='    mlb_load(paths.materials);'
     assert header.count(marker)==1
     header=header.replace(marker,marker+'\n    printf("MEMORY %d %s\\n",g_rally_memory_profile,paths.materials);')
-    (root/'rally/rally_race.h').write_text(header)
+    (root/'screamerrally/sr_race.h').write_text(header)
     compiled=root/'main.c'
     compiled.write_text(source)
     # Simulate one missing archive member at the file adapter only. This

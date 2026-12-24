@@ -21,7 +21,7 @@ WRITERS = {'rally': (0xbb570, 0xccbb0), 'STARTH': (0xbaa10, 0xcc0e0),
 def adapter(root):
     source = root/'columns.c'
     source.write_text('''
-#include "rally/rally_draw_column.h"
+#include "screamerrally/sr_draw_column.h"
 void columns(rally_column_vertex *v,int count,int lo,int hi,int pitch,int tail,int cut,
              const unsigned char *page,unsigned short *image){
     for(int x=lo;x<=hi;x++){

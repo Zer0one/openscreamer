@@ -14,7 +14,7 @@ from verify_rally_spring_reach import link_probe, source_copy
 def instrument(build,tmp):
     source_copy(tmp)
     source=Path('port/src/main.c').read_text()
-    viewer=Path('port/src/rally/rally_race.h').read_text()
+    viewer=Path('port/src/screamerrally/sr_race.h').read_text()
     marker='        if(pause_screen.active)rally_pause_paint'
     assert viewer.count(marker)==1
     viewer=viewer.replace(marker,'''        if(pause_screen.active){
@@ -24,7 +24,7 @@ def instrument(build,tmp):
         }
 '''+marker)
     (tmp/'main.c').write_text(source)
-    (tmp/'rally/rally_race.h').write_text(viewer)
+    (tmp/'screamerrally/sr_race.h').write_text(viewer)
     return link_probe(build.resolve(),tmp,'main',tmp/'main.c')
 
 

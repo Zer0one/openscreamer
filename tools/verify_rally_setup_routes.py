@@ -16,13 +16,13 @@ from verify_rally_spring_reach import link_probes, source_copy
 def measured(build,tmp):
     source_copy(tmp)
     src=Path('port/src')
-    host=(src/'rally/rally_race_host.h').read_text()
+    host=(src/'screamerrally/sr_race_host.h').read_text()
     anchor=' if(!(ai?rally_car_tune_ai('
     assert host.count(anchor)==1
     host=host.replace(anchor,''' if(!ai && choice)printf("tune %d %d %d %d %d %d\\n",setup.steering,setup.gearing,setup.tyre,setup.front_spring,setup.rear_spring,setup.brake_balance);
 '''+anchor)
-    (tmp/'rally/rally_race_host.h').write_text(host)
-    for f in ('main.c','rally/rally_race.h'):
+    (tmp/'screamerrally/sr_race_host.h').write_text(host)
+    for f in ('main.c','screamerrally/sr_race.h'):
         (tmp/f).write_bytes((src/f).read_bytes())
     return link_probes(build,tmp,{'main':tmp/'main.c'})
 

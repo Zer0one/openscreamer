@@ -98,7 +98,7 @@ if __name__=='__main__':
     dispatch=json.loads(Path('build/verification/rally-f0/material-selectors.json').read_bytes())['profiles']
     with tempfile.TemporaryDirectory() as work:
         lib=Path(work)/'height.dylib'
-        source='#include "rally/rally_draw_projection.h"\nint check(int h,int f,int hi){return rally_face_height_visible(h,f,hi); }\nint face(float p[][3],int n,int type,int rgb,int hi){return rally_face_extents_visible(p,n,type,rgb,hi,0);}'
+        source='#include "screamerrally/sr_draw_projection.h"\nint check(int h,int f,int hi){return rally_face_height_visible(h,f,hi); }\nint face(float p[][3],int n,int type,int rgb,int hi){return rally_face_extents_visible(p,n,type,rgb,hi,0);}'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',lib],input=source,text=True,check=True)
         library=ctypes.CDLL(str(lib))
         native=library.check

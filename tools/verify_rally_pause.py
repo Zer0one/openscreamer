@@ -130,7 +130,7 @@ def main():
     baseline=indexed('rally')
     with tempfile.TemporaryDirectory() as work:
         src=Path(work)/'menu.c'
-        src.write_text('#include "rally/rally_pause.h"\n'
+        src.write_text('#include "screamerrally/sr_pause.h"\n'
             'int gain(int current,int target,int amount){return rally_master_step(current,target,amount);}\n'
             'void start(rally_pause_menu *m,int c,int d){rally_pause_list(m,c,d);}\n'
             'int select_row(rally_pause_menu *m,int dir,int confirm,int esc){return rally_pause_select(m,dir,confirm,esc);}\n')

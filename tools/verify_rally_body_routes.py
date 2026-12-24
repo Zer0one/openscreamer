@@ -20,7 +20,7 @@ RECORD=struct.Struct(f'<Iff4i800s{CAR_SIZE}s{CAR_SIZE}s')
 
 
 def probe(build,tmp,clock_source=None):
-    src=Path('port/src/rally/rally_sim_drive.c').read_text()
+    src=Path('port/src/screamerrally/sr_sim_drive.c').read_text()
     bridge=Path('port/tests/rally_reference_bridge.c').read_text()
     export=bridge[bridge.index('void export_record('):bridge.index('void export_roads(')]
     at=export.index('#undef I')
@@ -65,7 +65,7 @@ def probe(build,tmp,clock_source=None):
     src=src.replace(marker,' if(selected){export_record(&r,before);fwrite(before,sizeof before,1,file);}\n'+marker)
     at=src.index('int rally_drive_stage_sampled(')
     path=tmp/'driver.c';path.write_text(src[:at]+export+'\n'+src[at:])
-    sources={'rally/rally_sim_drive':path}
+    sources={'screamerrally/sr_sim_drive':path}
     if clock_source is not None:
         sources['main']=clock_source
     return link_probes(build,tmp,sources)

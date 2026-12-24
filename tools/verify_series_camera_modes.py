@@ -43,7 +43,7 @@ class CameraPose(C.Structure):
 def native_library(directory):
     directory.mkdir(parents=True,exist_ok=True)
     source=directory/'camera-wrapper.c'
-    source.write_text('''#include "rally/rally_race_camera.h"
+    source.write_text('''#include "screamerrally/sr_race_camera.h"
 void camera_update(rally_camera_pose *p,const rally_camera_input *i,const float *e,int mode,int changed,int held) {
  if(mode==4)rally_camera_attached(p,i,e,changed,held);
  else rally_camera_in_car(p,i,mode==5);

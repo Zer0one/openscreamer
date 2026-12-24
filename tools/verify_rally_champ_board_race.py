@@ -52,14 +52,14 @@ static void board_emblem(int x,int y,int id){
 def instrument(build, tmp):
     source_copy(tmp)
     src=Path('port/src')
-    for name in ('main.c','rally/rally_race.h','rally/rally_draw_effects.h'):
+    for name in ('main.c','screamerrally/sr_race.h','screamerrally/sr_draw_effects.h'):
         shutil.copyfile(src/name,tmp/name)
-    prefix,body=(src/'rally/rally_hud_scores.h').read_text().split('static void rally_champ_score_board(')
+    prefix,body=(src/'screamerrally/sr_hud_scores.h').read_text().split('static void rally_champ_score_board(')
     for normal,wrapped in [('s2_sprite_centred','board_sprite'),('rally_hud_shade','board_panel'),
                            ('s2_text','board_text'),('hud_sprite_draw','board_emblem')]:
         body=body.replace(normal+'(',wrapped+'(')
     body=body.replace('    static const int points','    board_begin(saved,circuit,replay,choice,ticks);\n    static const int points')
-    (tmp/'rally/rally_hud_scores.h').write_text(prefix+PROBE+'\nstatic void rally_champ_score_board('+body)
+    (tmp/'screamerrally/sr_hud_scores.h').write_text(prefix+PROBE+'\nstatic void rally_champ_score_board('+body)
     return link_probe(build,tmp,'main',tmp/'main.c')
 
 

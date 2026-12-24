@@ -13,7 +13,7 @@ import tempfile
 
 
 def instrument(build, tmp):
-    source=Path('port/src/rally/rally_sim_car.c').read_text()
+    source=Path('port/src/screamerrally/sr_sim_car.c').read_text()
     lookup='w->length=(float)(((double)w->length-w->rest)*in->easing[in->spring_rate[i]]+w->rest);'
     assert source.count(lookup)==1
     # Count only actual reads by compressed wheels. Compile and link the same
@@ -31,7 +31,7 @@ __attribute__((destructor)) static void emit_reads(void) {
     if(fclose(out)) abort();
 }
 ''' + source.replace(lookup,'hits[rally_easing_row(in->step)][in->spring_rate[i]]++;\n                '+lookup))
-    return link_probe(build,tmp,'rally/rally_sim_car',probe)
+    return link_probe(build,tmp,'screamerrally/sr_sim_car',probe)
 
 
 def source_copy(folder):

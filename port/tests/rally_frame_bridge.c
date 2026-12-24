@@ -1,6 +1,6 @@
 /* Private record adapter; never linked into the standalone executable. */
 #include "rally_reference_bridge.c"
-#include "rally/rally_sim_frame.h"
+#include "screamerrally/sr_sim_frame.h"
 int frame_fixture(void*p,const float*values,int count,unsigned char*before,unsigned char*after,rally_collision_event*impact)
 {
  if(!p || count<1 || count>6)return 0;

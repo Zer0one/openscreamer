@@ -19,11 +19,11 @@ entries={
 }
 emit=C.CFUNCTYPE(None,C.c_int,C.c_char_p,C.c_int,C.c_int,C.c_int)
 shim=r'''
-#include "rally/rally_sim.h"
-#include "rally/rally_hud_instruments.h"
+#include "screamerrally/sr_sim.h"
+#include "screamerrally/sr_hud_instruments.h"
 static char rally_game_text[64][40];
 static void (*s2_text_centred)(int,const char*,int,int,int);
-#include "rally/rally_hud_solo_result.h"
+#include "screamerrally/sr_hud_solo_result.h"
 void init(void *cb){s2_text_centred=cb;}
 void label(int i,const char *s){snprintf(rally_game_text[i],40,"%s",s);}
 void draw(int mode,int place,float total,float best,float timer,unsigned flags){

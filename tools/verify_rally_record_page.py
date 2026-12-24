@@ -15,8 +15,8 @@ from verify_rally_attack_board import CB
 shim=r"""
 #include <stdio.h>
 #include <string.h>
-#include "rally/rally_hud_instruments.h"
-#include "rally/rally_save_choice.h"
+#include "screamerrally/sr_hud_instruments.h"
+#include "screamerrally/sr_save_choice.h"
 static int g_s,g_rally_glide_hud,FB_H,g_clip[4],rally_track_order[7]={2,3,4,5,1,0,6};
 static char rally_strings[260][40];
 static void (*send)(int,int,int,int,int,int,const char*);
@@ -26,7 +26,7 @@ static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int f,int colour,int gap){send(1,x,y,f,colour,g_clip[2]/g_s,t);}
 static void hud_sprite_draw(int x,int y,int id){send(2,x,y,id,g_clip[2]/g_s,0,"");}
 static void rally_hud_shade(int x,int y,int w,int h){send(3,x,y,w,h,0,"");}
-#include "rally/rally_menu_records.h"
+#include "screamerrally/sr_menu_records.h"
 void frame(rally_choice_disk *disk,int field,int row,int event,int stadium,unsigned blink,int scale,int *res,void *cb){
     send=cb;g_s=scale;FB_H=200*scale;g_clip[2]=0;
     for(int i=142;i<=158;i++)snprintf(rally_strings[i],40,"T%d",i);
@@ -112,7 +112,7 @@ def compare(name,lib):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/'records.c';dylib=src.with_suffix('.dylib');src.write_text(shim)
-        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/rally/rally_save_choice.c','-o',dylib],check=True)
+        subprocess.run(['cc','-dynamiclib','-Iport/src',src,'port/src/screamerrally/sr_save_choice.c','-o',dylib],check=True)
         lib=C.CDLL(str(dylib));result={n:compare(n,lib) for n in entries}
     out=Path('build/verification/rally-f2/solo-results/records-page.json');out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(result,indent=2)+'\n');print(sum(v['cases'] for v in result.values()),'original/native records screens')

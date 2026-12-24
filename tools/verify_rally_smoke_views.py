@@ -41,7 +41,7 @@ def clock_table(reference):
 def probe(build, root, reference):
     source_copy(root)
     src = Path('port/src')
-    host = (src/'rally/rally_race_host.h').read_text()
+    host = (src/'screamerrally/sr_race_host.h').read_text()
     rows = clock_table(reference)
     initializer = ',\n'.join('[%d][%d]={%d,%du,%du}'%(frame,car,*values)
                              for (frame,car),values in rows.items())
@@ -73,12 +73,12 @@ def probe(build, root, reference):
    }
   }
 '''+marker)
-    (root/'rally/rally_race_host.h').write_text(host)
+    (root/'screamerrally/sr_race_host.h').write_text(host)
     (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'rally/rally_race.h').read_text()
+    viewer=(src/'screamerrally/sr_race.h').read_text()
     marker='for(int i=0;i<rally_race_session.count;i++)rally_drive_publish_pose'
     assert viewer.count(marker)==1
-    (root/'rally/rally_race.h').write_text(viewer.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker))
+    (root/'screamerrally/sr_race.h').write_text(viewer.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker))
     return link_probes(build.resolve(),root,{'main':root/'main.c'})
 
 

@@ -50,7 +50,7 @@ def race_addresses(profile, digest):
 def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--profile',choices=['rally','STARTH','START65L','START65H','rally-3dfx'],default='rally');ap.add_argument('--image',type=Path,required=True);ap.add_argument('--output',type=Path,default=Path('build/verification/rally-race'));a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
  image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();addr_map=race_addresses(a.profile,digest)
- root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'race.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/rally/rally_sim_laps.c'),'-o',str(lib)],check=True)
+ root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'race.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-dynamiclib','-O2','-ffp-contract=off','-I'+str(root/'port/src'),str(root/'port/src/screamerrally/sr_sim_laps.c'),'-o',str(lib)],check=True)
  l=C.CDLL(str(lib));l.rally_race_lap.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.POINTER(Event)];l.rally_race_split.argtypes=[C.POINTER(Car),C.POINTER(Rules),C.c_int,C.c_int,C.c_int,C.c_float,C.POINTER(C.c_int),C.POINTER(Event)]
  o=Original(image)
  camera_requests=None
@@ -138,6 +138,6 @@ def main():
     finishes+=finish
    assert finishes==int(mode not in (8,128))
    crossings.append(dict(mode=mode,slot=slot,finishes=finishes))
- result={'finish_recrossings':crossings,'passed':True,'profile':a.profile,'addresses':{k:hex(v) for k,v in addr_map.items()},'counts':counts,'stateful_transitions':sequences,'compared_state_bit_exact':True,'reference_image_sha256':digest,'source_sha256':hashlib.sha256((root/'port/src/rally/rally_sim_laps.c').read_bytes()).hexdigest(),'excluded':['route tracking','race clock advancement','camera','time string formatting','record persistence','opponents','audio','rendering']}
+ result={'finish_recrossings':crossings,'passed':True,'profile':a.profile,'addresses':{k:hex(v) for k,v in addr_map.items()},'counts':counts,'stateful_transitions':sequences,'compared_state_bit_exact':True,'reference_image_sha256':digest,'source_sha256':hashlib.sha256((root/'port/src/screamerrally/sr_sim_laps.c').read_bytes()).hexdigest(),'excluded':['route tracking','race clock advancement','camera','time string formatting','record persistence','opponents','audio','rendering']}
  (a.output/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 if __name__=='__main__':main()

@@ -33,7 +33,7 @@ def compile_adapter(out):
     rally_slide = source[source.index('static void view_direction('):source.index('static void to_view(')]
     (out/'adapter.c').write_text('''
 #include "common/reflection_uv.h"
-#include "rally/rally_draw_transform.h"
+#include "screamerrally/sr_draw_transform.h"
 #include <string.h>
 typedef struct {int last[3];float sum[2],rate;} rally_reflection_motion;
 typedef struct {float x,y,z; rally_reflection_motion *rally_reflection;} scene_object;

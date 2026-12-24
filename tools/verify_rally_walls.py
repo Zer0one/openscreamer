@@ -14,7 +14,7 @@ class State(C.Structure):_fields_=[(n,C.c_int) for n in ('touching','move_x','mo
 class Input(C.Structure):_fields_=[(n,C.c_float) for n in ('speed','top_speed','slip','requested_steer','max_steer','road_heading','right_way')]+[('ai_driver',C.c_int)]
 ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--image',type=Path,required=True);ap.add_argument('--output',type=Path,default=Path('build/verification/rally-walls'));ap.add_argument('--software-family',action='store_true');ap.add_argument('--include-3dfx',action='store_true');a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.json').unlink(missing_ok=True)
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest();assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67'
-root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'walls.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/rally/rally_sim_car.c'),'-o',str(lib)],check=True)
+root=Path(__file__).resolve().parents[1];lib=a.output.resolve()/'walls.dylib';subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/screamerrally/sr_sim_car.c'),'-o',str(lib)],check=True)
 l=C.CDLL(str(lib));l.rally_wall_step.argtypes=[C.POINTER(State),C.POINTER(Body),C.POINTER(Sample),C.POINTER(Input)]
 def verify(name,image,addresses):
  def mapped(pc):return addresses[pc] if addresses else pc

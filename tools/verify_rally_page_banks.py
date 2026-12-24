@@ -105,7 +105,7 @@ if __name__=='__main__':
     a=p.parse_args()
     with tempfile.TemporaryDirectory() as d:
         src=Path(d)/'pages.c'
-        src.write_text('#include "rally/rally_menu_page_banks.h"\nconst rally_page_banks *banks(int page){return rally_banks_for_page(page);}\n')
+        src.write_text('#include "screamerrally/sr_menu_page_banks.h"\nconst rally_page_banks *banks(int page){return rally_banks_for_page(page);}\n')
         lib=src.with_suffix('.dylib')
         subprocess.run(['cc','-dynamiclib','-Iport/src',src,'-o',lib],check=True)
         native=C.CDLL(str(lib)).banks

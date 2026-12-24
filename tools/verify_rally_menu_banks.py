@@ -97,7 +97,7 @@ def main():
     report = {}
     with tempfile.TemporaryDirectory() as tmp:
         lib = Path(tmp)/'menu.dylib'
-        subprocess.run(['cc','-Iport/src','-shared','-fPIC','port/src/rally/rally_menu_scene.c','-o',str(lib)],check=True)
+        subprocess.run(['cc','-Iport/src','-shared','-fPIC','port/src/screamerrally/sr_menu_scene.c','-o',str(lib)],check=True)
         convert = ctypes.CDLL(str(lib)).rally_menu_palette565
         convert.argtypes = [ctypes.POINTER(ctypes.c_uint16),ctypes.POINTER(ctypes.c_uint8)]
         convert.restype = None

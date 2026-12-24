@@ -81,7 +81,7 @@ def main():
     results={}
     with tempfile.TemporaryDirectory() as t:
         source=Path(t)/'size.c'
-        source.write_text('#include "rally/rally_sim_drive.h"\n#include <stdio.h>\nint main(void){printf("%zu",sizeof(rally_drive));}\n')
+        source.write_text('#include "screamerrally/sr_sim_drive.h"\n#include <stdio.h>\nint main(void){printf("%zu",sizeof(rally_drive));}\n')
         subprocess.run(['cc','-Iport/src',source,'-o',Path(t)/'size'],check=True)
         size=int(subprocess.check_output([Path(t)/'size']))
     for name in profiles:

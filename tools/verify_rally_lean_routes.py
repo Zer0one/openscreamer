@@ -18,7 +18,7 @@ from verify_rally_spring_reach import link_probe, source_copy
 
 def collect_probe(build,tmp):
     source_copy(tmp)
-    src=Path('port/src/rally/rally_sim_drive.c').read_text()
+    src=Path('port/src/screamerrally/sr_sim_drive.c').read_text()
     marker=next(line for line in src.splitlines() if 'if(!rally_lean_step(&r.lean' in line)
     capture='''
  if(r.frames%13==0) {
@@ -36,9 +36,9 @@ def collect_probe(build,tmp):
   if(fwrite(angles,sizeof angles,1,trace)!=1)abort();
  }
 '''
-    probe=tmp/'rally/rally_sim_drive.c'
+    probe=tmp/'screamerrally/sr_sim_drive.c'
     probe.write_text(src.replace(marker,'rally_lean before=r.lean;\n'+marker+capture))
-    return link_probe(build,tmp,'rally/rally_sim_drive',probe)
+    return link_probe(build,tmp,'screamerrally/sr_sim_drive',probe)
 
 
 def render_probe(build,tmp):

@@ -48,7 +48,7 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
     mark='        draw_object(so,id,0,cam);'
     assert main.count(mark)==1
     main=main.replace(mark,'        vis_id=so->v;\n'+mark)
-    viewer=Path('port/src/rally/rally_race.h').read_text()
+    viewer=Path('port/src/screamerrally/sr_race.h').read_text()
     mark='        if(shot){write_ppm(shot);'
     assert viewer.count(mark)==1
     viewer=viewer.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
@@ -90,7 +90,7 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
             vis_survey=g_rally_paint_world=0;
         }
 '''+mark)
-    (tmp/'rally/rally_race.h').write_text(viewer)
+    (tmp/'screamerrally/sr_race.h').write_text(viewer)
     (tmp/'main.c').write_text(main)
     return link_probe(build,tmp,'main',tmp/'main.c')
 

@@ -25,7 +25,7 @@ def instrument(build,root):
     source_copy(root)
     src=Path('port/src')
     # The quoted includes of copied translation units resolve in this directory.
-    for name in ('main.c','rally/rally_race_host.h','rally/rally_race.h'):
+    for name in ('main.c','screamerrally/sr_race_host.h','screamerrally/sr_race.h'):
         (root/name).write_bytes((src/name).read_bytes())
     sound=(src/'common/sound.c').read_text()+'''
 void audit_engine(int handle){
@@ -35,7 +35,7 @@ void audit_engine(int handle){
         (int)lroundf(v->gain*32767.f),32768+(int)lroundf(v->pan*32768.f));
 }
 '''
-    audio=(src/'rally/rally_sound.h').read_text()
+    audio=(src/'screamerrally/sr_sound.h').read_text()
     anchor='  rally_audio_position(voice,rally_engine_sample[i],&rally_engine_distance[i],'
     assert audio.count(anchor)==1
     audio=audio.replace(anchor,'''  float previous=rally_engine_distance[i];
@@ -48,7 +48,7 @@ void audit_engine(int handle){
          eye->position[0],eye->position[2],eye->yaw,second->position[0],second->position[2],second->yaw,
          source[0],source[2],d->engine.rpm,d->tuning.spec.max_rpm,previous);
   audit_engine(voice);''')
-    (root/'rally/rally_sound.h').write_text('void audit_engine(int);\n'+audio)
+    (root/'screamerrally/sr_sound.h').write_text('void audit_engine(int);\n'+audio)
     (root/'common/sound.c').write_text(sound)
     return link_probes(build.resolve(),root,{k:root/(k+'.c') for k in ('main','common/sound')})
 

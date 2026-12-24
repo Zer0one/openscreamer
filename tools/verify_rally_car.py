@@ -149,7 +149,7 @@ def main():
     root=Path(__file__).resolve().parents[1]
     lib=args.output.resolve()/("librally_car.dylib" if sys.platform=="darwin" else "librally_car.so")
     subprocess.run(["cc","-shared","-fPIC","-O2","-std=c11","-ffp-contract=off","-fno-fast-math",
-                    "-I",str(root/"port/src"),str(root/"port/src/rally/rally_sim_car.c"),"-o",str(lib),"-lm"],check=True)
+                    "-I",str(root/"port/src"),str(root/"port/src/screamerrally/sr_sim_car.c"),"-o",str(lib),"-lm"],check=True)
     native=C.CDLL(str(lib));P=C.POINTER
     native.rally_car_specs_read.argtypes=[C.c_char_p,C.c_size_t,P(Spec)]
     native.rally_car_tune.argtypes=[P(Tuning),P(Spec),P(Setup),C.c_int,P(C.c_int),C.c_int]
@@ -340,7 +340,7 @@ def main():
             compare_engine(t,s,f,i,.04,.04,frame>=5,("trajectory",model,frame))
             assert native.rally_car_pedals(C.byref(s),C.byref(t),C.byref(i))
             counts["trajectory_frames"]+=1
-    source_digest=hashlib.sha256((root/"port/src/rally/rally_sim_car.c").read_bytes()+(root/"port/src/rally/rally_sim_car.h").read_bytes()).hexdigest()
+    source_digest=hashlib.sha256((root/"port/src/screamerrally/sr_sim_car.c").read_bytes()+(root/"port/src/screamerrally/sr_sim_car.h").read_bytes()).hexdigest()
     result={"passed":True,"reference_image_sha256":digest,"native_source_sha256":source_digest,
             "reference_cpu":"original x86 in Unicorn, x87 precision 53",
             "counts":counts,"engine_float_comparisons":comparisons,"non_bit_matches":different,

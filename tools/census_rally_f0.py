@@ -157,7 +157,7 @@ def main():
   dump(out/(n+'-reachability.json'),{'method':'direct-call/tail edges only; omitted indirect paths are NOT unreachable','root':pins[n]['crt_entry'],'entries':sorted(seen)})
  # Lexical native census is a cross-reference aid; definitions are not parity evidence.
  native=[]
- for path in sorted((root/'port/src').glob('rally*')):
+ for path in sorted([*(root/'port/src/screamerrally').glob('sr_*'),root/'port/src/common/sound_sb16.h',root/'port/src/common/series/control_sampler.h']):
   if path.suffix not in ['.c','.h']:continue
   text=path.read_text();definitions=[]
   clean=re.sub(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""",lambda m:' '*len(m.group()),text,flags=re.S)

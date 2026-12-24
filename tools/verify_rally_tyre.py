@@ -14,7 +14,7 @@ args=ap.parse_args();args.output.mkdir(parents=True,exist_ok=True);(args.output/
 image=args.image.read_bytes();digest=hashlib.sha256(image).hexdigest()
 assert digest=='87c839f768e98945943e732d58fc5f135a7df172bca9088da368ec3461fbdf67','Unsupported executable image'
 root=Path(__file__).resolve().parents[1];library=args.output.resolve()/'tyre-native.dylib'
-subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/rally/rally_sim_car.c'),'-o',str(library)],check=True)
+subprocess.run(['cc','-I'+str(root/'port/src'),'-shared','-dynamiclib','-O2','-ffp-contract=off',str(root/'port/src/screamerrally/sr_sim_car.c'),'-o',str(library)],check=True)
 r=Original(image);rng=random.Random(87);max_position=0.;max_error=0.;different=0
 l=C.CDLL(str(library));l.rally_tyre_step.argtypes=[C.POINTER(State),C.POINTER(Input)];l.rally_tyre_step.restype=C.c_int
 entry=0x1b0100
@@ -40,5 +40,5 @@ for case in range(8000):
  max_error=max(max_error,abs(s.error-r.getf(0x1b0000)))
  different+=int(any(bits(a)!=bits(b) for a,b in zip(expected,values)))
  assert all(abs(a-b)<=.002 for a,b in zip(expected,values)) and s.skid==r.geti(w+0x60) and abs(s.error-r.getf(0x1b0000))<=.01,('tyre',case,values,expected,s.error,r.getf(0x1b0000))
-result={'passed':True,'cases':8000,'reference_image_sha256':digest,'native_source_sha256':hashlib.sha256((root/'port/src/rally/rally_sim_car.c').read_bytes()).hexdigest(),'max_position_error':max_position,'max_slip_error':max_error,'position_cases_not_bit_identical':different,'position_tolerance':.002,'slip_error_tolerance':.01,'skid_exact':True,'gameplay_tested':False}
+result={'passed':True,'cases':8000,'reference_image_sha256':digest,'native_source_sha256':hashlib.sha256((root/'port/src/screamerrally/sr_sim_car.c').read_bytes()).hexdigest(),'max_position_error':max_position,'max_slip_error':max_error,'position_cases_not_bit_identical':different,'position_tolerance':.002,'slip_error_tolerance':.01,'skid_exact':True,'gameplay_tested':False}
 (args.output/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

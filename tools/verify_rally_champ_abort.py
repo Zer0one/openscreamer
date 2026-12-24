@@ -17,7 +17,7 @@ from verify_rally_car import Original
 DNF_BRANCH = 0x3e
 SPAN = 0x15f
 SHIM = '''
-#include "rally/rally_menu_state.h"
+#include "screamerrally/sr_menu_state.h"
 int abandon(const int places[6], int points[6]) {
     rally_profile profile;
     rally_profile_init(&profile);
@@ -76,8 +76,8 @@ def main():
         source=Path(tmp)/'abandon.c'
         source.write_text(SHIM)
         library=Path(tmp)/'abandon.dylib'
-        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'port/src/rally/rally_menu_state.c',
-                        'port/src/rally/rally_save_choice.c','-o',library],check=True)
+        subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'port/src/screamerrally/sr_menu_state.c',
+                        'port/src/screamerrally/sr_save_choice.c','-o',library],check=True)
         native=C.CDLL(str(library))
         native.abandon.argtypes=[C.POINTER(C.c_int)]*2
         for name,profile in profiles.items():

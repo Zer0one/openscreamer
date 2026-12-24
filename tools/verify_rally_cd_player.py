@@ -20,7 +20,7 @@ def instrument(build,root):
     source_copy(root)
     src=Path('port/src')
     (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'rally/rally_race.h').read_text()
+    viewer=(src/'screamerrally/sr_race.h').read_text()
     marker='        if(pause_screen.active)rally_pause_paint'
     assert viewer.count(marker)==1
     viewer=viewer.replace(marker,'''        if(rally_session_on && !demo){
@@ -30,7 +30,7 @@ def instrument(build,root):
              snd_cd_track(),snd_cd_paused(),rally_ui->volume[0],rally_ui->volume[1],rally_fx_master,(int)(32767.*rally_race_session.time.step));
         }
 '''+marker)
-    (root/'rally/rally_race.h').write_text(viewer)
+    (root/'screamerrally/sr_race.h').write_text(viewer)
     return link_probes(build.resolve(),root,{'main':root/'main.c'})
 
 

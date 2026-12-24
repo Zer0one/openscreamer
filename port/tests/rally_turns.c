@@ -1,6 +1,6 @@
 /* The generated Rally turn table: every value, by checksum, and the distance of
  * each sample from the truncation boundary where another libm could change it. */
-#include "rally/rally_draw_transform.h"
+#include "screamerrally/sr_draw_transform.h"
 #include <stdio.h>
 
 int main(void)

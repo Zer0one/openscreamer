@@ -154,7 +154,7 @@ def main():
         parser.error('--candidates and --prefixes must be supplied together')
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/'vis.dylib'
-        source='#include "rally/rally_draw_visibility.h"\nint decide(const int32_t *t,int r,const int32_t p[4][3]){return rally_visibility_decision(t,r,p);}'
+        source='#include "screamerrally/sr_draw_visibility.h"\nint decide(const int32_t *t,int r,const int32_t p[4][3]){return rally_visibility_decision(t,r,p);}'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',path],input=source,text=True,check=True)
         native=ctypes.CDLL(str(path)).decide
         native.argtypes=[ctypes.POINTER(ctypes.c_int32),ctypes.c_int,Quad]
