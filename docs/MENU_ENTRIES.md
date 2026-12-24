@@ -59,14 +59,14 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-3 | Main | TIME ATTACK, 3 GIRI / GIRI LIBERI | Against the clock and the ghost, or free laps | works | KEEP | |
 | S2-4 | Main | MULTIGIOCATORE | Opens the multiplayer page | works | KEEP | |
 | S2-5 | Main | IMPOSTAZIONI | Opens the settings | works | KEEP | |
-| S2-6 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | missing: only the team pages are there | BUILD (large) | Already in the roadmap. Second player's controls, split screen, rules and result; Rally's Battle is the model where the games agree |
+| S2-6 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | missing: the team pages are shown but neither player's controls reach them | BUILD (large) | Already in the roadmap. Read in the original on 24 December 2026: two cars and no computer cars, team, name, car and gearbox chosen in two halves with each player's race controls, no mirror, cockpit view, lap times, replay or records. Rally's Battle is the model for the two views only |
 | S2-7 | Multiplayer | GIOCO IN RETE | IPX network game, up to 4 players | failure text (INITIALIZZAZIONE RETE FALLITA) | DECIDED | Choice A |
 | S2-8 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | failure text (IMPOSSIBILE STABILIRE CONNESSIONE) | DECIDED | Choice B |
 | S2-9 | Settings | TRASMISSIONE | Automatic or manual | works | KEEP | |
 | S2-10 | Settings | LIVELLO DETTAGLIO | Drawing distance | works | KEEP | |
 | S2-11 | Settings | NUMERO DI GIRI 1 / 3 / 5 / 10 | Laps | works | KEEP | |
 | S2-12 | Settings | ABILITÀ NEMICI ARCADE | Opponents' level | works | KEEP | |
-| S2-13 | Settings | NEMICI MULTIGIOCATORE | Computer cars in multiplayer | no effect | BUILD (small) | The value is kept; it takes effect with S2-6 and is part of that work |
+| S2-13 | Settings | NEMICI MULTIGIOCATORE | Computer cars in a network or serial game | no effect | BUILD (small) | The value is kept. The original uses it only for the network and the serial link, where it fills the grid to four; two players on one PC race alone. Part of the network work, not of S2-6 |
 | S2-14 | Settings | TIME ATTACK AUTO GHOST | Shows the ghost | works | KEEP | |
 | S2-15 | Settings | DANNI | Damage | works | KEEP | |
 | S2-16 | Settings | MUSICA | Music on or off | works | KEEP | |

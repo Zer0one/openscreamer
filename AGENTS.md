@@ -8,8 +8,8 @@ in this fork, this file applies.
 ## Repository
 
 - `origin` = Zer0one/openscreamer (public fork, the only push target).
-  `upstream` = ItsDanik/openscreamer, read-only: full merges only, recorded in
-  UPSTREAM.md in the same commit.
+  `upstream` = ItsDanik/openscreamer, read-only. Upstream corrections are ported
+  one at a time, with their source recorded in UPSTREAM.md; no full merges.
 - Work on `main`, no feature branches. Release = tag on `main`. Never
   force-push, rebase or amend published commits.
 - Before starting each roadmap item, fetch upstream and report new commits.
@@ -27,8 +27,9 @@ in this fork, this file applies.
 
 - The original game is the reference for behaviour. Prefer the original routine
   over a substitute written to look the same.
-- When two solutions are equivalent, prefer the original project's code, names
-  and layout. Before choosing, check whether they can be combined.
+- The three engines share the same structure, file names and contract
+  (docs/ENGINE_ARCHITECTURE.md). Their simulations stay separate; share code only
+  where the originals are proven equal.
 - No hacks for single tracks, cars or editions. When one is unavoidable, limit
   it, label it and record the cause in the roadmap.
 - Remove workarounds and options that a more faithful model makes superfluous.

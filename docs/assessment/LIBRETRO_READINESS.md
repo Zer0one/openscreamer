@@ -14,6 +14,10 @@ Analysis of 24 December 2026. No code was changed for it and nothing here is imp
   document and are in the tag `archive/screamer4x4`. The counts below were taken with its launcher
   still in the tree: two `SDL_` uses, one delay and one `_exit` are its own.
 
+**Changed later on the same day** by [ENGINE_ARCHITECTURE.md](../ENGINE_ARCHITECTURE.md): the three
+games run in per-frame steps, a coroutine stays only for Screamer 2's own menu, and B2 to B5 are
+part of its stages A3 and A4.
+
 The analysis below is otherwise as written before those decisions.
 
 **Source read:** the working tree of `main` at `65f8627` plus the 14 uncommitted menu patches of

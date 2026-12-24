@@ -1,0 +1,388 @@
+# Engine architecture: three games, one contract
+
+Analysis and plan of 24 December 2026, **adopted by the maintainer on the same day**
+(section 8). No code was changed for it; the state of the stages is
+in [ROADMAP.md](../ROADMAP.md).
+
+**Why now.** On 24 December 2026 the maintainer set a new weight: this fork exists for Libretro
+support, the original project's code layout is too far from that goal, so staying close to it is
+neither a priority nor a limit. The aim is three homogeneous engines. Fidelity to the original
+*games* stays the first rule.
+
+**Source read:** `main` at `dd35aba`. Paths are under `port/src/` unless they start with another
+folder. This document builds on [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), whose
+counts were taken on an earlier tree; where a number was taken again today it says so.
+
+**How to read it.** Each statement is marked by how it was obtained:
+
+- **Read** — seen by me in the source or in a document.
+- **Mapped** — from a structural map of the sources made for this document by two read-only
+  helpers (function definitions, includes, searches); I checked the points the plan rests on,
+  not every line.
+- **Measured** — a command run today.
+- **Inferred** — my conclusion. Not verified.
+
+## 1. Summary
+
+- There are three separate engines in the *rules*: Screamer's physics at a fixed 1/50 s,
+  Screamer 2's original routines over an image of the game's memory, Rally's 19 modules with the
+  race in a structure owned by the caller. None shares simulation code with another.
+- They are not separate in the *files*. Screamer and Screamer 2 run through one 1,585-line
+  function of `main.c`; Rally's race and menu are 4,300 lines of headers compiled inside
+  `main.c`; the launcher and Screamer's menu are one loop. Going from a menu to a race passes
+  through environment variables and a restore of the whole program's data.
+- Proposed target: one **contract** that each engine meets in the same way (content check,
+  start, one frame, sound for that frame, inputs per player, save and replay, stop); one **host
+  layer** that alone knows SDL, windows, the clock, files and GPU contexts; one folder and
+  naming scheme for the three games; shared code only where the originals are proven to agree.
+- For Libretro the contract is per frame for all three. Behind it, races and the launcher's,
+  Screamer's and Rally's menus become real step functions; a coroutine stays only inside
+  Screamer 2's engine, for the game's own menu routines. The standalone is the SDL host and
+  keeps working at every stage.
+- The work is large. It starts with moves that change no behaviour and are checked against a
+  recorded set of pictures, races, replays and saves.
+
+## 2. The code today
+
+### 2.1 The program around the games
+
+- **Read.** `main()` (`main.c:11499-11525`) loops over `session()`. A *part* of the program (a
+  menu, a race) ends by returning or by `os_go()`, a `longjmp` back into `main()`
+  (`main.c:545-551`); then the sound is closed and `os_state_restore()` puts every writable
+  variable of the program back to its start-up value. `os_next()` only stores the next part's
+  arguments (`port.c:973-981`).
+- **Mapped.** What a part tells the next goes through the process environment: 60 `setenv` and
+  24 `unsetenv` in `main.c`, more in the Rally headers and `s2_menu_hooks.h` (`s2m_race`,
+  **read**: track, level, laps, team, car, gearbox, name as `OS_...` variables). Only a few kept
+  items (window, renderer, the triangle-filler thread, kept menu and replay state) survive the
+  restore.
+- **Read.** `session()` (`main.c:12508-14092`) sends Rally away at once, to `rally_menu()` or
+  `rally_viewer()` (`:12530-12531`), and is otherwise Screamer's and Screamer 2's: menus, race
+  set-up, test switches, and one frame loop (`while (running)`, `:13295`) with both games'
+  branches in it.
+- **Measured today** (lines containing the text, all of `port/src`): 43,957 lines in 129 files,
+  14,092 of them `main.c`; `SDL_` in 12 files (`main.c` 279, `controls.c` 130, `rally_viewer.h`
+  36, `mister.c` 33, `rally_menu.h` 21, `sound.c` 10); `SDLK_` key names in 6 (`main.c` 108,
+  `rally_menu.h` 39, `rally_viewer.h` 34); 712 `getenv`, 123 `setenv` / `unsetenv`; 50 clock
+  reads and 10 delays; 16 `exit(`; 5 `atexit`; 68 lines of `main.c` ask which game is running.
+
+### 2.2 By game and task
+
+Where each task lives today (**mapped**, line ranges of `main.c` unless a file is named).
+
+| Task | Screamer | Screamer 2 | Rally |
+| --- | --- | --- | --- |
+| Rules and physics | `drive.c` (player's car only, state passed in); everything else over globals: opponents `6392-6929`, collisions `6931-7102`, walls and track `4041-4126`, `5772-6000`, crashes `5579-5770` | The game's routines, `s2r_car.h` (7,903 lines) inside `s2_hooks.c`, on `s2_mem` (8 MB image); track queries answered by `main.c` (`3949-4039`, `4128-4187`) | 19 files `rally_*.c`, no SDL, no file-scope state found; `rally_session.h` |
+| One step | None as a function: about 15 calls in line inside the loop (`~13700-13790`), sound and rumble among them | `s2_frame(step)` (`s2_hooks.c:2147`), wrapped by `s2_race_step` (`4666`) | `rally_session_tick_players()`, called by `rally_host_tick` (`rally_host.h:374`), which also reads the controls |
+| Clock | Fixed 1/50 s | The game's own step, about 17.7 a second by default | 1/100 s ticks, counted from the wall clock |
+| Race flow | `session` loop, mode DRIVE | The same loop, mode RIDE | `rally_viewer.h:470-935`, its own loop |
+| Scene walk | `draw_legacy_scene` (`3451-3511`) | The same, with Screamer 2's cells | `rally_draw_world` (`3376-3449`), own projection and column filler |
+| HUD | `hud_draw` (`8424-8520`), dashboard `7104-7195` | `s2_hud_draw` (`8184-8422`) | `rally_timing_hud.h`, `rally_effects.h`, `rally_instruments.h` and others |
+| Menu | `menu_run` (`10551-11240`), shared with the launcher; 3D room `10158-10470` | The game's own loop `0x38540` through `s2_menu_run`; the port's plain menu, report and set-up `12163-12503` | `rally_menu.h:277`, over `rally_frontend.c` (no SDL) |
+| Pause | CD player and question, states of the race loop (`7625-7730`, `8424-8520`) | `s2_pause_*` (`8050-8182`), a state of the race loop | `rally_pause_host.h`, inside `rally_viewer` |
+| Replay | `replay_write/read` (`7551-7623`) | `s2_replay_*` in `s2_hooks.c` | `rally_dos_replay.h` (pure), `rally_frontend_host.h` |
+| Sound | `sound_load/step/world` (`9070-9333`), called inside the step | `s2_sound_*` in `s2_hooks.c` | `rally_audio.h`, `rally_ambient.c` |
+| Saves | `openscreamer.records`, `.champ`, `.replays` | `.s2champ`, `.s2setup`, `.s2choice`, `.s2records`, `.s2replays` | `openscreamer.rally.profile`, `.rally.replays`, `.rally.cfg` |
+
+### 2.3 Common, alike, different
+
+**Truly common — services, not game behaviour (mapped; one implementation used by all):**
+the picture in memory and its globals (`fb`, `zb`, `FB_W`, `g_vh`, `g_cy` ...), the triangle
+filler and its worker thread, `render_frame`, palette and material loading, the present path
+(`show_pixels` to one SDL texture; 3Dfx pictures are read back into the same picture), fonts and
+sprites (`hud_text`, `hud_sprite_draw`), the sound mixer and device (`sound.c`), music and CD
+decoding, the controls per player (`controls.c`, `player_input.h`), file names and containers
+(`port.c`), the settings file's reader, the 3Dfx back end (`render_3dfx.h`).
+
+**Common because the original programs agree (read, each with its evidence):**
+- Screamer 2 and Rally: the shadow under the car (`series_shadow.h`, looked at beside DOS in
+  four software programs of both games), the car's lean (`vehicle_lean.h`, included by both),
+  the two banks of CONTROLS.CFG (`controls.c:114`), Screamer 2's text layer and blend
+  tables used by Rally's menu and race, and the layout of two split views (read on
+  24 December in both games' programs: each view rows / 2 − 2, the second half a screen down).
+- Nothing of this kind was found between Screamer and the other two beyond the services above.
+
+**Only looks alike (mapped) — same shape, different behaviour, three implementations:**
+the race loops (events, controls, step, picture, HUD, present — but three clocks), the pause
+screens, the replays, the end-of-race screens, the HUDs, the menus (Screamer's are the port's
+pages over the game's pictures, Screamer 2's are the game's own routines, Rally's are rewritten
+services with a page loop), the progress files. Screamer and Screamer 2 sharing one loop is an
+accident of history, not an equivalence: the loop asks which game it is at every step.
+
+**Different because the originals differ:** the simulations, the artificial drivers, collisions,
+clocks, camera sets, sound emitters, replay and record formats, the two-player modes (Rally's
+Battle has computer cars and its own result; Screamer 2's has two cars, no mirror and no times).
+
+### 2.4 Already independent of the host
+
+- **Mapped.** No SDL, no global of `main.c`, state passed in: `player_input.h`, `key_state.h`,
+  `rally_control_sampler.h`, all 19 Rally modules, about 25 small Rally headers of pure
+  arithmetic (camera, projection, clipping, order, columns, instruments, DOS replay codec),
+  `drive.c`'s step, the two 3Dfx texture converters, `render_3dfx.h`'s interface.
+- **Mapped.** No SDL but file-scope state: `mesh.c`, `scene.c`, `unr.c`, `music.c`, `fmchip.c`,
+  `cdaudio.c`, `s2_hooks.c` with its two headers (which also need `main.c`'s `s2p_*` and `s2m_*`
+  answers).
+- **Mapped.** Tied to `main.c`'s window, picture or helpers: the 15 Rally host headers
+  (`rally_viewer.h`, `rally_menu.h`, `rally_host.h`, `rally_effects.h` ...), which is all of
+  Rally's flow, drawing and sound glue.
+- **Read.** A second host exists: upstream's MiSTer core (`mister.c`, 519 lines), reached
+  through `MISTER_HYBRID` conditionals (40 lines in `main.c`, 13 in `port.c`). It refuses the
+  fork's Rally, 65K and 3Dfx editions and cannot be built or tested on this machine.
+
+### 2.5 What makes the three unequal
+
+| | Screamer | Screamer 2 | Rally |
+| --- | --- | --- | --- |
+| A step function exists | No | Yes | Yes |
+| State in one place | No: about 320 globals of `main.c` and the locals of `session` | Mostly: one 8 MB block addressed by numbers, plus pieces outside it (code-segment variables, seed, clock, sound slots, kept replay) and 86 `g_s2*` globals of the port | Simulation yes (one structure with borrowed pointers); host side about 120 statics |
+| Menu as one loop, one picture a turn | Yes, shared with the launcher | No: 26 present points inside 23 of the game's routines | Yes |
+| Engine code free of SDL | No | Routines yes; the race flow no | Simulation yes; flow no |
+
+**Inferred.** Rally is nearest to the target, Screamer the farthest, and Screamer 2's own menu
+is the one place where a step function would mean reshaping routines that were checked against
+the original's order.
+
+## 3. Target
+
+### 3.1 Rules
+
+1. The original games define behaviour. A move or a new boundary changes no picture, race,
+   replay or save; where it must, that is a decision of its own.
+2. Game code never calls SDL, reads a clock, opens a window, starts a thread or ends the
+   process. It asks the host.
+3. Each engine owns its state in a block the caller holds. Starting, stopping and starting again
+   needs no restore of the program's data.
+4. Code is shared only where the original programs are proven to agree, and the proof is cited
+   beside it. Two games that look alike keep two implementations. Simulations are never merged.
+5. The same task has the same file name, the same entry points and the same order of calls in
+   the three engines, so that knowing one is knowing where to look in the others.
+6. The standalone is one of the hosts. Nothing is written for a Libretro core alone.
+
+### 3.2 The contract
+
+One set of entry points, met by each engine and by the launcher. Described here by what each
+does; the exact types are designed in stage A4.
+
+| Entry | What it does | Today |
+| --- | --- | --- |
+| **Content** | Given the data directory, says which editions of the game are present and complete, without starting anything. | `content_profile.h`, `s2_available`, Rally's memory and table checks at the head of `session` |
+| **Start** | Makes an instance from: the host's services, the edition (256 colours low / high, 65K, 3Dfx), the options, and where to begin (the menu, or a given race for tests and replays). | `os_init` plus the head of `session`, `s2_race_begin`, `rally_viewer`'s set-up |
+| **Inputs** | For each player, what is held (`player_sample`, already there); for menus, keys as the host's neutral codes and typed letters. | `controls_read`, `SDLK_` names |
+| **Frame** | One picture's worth of the game. The host says how much time has passed, in whole units of one clock; the engine runs as many of its *own* fixed steps as its original would (Screamer 1/50 s, Rally 1/100 s, Screamer 2 its frame step) and draws into the picture the host supplies — or draws nothing when asked to run ahead. Returns where the game is (menu, loading, race, pause, replay, results) and whether it wants to end or hand over to another engine. | The body of the three loops |
+| **Sound** | Mixes exactly the samples that belong to the frame just run. | `snd_render`, today only for captures; otherwise an SDL thread pulls |
+| **Save and load** | Writes the instance to a block and reads it back; may answer "not here" (Screamer 2's own menu). Versioned; another version or content is refused. | Absent; replays restart a race from its controls |
+| **Replay** | A recorded race read and written through the host's files, in each game's own format. | Three implementations |
+| **Stop** | Lets everything go. After it, Start can be called again, for this or another engine. | `exit`, `atexit`, `os_state_restore` |
+
+Options (laps, level, detail, volumes, language, the test switches) are a table of names and
+values given at Start, not the process environment. The hand-over from a menu to a race happens
+inside the engine.
+
+### 3.3 The host layer
+
+The only code that includes SDL or a system header:
+
+- window and present (software pictures and the pictures of the 3Dfx back ends), GPU contexts;
+- the sound device, pulling from the engine's Sound entry;
+- keyboards and controllers turned into `player_sample` and neutral key codes;
+- one clock, with a fixed mode for tests and for a core;
+- the two directories (game data, written files) behind logical names;
+- the command line, the options table, error messages, the end of the process;
+- the one loop: inputs, Frame, present, Sound.
+
+Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
+dummy video driver and test switches), later `libretro`. The MiSTer host is decision 3.
+
+### 3.4 Folders and names
+
+| Folder | Holds |
+| --- | --- |
+| `port/src/host/` | `host.h` (the services) and one folder per host: `sdl/`, `headless/`, later `libretro/` |
+| `port/src/engine/` | The contract's header, `player_input.h`, the picture's description, the options table, the save block's envelope |
+| `port/src/common/` | Services every engine uses: triangle filler and picture, palettes and materials, fonts and sprites, containers and meshes, mixer, music and CD decoders, the 3Dfx interface. And, in `common/series/`, what Screamer 2 and Rally share by proof (shadow, lean, split-view layout, text layer) |
+| `port/src/screamer/` | Screamer |
+| `port/src/screamer2/` | Screamer 2; its translated routines in `screamer2/routines/` |
+| `port/src/rally/` | Rally |
+| `port/src/launcher/` | Game choice, options, the CONTROLS page; standalone only |
+
+File names are `<game>_<task>`: prefixes `s1_`, `s2_`, `rally_`, `launcher_`; tasks from one
+list, the same in each folder:
+
+| Task name | Content | Today's code that becomes it |
+| --- | --- | --- |
+| `engine` | The contract's entry points; the only file a host sees | new |
+| `race` | The race's flow for one frame: set-up, controls, steps, camera, end | `session`'s loop (split in two), `rally_viewer` |
+| `sim` | Rules and physics, one step | `drive.c` and Screamer's routines in `main.c`; `s2_hooks.c`; `rally_session.c` and its modules |
+| `world` | Track data and queries | `path_*`, `track_under`, `s2p_*`; `rally_world.c`, `rally_path.c` |
+| `draw` | The scene walk into the common filler | `draw_legacy_scene`, `rally_draw_world` |
+| `hud` | Instruments, texts, end screens | `hud_draw`, `s2_hud_draw`, Rally's HUD headers |
+| `menu` | Pages | `menu_run`, `s2m_*` and the plain menu, `rally_menu.h`, `rally_frontend.c` |
+| `pause` | Pause and CD player | `cd_*`, `s2_pause_*`, `rally_pause_host.h` |
+| `replay` | Recording and playing back | the three replay codes |
+| `sound` | Which sample, when, how loud | `sound_step`, `s2_sound_*`, `rally_audio.h` |
+| `save` | Settings, records, progress | `save_*`, Screamer 2's four files, Rally's profile |
+| `test` | The test switches of that game | the `OS_...` diagnostics inside `session` and the Rally headers |
+
+One clash to settle in the first move: `rally_race.c` is today Rally's lap and split rules; it
+becomes part of `sim` under another name.
+
+### 3.5 What changes for each engine
+
+- **Rally.** The simulation stays as it is. The 15 host headers become translation units of
+  `rally/` that reach the picture and the window through `common/` and `host.h`. `rally_viewer`
+  and `rally_menu` turn from loops into Frame functions: their local variables go into the
+  instance. Medium.
+- **Screamer 2.** `s2_hooks.c` and the routines stay. The Screamer 2 half of `session`, its HUD,
+  pause, cars and menus leave `main.c`. The pieces of state outside the memory block are
+  gathered beside it. The game's own menu keeps its shape and runs on a coroutine *inside*
+  `s2_engine`: each of its 26 present points hands back to Frame. Medium.
+- **Screamer.** The largest change: about 4,700 lines of `main.c` that are Screamer's alone go
+  to `screamer/`; the 15 calls of a step become one step function, with sound and rumble taken
+  out of it as its results; the globals become the instance. Large, and to be done last, when
+  the other two have shown the pattern.
+- **Launcher.** Separated from Screamer's `menu_run`. Medium.
+
+## 4. The Libretro decision, looked at again
+
+**Decided earlier on 24 December (LIBRETRO_READINESS, section 4), replaced by what follows:** way C — the existing flow on a
+coroutine, single race loops converted later, save states by restarting a race and replaying its
+controls. Its reasons, and what the new weight does to each:
+
+| Reason then | Now |
+| --- | --- |
+| Near-zero diff in the files where upstream merges land | No longer counts |
+| MiSTer lines untouched, since they cannot be tested | Depends on decision 3 |
+| Screamer 2's menu routines keep the original's order | Still holds: fidelity to the game |
+| Low risk: nothing in the flow is touched | Weaker: the flow is being moved out of `main.c` anyway, and the cheapest moment to turn a loop into a step is when it is moved |
+| A core soon | Still holds |
+
+**Adopted: per-frame steps as the contract for all three games; a coroutine only where a
+game's own routines need it.** In detail:
+
+- Hosts see the contract of 3.2 and nothing else. Whether an engine meets Frame with a real step
+  or by switching into a coroutine is the engine's own matter.
+- Real steps: the three races, the launcher, Screamer's and Rally's menus. Each of these is
+  already one loop that shows one picture a turn (LIBRETRO_READINESS 3.1), so the change is
+  "locals into the instance, the loop's body becomes Frame", not a redesign.
+- Coroutine for good: Screamer 2's own menu, inside its engine.
+- Coroutine for a while: any loop not converted yet. This keeps the early core of way C: once
+  every engine answers the contract (stage A4), a core can be tried even if some of them still
+  switch into their old loop.
+
+**What it costs.** About 4,000 lines of loops reorganised (`session` 1,585, `menu_run` 704,
+`rally_viewer` 723, `rally_menu` 709, the small ones 283), on top of the moves. With way C this
+was avoided at first and paid later, loop by loop, for every game that wanted instant states.
+
+**Save states.** A converted engine whose state is one block can be saved as it is:
+- Rally: the session structure and the host side's variables; its borrowed pointers are set
+  again on load.
+- Screamer 2: the memory block is already position-independent (numbers, not pointers); the
+  pieces outside it must be gathered first. 8 MB a state.
+- Screamer: only after its globals are an instance.
+- In Screamer 2's own menu there is no state to take: load answers "not here" or returns to
+  the menu's start.
+Replay states (B6) stay useful as the first form for Screamer and as a check of the snapshots:
+a race saved and loaded must end as the replayed one.
+
+**Rewind and run-ahead.** Possible in races once snapshots exist and Frame can run without
+drawing. Rally and Screamer are small; Screamer 2's 8 MB a frame makes rewind costly.
+**Inferred**, not measured.
+
+**Network play.** The games' own network modes give each machine its own view, so they need the
+core to exchange the players' controls itself (the frontend's packet interface; sockets in the
+standalone), in lock-step. That depends on two machines computing the same race, which is the
+roadmap's measurement row and is not changed by this plan. The frontend's own rollback netplay
+shows one picture to everybody; it would fit only the split-screen modes and is not a goal.
+
+**B2 to B6 and C0 to C4.**
+
+| Stage | Becomes |
+| --- | --- |
+| B2 One clock | Part of the host layer (A3): engines are told the time, they never read it |
+| B3 Settings table | Part of A3 and A4: options given at Start; the environment as a message bus disappears with the parts |
+| B4 Leave without `exit` | Part of A4: Stop; no `atexit`, no restore of the program's data |
+| B5 Sound per frame | Part of A3: the Sound entry |
+| B6 Resume from controls | Stays, as the first save state of Screamer and as the check of the snapshots |
+| C0 Trial | After A4. No substitute `SDL.h`: the adapter is a host |
+| C1 Core, software | Smaller: it implements `host.h` |
+| C2 States | From snapshots where they exist, from B6 elsewhere |
+| C3, C4 | Unchanged |
+
+## 5. Stages
+
+Sizes as in the roadmap: **S** up to about 300 changed lines, **M** 300 to 1,500, **L** more;
+moved lines are counted as changed. Every stage leaves the **identity set** of A0 unchanged
+unless its row says what may differ.
+
+| # | Stage | Checks | Size | Recommended AI |
+| --- | --- | --- | --- | --- |
+| A0 | **Identity set.** One command that records from the present build, for each game and edition: scripted menu pictures, race pictures at fixed steps (software headless; 3Dfx in a window, Metal and OpenGL), each kept replay run to its end, the whole Rally races against their DOS recordings, the bytes of every settings and progress file after a scripted session, the sound of a scripted race. And compares a later build with it. | Two runs of the present build agree with each other; what does not repeat is listed and left out with its reason. | S–M | Opus, high |
+| A1 | **Folders and names.** Files moved and renamed to 3.4, includes and CMake adjusted. No line of code changes. | Identity set; ctest; the three packages build. | S (many files) | Opus, medium |
+| A2 | **`main.c` cut by game and by task**, in separate commits: host pieces; the common picture and filler behind a header; Screamer 2's parts; Rally's headers as translation units; Screamer's parts; `session`'s loop split in two, each half losing the other game's branches; launcher apart from Screamer's menu. Functions only move and get their prefix. | Identity set after each commit. | L (each M) | Opus, high; Fable, high for the split of `session` |
+| A3 | **Host layer.** `host.h`; SDL only under `host/sdl`; neutral key codes; one clock with a fixed mode; sound pulled per frame; the options table. | Identity set in real time; at the fixed clock two runs of a menu script and of a race give the same pictures, replay files and sound in the three games. | L | Fable, high |
+| A4 | **The contract.** Each engine and the launcher answer Content, Start, Frame, Sound, Stop; the host has one loop; menu-to-race hand-over inside the engine; unconverted loops on a coroutine; no `exit`, no `atexit`, no restore of the program's data for an engine whose state is an instance. | Identity set; menu, race, menu, another game, quit under the address checker with no live thread and no leak; start and stop each engine twenty times in one process. | L | Fable, high |
+| A5 | **Loops into steps**, one at a time: Rally's race, Rally's menu, Screamer 2's race, launcher, Screamer's race, Screamer's menu. | Identity set; for races also the whole-race comparisons. | M each | Fable, high |
+| A6 | **State as an instance, and snapshots**: Rally, Screamer 2, Screamer. | A race saved at step N and loaded in a new process ends as the uninterrupted one and as its B6 replay; a state of another version is refused. | M, M, L | Fable, high |
+
+Then, on the new layout:
+
+| Work | After | Size | Recommended AI |
+| --- | --- | --- | --- |
+| Screamer 2: two players (design of 24 December) | A4, better A5 for Screamer 2's race | M–L: the split view and the two sets of controls are written once in `common/series` for Rally's Battle and Screamer 2 | Fable, high |
+| CONTROLS page in the launcher | A2 (launcher apart) and the two players | M | Opus, high |
+| Libretro C0, C1 | A4 | S–M, then M–L | Fable, high |
+
+**Rough total (inferred, not a promise):** A0 to A2 about 15 to 20 hours of my work and already
+worth having by themselves, because they make the tree readable by game; A3 and A4 about as
+much again; A5 and A6 are six and three independent pieces that can be spread out. The first
+core can be tried after A4.
+
+## 6. Upstream
+
+- **Measured before this session's work:** `upstream/main` is still at `96109a8` of 23 October,
+  the merge base; the fork is 61 commits ahead and `port/src` went from 35 to 142 tracked files.
+- After A1 a full merge would conflict in every moved region, and `main.c`, where upstream
+  works, would no longer hold the code. A later integration therefore looks like this: fetch
+  before each roadmap item as today; read upstream's new commits; carry each *correction* by
+  hand to its new place, one commit each naming the upstream commit; record in `UPSTREAM.md`
+  every upstream commit as taken (with the fork's commit) or left out (with the reason).
+- New features of upstream are judged like any other proposal, against the roadmap.
+- A pull request to the original project has to be written against its layout; only corrections
+  of game behaviour are worth that effort.
+
+## 7. AGENTS.md
+
+Changed with the adoption of this plan, in two points only: upstream corrections are ported one at a
+time with their source recorded in `UPSTREAM.md`, no full merges; and the three engines share the same
+structure, file names and contract, with separate simulations and shared code only where the originals
+are proven equal. The general convention of the maintainer's projects ("upstream: full merges only")
+has this repository as a stated exception. `UPSTREAM.md` does not exist yet: it starts with the first
+correction that is ported, since upstream has published nothing after the merge base.
+
+## 8. Decisions of the maintainer
+
+1. **Libretro way.** A per-frame contract for the three games, real steps for races and for the
+   launcher's, Screamer's and Rally's menus, a coroutine only inside Screamer 2's engine for its own
+   menu. **Decided: yes.**
+2. **Upstream.** Corrections carried one at a time instead of full merges. **Decided: yes.**
+3. **The MiSTer host.** It is upstream's, cannot be built or tested here, and refuses the fork's
+   Rally, 65K and 3Dfx editions; its 53 conditional places in `main.c` and `port.c` would be
+   moved blind. Either keep it compiling, untested and at risk, or archive it under a tag and
+   take it out of `main`, as was done for Screamer 4x4. **Decided: archive, under the tag
+   `archive/mister`; it can come back as a host folder.**
+4. **Order.** A0 to A4 before Screamer 2's two players and the CONTROLS page. **Decided: yes.**
+
+Still open from before, and not needed until A4: where the core's adapter lives. With hosts as
+folders, `port/src/host/libretro` inside the fork becomes the natural place.
+
+## 9. Limits of this analysis
+
+- The map of the sources was made by helpers from definitions, includes and searches; the plan's
+  key points were checked by me, the line ranges of section 2.2 were not checked one by one.
+- "No file-scope state" in the Rally modules rests on a search of declarations; variables
+  declared `static` inside functions were not looked for, in any engine.
+- Nothing was built, run or measured for this document beyond the counts of 2.1. Sizes and hours
+  are estimates.
+- The coroutine has still not been tried with this code.
+- Whether the identity set can be made to repeat for every part (3Dfx menus, sound) is what A0
+  finds out.
