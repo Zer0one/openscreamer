@@ -1,0 +1,14 @@
+/* s1_pause.h - Screamer's CD player and its question at the end of a race: see s1_pause.c */
+#ifndef OPENSCREAMER_S1_PAUSE_H
+#define OPENSCREAMER_S1_PAUSE_H
+
+extern int g_dialog_sel, g_rpl_view;
+extern struct cd { int on, sel, chan, track; float press, fade; } g_cd;
+extern int g_song_now;
+
+void cd_open(void);
+void cd_key(int key);
+void cd_draw(float dt);
+void dialog_draw(int tick);
+
+#endif
