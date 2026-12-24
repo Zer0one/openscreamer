@@ -44,7 +44,7 @@ static int rally_menu_materials(const char *lib,int acquire)
 
 static int rally_menu_mesh(const char *cont,const char *name,const char *lib,int acquire)
 {
- if(acquire)return s2m_mesh(cont,name,lib)!=NULL;
+ if(acquire)return s2_menu_mesh(cont,name,lib)!=NULL;
  char key[64];
  snprintf(key,sizeof key,"%s/%s@%s",cont,name,lib);
  for(int i=0;i<g_s2m_nmesh;i++){

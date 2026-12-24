@@ -257,7 +257,7 @@ void s2_test_sprites(void)
 }
 
 /* F12's list of what is on the picture, the race's own things by their names */
-void shot_report(const char *ppm, const camera *cam)
+void s2_shot_report(const char *ppm, const camera *cam)
 {
     draw_report(ppm, cam, g_s2_on ? g_s2_obj[s2_player()] : NULL, s2_what);
 }

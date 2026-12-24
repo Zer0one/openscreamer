@@ -480,6 +480,6 @@ void s2_blend_make(const int smoke[3], const int dust[3])
 /* HIGH RESOLUTION (STARTH, docs/NOTES2.md S2-9): the menu at 640 x 400 with the H set; the game's
    routines then give every place in the screen's own pixels, and these draw them as given.  A WIDE
    picture (640 x 200 / 240: g_yd = 2) is the same game, the H set and STARTH's places,
-   with every second row of its 400 (hud_put, pkc_draw, s2m_picture, s2m_dark, the clips halve the
+   with every second row of its 400 (hud_put, pkc_draw, s2_menu_picture, s2_menu_dark, the clips halve the
    row) -- so this is "the H set", not "400 rows" */
 int s2_screen_hi(void) { return g_s == 2; }

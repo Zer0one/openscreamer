@@ -79,11 +79,11 @@ uint8_t *s2_code_var(uint32_t a)
 }
 
 static int s2_in_menu;
-static uint32_t s2m_heap_lo, s2m_alloc(uint32_t n);
+static uint32_t s2_menu_heap_lo, s2_menu_alloc(uint32_t n);
 uint32_t s2_alloc(uint32_t size)
 {
 #ifdef S2_CONVERTED
-    if (s2_in_menu && s2m_heap_lo) return s2m_alloc(size);     /* (the menu's blocks come and go: s2_menu.h) */
+    if (s2_in_menu && s2_menu_heap_lo) return s2_menu_alloc(size);     /* (the menu's blocks come and go: s2_menu.h) */
 #endif
     uint32_t a = s2_heap;
     size = (size + 15u) & ~15u;
@@ -336,11 +336,11 @@ static int FUN_00037e06(uint32_t to, uint32_t r1, uint32_t r2, uint32_t r3, floa
 #define HOOK_4f6c4
 /* the picture's size and eye line (320, 200 rows, 65 % down): the race's are the port's own; the
    menu's two-player pages draw each half in a view of its own (0x3988d, 0x3a870) */
-static int s2m_view_rows, s2m_view_eye;
-static uint32_t FUN_0004f6c4(int w, int rows, int eye) { (void)w; s2m_view_rows = rows; s2m_view_eye = eye; return 0; }
+static int s2_menu_view_rows, s2_menu_view_eye;
+static uint32_t FUN_0004f6c4(int w, int rows, int eye) { (void)w; s2_menu_view_rows = rows; s2_menu_view_eye = eye; return 0; }
 /* the row the game draws from: 0x134794, the screen (the block's first piece), is moved on to its
    lower half.  (By the fixed address: the menu goes on after a race with this file's own data made new.) */
-static int s2m_screen_row(void) { return (int)(U32(0x134794) - HEAP_AT) / (s2_screen_hi() ? 640 : 320); }
+static int s2_menu_screen_row(void) { return (int)(U32(0x134794) - HEAP_AT) / (s2_screen_hi() ? 640 : 320); }
 #define HOOK_af45c
 #define HOOK_31b00
 #define FUN_00031b00(...) 0          /* the network */
@@ -431,7 +431,7 @@ static uint64_t FUN_00028ce6(int mode, uint32_t edx)
 {
     int h = 0, n[3] = { 0, 0, 0 }, kind = 0;
     I32(0x4cb98) = 0;
-    const int found = s2p_ground(mode == 1, I32(0x11cdcc), I32(0x11cdd4), &h, n, &kind);
+    const int found = s2_world_ground(mode == 1, I32(0x11cdcc), I32(0x11cdd4), &h, n, &kind);
     if (found) {
         I32(0x4cbec) = kind;
         if (mode != 1) { I32(0x4cb98) = h; I32(0x4cba0) = n[0]; I32(0x4cba4) = n[1]; I32(0x4cba8) = n[2]; }
@@ -460,7 +460,7 @@ static uint64_t s2_nearest(int walls)
     if (!s2_found[0]) { s2_found[0] = s2_alloc(16); s2_found[1] = s2_alloc(32); }
     /* (the game goes on to read the place and direction of the road point it last found even
        when it finds none: 0x2a371's end) */
-    int found = !getenv("OS_S2NONEAR") && s2p_nearest(walls, I32(0x11cdcc), I32(0x11cdd4), rec);
+    int found = !getenv("OS_S2NONEAR") && s2_world_nearest(walls, I32(0x11cdcc), I32(0x11cdd4), rec);
     const uint32_t at = s2_found[walls ? 1 : 0];
     if (found) {
         F32(at) = rec[0];
@@ -520,8 +520,8 @@ static int s2_object_load(const char *file)
 
 /* the menu (s2_menu.h): it is running (s2_in_menu, above); the container loaded from;
    each object's name and container, which the port's drawing of the engine's list goes by */
-static char s2m_cont[16], s2m_obj_name[S2_OBJECTS][16], s2m_obj_cont[S2_OBJECTS][16];
-static char s2m_lib[32], s2m_obj_lib[S2_OBJECTS][32];   /* the material library current (0x4feb4), each object's */
+static char s2_menu_cont[16], s2_menu_obj_name[S2_OBJECTS][16], s2_menu_obj_cont[S2_OBJECTS][16];
+static char s2_menu_lib[32], s2_menu_obj_lib[S2_OBJECTS][32];   /* the material library current (0x4feb4), each object's */
 
 #define HOOK_4b843                     /* an object by its file's name: the shadow -- none yet */
 static int FUN_0004b843(uint32_t list, uint32_t name, uint32_t to)
@@ -541,10 +541,10 @@ static int FUN_0004b843(uint32_t list, uint32_t name, uint32_t to)
     I32(0x11da2c + (uint32_t)k * 0x1c) = -1;              /* (not in the draw list: 0x4be04 puts it there) */
     s2_object[k].nblock = 0;
     snprintf(s2_object[k].name[0], sizeof s2_object[k].name[0], "%.15s", (const char *)MP(name));
-    snprintf(s2m_obj_name[k], sizeof s2m_obj_name[k], "%.15s", (const char *)MP(name));
-    snprintf(s2m_obj_cont[k], sizeof s2m_obj_cont[k], "%s", s2m_cont);
-    snprintf(s2m_obj_lib[k], sizeof s2m_obj_lib[k], "%s", s2m_lib);
-    if (s2_in_menu && getenv("OS_S2MLOG")) printf("menu: object %d %s of %s\n", k, s2m_obj_name[k], s2m_cont);
+    snprintf(s2_menu_obj_name[k], sizeof s2_menu_obj_name[k], "%.15s", (const char *)MP(name));
+    snprintf(s2_menu_obj_cont[k], sizeof s2_menu_obj_cont[k], "%s", s2_menu_cont);
+    snprintf(s2_menu_obj_lib[k], sizeof s2_menu_obj_lib[k], "%s", s2_menu_lib);
+    if (s2_in_menu && getenv("OS_S2MLOG")) printf("menu: object %d %s of %s\n", k, s2_menu_obj_name[k], s2_menu_cont);
     I32(to) = k;
     return 0;
 }
@@ -620,7 +620,7 @@ void s2_gen_strings(void) { }
 void s2_gen_tables(void) { s2r_tables(); }
 #endif
 static void s2_hooks_set(void) { s2r_strings(); }
-static void s2m_list_clear(void) { FUN_0004b016(); }
+static void s2_menu_list_clear(void) { FUN_0004b016(); }
 
 /*
  * THE GAME'S OWN MENU (the default; docs/NOTES2.md S2-5zq): its loop 0x38540, run
@@ -640,16 +640,16 @@ typedef struct {
     struct { uint32_t page; uint8_t bytes[0x1000]; } code[32];
     uint8_t mem[S2_SIZE];
 } s2_menu_kept_t;
-static void s2m_keep(void)
+static void s2_menu_keep(void)
 {
     s2_menu_kept_t *k = os_slot(9);
     if (!k) { k = os_keep_calloc(1, sizeof *k); if (!k) return; os_slot_set(9, k); }
     memcpy(k->mem, s2_mem, S2_SIZE);
     memcpy(k->code, s2_code, sizeof k->code);
     k->heap = s2_heap; k->sp = s2_sp; k->nobject = s2_nobject;
-    k->heap_lo = s2m_heap_lo; k->heap_hi = s2m_heap_hi; k->ease_row = s2m_ease_row; k->last_block = s2m_last_block; k->camera = s2m_camera;
-    memcpy(k->cont, s2m_cont, sizeof k->cont); memcpy(k->lib, s2m_lib, sizeof k->lib);
-    memcpy(k->name, s2m_obj_name, sizeof k->name); memcpy(k->ocont, s2m_obj_cont, sizeof k->ocont); memcpy(k->olib, s2m_obj_lib, sizeof k->olib);
+    k->heap_lo = s2_menu_heap_lo; k->heap_hi = s2_menu_heap_hi; k->ease_row = s2_menu_ease_row; k->last_block = s2_menu_last_block; k->camera = s2_menu_camera;
+    memcpy(k->cont, s2_menu_cont, sizeof k->cont); memcpy(k->lib, s2_menu_lib, sizeof k->lib);
+    memcpy(k->name, s2_menu_obj_name, sizeof k->name); memcpy(k->ocont, s2_menu_obj_cont, sizeof k->ocont); memcpy(k->olib, s2_menu_obj_lib, sizeof k->olib);
     k->resume = 1;
 }
 /* WHAT A RACE LEAVES FOR THE GAME'S MENU (the race part's block is its own; in the game it is
@@ -712,7 +712,7 @@ static void s2_race_results_put(void)
    as the player finishes, 0x201ee).  The race part takes it as the menu kept it, all but the
    mode and the times (0x130d10..0x130d2f: the race part's own set-up makes them, as 0x339e7
    leaves them) and the laps (0x130d48: OS_LAPS, which is the record's, or a test's). */
-static void s2m_race_record(void)
+static void s2_menu_race_record(void)
 {
     const s2_menu_kept_t *k = os_slot(9);
     if (!k || !getenv("OS_FROM_MENU")) return;
@@ -739,7 +739,7 @@ int s2_menu_detail(void)
 /* and the best times: in the game one set of lists, in its settings file (0x1290bc..); a race
    from the game's menu starts with the menu's (the port's own file, openscreamer.s2records,
    follows them: it is what the port's plain menu reads) */
-static void s2m_race_records(uint8_t *r, uint32_t at, uint32_t size)
+static void s2_menu_race_records(uint8_t *r, uint32_t at, uint32_t size)
 {
     const s2_menu_kept_t *k = os_slot(9);
     if (!k || !getenv("OS_FROM_MENU")) return;
@@ -747,7 +747,7 @@ static void s2m_race_records(uint8_t *r, uint32_t at, uint32_t size)
     if (r) memcpy(r, MP(at), size);
 }
 
-static int s2m_unkeep(void)
+static int s2_menu_unkeep(void)
 {
     s2_menu_kept_t *k = os_slot(9);
     if (!k || !k->resume) return 0;
@@ -755,9 +755,9 @@ static int s2m_unkeep(void)
     memcpy(s2_mem, k->mem, S2_SIZE);
     memcpy(s2_code, k->code, sizeof k->code);
     s2_heap = k->heap; s2_sp = k->sp; s2_nobject = k->nobject;
-    s2m_heap_lo = k->heap_lo; s2m_heap_hi = k->heap_hi; s2m_ease_row = k->ease_row; s2m_last_block = k->last_block; s2m_camera = k->camera;
-    memcpy(s2m_cont, k->cont, sizeof k->cont); memcpy(s2m_lib, k->lib, sizeof k->lib);
-    memcpy(s2m_obj_name, k->name, sizeof k->name); memcpy(s2m_obj_cont, k->ocont, sizeof k->ocont); memcpy(s2m_obj_lib, k->olib, sizeof k->olib);
+    s2_menu_heap_lo = k->heap_lo; s2_menu_heap_hi = k->heap_hi; s2_menu_ease_row = k->ease_row; s2_menu_last_block = k->last_block; s2_menu_camera = k->camera;
+    memcpy(s2_menu_cont, k->cont, sizeof k->cont); memcpy(s2_menu_lib, k->lib, sizeof k->lib);
+    memcpy(s2_menu_obj_name, k->name, sizeof k->name); memcpy(s2_menu_obj_cont, k->ocont, sizeof k->ocont); memcpy(s2_menu_obj_lib, k->olib, sizeof k->olib);
     s2_race_results_put();
     return 1;
 }
@@ -768,8 +768,8 @@ static int s2_menu_left(void)
 {
     s2_in_menu = 0;
     snd_close();                                         /* (the menu's sounds: the next part opens its own) */
-    if (s2m_window_gone) {
-        s2m_window_gone = 0;
+    if (s2_menu_window_gone) {
+        s2_menu_window_gone = 0;
         s2_sp = STACK_AT;
         S2_FPU_IN; FUN_000331dc(); S2_FPU_OUT;
     }
@@ -795,10 +795,10 @@ static int s2_menu_loop(void)
 int s2_menu_run(void)
 {
     char path[512];
-    if (s2m_unkeep()) {                                  /* (back from the menu's race: its loop goes on after it) */
+    if (s2_menu_unkeep()) {                                  /* (back from the menu's race: its loop goes on after it) */
         s2_sp = STACK_AT;
         s2_in_menu = 1; s2_menu_exit_code = 0; s2m_resume = (U32(0x130d10) & 0x80) ? 2 : I32(0x1324dc) < 0 ? 3 : 1;   /* (2: after the attract race, 3: after a replay) */
-        s2m_objects_clear();
+        s2_menu_objects_clear();
         s2_master = I32(0x130d58);                       /* (the sounds' volume as the race's end leaves it: 0x31495) */
         return s2_menu_loop();
     }
@@ -817,7 +817,7 @@ int s2_menu_run(void)
     s2r_strings(); s2r_tables(); s2r_menu_tables();      /* (what the menu's routines read of the game's program) */
 #endif
     s2_heap = HEAP_AT; s2_sp = STACK_AT;
-    s2_nobject = 0; s2m_cont[0] = 0;
+    s2_nobject = 0; s2_menu_cont[0] = 0;
     U8(0x11eff8) = 0; U8(0x11f060) = 0;
     U32(0x134794) = s2_alloc(s2_screen_hi() ? 256000u : 64000u);   /* the game's screen (the port draws into its own picture; STARTH's is 640 x 400) */
     s2_ease_tables();                                    /* (what the program makes as it starts, 0x2ddea) */
@@ -826,15 +826,15 @@ int s2_menu_run(void)
     s2_dtr("build/dec/GAME/MISC.DTR", "SKILLS", 0x11f0f4, 0x1c, 0x1c);
     s2_dtr("build/dec/GAME/MISC.DTR", "CD_TRACKS", 0x11f0d8, 4, 4);
     s2_dtr("build/dec/GAME/MISC.DTR", "DAMAGES", 0x11cce0, 4, 4);
-    s2m_heap_start(); s2m_ease_row = 0;
+    s2_menu_heap_start(); s2_menu_ease_row = 0;
     s2_in_menu = 1; s2_menu_exit_code = 0;
     return s2_menu_loop();
 }
 #else
 int s2_menu_run(void) { fprintf(stderr, "screamer 2: the game's own menu needs the converted build\n"); return 0; }
-static void s2m_race_record(void) {}
+static void s2_menu_race_record(void) {}
 void s2_race_results_keep(void) {}
-static void s2m_race_records(uint8_t *r, uint32_t at, uint32_t size) { (void)r; (void)at; (void)size; }   /* (no routines in this build) */
+static void s2_menu_race_records(uint8_t *r, uint32_t at, uint32_t size) { (void)r; (void)at; (void)size; }   /* (no routines in this build) */
 /* WITHOUT THE CONVERTED ROUTINES (src/screamer2/routines/s2_gen.inc is the developer's alone): the race part
    still compiles, with the routines it calls as nothing -- s2_reset() refuses, so none of them
    is ever reached */
@@ -1691,7 +1691,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         if (sscanf(getenv("OS_S2SETUP"), "%d,%d,%d,%d,%d,%d", &six[0], &six[1], &six[2], &six[3], &six[4], &six[5]) == 6)
             for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = six[k];
     }
-    s2m_race_record();
+    s2_menu_race_record();
     if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode;
     /* the CD's song (0x2e1f3): the one MISC.DTR's CD_TRACKS has for the track, round and round,
        when MUSIC is on (0x130d64), at the settings' music volume (0x130d5c >> 7 of 255); not in
@@ -1718,7 +1718,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         static const int lap_of[4] = { 1, 3, 5, 10 };
         const int kind = s2_kind();
         if (r) memcpy(MP(S2_REC_AT), r, S2_REC_SIZE);
-        s2m_race_records(r, S2_REC_AT, S2_REC_SIZE);
+        s2_menu_race_records(r, S2_REC_AT, S2_REC_SIZE);
         if (U32(0x130d10) & 4) I32(0x130d48) = 3;
         I32(0x128a30) = 1;
         for (int k = 0; k < 4; k++) if (lap_of[k] == I32(0x130d48)) I32(0x128a30) = k;

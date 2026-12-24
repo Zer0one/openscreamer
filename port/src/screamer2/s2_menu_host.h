@@ -11,18 +11,18 @@
 /* the engine's objects in its draw list (0x753a0), as s2_menu.h finds them, drawn by the
    port's renderer over what is on the screen.  Meshes by container and name, loaded once;
    their materials are the library the container had when the object was loaded. */
-#define S2M_MESHES 160
+#define S2_MENU_MESHES 160
 
-extern struct s2m_mesh { char key[64]; mesh m; int ok; } g_s2m_mesh[S2M_MESHES];
+extern struct s2_menu_mesh { char key[64]; mesh m; int ok; } g_s2m_mesh[S2_MENU_MESHES];
 extern int g_s2m_nmesh;
-extern struct s2m_mlb { char lib[32]; int base,count; uint8_t *storage; } g_s2m_mlb[48];
+extern struct s2_menu_mlb { char lib[32]; int base,count; uint8_t *storage; } g_s2m_mlb[48];
 extern int g_s2m_nmlb;
 extern scene g_s2m_scene;
 extern sky g_s2m_sky;
 extern int g_s2m_have_scene, g_s2m_have_sky;
 extern int g_s2m_frames;
 
-const mesh *s2m_mesh(const char *cont, const char *name, const char *lib);
+const mesh *s2_menu_mesh(const char *cont, const char *name, const char *lib);
 int s2_menu3d(void);
 
 #endif

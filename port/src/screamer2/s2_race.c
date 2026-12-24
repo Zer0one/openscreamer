@@ -432,7 +432,7 @@ static int s2_race_key(viewer *v, int k)
         if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in a replay the game's: the next car, 0x2d7c0) */
         host_full_screen();
         break;
-    case OS_KEY_F12: viewer_shot(v, shot_report); break;
+    case OS_KEY_F12: viewer_shot(v, s2_shot_report); break;
     default: viewer_key(v, k); break;
     }
     return 0;

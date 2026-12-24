@@ -248,5 +248,8 @@ name to today's:
 | Game | Before | Now | Example |
 | --- | --- | --- | --- |
 | Screamer | no prefix | `s1_` before the same name, `S1_` before a constant | `cars_collide` is `s1_cars_collide`, `MODE_CONES` is `S1_MODE_CONES` |
+| Screamer 2 | `s2m_`, `S2M_` (what stands under the game's own menu) | `s2_menu_`, `S2_MENU_` | `s2m_draw` is `s2_menu_draw`; `s2m_show` is `s2_menu_show_frame`, because the plain menu has an `s2_menu_show` |
+| Screamer 2 | `s2p_` (the track's ground and walls) | `s2_world_` | `s2p_ground` is `s2_world_ground` |
+| Screamer 2 | no prefix, in `s2_draw_glide.c` and `s2_race.c` | `s2_` | `shot_report` is `s2_shot_report` |
 
 A correction taken from the original project uses the names of the left column.

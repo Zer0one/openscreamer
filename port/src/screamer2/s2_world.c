@@ -43,7 +43,7 @@ int s2_edge(const int a[3], const int b[3], int px, int pz)
     return (a[0] - b[0]) * (pz - a[2]) + (b[2] - a[2]) * (px - a[0]);
 }
 
-int s2p_ground(int only_whether, int x, int y, int *height, int normal[3], int *kind)
+int s2_world_ground(int only_whether, int x, int y, int *height, int normal[3], int *kind)
 {
     static const int cell[9][2] = { {0,0}, {1,0}, {-1,0}, {0,1}, {0,-1}, {1,1}, {-1,-1}, {1,-1}, {-1,1} };
     if (getenv("OS_S2FLAT")) { *height = 0; normal[0] = 0; normal[1] = 16384; normal[2] = 0; *kind = atoi(getenv("OS_S2FLAT")); return 1; }   /* a test: a level world of one road kind */
@@ -118,7 +118,7 @@ int s2p_ground(int only_whether, int x, int y, int *height, int normal[3], int *
  * columns likewise, each cell's list in stored order -- by the squares of whole numbers,
  * the first of equals; none there = none.
  */
-int s2p_nearest(int walls, int x, int y, float rec[7])
+int s2_world_nearest(int walls, int x, int y, float rec[7])
 {
     if (!g_scene) return 0;
     const int cx = (x + 0x100000) >> 13, cy = (y + 0x100000) >> 13;

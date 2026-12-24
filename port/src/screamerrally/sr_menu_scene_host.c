@@ -34,13 +34,13 @@ static int rally_cup_yaw;
 
 /* Menu objects use the main vertex service with a 100/200 logical centre.
  * The Voodoo viewport maps those coordinates to its physical 480 lines. */
-static void rally_draw_menu_objects(const s2m_item *items,int count,const s2m_cam *camera,int room)
+static void rally_draw_menu_objects(const s2_menu_item *items,int count,const s2_menu_cam *camera,int room)
 {
  int projection=g_rally_race_projection,centre=g_rally_projection_centre,rows=g_rally_projection_rows;
  g_rally_race_projection=os_renderer()?RALLY_PROJECT_GLIDE:RALLY_PROJECT_SOFTWARE;
  g_rally_projection_centre=100*g_s;
  g_rally_projection_rows=FB_H;
- s2m_draw(items,count,camera,room);
+ s2_menu_draw(items,count,camera,room);
  g_rally_race_projection=projection;
  g_rally_projection_centre=centre;
  g_rally_projection_rows=rows;
@@ -54,8 +54,8 @@ static void rally_award_cup(int league,float dt)
  }
  int rate=rally_easing_row(dt);
  float ease[100];rally_easing_coefficients(rate,ease);
- s2m_cam cam={0,0,(int)rally_cup_camera_z,{0,1024,0}};
- s2m_item cup={0};
+ s2_menu_cam cam={0,0,(int)rally_cup_camera_z,{0,1024,0}};
+ s2_menu_item cup={0};
  strcpy(cup.cont,"LOGO1");strcpy(cup.lib,"LOGO1/LOGO");
  snprintf(cup.name,sizeof cup.name,"A%dCOPPA",league+1);
  rally_cup_yaw=(int)(rally_cup_yaw+dt*512.)&2047;
@@ -145,7 +145,7 @@ int rally_room_draw(int page,int selection,const rally_choice*choice,float dt,in
  }
  int group=page==0?0:page==2?2:1,selected=page==2?(selection<6?selection+1:7):page==0?selection:choice->car;
  if(page==9 || page==11 || page==12 || page==13) {
-  s2m_item objects[2]={0};int count=1,eye[3],target[3];
+  s2_menu_item objects[2]={0};int count=1,eye[3],target[3];
   if(page==9 || page==11) {
    /* Original 0x34658: rotating AMAP models over BKK, fixed eye/target.
     * Retain original incoming/outgoing positions and 0x2add8 arithmetic. */
@@ -169,7 +169,7 @@ int rally_room_draw(int page,int selection,const rally_choice*choice,float dt,in
     outgoing=selection>rally_map_previous?low:high;
    }
    for(int i=0;i<count;i++){
-    s2m_item*o=objects+i;
+    s2_menu_item*o=objects+i;
     strcpy(o->cont,"MAPS1");strcpy(o->lib,"MAPS1/MAPS");
     snprintf(o->name,sizeof o->name,"AMAP%d-VS",(i?previous:current)+1);
     int position[3]={0};
@@ -180,13 +180,13 @@ int rally_room_draw(int page,int selection,const rally_choice*choice,float dt,in
    int e[3]={1104,3300,-1428},t[3]={1116,75,588};memcpy(eye,e,sizeof eye);memcpy(target,t,sizeof target);
   } else {
    /* 0x35b14 Arcade car selection: selected car at the origin, no room. */
-   s2m_item*o=objects;strcpy(o->cont,"CARS101");snprintf(o->name,sizeof o->name,"AUTO%d",choice->car+1);snprintf(o->lib,sizeof o->lib,"CARS101/AUTO%d",choice->car+1);
+   s2_menu_item*o=objects;strcpy(o->cont,"CARS101");snprintf(o->name,sizeof o->name,"AUTO%d",choice->car+1);snprintf(o->lib,sizeof o->lib,"CARS101/AUTO%d",choice->car+1);
    o->a[1]=rally_selector.yaw[choice->car];
    o->x=(int)rally_selector.position[0];o->y=(int)rally_selector.position[1];o->z=(int)rally_selector.position[2];
    eye[0]=0;eye[1]=800;eye[2]=-1100;
    target[0]=o->x-400;target[1]=o->y-100;target[2]=o->z;
   }
-  float look[3];if(!rally_menu_look(look,target,eye))return -1;s2m_cam cam={eye[0],eye[1],eye[2],{0}};
+  float look[3];if(!rally_menu_look(look,target,eye))return -1;s2_menu_cam cam={eye[0],eye[1],eye[2],{0}};
   for(int k=0;k<3;k++)cam.a[k]=(int)((double)look[k]*1024./3.14159274f)&2047;
   g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;
   rally_draw_menu_objects(objects,count,&cam,0);
@@ -233,15 +233,15 @@ int rally_room_draw(int page,int selection,const rally_choice*choice,float dt,in
  int turn_row=group==2?93:group?90:85+(int)(exit_opacity*12);
  if(entering)for(int k=0;k<2;k++){rally_room_look[k]=look[k];if(group)rally_room_look[k]=rally_room_turn_float(rally_room_turn_int(look[k]));}
  if(!rally_menu_look(look,target,rally_room_eye))return -1;
- s2m_cam cam={rally_room_eye[0],rally_room_eye[1],rally_room_eye[2],{0}};
+ s2_menu_cam cam={rally_room_eye[0],rally_room_eye[1],rally_room_eye[2],{0}};
  for(int k=0;k<2;k++){
   rally_room_look[k]=rally_angle_ease(rally_room_look[k],look[k],ease[turn_row]);
   cam.a[k]=rally_room_turn_int(rally_room_look[k]);
   if(group)rally_room_look[k]=rally_room_turn_float(cam.a[k]);
  }
- s2m_item objects[10]={0};
+ s2_menu_item objects[10]={0};
  for(int i=0;i<(group==2?1:5);i++) {
-  s2m_item*o=objects+i;const int*position=rally_room_layout.group[group==2?1:group].target[i];o->x=position[0];o->y=position[1];o->z=position[2];
+  s2_menu_item*o=objects+i;const int*position=rally_room_layout.group[group==2?1:group].target[i];o->x=position[0];o->y=position[1];o->z=position[2];
   if(group==0){strcpy(o->cont,"LOGO1");snprintf(o->name,sizeof o->name,"A%dOBJ",i+1);strcpy(o->lib,"LOGO1/LOGO");rally_icon_angle[i]=(float)((double)rally_icon_angle[i]+dt*(i==selected?512.:256.));if(rally_icon_angle[i]>2048)rally_icon_angle[i]-=2048;o->a[1]=(int)rally_icon_angle[i]&2047;}
   else {int model=group==2?choice->car:i;strcpy(o->cont,"CARS101");snprintf(o->name,sizeof o->name,"AUTO%d",model+1);snprintf(o->lib,sizeof o->lib,"CARS101/AUTO%d",model+1);if(group==2){const int*p=layout->target[0];o->x=p[0];o->y=p[1];o->z=p[2];o->a[1]=512;}}
  }
@@ -251,7 +251,7 @@ int rally_room_draw(int page,int selection,const rally_choice*choice,float dt,in
   /* 0x324a7: under each car its shadow, 30 units lower and away from the eye.
    * The pages of STARTL and STARTH show none. Why is not established. */
   for(int i=0;i<count;i++){
-   s2m_item*o=objects+count+i;const int*car=layout->target[i];*o=objects[i];
+   s2_menu_item*o=objects+count+i;const int*car=layout->target[i];*o=objects[i];
    strcpy(o->cont,"MENU11");strcpy(o->name,"ASHADOW");strcpy(o->lib,"MENU11/MAP1");
    double x=seen[0]-car[0],z=seen[2]-car[2],length=sqrt(x*x+z*z),scale=length>0?30/length:0;
    o->x=(int)(car[0]-x*scale);o->y=car[1]-30;o->z=(int)(car[2]-z*scale);
@@ -285,18 +285,18 @@ int rally_room_name_draw(const rally_name_entry*name,float dt,int leaving)
  rally_keyboard_length=name->length;
  int rate=rally_easing_row(dt);float easing[100];rally_easing_coefficients(rate,easing);
  rally_name_heading_decay=easing[90];
- s2m_item objects[34]={0};int object_count=0;
+ s2_menu_item objects[34]={0};int object_count=0;
  for(int i=0;i<34;i++){
   if(i>=31 && !rally_keyboard_char[i-28])continue;
   rally_menu_token*t=tokens+i;t->selected=!leaving && i==name->selected;if(i>=28 && i<31 && !leaving)t->kind=name->length==3?-2:i==28+name->length?-1:0;
   if(!rally_menu_token_step(t,dt,easing[88]))return -1;
-  s2m_item*o=objects+object_count++;o->frame=t->selected || i>=28?0xffff:0;strcpy(o->cont,"LOGO1");strcpy(o->lib,"LOGO1/LOGO");
+  s2_menu_item*o=objects+object_count++;o->frame=t->selected || i>=28?0xffff:0;strcpy(o->cont,"LOGO1");strcpy(o->lib,"LOGO1/LOGO");
   if(i<26)snprintf(o->name,sizeof o->name,"A%c",'A'+i);
   else if(i<28)snprintf(o->name,sizeof o->name,"%s",i==26?"ADEL":"AENTER");
   else {char ch=rally_keyboard_char[i-28];snprintf(o->name,sizeof o->name,"A%c",ch>='A' && ch<='Z'?ch:'A');}
   o->x=(int)t->position[0];o->y=(int)t->position[1];o->z=(int)t->position[2];for(int k=0;k<3;k++)o->a[k]=(int)t->angle[k]&2047;
  }
  /* Original camera record at STARTL 0x351b0..0x351f8. */
- s2m_cam cam={0,1000,-3200,{10,1024,0}};g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;rally_draw_menu_objects(objects,object_count,&cam,0);
+ s2_menu_cam cam={0,1000,-3200,{10,1024,0}};g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;rally_draw_menu_objects(objects,object_count,&cam,0);
  rally_room_page=17;return 1;
 }

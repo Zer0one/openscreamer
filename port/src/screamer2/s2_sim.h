@@ -5,8 +5,8 @@
 #define OS_S2_PORT_H
 
 #include <stdint.h>
-void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
-void s2m_high_fade(float f, int r, int g, int b);
+void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
+void s2_menu_high_fade(float f, int r, int g, int b);
 
 
 /* ---- the routines' side (s2_sim.c) */
@@ -111,10 +111,10 @@ void s2_peek(int i, uint32_t from, int n);
 /* ---- the port's side (main.c): the track */
 /* what is under (x, y): 1 and its height, the surface's normal (x, up, y; any length) and
    the piece's road kind (its record's last word), or 0 */
-int  s2p_ground(int only_whether, int x, int y, int *height, int normal[3], int *kind);   /* (only_whether: 0x28ce6's argument 1 -- is there ground at all; nothing else is given) */
+int  s2_world_ground(int only_whether, int x, int y, int *height, int normal[3], int *kind);   /* (only_whether: 0x28ce6's argument 1 -- is there ground at all; nothing else is given) */
 /* the road-centre point (walls = 0: angle, x, y) or the wall segment (1: angle, middle x, y,
    and its two ends) nearest (x, y), as the track's file has it; 0 if there is none near */
-int  s2p_nearest(int walls, int x, int y, float rec[7]);
+int  s2_world_nearest(int walls, int x, int y, float rec[7]);
 
 /* the kind of game (the mode word): 1 arcade, 2 championship, 4 time attack, 8 free run */
 extern int s2_mode, s2_ghost_on;
@@ -151,36 +151,36 @@ int  s2_player(void);                                    /* which car is the pla
 /* SCREAMER 2'S OWN MENU: the game's routines (s2_sim.c) and the port's screen (main.c) */
 typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
     int lift;                    /* Rally: counted this much higher in the depth test (a garage shadow) */
-} s2m_item;   /* an object of the engine's list (lib: its materials) */
-typedef struct { int x, y, z, a[3]; } s2m_cam;                                      /* its camera record */
+} s2_menu_item;   /* an object of the engine's list (lib: its materials) */
+typedef struct { int x, y, z, a[3]; } s2_menu_cam;                                      /* its camera record */
 int  s2_menu_detail(void);                               /* LEVEL OF DETAIL of a race from the menu, 0..2; -1 when not from there */
 int  s2_menu_run(void);                                  /* the menu's loop (0x38540): 0 when the program is to end */
-void s2m_base(const uint8_t *six);
-void s2m_palette(const uint8_t *six);
+void s2_menu_base(const uint8_t *six);
+void s2_menu_palette(const uint8_t *six);
 int  s2_screen_hi(void);                                  /* Screamer 2 at 640 x 400: STARTH's constants (docs/NOTES2.md S2-9) */
-void s2m_fonts(void);
-void s2m_picture(int x, int y, int w, int h, const uint8_t *px);
-int  s2m_text(int x, int y, const char *str, int font, int colour, int space);
-int  s2m_text_wide(const char *str, int font, int space);
-void s2m_sprite(int x, int y, int n);
-void s2m_dark(int x, int y, int w, int h);
-void s2m_clear(uint8_t idx, int row, int rows);
-void s2m_materials(const char *cont, const char *name, int flags);
-void s2m_clip(int text, int x0, int y0, int x1, int y1);
-void s2m_blend(const int smoke[3], const int dust[3]);       /* 0x504f2 */
+void s2_menu_fonts(void);
+void s2_menu_picture(int x, int y, int w, int h, const uint8_t *px);
+int  s2_menu_text(int x, int y, const char *str, int font, int colour, int space);
+int  s2_menu_text_wide(const char *str, int font, int space);
+void s2_menu_sprite(int x, int y, int n);
+void s2_menu_dark(int x, int y, int w, int h);
+void s2_menu_clear(uint8_t idx, int row, int rows);
+void s2_menu_materials(const char *cont, const char *name, int flags);
+void s2_menu_clip(int text, int x0, int y0, int x1, int y1);
+void s2_menu_blend(const int smoke[3], const int dust[3]);       /* 0x504f2 */
 int  controls_pad(int player, int sw[6]);                    /* controls.c: a player's game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
-void s2m_materials_go(const char *cont, const char *name);   /* 0x50165: a library let go */
-void s2m_materials_all_go(void);                             /* 0x50247: all of them */
-void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room);
-void s2m_draw_view(const s2m_item *it, int n, const s2m_cam *cm, int room, int row, int rows, int eye);
-void s2m_scene_load(const char *cont, const char *name);
-void s2m_scene_free(void);
-int  s2m_show(void);
+void s2_menu_materials_go(const char *cont, const char *name);   /* 0x50165: a library let go */
+void s2_menu_materials_all_go(void);                             /* 0x50247: all of them */
+void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room);
+void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye);
+void s2_menu_scene_load(const char *cont, const char *name);
+void s2_menu_scene_free(void);
+int  s2_menu_show_frame(void);
 extern int g_s2m_frames;
-void s2m_race_go(int track);
+void s2_menu_race_go(int track);
 void s2_race_results_keep(void);                         /* a race from the game's menu: what it leaves for the menu */
-const uint8_t *s2m_keys(void);
-float s2m_elapsed(void);
-int  s2m_hundredths(void);
+const uint8_t *s2_menu_keys(void);
+float s2_menu_elapsed(void);
+int  s2_menu_hundredths(void);
 
 #endif

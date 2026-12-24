@@ -54,27 +54,27 @@ static uint8_t g_s2m_key[128];                 /* the keys down, by the PC's sca
 static uint32_t g_s2m_ticks;
 static float g_s2m_hundredths;                 /* (0x4ce0a: the clock the blinking goes by) */
 
-static uint32_t s2m_rgb(const uint8_t *six) { return 0xFF000000u | (uint32_t)((six[0] << 2 | six[0] >> 4) & 255) << 16 | (uint32_t)((six[1] << 2 | six[1] >> 4) & 255) << 8 | (uint32_t)((six[2] << 2 | six[2] >> 4) & 255); }
+static uint32_t s2_menu_rgb(const uint8_t *six) { return 0xFF000000u | (uint32_t)((six[0] << 2 | six[0] >> 4) & 255) << 16 | (uint32_t)((six[1] << 2 | six[1] >> 4) & 255) << 8 | (uint32_t)((six[2] << 2 | six[2] >> 4) & 255); }
 
-void s2m_base(const uint8_t *six)              /* the game's palette, 0x1338cc (768 of 0..63) */
+void s2_menu_base(const uint8_t *six)              /* the game's palette, 0x1338cc (768 of 0..63) */
 {
     if (!memcmp(six, g_s2m_base, 768)) return;
     memcpy(g_s2m_base, six, 768);
-    for (int i = 0; i < 256; i++) g_pal[i] = s2m_rgb(six + 3 * i);
+    for (int i = 0; i < 256; i++) g_pal[i] = s2_menu_rgb(six + 3 * i);
     g_s2_dark_ok = 0;                          /* (the darkening table is the palette's) */
 }
-void s2m_palette(const uint8_t *six)           /* 0x51664: the palette shown */
+void s2_menu_palette(const uint8_t *six)           /* 0x51664: the palette shown */
 {
     g_show_to_k = 0;
-    for (int i = 0; i < 256; i++) g_s2m_hw[i] = s2m_rgb(six + 3 * i);
+    for (int i = 0; i < 256; i++) g_s2m_hw[i] = s2_menu_rgb(six + 3 * i);
 }
-void s2m_fonts(void)                           /* 0x50dd3 / 0x50a9c: the menu's font and sprites */
+void s2_menu_fonts(void)                           /* 0x50dd3 / 0x50a9c: the menu's font and sprites */
 {
     g_fnt_file = s2_screen_hi() ? "build/dec/GRAF1/MENUH.FNT" : "build/dec/GRAF1/MENUL.FNT";
     g_spr_file = s2_screen_hi() ? "build/dec/GRAF1/MENUH.SPR" : "build/dec/GRAF1/MENUL.SPR";
     hud_load();
 }
-void s2m_picture(int x, int y, int w, int h, const uint8_t *px)    /* 0x51b02 */
+void s2_menu_picture(int x, int y, int w, int h, const uint8_t *px)    /* 0x51b02 */
 {
     const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
     for (int r = 0; r < h; r++) {
@@ -87,7 +87,7 @@ void s2m_picture(int x, int y, int w, int h, const uint8_t *px)    /* 0x51b02 */
         }
     }
 }
-void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette)
+void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette)
 {
     const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
     if (g_rally_glide_hud) {                         /* (S2_3DFX: its rows brought to 480 as a sprite's) */
@@ -110,7 +110,7 @@ void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t
         }
     }
 }
-void s2m_high_fade(float f, int r, int g, int b)
+void s2_menu_high_fade(float f, int r, int g, int b)
 {
     g_show_to = 0xff000000u | (unsigned)(r & 255) << 16 | (unsigned)(g & 255) << 8 | (unsigned)(b & 255);
     g_show_to_k = f < 0 ? 0 : f > 1 ? 1 : f;
@@ -118,16 +118,16 @@ void s2m_high_fade(float f, int r, int g, int b)
 /* the menu's two clip boxes (0x50d6c sprites, 0x50fb9 text; the game keeps them in its screen's
    record and the drawers copy them in): x0 <= x < x1, y0 <= y < y1, in the 320 x 200 screen */
 static int g_s2m_clip[2][4] = { { 0, 0, 320, 200 }, { 0, 0, 320, 200 } };
-static void s2m_clip_start(void)               /* (the whole screen, as the menu starts) */
+static void s2_menu_clip_start(void)               /* (the whole screen, as the menu starts) */
 {
     for (int k = 0; k < 2; k++) { g_s2m_clip[k][0] = g_s2m_clip[k][1] = 0; g_s2m_clip[k][2] = s2_screen_hi() ? ART_W : 320; g_s2m_clip[k][3] = s2_screen_hi() ? ART_H : 200; }
 }
-void s2m_clip(int text, int x0, int y0, int x1, int y1)
+void s2_menu_clip(int text, int x0, int y0, int x1, int y1)
 {
     int *c = g_s2m_clip[text != 0];
     c[0] = x0; c[1] = y0; c[2] = x1; c[3] = y1;
 }
-static void s2m_clip_on(int text)
+static void s2_menu_clip_on(int text)
 {
     const int *c = g_s2m_clip[text != 0];
     if (s2_screen_hi()) { g_clip[0] = c[0]; g_clip[1] = c[2]; g_clip[2] = c[1] / g_yd + g_oy; g_clip[3] = c[3] / g_yd + g_oy; }
@@ -140,22 +140,22 @@ static void s2m_clip_on(int text)
 }
 /* 0x504f2 in the menu (its rooms, the attract race's return): the see-through table from the
    palette now set -- routine 208's texels 32..47, the rooms' shadows, darken to black */
-void s2m_blend(const int smoke[3], const int dust[3])
+void s2_menu_blend(const int smoke[3], const int dust[3])
 {
     s2_blend_make(smoke, dust); g_have_smg = 1;
     if (getenv("OS_S2MLOG")) printf("menu: see-through table made (asmoke %d %d %d): colour 20 in the shadow's rows 32..47 -> %d .. %d\n", smoke[0], smoke[1], smoke[2], g_smg[32 * 256 + 20], g_smg[47 * 256 + 20]);
 }
-static void s2m_clip_off(void) { g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H; }
-int s2m_text(int x, int y, const char *str, int font, int colour, int space)
+static void s2_menu_clip_off(void) { g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H; }
+int s2_menu_text(int x, int y, const char *str, int font, int colour, int space)
 {
-    s2m_clip_on(1); g_hud_native = s2_screen_hi();
+    s2_menu_clip_on(1); g_hud_native = s2_screen_hi();
     const int w = s2_text(x, y, str, font, colour, space);
-    g_hud_native = 0; s2m_clip_off();
+    g_hud_native = 0; s2_menu_clip_off();
     return w;
 }
-int s2m_text_wide(const char *str, int font, int space) { g_hud_native = s2_screen_hi(); const int w = s2_text_wide(str, font, space); g_hud_native = 0; return w; }
-void s2m_sprite(int x, int y, int n) { s2m_clip_on(0); if (s2_screen_hi()) hud_sprite_px(x, y, n); else hud_sprite_draw(x, y, n); s2m_clip_off(); }
-void s2m_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbers */
+int s2_menu_text_wide(const char *str, int font, int space) { g_hud_native = s2_screen_hi(); const int w = s2_text_wide(str, font, space); g_hud_native = 0; return w; }
+void s2_menu_sprite(int x, int y, int n) { s2_menu_clip_on(0); if (s2_screen_hi()) hud_sprite_px(x, y, n); else hud_sprite_draw(x, y, n); s2_menu_clip_off(); }
+void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbers */
 {
     s2_dark_make();
     x &= ~3; w &= ~3;
@@ -174,24 +174,24 @@ void s2m_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbe
         }
 }
 /* a row of the game's screen (320 x 200, or STARTH's 640 x 400), in the port's picture */
-static int s2m_row(int y)
+static int s2_menu_row(int y)
 {
     y = g_rally_glide_hud ? rally_glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
     return y < 0 ? 0 : y > FB_H ? FB_H : y;
 }
-void s2m_clear(uint8_t idx, int row, int rows)
+void s2_menu_clear(uint8_t idx, int row, int rows)
 {
-    const int y = s2m_row(row), end = s2m_row(row + rows);
+    const int y = s2_menu_row(row), end = s2_menu_row(row + rows);
     os_pixels_fill(fb + y * FB_W, idx, (size_t)FB_W * (size_t)(end - y));
 }
-struct s2m_mesh g_s2m_mesh[S2M_MESHES];
+struct s2_menu_mesh g_s2m_mesh[S2_MENU_MESHES];
 int g_s2m_nmesh;
 /* the material libraries, by "CONTAINER/NAME" (a car's container has one for every car:
    AUTO1.MLB .. AUTO5.MLB); an object's is the one that was current when it was loaded */
-struct s2m_mlb g_s2m_mlb[48];
+struct s2_menu_mlb g_s2m_mlb[48];
 int g_s2m_nmlb;
 static char g_s2m_env[32];          /* "CONTAINER/NAME" of the reflections' map (0xae4e8), "" none */
-void s2m_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 */
+void s2_menu_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 */
 {
     char file[160], lib[32];
     snprintf(lib, sizeof lib, "%s/%s", cont, name);
@@ -205,14 +205,14 @@ void s2m_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 *
     g_s2m_mlb[g_s2m_nmlb++].base = base;
     if (flags & 4) g_env_mat = base;
 }
-void s2m_materials_go(const char *cont, const char *name)
+void s2_menu_materials_go(const char *cont, const char *name)
 {
     char lib[32];
     snprintf(lib, sizeof lib, "%s/%s", cont, name);
     if (!strcmp(lib, g_s2m_env)) { g_s2m_env[0] = 0; g_env_mat = -1; }
 }
-void s2m_materials_all_go(void) { g_s2m_env[0] = 0; g_env_mat = -1; }
-const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
+void s2_menu_materials_all_go(void) { g_s2m_env[0] = 0; g_env_mat = -1; }
+const mesh *s2_menu_mesh(const char *cont, const char *name, const char *lib)
 {
     char key[64], file[160];
     snprintf(key, sizeof key, "%s/%s@%s", cont, name, lib);
@@ -221,7 +221,7 @@ const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
         if (!strcmp(g_s2m_mesh[i].key,key)) return g_s2m_mesh[i].ok ? &g_s2m_mesh[i].m : NULL;
         if (!g_s2m_mesh[i].key[0] && k==g_s2m_nmesh) k=i;
     }
-    if (k==S2M_MESHES) return NULL;
+    if (k==S2_MENU_MESHES) return NULL;
     if (k==g_s2m_nmesh) g_s2m_nmesh++;
     snprintf(g_s2m_mesh[k].key, sizeof g_s2m_mesh[k].key, "%s", key);
     snprintf(file, sizeof file, "build/dec/%s/%s.3DX", cont, name);
@@ -235,7 +235,7 @@ const mesh *s2m_mesh(const char *cont, const char *name, const char *lib)
     return &g_s2m_mesh[k].m;
 }
 /* the engine's turn of three angles (2048ths), 0x759b8: rows of the matrix */
-static void s2m_turn(const int a[3], float m[3][3])
+static void s2_menu_turn(const int a[3], float m[3][3])
 {
     const float k = 3.14159265f / 1024.0f;
     const float s0 = sinf(a[0] * k), c0 = cosf(a[0] * k), s1 = sinf(a[1] * k), c1 = cosf(a[1] * k), s2 = sinf(a[2] * k), c2 = cosf(a[2] * k);
@@ -249,7 +249,7 @@ static void s2m_turn(const int a[3], float m[3][3])
 scene g_s2m_scene;
 sky   g_s2m_sky;
 int   g_s2m_have_scene, g_s2m_have_sky;
-void s2m_scene_load(const char *cont, const char *name)
+void s2_menu_scene_load(const char *cont, const char *name)
 {
     char dir[64], file[160];
     const int n = atoi(name + 3) > 0 ? atoi(name + 3) : 1;
@@ -262,7 +262,7 @@ void s2m_scene_load(const char *cont, const char *name)
     if (g_s2m_env[0]) {                                      /* (the reflections' map stays what it was: again after the room's) */
         char c2[32], *slash;
         snprintf(c2, sizeof c2, "%s", g_s2m_env);
-        if ((slash = strchr(c2, '/')) != NULL) { *slash = 0; s2m_materials(c2, slash + 1, 4); }
+        if ((slash = strchr(c2, '/')) != NULL) { *slash = 0; s2_menu_materials(c2, slash + 1, 4); }
     }
     if (getenv("OS_S2MLOG")) {                               /* (a test: which of the engine's routines the room's materials are) */
         int count[256] = { 0 };
@@ -277,13 +277,13 @@ void s2m_scene_load(const char *cont, const char *name)
     g_s2m_have_sky = sky_load(&g_s2m_sky, file) == 0;
     if (getenv("OS_S2MLOG")) printf("menu: room %s/%s: %d objects, backdrop %s\n", cont, name, g_s2m_have_scene ? g_s2m_scene.count : 0, g_s2m_have_sky ? "yes" : "no");
 }
-void s2m_scene_free(void) { g_s2m_have_scene = 0; }
+void s2_menu_scene_free(void) { g_s2m_have_scene = 0; }
 
-static int g_s2m_view_h; static float g_s2m_view_cy;   /* (a two-player half's rows and eye line: s2m_draw_view) */
-void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
+static int g_s2m_view_h; static float g_s2m_view_cy;   /* (a two-player half's rows and eye line: s2_menu_draw_view) */
+void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
 {
-    static scene_object obj[S2M_MESHES];
-    static float mat[S2M_MESHES][9];
+    static scene_object obj[S2_MENU_MESHES];
+    static float mat[S2_MENU_MESHES][9];
     camera cam;
     memset(&cam, 0, sizeof cam);
     /* the camera as the race's (s2_camera_show): the engine's (x, y up, z) is the port's (x, z, y) */
@@ -299,11 +299,11 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
        OS_S2MTRANS=1: the columns, a test */
     const int tr = getenv("OS_S2MTRANS") == NULL;
     int m = 0;
-    for (int i = 0; i < n && m < S2M_MESHES; i++) {
-        const mesh *me = s2m_mesh(it[i].cont, it[i].name, it[i].lib);
+    for (int i = 0; i < n && m < S2_MENU_MESHES; i++) {
+        const mesh *me = s2_menu_mesh(it[i].cont, it[i].name, it[i].lib);
         if (!me) continue;
         float r[3][3];
-        s2m_turn(it[i].a, r);
+        s2_menu_turn(it[i].a, r);
         scene_object *o = &obj[m];
         memset(o, 0, sizeof *o);
         o->m = me; o->phase = it[i].frame; o->radius = me->bound_r + 100.0f;
@@ -359,17 +359,17 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
 /* the objects in a view of its own (0x4f6c4: so many rows, the eye's line in them) from a row of
    the screen on: the two-player pages, a half each.  The renderer's picture starts at its first
    row: a half is drawn there and put in its place. */
-void s2m_draw_view(const s2m_item *it, int n, const s2m_cam *cm, int room, int row, int rows, int eye)
+void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye)
 {
     const int full = s2_screen_hi() ? ART_H : 200;
-    if (rows <= 0 || rows >= full) { s2m_draw(it, n, cm, room); return; }
+    if (rows <= 0 || rows >= full) { s2_menu_draw(it, n, cm, room); return; }
     static os_pixel kept[FB_MAXW * FB_MAXH];
-    const int y = s2m_row(row), high = s2m_row(row + rows) - y;
+    const int y = s2_menu_row(row), high = s2_menu_row(row + rows) - y;
     const size_t half = (size_t)(high * FB_W) * sizeof *fb;
     memcpy(kept, fb, FB_BYTES);
     memmove(fb, fb + y * FB_W, half);
     g_s2m_view_h = high; g_s2m_view_cy = (float)eye * (float)FB_H / (float)full;
-    s2m_draw(it, n, cm, room);
+    s2_menu_draw(it, n, cm, room);
     g_s2m_view_h = 0;
     memcpy(kept + y * FB_W, fb, half);
     memcpy(fb, kept, FB_BYTES);
@@ -377,7 +377,7 @@ void s2m_draw_view(const s2m_item *it, int n, const s2m_cam *cm, int room, int r
 
 /* 0x7f5a2: the picture shown -- through the palette last set -- and the keys and the clock read */
 int g_s2m_frames;                                    /* the menu's pictures shown (tests: OS_S2MPAD) */
-int s2m_show(void)
+int s2_menu_show_frame(void)
 {
     static os_pixel all[FB_MAXW * (FB_MAXH + TALL_ROWS)];
     g_s2m_frames++;
@@ -449,10 +449,10 @@ int s2m_show(void)
     }
     return !g_s2m_closed;
 }
-const uint8_t *s2m_keys(void) { return g_s2m_key; }
+const uint8_t *s2_menu_keys(void) { return g_s2m_key; }
 /* the frame's time (0x4adf8 reads the 1/100 s clock): seconds since the last asking; with
    OS_S2MSHOT or OS_S2MKEYS a fixed 1/30 (the same pictures every time) */
-float s2m_elapsed(void)
+float s2_menu_elapsed(void)
 {
     const uint32_t now = (uint32_t)host_ms();
     float d = g_s2m_ticks ? (float)(now - g_s2m_ticks) / 1000.0f : 0.02f;
@@ -462,11 +462,11 @@ float s2m_elapsed(void)
     g_s2m_hundredths += d * 100.0f;
     return d;
 }
-int s2m_hundredths(void) { return (int)g_s2m_hundredths; }
+int s2_menu_hundredths(void) { return (int)g_s2m_hundredths; }
 
-/* the menu's race (s2_menu.h s2m_race): the race part, as the plain menu starts it, and
+/* the menu's race (s2_menu.h s2_menu_race): the race part, as the plain menu starts it, and
    back to the menu when it is left */
-void s2m_race_go(int track)
+void s2_menu_race_go(int track)
 {
     char dir[64], num[16];
     if (track < 1 || track > 7) track = 1;
@@ -490,7 +490,7 @@ int s2_menu3d(void)
     if (!host_window() || !host_window_there()) return 0;
     host_title("OpenScreamer");
     /* A TALLER PICTURE (240 rows): the menu is the game's 200 rows (400 in the H set), drawn as
-       they are, and shown in the middle of the screen with black rows above and below (s2m_show;
+       they are, and shown in the middle of the screen with black rows above and below (s2_menu_show_frame;
        tall_follow changes only those) */
     g_s2m_band = g_tall / 2; FB_H -= g_tall; g_tall = 0; LAY_MID();
     /* S2_3DFX's menu fills 480 rows as its race does: places, sprites, pictures and the rooms are
@@ -501,7 +501,7 @@ int s2_menu3d(void)
     g_s2m_closed = 0; g_s2m_ticks = 0; g_s2m_nmesh = 0; g_s2m_nmlb = 0;
     if (getenv("OS_CULL")) g_cull = atoi(getenv("OS_CULL"));     /* (a test, as in a race) */
     memset(g_s2m_base, 0xff, sizeof g_s2m_base);
-    s2m_clip_start();
+    s2_menu_clip_start();
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
     return s2_menu_run();
 }

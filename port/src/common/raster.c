@@ -39,7 +39,7 @@ int       g_have_smg;
 os_3dfx *g_glide,*g_rally_dial_gpu;
 int g_rally_dial_cached[2];
 int g_rally_paint_world, g_rally_menu_depth, g_rally_track_far;
-int g_s2m_objects;                            /* (Screamer 2's menu draws its objects: s2m_draw) */
+int g_s2m_objects;                            /* (Screamer 2's menu draws its objects: s2_menu_draw) */
 int g_rally_memory_profile;
 int g_rally_race_projection;
 int g_rally_projection_rows, g_rally_projection_centre = 260;

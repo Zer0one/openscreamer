@@ -3,19 +3,19 @@
 #include <math.h>
 #include <string.h>
 
-static unsigned dimension(unsigned value)
+static unsigned s2_dimension(unsigned value)
 {return value<6?4:value<12?8:value<26?16:value<56?32:value<112?64:value<224?128:256;}
 static int s2_glide_dimensions(unsigned u,unsigned v,float quality,unsigned *w,unsigned *h)
 {
  if(!w || !h || !u || u>256 || !v || v>256 || !isfinite(quality) || quality<=0 || quality>1)return 0;
- unsigned x=dimension((unsigned)((double)u*quality)),y=dimension((unsigned)((double)v*quality));
+ unsigned x=s2_dimension((unsigned)((double)u*quality)),y=s2_dimension((unsigned)((double)v*quality));
  if(x<y){if(y/x>15)y>>=1;}else if(x/y>15)x>>=1;
  *w=x;*h=y;return 1;
 }
 /* The texture resampler uses 16-bit fractional carry, advancing before each upsampled
  * fetch. A downsample can emit one extra column/row; the next row overwrites
  * it in the original. Only the actual destination rectangle is exposed here. */
-static int sample_axis(unsigned *map,unsigned source,unsigned destination)
+static int s2_sample_axis(unsigned *map,unsigned source,unsigned destination)
 {
  unsigned low=source<destination?source:destination,high=source>destination?source:destination;
  if(source!=destination)low+=source>destination?1:-1;
@@ -30,15 +30,15 @@ static int sample_axis(unsigned *map,unsigned source,unsigned destination)
 static int s2_glide_resample(uint8_t*out,size_t capacity,const uint8_t*source,size_t bytes,unsigned u,unsigned v,unsigned w,unsigned h,unsigned stride)
 {
  if(!out || !source || !u || u>256 || !v || v>256 || !w || w>256 || !h || h>256 || stride<u || capacity<(size_t)w*h || bytes<(size_t)(v-1)*stride+u)return 0;
- unsigned x[256],y[256];if(!sample_axis(x,u,w) || !sample_axis(y,v,h))return 0;
+ unsigned x[256],y[256];if(!s2_sample_axis(x,u,w) || !s2_sample_axis(y,v,h))return 0;
  for(unsigned j=0;j<h;j++)for(unsigned i=0;i<w;i++)out[(size_t)j*w+i]=source[(size_t)y[j]*stride+x[i]];
  return 1;
 }
-static uint32_t rgb444(unsigned c)
+static uint32_t s2_rgb444(unsigned c)
 {return 0xff000000u|((c>>8&15)*17)<<16|((c>>4&15)*17)<<8|(c&15)*17;}
-static unsigned pack444(uint32_t c)
+static unsigned s2_pack444(uint32_t c)
 {return (c>>12&0xf00)|(c>>8&0xf0)|(c>>4&15);}
-static uint32_t palette_rgb(uint16_t c)
+static uint32_t s2_palette_rgb(uint16_t c)
 {return 0xff000000u|(uint32_t)(c>>11)<<19|(uint32_t)(c>>5&63)<<10|(c&31)<<3;}
 /* S2 0xcec59 samples the middle of the resized texture. The red
  * contribution is zero after its shift and mask at 0xced69. */
@@ -91,15 +91,15 @@ int s2_glide_texture(uint16_t bank_key,s2_glide_texture_info*info,uint32_t*out,s
   if(!index && result.format==10 && (type==16 || type==64 || type==224))c=key;
   if(type==256) {
    unsigned word=(c>>12&15)<<8|(c>>7&15)<<4|(c>>1&15);
-   pixel=index?(rgb444(word)&0xffffffu)|(index<240?255u:102u)<<24:0;
+   pixel=index?(s2_rgb444(word)&0xffffffu)|(index<240?255u:102u)<<24:0;
   } else if(type==288) {
    if(result.glow){unsigned n=(index&15)+17;if(n>31)n=31;pixel=os_rgb565((uint16_t)(n<<11|n<<6|n));}
    else if(!index)pixel=0;
    else if(index<96) {
     uint32_t colour=index<48?blend[(index/16)*16+1]:0xffffffffu;
-    pixel=(rgb444(pack444(colour))&0xffffffu)|((index&15)*17)<<24;
-   } else pixel=rgb444((c>>12&15)<<8|((((c>>5&63)+1)>>2)>15?15:((c>>5&63)+1)>>2)<<4|(c>>1&15));
-  } else pixel=result.format==5?palette_rgb((uint16_t)c):os_rgb565((uint16_t)c);
+    pixel=(s2_rgb444(s2_pack444(colour))&0xffffffu)|((index&15)*17)<<24;
+   } else pixel=s2_rgb444((c>>12&15)<<8|((((c>>5&63)+1)>>2)>15?15:((c>>5&63)+1)>>2)<<4|(c>>1&15));
+  } else pixel=result.format==5?s2_palette_rgb((uint16_t)c):os_rgb565((uint16_t)c);
   if(type==64 && result.format==5 && !index)pixel=0xff000000u|result.key;
   out[i]=pixel;
  }

@@ -318,11 +318,14 @@ commit of names only for each engine, with the same machine code before and afte
 - `g_` stays the mark of a variable of the whole program in Screamer, Screamer 2 and `common/`, until A4 to A6 give each
   engine its state and the variable becomes a member.
 - Types, constants and variables that one file keeps to itself may go without a prefix.
+- Screamer 2's translated routines stay as they are: `screamer2/routines/` with its `s2r_` names, the `FUN_` and `HOOK_`
+  names that carry an address of the original program, and the names of the original's memory in `s2_sim_mem.h`. Four
+  functions that those routines call keep the older `s2m_`: `s2m_malloc`, `s2m_free`, `s2m_resume`, `s2m_attract_done`.
 - What `common/`, `host/` and `engine/` define has none of the three prefixes, whichever game it is for.
 - Local variables, members of structures, the `OS_` switches, and names kept in files the player has are not names of
   this kind and stay.
 
-State: Screamer done. Old names lead to new ones in [FILE_NAMES.md](FILE_NAMES.md#names-of-routines).
+State: Screamer and Screamer 2 done. Old names lead to new ones in [FILE_NAMES.md](FILE_NAMES.md#names-of-routines).
 
 ### 3.5 What changes for each engine
 

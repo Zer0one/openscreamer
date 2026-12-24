@@ -44,7 +44,7 @@ s/(?<!int )extraout_EBX(?:_0\d)?\b/param_1/
 s/(?<!int )extraout_EBX(?:_0\d)?\b/param_1/
 # The menu's loop, resumed after a race: the race is another part of the port (its own fresh
 # block), so the menu keeps its block, leaves, and comes back here -- right after the call
-# (s2_menu.h s2m_race, s2_sim.c s2_menu_run)
+# (s2_menu.h s2_menu_race, s2_sim.c s2_menu_run)
 @38540 the menu comes back from its race (s2m_resume 1), or from its attract race (2: the rest of 0x3c9ac done, s2m_attract_done, then on to the page it set), or from a replay of the best times' page (3: VIEW REPLAY, 0x1324e0 = -1 -- back to that page)
 s|(  \(\*\(int32_t \*\)MP\(0x1324d8u\)\) = 1;\n)|  if (s2m_resume == 2) { s2m_resume = 0; s2m_attract_done(); goto s2_after_attract; }\n  if (s2m_resume == 3) { s2m_resume = 0; puVar4 = 0; goto s2_after_replay; }\n  if (s2m_resume) { s2m_resume = 0; puVar5 = 0; goto s2_after_race; }\n\1|
 s|(        puVar4 = FUN_0002b2a8\(\(int\)uVar2,\(int\)\(\(ulonglong\)uVar2 >> 0x20\)\);\n)|\1      s2_after_replay:\n|
