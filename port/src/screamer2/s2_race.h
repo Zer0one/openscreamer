@@ -20,5 +20,6 @@ void s2_race_read(void);
 void s2_race_step(void);
 int s2_track_data(const char *file, int v[11]);
 void s2_race_again(void);
+int s2_race(int argc, char **argv);
 
 #endif

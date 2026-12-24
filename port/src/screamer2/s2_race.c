@@ -1,28 +1,47 @@
 /*
  * s2_race.c - a race of Screamer 2.  Its start, its steps, what a picture needs of the state,
- * its rumble.
+ * its rumble; and at the end of the file the race's flow, one picture after another until
+ * it is left.
  */
 
+#include <SDL.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/player_input.h"
+#include "engine/render_format.h"
 #include "host/port.h"
+#include "host/sdl/controls.h"
+#include "host/sdl/frame.h"
 #include "host/sdl/window.h"
 #include "host/settings.h"
+#include "common/backdrop.h"
 #include "common/draw.h"
+#include "common/draw_frame.h"
 #include "common/materials.h"
 #include "common/mesh.h"
+#include "common/path.h"
+#include "common/picture.h"
 #include "common/raster.h"
 #include "common/rumble.h"
 #include "common/scene.h"
 #include "common/shadows.h"
 #include "common/sound.h"
+#include "common/track.h"
+#include "common/track_test.h"
+#include "common/view.h"
+#include "common/viewer.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_hud_attract.h"
+#include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
+#include "screamer2/s2_race_setup.h"
+#include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
+#include "screamer2/s2_test.h"
 
 void s2_race_begin(int track, const char *gfxdir)
 {
@@ -332,4 +351,260 @@ void s2_race_again(void)
     snprintf(dir, sizeof dir, "build/dec/MAP%d", g_s2_track);
     snprintf(num, sizeof num, "%d", g_s2_track);
     os_go(3, dir, num);
+}
+
+/*
+ * THE RACE'S FLOW.  A track on the command line (s2_engine.c) is made ready (s2_race_setup.c)
+ * and then shown a picture after another: the keys, the game's steps for the time that went
+ * by, the picture and the screens over it.  Without the cars (OS_NOCARS, or no scene) it is
+ * the look round the track (common/viewer.c), which is also what the developer's switch adds
+ * to a race.
+ */
+
+static float g_s2_fade;         /* how far picture and sound have come up, 0 .. 1 */
+static float owed;              /* time the race's steps have not had yet */
+
+/* --shot: one picture into a file, no window */
+static int s2_race_shot(const char *shot, const path *r, const sky *sk, float t0, float cam_height, float base_pitch)
+{
+    camera cam = { 0 };
+    viewer_shot_camera(&cam, r, t0, cam_height, base_pitch);
+    if (g_s2_on && getenv("OS_S2RUN")) s2_test_run(&cam);
+    viewer_shot_turn(&cam);
+    s2_render(&cam, sk);
+    if (g_s2_on && getenv("OS_S2RUN") && !getenv("OS_NOHUD") && !getenv("OS_S2ORBIT")) {
+        if (getenv("OS_S2SPRITES")) s2_test_sprites();
+        else s2_flat_rows(s2_hud_draw, 10.0f);                  /* (long enough for the dial to have settled) */
+    }
+    if (getenv("OS_INSPECT")) describe_under_crosshair();
+    write_ppm(shot);
+    return 0;
+}
+
+/* a key; 1: the race is left */
+static int s2_race_key(viewer *v, SDL_Window *win, SDL_Keycode k)
+{
+    if (g_s2_pz.on) {                            /* the race's pause screen (0x49f8e) takes the keys */
+        if (k != SDLK_F12 && k != SDLK_F11 && k != SDLK_F5) return s2_pause_key(k) != 0;
+    }
+    if (g_s2_on && (s2_mode & 0x80)) {           /* the attract race: ENTER or ESC ends it (0x37ea9), nothing else is taken */
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE || k == SDLK_ESCAPE) { if (!g_s2_att.end) g_s2_att.end = 1; return 0; }
+        if (k != SDLK_F12 && k != SDLK_F11 && k != SDLK_F5) return 0;      /* (the port's own: a picture, full screen, FPS) */
+    }
+    if (g_s2_on && g_s2_end_t >= 4.0f) {        /* the race over: the choices */
+        const int replay = s2_replay_offered(), last = (s2_mode == 2 ? 0 : 1) + replay;
+        if (k == SDLK_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
+        if (k == SDLK_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; return 0; }
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
+            const int pick = g_s2_end_sel + !replay;        /* 0 REPLAY, 1 RACE AGAIN or CONTINUE, 2 EXIT */
+            if (s2_mode == 2 && !s2_replaying() && s2_champ() && s2_champ()->on) {    /* (0x47e75: a league race's places taken as ENTER is, not from its replay) */
+                s2_champ()->nres = s2_results(s2_champ()->res);
+                s2_champ()->report = 1;
+            }
+            if (!s2_replaying() && getenv("OS_S2MENU3D") && getenv("OS_FROM_MENU")) s2_race_results_keep();   /* (the game's menu: the race's result as ENTER is, 0x47e75) */
+            s2_replay_take(pick == 0);
+            if (pick == 0 || (pick == 1 && s2_mode != 2)) s2_race_again();     /* (a league's race: CONTINUE, to the report) */
+            return 1;
+        }
+    }
+    if (viewer_key_hidden(k)) return 0;
+    switch (k) {
+    case SDLK_ESCAPE:
+        if (viewer_mouse_free(v)) { }
+        else if (g_s2_on && s2_replaying()) { if (!g_s2_end_t) s2_replay_stop(); }     /* (0x2d7c0, the rest not run) */
+        else if (g_s2_on) { if (!s2_player_done() && !g_s2_end_t) s2_pause_open(); }  /* (0x2d7c0: the pause screen; nothing once the car has finished) */
+        else return 1;
+        break;
+    /* (the mirror: M, the game's 0x2d7c0 -- R as well, the port's first key for it) */
+    case SDLK_r:
+    case SDLK_m:   if (g_s2_on) { g_s2_mirror_on = !g_s2_mirror_on; s2_mirror_set(g_s2_mirror_on); } break;
+    case SDLK_F9:  if (g_s2_on && s2_replaying()) s2_view(1); break;          /* 0x132b4: a replay's trackside cameras */
+    case SDLK_p:   v->paused = !v->paused; break;
+    case SDLK_PAUSE:                     /* (START, and the keyboard's Pause: the game's pause screen) */
+        if (g_s2_on) { if (!(s2_mode & 0x80) && !s2_replaying() && !s2_player_done() && !g_s2_end_t) s2_pause_open(); }
+        break;
+    case SDLK_c:   if (g_s2_on) s2_view(g_s2_views[g_s2_view = (g_s2_view + 1) & 3]); break;
+    case SDLK_F5:  fps_toggle(); break;
+    case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4:
+        if (g_s2_on) s2_view(g_s2_views[g_s2_view = (int)(k - SDLK_F1)]);
+        break;
+    case SDLK_F11:
+        if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in a replay the game's: the next car, 0x2d7c0) */
+        frame_full_screen(win);
+        break;
+    case SDLK_F12: viewer_shot(v, shot_report); break;
+    default: viewer_key(v, k); break;
+    }
+    return 0;
+}
+
+int s2_race(int argc, char **argv)
+{
+    const char *data  = (argc > 1) ? argv[1] : "build/dec/MAP1";
+    int track         = (argc > 2) ? atoi(argv[2]) : 1;
+    const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
+                        ? argv[4] : NULL;
+    float t0          = (argc > 5) ? (float)atof(argv[5]) : 0.0f;
+    float cam_height  = (argc > 6) ? (float)atof(argv[6]) : 600.0f;
+    if (argc > 7) g_layer = atoi(argv[7]);
+    /* (Screamer's two turned pictures, which its menu leaves in the environment: see the loop) */
+    const int turned = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0;
+
+    path *r = NULL;
+    sky sk = { 0 };
+    if (!s2_race_setup(data, track, &r, &sk)) return 1;
+    if (g_scene && getenv("OS_S2PHYS")) return s2_test_phys(track);
+
+    lens_set(1, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
+    g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
+    float base_pitch = -0.10f;
+
+    fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
+    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
+    idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
+    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+
+    track_tests(r);
+
+    if (shot) return s2_race_shot(shot, r, &sk, t0, cam_height, base_pitch);
+
+    SDL_Renderer *ren = NULL;
+    SDL_Window *win = sys_window(&ren);
+    if (!win || !ren) return 1;
+    SDL_Texture *tex = sys_texture(FB_W, FB_H);
+
+    viewer_help_drive();
+    if (os_once(5))
+        printf("SCREAMER 2\n"
+               "  M (or R)        the mirror\n"
+               "  in a replay:    F9 the trackside cameras, F11 the next car, ESC its end\n\n");
+    viewer_help_dev();
+    fflush(stdout);
+
+    viewer v;
+    viewer_start(&v, r, t0, cam_height, base_pitch, 0);
+    int running = 1;
+
+    frame_clock();
+    while (running) {
+        float dt = frame_time();
+
+        viewer_picture(&v);
+        dt = frame_bench(dt, &g_s2_fade);
+        dt = viewer_walk_test(&v, dt);
+        /* the controller's buttons are the car's while it is being driven, the menus' otherwise:
+           a race is driven while it runs -- not the attract race, the pause screen, a replay or
+           once it is over.  (It was the menus' all along: X and Y did nothing, Menu Back paused
+           -- on Circle, the accelerate button too; Danik, 2026-10-17.) */
+        {
+            const int s2_driving = g_s2_on && !(s2_mode & 0x80) && !g_s2_pz.on && !s2_replaying() && !g_s2_end_t;
+            controls_menu_mode(!s2_driving);
+            /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
+               out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
+            if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(SDLK_PAUSE, s2_driving ? 0 : SDLK_ESCAPE);
+            else controls_start_back(SDLK_RETURN, SDLK_ESCAPE);
+        }
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_QUIT) { running = 0; g_window_closed = 1; }
+            viewer_event(&v, &ev);
+            if (ev.type != SDL_KEYDOWN) continue;
+            if (s2_race_key(&v, win, ev.key.keysym.sym)) running = 0;
+        }
+        viewer_keys(&v, dt);
+
+        if (v.mode == VIEWER_RIDE && g_s2_on) {
+            /* the game's own race, 50 steps a second; the keys are the port's
+               six controls; the view is the game's (F1-F4, C) */
+            controls_state ct;
+            controls_read(0, &g_player[0], &ct);
+            owed += v.paused || g_s2_pz.on ? 0.0f : dt;
+            if (owed > 0.25f) owed = 0.25f;
+            while (owed >= s2_every()) {
+                if (getenv("OS_S2REPLAYTEST") && !s2_replaying()) {    /* a test: a pattern of controls, then the race kept and its replay started */
+                    static int f;
+                    const int part = f / 23 % 4;
+                    ct.throttle = 1.0f; ct.brake = (f / 61 % 5 == 4) ? 1.0f : 0.0f; ct.steer = part == 1 ? 1.0f : part == 3 ? -1.0f : 0.0f; ct.shift = 0; ct.up_held = ct.down_held = 0;
+                    if (++f == atoi(getenv("OS_S2REPLAYTEST"))) { s2_replay_keep(); s2_replay_take(1); if (getenv("OS_S2REPLAYFILE")) s2_replay_from_file(); printf("s2: replay\n"); fflush(stdout); s2_race_again(); }
+                }
+                /* (the gear controls as HELD: the game changes one gear a press itself -- 0x1f756 reads
+                   the key's word and waits for it to be let go, car +0x140 -- and a press handed on
+                   for one picture only was lost whenever that picture ran no race step) */
+                s2_controls_pad(ct.throttle, ct.brake, ct.steer, ct.up_held, ct.down_held);
+                s2_race_step();
+                owed -= s2_every();
+            }
+            if (getenv("OS_S2AGAINTEST")) {              /* a test: RACE AGAIN taken by itself after so many pictures */
+                static int n;
+                if (++n == atoi(getenv("OS_S2AGAINTEST"))) { unsetenv("OS_S2AGAINTEST"); printf("s2: race again\n"); fflush(stdout); s2_race_again(); }
+            }
+            s2_race_show(owed / s2_every());
+            s2_camera_show(&v.cam, owed / s2_every());
+        } else viewer_move(&v, dt);
+
+        camera view;
+        viewer_view(&v, &view);
+
+        if (frame_title_turn()) {
+            char title[160];
+            if (g_s2_on && !g_dev)
+                snprintf(title, sizeof title, "OpenScreamer - Screamer 2%s%s",
+                    os_renderer() ? " (3DFX)" : os_highcolor() ? " (65K)" : "",
+                    (s2_mode & 0x80) ? " - DEMO" : "");
+            else viewer_title(&v, title, sizeof title);
+            SDL_SetWindowTitle(win, title);
+        }
+
+        /* the animation clock: 0.3 a second, wrapping at 1 (Screamer's rate, 0x1fcc4) */
+        g_anim_time += dt * 0.3f;
+        if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
+        g_anim_clock = (int)(g_anim_time * 65535.0f);
+        mesh_animate_all(g_anim_clock);
+        s2_render(&view, &sk);
+        /* (Screamer's mirrored and upside-down pictures, 0x1ffec, where its menu's choice of
+           them is still in the environment: as the loop the two games shared had it) */
+        if (turned & 0x10)
+            for (int y = 0; y < FB_H; y++)
+                for (int x = 0; x < FB_W / 2; x++) {
+                    os_pixel t = fb[y * FB_W + x];
+                    fb[y * FB_W + x] = fb[y * FB_W + FB_W - 1 - x]; fb[y * FB_W + FB_W - 1 - x] = t;
+                }
+        if (turned & 0x20)
+            for (int y = 0; y < FB_H / 2; y++)
+                for (int x = 0; x < FB_W; x++) {
+                    os_pixel t = fb[y * FB_W + x];
+                    fb[y * FB_W + x] = fb[(FB_H - 1 - y) * FB_W + x]; fb[(FB_H - 1 - y) * FB_W + x] = t;
+                }
+        if (v.mode == VIEWER_RIDE && g_s2_on && (s2_mode & 0x80))
+            { s2_flat_rows(s2_attract_draw, v.paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
+        else if (v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))
+            s2_flat_rows(s2_hud_draw, v.paused || g_s2_pz.on ? 0.0f : dt);
+        if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
+        frame_fade_in(&g_s2_fade, dt);
+        if (g_s2_on) rumble_show(!s2_replaying() && !(s2_mode & 0x80) && !g_s2_feel_finished && !g_s2_pz.on);   /* (s2_rumble_step) */
+        else rumble_show(1);
+        fps_draw();
+        if (viewer_walk_test_done(&v)) break;
+        if (frame_shots()) running = 0;
+        frame_show(tex, ren);
+    }
+
+    if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
+    if (g_s2_on && getenv("OS_S2MENU3D") && getenv("OS_FROM_MENU") && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
+    if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */
+        s2_champ_t *c = s2_champ();
+        c->nres = s2_results(c->res);
+        c->report = 1;
+    }
+    if (!g_window_closed && !getenv("OS_DEMO")) frame_fade_out(tex, ren);
+    SDL_SetRelativeMouseMode(SDL_FALSE);
+    /* (the window stays for the next part) */
+    snd_close();
+    /* started from the menu and left (not by closing the window): back to it */
+    if (getenv("OS_FROM_MENU") && !g_window_closed && !getenv("OS_DEMO")) {
+        unsetenv("OS_FROM_MENU");
+        res_started();           /* handing over is not dying: the mark must not outlive this part */
+        os_next(1, NULL, NULL);                  /* the menu next */
+    }
+    return 0;
 }

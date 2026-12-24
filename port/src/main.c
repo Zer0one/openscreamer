@@ -68,6 +68,7 @@
 #include "screamer/s1_sim_props.h"
 #include "screamer/s1_sound.h"
 #include "screamer2/s2_draw.h"
+#include "screamer2/s2_engine.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_hud_attract.h"
 #include "screamer2/s2_menu_host.h"
@@ -137,6 +138,7 @@ static int session(int argc, char **argv)
         if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return rally_menu();
         return rally_viewer(argc,argv);
     }
+    if (os_game() == 2) return s2_part(argc, argv);
     /*
      * With no arguments: the menu.  It hands over to the race by starting the
      * program again with the track on the command line and the car in OS_CAR

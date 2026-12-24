@@ -31,6 +31,7 @@ set(OS_SOURCES
   src/common/path.c
   src/common/track.c
   src/common/track_test.c
+  src/common/viewer.c
   src/common/splines.c
   src/common/shadows.c
   src/common/rumble.c
@@ -62,6 +63,8 @@ set(OS_SOURCES
   src/screamer2/s2_world.c
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c
+  src/screamer2/s2_race_setup.c
+  src/screamer2/s2_engine.c
   src/screamer2/s2_test.c
   src/screamer2/s2_hud.c
   src/screamer2/s2_hud_cockpit.c
