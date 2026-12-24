@@ -63,7 +63,7 @@ static void audit_raster(const tri_job *job){
     j=&measured;''')
     mark='const tri_job *j = &g_tri[order[i]];'
     insert(mark,mark+'\n        audit_raster(j);')
-    mark='static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bit (y & 7) set = this caller fills row y */\n{'
+    mark='static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set = this caller fills row y */\n{'
     insert(mark,mark+'\n    audit_raster(j);')
     path=root/'main.c'
     path.write_text(src)
