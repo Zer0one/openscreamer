@@ -20,7 +20,7 @@ typedef struct {
     int rows[4], count, selected;
 } rally_pause_menu;
 
-static void rally_pause_list(rally_pause_menu *menu, int championship, int cd_drive)
+static inline void rally_pause_list(rally_pause_menu *menu, int championship, int cd_drive)
 {
     *menu = (rally_pause_menu){0};
     menu->rows[menu->count++] = RALLY_RESUME;
@@ -29,7 +29,7 @@ static void rally_pause_list(rally_pause_menu *menu, int championship, int cd_dr
     menu->rows[menu->count++] = RALLY_LEAVE;
 }
 
-static int rally_pause_select(rally_pause_menu *menu, int direction, int confirm, int escape)
+static inline int rally_pause_select(rally_pause_menu *menu, int direction, int confirm, int escape)
 {
     if (confirm) return menu->rows[menu->selected];
     menu->selected = (menu->selected + menu->count + direction) % menu->count;

@@ -19,13 +19,13 @@ typedef struct {
     char local_file[1200];
 } rally_dos_playback;
 
-static int32_t rally_dos_word(const unsigned char *p)
+static inline int32_t rally_dos_word(const unsigned char *p)
 {
     uint32_t u=(uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
     return (int32_t)u;
 }
 
-static float rally_dos_float(const unsigned char *p)
+static inline float rally_dos_float(const unsigned char *p)
 {
     int32_t bits=rally_dos_word(p);
     float value;
@@ -33,13 +33,13 @@ static float rally_dos_float(const unsigned char *p)
     return value;
 }
 
-static rally_car_setup rally_dos_entrant_setup(const unsigned char *row)
+static inline rally_car_setup rally_dos_entrant_setup(const unsigned char *row)
 {
     return (rally_car_setup){rally_dos_word(row+20),rally_dos_word(row+24),
         rally_dos_word(row+28),rally_dos_word(row+32),rally_dos_word(row+36),rally_dos_word(row+40)};
 }
 
-static int rally_dos_header(rally_dos_playback *out,const unsigned char *h,const rally_choice *local,int attack)
+static inline int rally_dos_header(rally_dos_playback *out,const unsigned char *h,const rally_choice *local,int attack)
 {
     const unsigned char *settings=h+344;
     rally_dos_playback d={0};
@@ -109,13 +109,13 @@ typedef struct {
     rally_dos_sample sample;
 } rally_dos_cursor;
 
-static void rally_dos_unpack(const unsigned char *p,rally_dos_sample *sample)
+static inline void rally_dos_unpack(const unsigned char *p,rally_dos_sample *sample)
 {
     sample->clock=(rally_clock_sample){rally_dos_float(p),rally_dos_float(p+4)};
     for(int i=0;i<6;i++)sample->controls[i]=rally_dos_word(p+8+4*i);
 }
 
-static int rally_dos_sample_valid(const rally_dos_sample *sample,const unsigned char *bank)
+static inline int rally_dos_sample_valid(const rally_dos_sample *sample,const unsigned char *bank)
 {
     const rally_clock_sample clock=sample->clock;
     if(!isfinite(clock.step) || clock.step<.02f || clock.step>.2f ||
@@ -143,7 +143,7 @@ static int rally_dos_sample_valid(const rally_dos_sample *sample,const unsigned 
     return 1;
 }
 
-static int rally_dos_advance(rally_dos_cursor *cursor,unsigned *driver_flags)
+static inline int rally_dos_advance(rally_dos_cursor *cursor,unsigned *driver_flags)
 {
     if(!cursor->count || cursor->index>=cursor->count-1){
         memset(cursor->sample.controls,0,sizeof cursor->sample.controls);
@@ -157,12 +157,12 @@ static int rally_dos_advance(rally_dos_cursor *cursor,unsigned *driver_flags)
 
 /* 0x156e8, 0x16336 and 0x1c36a compare the raw sign with word +20
  * of the pedal / shifter binding. Only steering kind 1 adds the right word. */
-static int rally_dos_magnitude(int value,const unsigned char *binding)
+static inline int rally_dos_magnitude(int value,const unsigned char *binding)
 {
     return rally_dos_word(binding+20)==(value<0?-1:1)?abs(value):0;
 }
 
-static void rally_dos_controls(const rally_dos_playback *d,const rally_dos_sample *sample,
+static inline void rally_dos_controls(const rally_dos_playback *d,const rally_dos_sample *sample,
                                rally_car_input *pedals,float *steer)
 {
     const unsigned char *bank=d->header+8+168*d->pilot;
@@ -176,7 +176,7 @@ static void rally_dos_controls(const rally_dos_playback *d,const rally_dos_sampl
 
 /* The live SDL inputs already carry the normalized actions. Reconstruct
  * the signed words consumed with this driver's stored DOS bindings. */
-static int rally_dos_encode_controls(int32_t words[6],const unsigned char *bank,
+static inline int rally_dos_encode_controls(int32_t words[6],const unsigned char *bank,
                                      const rally_car_input *pedals,float steer,int analog,int left,int right)
 {
     int kind=rally_dos_word(bank+64);
@@ -206,32 +206,32 @@ typedef struct {
     int active;
 } rally_dos_recording;
 
-static unsigned rally_dos_slots(size_t available)
+static inline unsigned rally_dos_slots(size_t available)
 {
     if(available>3000000)available=3000000;
     return (unsigned)(available/64)*2;
 }
 
-static rally_dos_recording rally_dos_begin(unsigned char *storage,unsigned slots,int attack)
+static inline rally_dos_recording rally_dos_begin(unsigned char *storage,unsigned slots,int attack)
 {
     if(!storage || slots<200 || slots>RALLY_DOS_CAPACITY)return (rally_dos_recording){0};
     unsigned limit=attack?slots/2:slots;
     return (rally_dos_recording){storage+(attack?limit*RALLY_DOS_FRAME:0),limit,0,1};
 }
 
-static void rally_dos_store(unsigned char *p,uint32_t word)
+static inline void rally_dos_store(unsigned char *p,uint32_t word)
 {
     for(int i=0;i<4;i++)p[i]=(unsigned char)(word>>(8*i));
 }
 
-static void rally_dos_store_float(unsigned char *p,float value)
+static inline void rally_dos_store_float(unsigned char *p,float value)
 {
     uint32_t bits;
     memcpy(&bits,&value,sizeof bits);
     rally_dos_store(p,bits);
 }
 
-static void rally_dos_append(rally_dos_recording *r,const rally_dos_sample *sample)
+static inline void rally_dos_append(rally_dos_recording *r,const rally_dos_sample *sample)
 {
     /* The dispatch at 0x3dc48 continues to call the writer while the
      * record mode is enabled. On overflow the index stays on the final
@@ -247,7 +247,7 @@ static void rally_dos_append(rally_dos_recording *r,const rally_dos_sample *samp
 
 /* 0x2bac1..0x2bb69. A custom Championship setup writes only entrant
  * zero. The other five constructors see their preceding 24-byte records. */
-static rally_car_setup rally_dos_ranked_setup(const rally_profile *profile,const rally_choice *race,
+static inline rally_car_setup rally_dos_ranked_setup(const rally_profile *profile,const rally_choice *race,
                                               int entrant,const unsigned char *prior_rows)
 {
     if(race->mode==RALLY_CHAMPIONSHIP){
@@ -260,7 +260,7 @@ static rally_car_setup rally_dos_ranked_setup(const rally_profile *profile,const
 
 /* STARTL 0x2b1f7 / 0x2b94f. A solo Championship can select a saved
  * garage setup for the driver. Arcade initializes all six to Standard. */
-static void rally_dos_ranked_header(unsigned char *h,const unsigned char bank[168],
+static inline void rally_dos_ranked_header(unsigned char *h,const unsigned char bank[168],
                                     const rally_profile *profile,const rally_choice *race,
                                     const int models[6],float total,float lap,const unsigned char *prior_settings)
 {
@@ -314,7 +314,7 @@ static void rally_dos_ranked_header(unsigned char *h,const unsigned char bank[16
 /* Shared DOS menu state persists even across races which never record a
  * replay. 0x31e44 updates the attract models and tuning. 0x2af24 writes
  * names for the two Battle players and leaves all names alone in Free Drive. */
-static void rally_dos_unrecorded_rows(unsigned char rows[264],const rally_profile *p,
+static inline void rally_dos_unrecorded_rows(unsigned char rows[264],const rally_profile *p,
                                       const rally_choice *race,const int models[6],int entrants,
                                       int attract,const rally_battle_start *battle)
 {
@@ -340,7 +340,7 @@ static void rally_dos_unrecorded_rows(unsigned char rows[264],const rally_profil
 /* 0x2c2b1 prepares the current driver in row zero. On loading a ghost,
  * 0x2a0fb moves that row into the free seat and keeps the winner's bank.
  * The grid indices in the saved description precede the live grid rebuild. */
-static void rally_dos_attack_header(unsigned char *h,const unsigned char bank[168],
+static inline void rally_dos_attack_header(unsigned char *h,const unsigned char bank[168],
                                     const rally_profile *profile,const rally_choice *race,
                                     const int models[6],float total,float lap,const float splits[5],
                                     const unsigned char *prior_settings,const rally_dos_playback *ghost)

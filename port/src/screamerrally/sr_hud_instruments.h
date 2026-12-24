@@ -8,14 +8,14 @@ typedef struct { float speed, revs; } rally_instruments;
 
 /* STRT3FX 0xbfcae applies this to each sprite anchor; 0x551f1 builds
  * the corresponding size table for offsets, heights and line endpoints. */
-static int rally_glide_hud_y(int logical)
+static inline int rally_glide_hud_y(int logical)
 {
     return (int)((double)logical*1.2+.499);
 }
 
 /* 0xbf4b9 resizes each sprite independently through 0xdb470. The
  * fractional carry advances before the fetch, starting at source row zero. */
-static int rally_glide_sprite_row(int row,int source_height,int height)
+static inline int rally_glide_sprite_row(int row,int source_height,int height)
 {
     if(height==source_height)return row;
     unsigned step=((unsigned)(source_height-1)<<16)/(unsigned)height;
@@ -23,7 +23,7 @@ static int rally_glide_sprite_row(int row,int source_height,int height)
 }
 
 /* STARTL 0x2f538. The hundredths are truncated before storage. */
-static void rally_format_race_time(char *out,size_t size,float time)
+static inline void rally_format_race_time(char *out,size_t size,float time)
 {
     if(time==3599.999f){
         snprintf(out,size,"--:--:--");
@@ -35,13 +35,13 @@ static void rally_format_race_time(char *out,size_t size,float time)
 }
 
 /* STARTL 0x3ae10. The caller draws this sprite centred at logical y=60. */
-static int rally_start_sprite(float race_clock,unsigned mode,unsigned car_flags)
+static inline int rally_start_sprite(float race_clock,unsigned mode,unsigned car_flags)
 {
     if(race_clock>=4.f || (mode&0x80) || (car_flags&1))return -1;
     return 47+(int)race_clock;
 }
 
-static void rally_instruments_update(rally_instruments *d, float speed, float rpm,
+static inline void rally_instruments_update(rally_instruments *d, float speed, float rpm,
                                      float max_rpm, float easing)
 {
     float target_speed = (float)(speed * 1.513);
@@ -57,7 +57,7 @@ typedef struct {
 
 /* 0x3af88 updates the filters when the HUD runs. Split mode visits both
  * players before returning, even when the selected camera hides a solo dial. */
-static int rally_dial_frame(rally_instruments *filter, rally_dial_reading *out,
+static inline int rally_dial_frame(rally_instruments *filter, rally_dial_reading *out,
                             int split, int player, int view, int miles,
                             float speed, float rpm, float max_rpm, int gear, float easing)
 {
@@ -76,7 +76,7 @@ static int rally_dial_frame(rally_instruments *filter, rally_dial_reading *out,
 /* The DOS dashboard's line writer covers both horizontal pixels on a
  * diagonal step. Its endpoints always lie inside the dial surface. */
 typedef void (*rally_needle_pixel)(void *,int,int);
-static void rally_software_needle_line(int x,int y,int end_x,int end_y,
+static inline void rally_software_needle_line(int x,int y,int end_x,int end_y,
                                       rally_needle_pixel write_pixel,void *context)
 {
     if(x>end_x){
@@ -102,7 +102,7 @@ static void rally_software_needle_line(int x,int y,int end_x,int end_y,
 
 /* Three lines converge at the tip. Their base remains one physical pixel
  * wide either side of the pivot at both resolutions. */
-static void rally_needle_points(int points[4][2], int scale, int pivot_y, float angle)
+static inline void rally_needle_points(int points[4][2], int scale, int pivot_y, float angle)
 {
     int x = 271*scale, y = pivot_y*scale;
     float a = angle - 2.f;
