@@ -15,7 +15,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `cdaudio.c` | `common/cdaudio.c` |
 | `content_profile.h` | `engine/content_profile.h` |
 | `controls.c` | `host/sdl/controls.c` |
-| `controls.h` | `host/sdl/controls.h` |
+| `controls.h` | `host/controls.h` (until stage A3 `host/sdl/controls.h`) |
 | `drive.c` | `screamer/s1_sim_drive.c` |
 | `drive.h` | `screamer/s1_sim_drive.h` |
 | `fmchip.c` | `common/fmchip.c` |
@@ -167,8 +167,9 @@ the two flows have in common is the port's own and is in `host/sdl/frame.c`, `co
 
 | File | What it has |
 | --- | --- |
-| `host/sdl/window.c`, `.h` | The window, its texture and the events every screen reads. Showing a picture, F5's frame rate, and going on to the program's next part (os_go). |
-| `host/sdl/frame.c`, `.h` | A picture's turn in a race of Screamer or Screamer 2. Its time from the fine clock, showing it, the half-second fades, and the test switches that hold the time still or keep pictures. |
+| `host/sdl/window.c` | The window, its texture and the events every screen reads. Showing a picture, F5's frame rate, and going on to the program's next part (os_go). Declared in `host/host.h`, which names no SDL. |
+| `host/sdl/frame.c`, `host/frame.h` | A picture's turn in a race of Screamer or Screamer 2. Its time from the fine clock, showing it, the half-second fades, and the test switches that hold the time still or keep pictures. |
+| `host/sdl/keys.c`, `.h` | New in stage A3: SDL's keys and events turned into those of `engine/keys.h`, the only ones the games know. |
 | `host/settings.c`, `.h` | openscreamer.cfg and the picture's size. Reading and writing the settings, low or high resolution with the fall-back after a crash, the volumes. |
 | `common/art.c`, `.h` | Flat pictures from the games' files. PCX and the run-length PKC. |
 | `common/backdrop.c`, `.h` | The backdrop behind the track. |

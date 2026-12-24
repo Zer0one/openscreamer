@@ -191,6 +191,28 @@ The only code that includes SDL or a system header:
 - the command line, the options table, error messages, the end of the process;
 - the one loop: inputs, Frame, present, Sound.
 
+**In place since the first half of stage A3** (24 December 2026):
+
+- `host/host.h` is the window, its picture, the events, the keys held and the mouse; `host/controls.h` the
+  controls a car is driven with; `host/frame.h` a picture's turn in a race. None names SDL, and neither do the
+  files of the three games and of the launcher but for the clock. `host/sdl/` answers them.
+- `engine/keys.h` has the keys and events. A key's number is Libretro's (`RETROK_`); no number of a key is
+  written to a file, so settings and saves are as they were.
+- A picture is handed over as the engine drew it with its 256 colours beside it (`host_picture_put`): a host
+  whose screen has a palette can keep the two apart (3.6).
+
+What still names SDL outside `host/sdl/`, and what waits for it:
+
+| Where | What | When |
+| --- | --- | --- |
+| Ten files of the three games (`s1_hud`, `s1_menu`, `s1_pause`, `s1_race`, `s1_race_loading`, `s2_menu_host`, `s2_menu_plain`, `sr_hud`, `sr_menu`, `sr_race`) | The clock and the waits; they include `SDL_timer.h` alone. Rally's menu and Screamer 2's plain one also take a championship's number from it. | One clock, second half of A3 |
+| `common/sound.c` | The sound device, which pulls from its own thread | Sound per frame, second half of A3 |
+| `common/raster.c` | The second thread that fills triangles: a thread, semaphores, atomic numbers. Private to the file; `OS_ONETHREAD` does without it | A thread service of the host, or none, when a host needs it (A4) |
+| `main.c` | `SDL_main.h`: on Windows the program starts in SDL | The one loop in the host, A4 |
+| `host/port.c` | The name of the variable `SDL_VIDEODRIVER`, in the Windows error box | The options table, second half of A3 |
+
+The loops still ask for events and show pictures themselves; the host calls the engine only from A4.
+
 Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
 dummy video driver and test switches), later `libretro`, and `mister` if the archived host comes back
 (3.6).

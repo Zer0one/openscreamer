@@ -165,7 +165,9 @@ port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
 port/src/screamer/s1_sim_drive.c     the player's car (header comment lists every game routine)
 port/src/common/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nuked OPL3, LGPL)
-port/src/host/sdl/controls.c  keys, CONTROLS.CFG, game controllers: what each player holds (SDL)
+port/src/host/host.h controls.h frame.h  window, picture, events, keys held; the car's controls; a race picture's turn: no SDL
+port/src/host/sdl/   window.c keys.c controls.c frame.c: SDL's answer to them (controls.c: keys, CONTROLS.CFG, controllers)
+port/src/engine/keys.h    the keys and events the games know (OS_KEY_, os_event)
 port/src/engine/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
 port/src/host/port.c      one-program glue, directories, containers, Windows differences
 port/src/screamer/ screamer2/ screamerrally/   the three games, prefixes s1_ s2_ sr_, `<game>_<task>[_<part>]` in each
