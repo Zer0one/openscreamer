@@ -1,5 +1,5 @@
 /*
- * sound.c - the game's sound effects, played through SDL.
+ * sound.c - the game's sound effects, mixed here for the host's device (host/sound.h).
  *
  * The original goes through the HMI Sound Operating System; all of that is
  * replaced here.  What is kept is what the game asks of it (0x1f708 start a
@@ -19,7 +19,6 @@
 #include "common/sound.h"
 #include "common/sound_sb16.h"
 
-#include <SDL.h>
 #include <ctype.h>
 #include <math.h>
 #include <stdint.h>
@@ -28,6 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host/port.h"
+#include "host/sound.h"
 
 #define RATE_SAMPLE 11025
 #define RATE_OUT    22050
@@ -172,7 +172,7 @@ static void lowpass_set(float hz)
 }
 
 /* the mix at RATE_OUT; with `cd` the CD's song too (the test's WAV file: the device's path adds
-   it at twice the rate, callback()) */
+   it at twice the rate, snd_frames) */
 static void mix(int16_t *out, int frames, int cd)
 {
     static float holdl, holdr;
@@ -233,27 +233,46 @@ static void mix(int16_t *out, int frames, int cd)
 /* The device plays 44100 Hz.  SDL's own way of making that out of 22050 took
    an eighth of a small ARM's processor, and Screamer 2's CD songs are the disc's
    44100 (at 22050 their top octave was gone).  So each frame mixed here at 22050 goes out twice,
-   half-way to the next one the second time, and the CD's song is added at the full rate. */
-static void callback(void *user, Uint8 *stream, int len)
+   half-way to the next one the second time, and the CD's song is added at the full rate.
+
+   THE MIX FOR THE DEVICE: the next `frames` frames at 44100, whoever asks and however many at
+   a time (host/sound.h) -- the host's device on its own thread, or the host once a picture for
+   that picture's time.  The stream is the same either way: asked for an odd number, the second
+   frame of the last pair waits for the next asking. */
+static void device_frame(int16_t *out, float l, float r)
 {
-    (void)user;
+    cd_audio_frame(&l, &r, g_cd_gain);
+    out[0] = (int16_t)(l > 32767.0f ? 32767 : l < -32768.0f ? -32768 : (int)l);
+    out[1] = (int16_t)(r > 32767.0f ? 32767 : r < -32768.0f ? -32768 : (int)r);
+}
+
+void snd_frames(int16_t *out, int frames)
+{
     static int16_t half[4096 * 2], last[2];
-    int16_t *out = (int16_t *)stream;
-    int frames = len / 8;
-    if (frames > 4096) frames = 4096;
-    mix(half, frames, 0);
-    for (int i = 0; i < frames; i++) {
-        const int l = half[2 * i], r = half[2 * i + 1];
-        float o[4] = { (float)((last[0] + l) / 2), (float)((last[1] + r) / 2), (float)l, (float)r };
-        cd_audio_frame(&o[0], &o[1], g_cd_gain);
-        cd_audio_frame(&o[2], &o[3], g_cd_gain);
-        for (int k = 0; k < 4; k++) out[4 * i + k] = (int16_t)(o[k] > 32767.0f ? 32767 : o[k] < -32768.0f ? -32768 : (int)o[k]);
-        last[0] = (int16_t)l; last[1] = (int16_t)r;
+    static int   kept;                          /* the second frame of a pair is waiting */
+    while (frames > 0) {
+        if (kept) {
+            device_frame(out, (float)last[0], (float)last[1]);
+            kept = 0; out += 2; frames--;
+            continue;
+        }
+        int pairs = frames > 1 ? frames / 2 : 1;
+        if (pairs > 4096) pairs = 4096;
+        mix(half, pairs, 0);
+        for (int i = 0; i < pairs; i++) {
+            const int l = half[2 * i], r = half[2 * i + 1];
+            device_frame(out, (float)((last[0] + l) / 2), (float)((last[1] + r) / 2));
+            last[0] = (int16_t)l; last[1] = (int16_t)r;
+            out += 2; frames--;
+            if (!frames) { kept = 1; break; }
+            device_frame(out, (float)l, (float)r);
+            out += 2; frames--;
+        }
     }
 }
 
-static void lock(void)   { if (g_open) SDL_LockAudio(); }
-static void unlock(void) { if (g_open) SDL_UnlockAudio(); }
+static void lock(void)   { host_sound_lock(); }
+static void unlock(void) { host_sound_unlock(); }
 
 static int sound_init(const char *sound_dir, const char *list_file, int rally_sb16)
 {
@@ -297,24 +316,7 @@ static int sound_init(const char *sound_dir, const char *list_file, int rally_sb
         }
         return g_nsample;
     }
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-        fprintf(stderr, "sound: %s\n", SDL_GetError());
-        return g_nsample;
-    }
-    SDL_AudioSpec want;
-    memset(&want, 0, sizeof want);
-    want.freq = RATE_OUT * 2;               /* see callback() */
-    want.samples = 1024;                    /* (the PC's 512 at 22050 before: the same time) */
-    want.format = AUDIO_S16SYS;
-    want.channels = 2;
-    want.callback = callback;
-    if (SDL_OpenAudio(&want, NULL) != 0) {
-        fprintf(stderr, "sound: %s\n", SDL_GetError());
-        return g_nsample;
-    }
-    g_open = 1;
-    fprintf(stderr, "sound: driver=%s, %d Hz, stereo\n", SDL_GetCurrentAudioDriver(), want.freq);
-    SDL_PauseAudio(0);
+    g_open = host_sound_open(snd_frames);    /* (RATE_OUT * 2: see snd_frames) */
     return g_nsample;
 }
 
@@ -358,7 +360,7 @@ void snd_close(void)
         fclose(g_wav);
         g_wav = NULL;
     }
-    if (g_open) { SDL_CloseAudio(); g_open = 0; }
+    if (g_open) { host_sound_close(); g_open = 0; }
     cd_audio_stop();
 }
 

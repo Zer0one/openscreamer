@@ -15,6 +15,7 @@
 
 #include "host/clock.h"
 #include "host/port.h"
+#include "host/sound.h"
 
 typedef struct {
     uint64_t us, step_us, end_us;
@@ -42,6 +43,7 @@ static void fixed_on(uint64_t us)
 {
     g_fixed->us += us;
     g_fixed->asked = 0;
+    host_sound_clock();
 }
 
 static void fixed_asked(void)

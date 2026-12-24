@@ -2,6 +2,7 @@
 #define SCREAMER_SOUND_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 #define SND_MAX 96
 
@@ -33,6 +34,8 @@ int  snd_play_once(int id, int handle);
 /* testing without a sound card: with OS_SNDWAV=<file> the mix is written to
    a WAV file, advanced by this much each call */
 void snd_render(float seconds);
+/* the mix as the device plays it: the next `frames` frames, 44100 Hz, two channels (host/sound.h) */
+void snd_frames(int16_t *out, int frames);
 void snd_masters(float effects, float music);   /* 1 = the game's starting level */
 int  snd_open(void);                   /* the device is open (or the test's WAV file) */
 void snd_forget(void);                 /* every sample let go, the device left open (the CD's song plays on) */
