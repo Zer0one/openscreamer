@@ -13,12 +13,12 @@ args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 cases = []
 for row, key, y, expected, cubes in [
-    (0, 'resolution', 186, 1, 7),
-    (1, 'colors', 265, 1, 3),
-    (2, 'renderer', 344, 1, 8),
-    (3, 'mirrored', 422, 1, 3),
-    (4, 'upside_down', 501, 1, 3),
-    (5, 'backend', 580, 2, 6),
+    (0, 'resolution', 265, 1, 7),
+    (1, 'colors', 330, 1, 3),
+    (2, 'renderer', 396, 1, 8),
+    (3, 'mirrored', 462, 1, 3),
+    (4, 'upside_down', 528, 1, 3),
+    (5, 'backend', 594, 2, 6),
 ]:
     folder = (args.output / key).resolve()
     folder.mkdir(exist_ok=True)

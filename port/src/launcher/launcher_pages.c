@@ -66,10 +66,14 @@ int launcher_first_row(const s1_menu_item *items, int n)
     return items == g_page_game ? (n==6?3:4) : -1;
 }
 
-/* how high line i of a page is, y where the menu would have it: the games' page has its own
-   places when there are more lines than the game's pages have (six at most, rows 2..12) */
+/* how high line i of a page is, y where the menu would have it: the launcher's pages have their
+   own places when there are more lines than the game's pages have (six at most, rows 2..12).
+   The options' seven: the first where a page of five has its first (row 3, clear of the title),
+   the last where the menu would put a seventh (row 13), the lines one cube's width apart --
+   the letters keep their size */
 int launcher_line_y(const s1_menu_item *items, int n, int i, int y)
 {
+    if (items==g_page_launch_options && n>6) return 3*-0x180+0x820 - i*0x280;
     return items==g_page_game && n>6 ? 600-i*520 : y;
 }
 
