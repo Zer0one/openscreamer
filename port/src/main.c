@@ -9736,7 +9736,7 @@ static void menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh
         int lw = hud_text(0, 0, as, 1, 2, 0);
         int x = (320 - (lw + 0x40)) / 2, y = 210 - 5 * h1;
         hud_text(x, y, g_menu_text[39], 1, 2, 1);
-        snprintf(buf, sizeof buf, "%d", c->kmh);
+        snprintf(buf, sizeof buf, "%d KMH", c->kmh);        /* 0x1012dc: the unit is in the program, not in MENU.TXT */
         hud_text(x + lw, y, buf, 1, 2, 1);
         y += h1;
         hud_text(x, y, g_menu_text[40], 1, 2, 1);
