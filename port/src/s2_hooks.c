@@ -334,7 +334,13 @@ static int FUN_00037e06(uint32_t to, uint32_t r1, uint32_t r2, uint32_t r3, floa
 #define HOOK_132b4
 #define FUN_000132b4(...) 0          /* the view keys: the port's own (s2_view) */
 #define HOOK_4f6c4
-#define FUN_0004f6c4(...) 0          /* the picture's size and eye line (320, 200 rows, 65 % down) */
+/* the picture's size and eye line (320, 200 rows, 65 % down): the race's are the port's own; the
+   menu's two-player pages draw each half in a view of its own (0x3988d, 0x3a870) */
+static int s2m_view_rows, s2m_view_eye;
+static uint32_t FUN_0004f6c4(int w, int rows, int eye) { (void)w; s2m_view_rows = rows; s2m_view_eye = eye; return 0; }
+/* the row the game draws from: 0x134794, the screen (the block's first piece), is moved on to its
+   lower half.  (By the fixed address: the menu goes on after a race with this file's own data made new.) */
+static int s2m_screen_row(void) { return (int)(U32(0x134794) - HEAP_AT) / (s2_screen_hi() ? 640 : 320); }
 #define HOOK_af45c
 #define HOOK_31b00
 #define FUN_00031b00(...) 0          /* the network */

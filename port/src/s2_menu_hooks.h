@@ -294,7 +294,7 @@ static uint32_t FUN_00050fb9(uint32_t rec, int x0, int y0, int x1, int y1) { (vo
 #define HOOK_51aa4                     /* a fill of bytes; of the game's screen (0x134794): the port's picture cleared */
 static uint64_t FUN_00051aa4(uint32_t to, uint32_t n, uint32_t v)
 {
-    if (s2_in_menu && to == U32(0x134794) && to) s2m_clear((uint8_t)v);
+    if (s2_in_menu && to == U32(0x134794) && to) s2m_clear((uint8_t)v, s2m_screen_row(), (int)(n / (s2_screen_hi() ? 640 : 320)));
     if (to) memset(MP(to), (int)(v & 255), n);
     return (uint64_t)n << 32 | to;
 }
@@ -356,7 +356,7 @@ static void s2m_draw_list(uint32_t list, int room)
             printf("\n");
         }
     }
-    s2m_draw(it, n, &c, room);
+    s2m_draw_view(it, n, &c, room, s2m_screen_row(), s2m_view_rows, s2m_view_eye);
 }
 #define HOOK_753a0
 static uint64_t FUN_000753a0(uint32_t list, uint32_t r1) { (void)r1; s2m_draw_list(list, 0); return 0; }

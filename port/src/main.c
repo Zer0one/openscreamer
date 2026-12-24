@@ -11805,7 +11805,17 @@ void s2m_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbe
             fb[i] = os_pixel_darken(fb[i], keep, g_s2_dark[0]);
         }
 }
-void s2m_clear(uint8_t idx) { os_pixels_fill(fb, idx, (size_t)FB_W * FB_H); }
+/* a row of the game's screen (320 x 200, or STARTH's 640 x 400), in the port's picture */
+static int s2m_row(int y)
+{
+    y = g_rally_glide_hud ? rally_glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
+    return y < 0 ? 0 : y > FB_H ? FB_H : y;
+}
+void s2m_clear(uint8_t idx, int row, int rows)
+{
+    const int y = s2m_row(row), end = s2m_row(row + rows);
+    os_pixels_fill(fb + y * FB_W, idx, (size_t)FB_W * (size_t)(end - y));
+}
 
 /* the engine's objects in its draw list (0x753a0), as s2_menu_hooks.h finds them, drawn by the
    port's renderer over what is on the screen.  Meshes by container and name, loaded once;
@@ -11906,6 +11916,7 @@ void s2m_scene_load(const char *cont, const char *name)
 }
 void s2m_scene_free(void) { g_s2m_have_scene = 0; }
 
+static int g_s2m_view_h; static float g_s2m_view_cy;   /* (a two-player half's rows and eye line: s2m_draw_view) */
 void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
 {
     static scene_object obj[S2M_MESHES];
@@ -11949,6 +11960,7 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
     const float keep_cy = g_cy; const int keep_vh = g_vh;
     g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE || os_game() == 2 ? FB_H : 200 * SY;
     g_cy = 0.5f * (float)g_vh;
+    if (g_s2m_view_h) { g_vh = g_s2m_view_h; g_cy = g_s2m_view_cy; }
     for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
     g_lanes = 4; g_tie_rule = 1;
     /* with the room (0x753e8): its backdrop, then it, then the objects */
@@ -11979,6 +11991,25 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
         for (int y = 0; y < FB_H; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
     g_rally_menu_depth = 0;
     g_cy = keep_cy; g_vh = keep_vh;
+}
+
+/* the objects in a view of its own (0x4f6c4: so many rows, the eye's line in them) from a row of
+   the screen on: the two-player pages, a half each.  The renderer's picture starts at its first
+   row: a half is drawn there and put in its place. */
+void s2m_draw_view(const s2m_item *it, int n, const s2m_cam *cm, int room, int row, int rows, int eye)
+{
+    const int full = s2_screen_hi() ? ART_H : 200;
+    if (rows <= 0 || rows >= full) { s2m_draw(it, n, cm, room); return; }
+    static os_pixel kept[FB_MAXW * FB_MAXH];
+    const int y = s2m_row(row), high = s2m_row(row + rows) - y;
+    const size_t half = (size_t)(high * FB_W) * sizeof *fb;
+    memcpy(kept, fb, FB_BYTES);
+    memmove(fb, fb + y * FB_W, half);
+    g_s2m_view_h = high; g_s2m_view_cy = (float)eye * (float)FB_H / (float)full;
+    s2m_draw(it, n, cm, room);
+    g_s2m_view_h = 0;
+    memcpy(kept + y * FB_W, fb, half);
+    memcpy(fb, kept, FB_BYTES);
 }
 
 /* 0x7f5a2: the picture shown -- through the palette last set -- and the keys and the clock read */
