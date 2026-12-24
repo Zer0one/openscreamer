@@ -78,6 +78,10 @@ static int rally_room_init(int team)
  if(!rally_apply_room_palette("build/dec/MENU11/MAP1.COL"))return 0;
  int component=os_highcolor()?0:-1;
  int blend[3]={component,component,component};s2_blend_make(blend,blend);g_have_smg=1;s2_dark_make();
+ /* The room's Glide backdrop clears below the horizon with the colour of the
+  * last circuit loaded (STRT3FX 0x7b2d1 reads 0x81e1c); the joints of its
+  * floor show that colour, as they do in the original. */
+ if(os_renderer() && rally_ui && rally_ui->glide_clear_set)g_ground_colour=(int)os_pixel565(rally_ui->glide_clear);
  rally_room_ready=1;rally_room_page=rally_room_selected=-1;return 1;
 }
 #include "rally_menu_banks.h"

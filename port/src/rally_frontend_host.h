@@ -25,6 +25,9 @@ typedef struct {
  int ghost_present;int places[RALLY_ENTRANTS];float times[RALLY_ENTRANTS],best_lap;unsigned frames;
  int variant_set,renderer,highcolor;
  int startup_seen,attract,name_player_after_demo;
+ /* STRT3FX keeps the Glide backdrop's clear colour in the word at 0x81e1c:
+  * 0xffff in the program image, then whatever the last circuit left. */
+ int glide_clear_set;uint16_t glide_clear;
  float race_mesh_phase;
  size_t script_at;char message[128];
 } rally_ui_state;

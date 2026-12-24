@@ -314,6 +314,14 @@ static int rally_viewer(int argc,char **argv)
         g_fade_near=condition==2?0:6000;g_fade_far=condition==2?25000:35000;
         g_ground_colour=condition==1?0:os_highcolor()?(int)os_pixel565(0xbdf7):0x13;
     }
+    /* STRT3FX 0x38163 packs TRACK_DATA's RGB into the word at 0x81e1c for a
+     * day circuit and 0x3819d clears it for the night; fog (0x381ab) leaves
+     * it alone. No other instruction writes it, and 0x7b2d1 reads it for the
+     * backdrop of the menu rooms too. */
+    if(rally_ui && condition!=2){
+        rally_ui->glide_clear=condition?0:os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255));
+        rally_ui->glide_clear_set=1;
+    }
     static path route;
     snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dOPP.SPL",track,track);
     if(path_build(&route,file)){fprintf(stderr,"Rally viewer: camera path did not load\n");return 1;}
