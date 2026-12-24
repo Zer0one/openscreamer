@@ -73,7 +73,7 @@ def screamer():
                script='{pad 1}' + attack + '{axis 0 5 32767},,,{axis 0 0 20000},{axis 0 0 0},' + pad(3, 0) + '{axis 0 4 32767},{axis 0 4 0}' + pad(6) + ',')
     yield dict(name='s1-threads', about="the robot with the triangles' second thread on", args=high + race(3), end=22, step=20000,
                env=dict(OS_DRIVE_DEMO=1000, OS_NOTIMER=1, OS_ONETHREAD=None))
-    for extra, env in (('night', dict(OS_DETAIL=3)), ('low-detail', dict(OS_DETAIL=0)), ('cockpit', dict(OS_VIEW=2)), ('cheats', dict(OS_CHEAT='MIRRO', OS_VIEW=1))):
+    for extra, env in (('night', dict(OS_DETAIL=3)), ('low-detail', dict(OS_DETAIL=0)), ('cockpit', dict(OS_VIEW=2)), ('mirror', dict(OS_CHEAT=16, OS_VIEW=1)), ('upside-down', dict(OS_CHEAT=32, OS_VIEW=2))):
         yield dict(name=f's1-{extra}', about='the robot with ' + ' '.join(f'{k}={v}' for k, v in env.items()), args=low + race(4), end=16, step=20000,
                    env=dict(OS_DRIVE_DEMO=700, OS_NOTIMER=1, **env))
 
@@ -101,6 +101,9 @@ def screamer2():
             yield dict(name=f's2-track{n}-{p}', about=f"the robot for 30 s, {('day', 'night', 'fog')[n % 3]}", args=args + race(n), end=33,
                        env=dict(OS_S2ROBOT=99999, OS_COND=n % 3, OS_VIEW=n % 4), short=(n, p) in ((1, '65k-low'), (2, '256-high'), (4, '3dfx-metal'), (7, '3dfx-opengl')))
     yield dict(name='s2-crash', about='into the walls and the other cars', args=SOFTWARE['256-low'] + race(1), end=44, script=CRASH, short=True)
+    for name, switch in (('mirror', 'OS_MIRROR'), ('upside-down', 'OS_UPDOWN')):
+        for p in ('256-low', '3dfx-metal'):
+            yield dict(name=f's2-{name}-{p}', about=f'the robot for 20 s with {switch}=1', args=PROFILES[p] + race(4), end=22, env={'OS_S2ROBOT': 99999, switch: 1})
     yield dict(name='s2-attract', about='logos, titles and the attract race, no key', script='{wait 80}', args=SOFTWARE['256-low'])
     yield dict(name='s2-saved-replay', about='the replay the reference race left, from the best times', args=SOFTWARE['65k-high'], home='s2-race', short=True,
                script=room + settings + 'D.D.D.D.D.D.D.D..E..,R.R.R.R..E..,,{wait 20}')
