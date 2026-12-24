@@ -349,9 +349,9 @@ static int rally_menu(void)
    menu_step=.02f;
    continue;
   }
-  /* The selector projects into the physical STRT3FX back buffer. Keep
-   * the outgoing texture until its fade has finished. */
-  int glide_selector=os_renderer() && FB_W==640 && (page==8 || page==9 || page==11 || page==12 || page==13 || page==18 || page==19 || (page==6 && k->race.mode==RALLY_CHAMPIONSHIP));
+  /* Every STRT3FX page fills the 480 lines of the Voodoo back buffer: places
+   * and sprites are stretched, letters keep their own height. */
+  int glide_selector=os_renderer() && FB_W==640;
   int height=glide_selector?480:menu_height;
   if(height!=FB_H){
    if(tex){
@@ -429,6 +429,7 @@ static int rally_menu(void)
   int room=page==17?rally_room_name_draw(&name_entry,menu_step,name_commit):rally_room_draw(page,sel,c,menu_step,departing,departing?exit_opacity:0);if(room<0){fprintf(stderr,"Rally menu: original room/layout could not be loaded\n");return 1;}
   /* Keep artwork visible; the original font is drawn over a darkened panel. */
   g_oy=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_hud_native=0;
+  int menu_glide_hud=g_rally_glide_hud;g_rally_glide_hud=glide_selector;
   if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){champ_darken(12,6,296,188);champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==RALLY_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=RALLY_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
   if(page==6 && k->race.mode!=RALLY_CHAMPIONSHIP){
    int count=k->race.mode==RALLY_TIME_ATTACK?1+k->ghost_present:6,order[RALLY_ENTRANTS]={0,1,2,3,4,5};
@@ -619,6 +620,7 @@ static int rally_menu(void)
    trace_player=battle_player;trace_quit=name_entry.quit;
   }
   sprite_page=page;
+  g_rally_glide_hud=menu_glide_hud;
   if(!departing){previous_selection=sel;previous_choice=*c;last_player=battle_player;}
   if(menu_audio)snd_render(elapsed_ticks*.01f);
   if(departing){

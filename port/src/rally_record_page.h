@@ -36,6 +36,7 @@ static unsigned rally_records_event(rally_record_page *p,int event,int stadium,c
     if(p->filter[1]==2)p->filter[2]=1;
     return 0;
 }
+static int rally_menu_line(int y){return g_rally_glide_hud?rally_glide_hud_y(y*g_s):y*g_s;}
 static void rally_records_draw(const rally_record_page *p,const rally_choice_disk *scores,unsigned ticks)
 {
     int circuit=rally_track_order[p->filter[3]];
@@ -58,9 +59,9 @@ static void rally_records_draw(const rally_record_page *p,const rally_choice_dis
         if(selected)replay=score.replay;
         char time[24],line[72];rally_format_race_time(time,sizeof time,score.time);
         snprintf(line,sizeof line,"\1%s%d. %s      %s",i<9?" ":"",i+1,score.name,time);
-        g_clip[2]=121*g_s;g_clip[3]=180*g_s;
+        g_clip[2]=rally_menu_line(121);g_clip[3]=rally_menu_line(180);
         s2_text(50,top,line,selected?3:2,selected?3:1,2);
-        g_clip[2]=119*g_s;
+        g_clip[2]=rally_menu_line(119);
         if(score.team<4 && score.model<5)hud_sprite_draw(134,top-1,131+5*score.team+score.model);
     }
     g_clip[2]=0;g_clip[3]=FB_H;

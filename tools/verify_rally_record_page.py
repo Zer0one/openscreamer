@@ -17,7 +17,7 @@ shim=r"""
 #include <string.h>
 #include "rally_instruments.h"
 #include "rally_choice_disk.h"
-static int g_s,FB_H,g_clip[4],rally_track_order[7]={2,3,4,5,1,0,6};
+static int g_s,g_rally_glide_hud,FB_H,g_clip[4],rally_track_order[7]={2,3,4,5,1,0,6};
 static char rally_strings[260][40];
 static void (*send)(int,int,int,int,int,int,const char*);
 static uint32_t rally_ui_get32(const unsigned char *p){uint32_t n;memcpy(&n,p,4);return n;}

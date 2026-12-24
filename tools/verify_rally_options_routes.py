@@ -45,10 +45,12 @@ def run(args,res,col,backend,defaults,images):
             header,dims,depth,pixels=file.read_bytes().split(b'\n',3)
             width,height=map(int,dims.split())
             assert header==b'P6' and depth==b'255' and width in (320,640)
-            key=(width,selected,tuple(values))
+            glide=col=='3dfx'
+            assert height==(480 if glide else 5*width//8)
+            key=(width,glide,selected,tuple(values))
             if key not in images:
-                images[key]=reference('START65L' if width==320 else 'START65H',width//320,True,False,False,
-                                      options=(values,selected))
+                exe='rally-3dfx' if glide else 'START65L' if width==320 else 'START65H'
+                images[key]=reference(exe,width//320,True,glide,False,options=(values,selected))
             drawn=images[key]
             misses=[i for i,rgb in drawn if pixels[3*i:3*i+3]!=rgb]
             assert not misses,(tag,n,len(drawn),len(misses),[(i%width,i//width) for i in misses[:4]])
