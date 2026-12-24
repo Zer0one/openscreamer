@@ -382,7 +382,7 @@ static uint32_t s2m_pad_bits;
 static void s2m_pad(void)
 {
     int sw[6];
-    if (!controls_pad(sw)) { I32(0x11f298) = 0; s2m_pad_bits = 0; return; }
+    if (!controls_pad(0, sw)) { I32(0x11f298) = 0; s2m_pad_bits = 0; return; }
     if (!I32(0x11f298))
         for (uint32_t k = 0; k < 6; k++) {
             const int entry[7] = { 1, 0, 0, 0, 0, 0, 1 << k };

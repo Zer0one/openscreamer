@@ -245,7 +245,8 @@ static int rally_prepare_vehicle(rally_drive *drive,const os_rally_paths *paths,
  int ai=controller==1;
  if(controller==0){controls_init(NULL);controls_menu_mode(0);controls_start_back(SDLK_SPACE,SDLK_ESCAPE);}
  controls_state controls;
- if(controller==2)controls_rally_second(&controls);else controls_read(&controls);
+ int player=controller==2;
+ controls_read(player,&g_player[player],&controls);
  rally_car_setup setup={2,2,-1,2,2,2};rally_car_tuning tuning;int team=0;
  if(entrant>=0 && choice && rally_ui && rally_ui->dos_replay.count){
   const unsigned char *row=rally_ui->dos_replay.header+360+44*entrant;
@@ -372,7 +373,7 @@ static void rally_host_camera_update(rally_host_camera *chase,const rally_drive 
 }
 static int rally_host_tick(rally_drive *drive,rally_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks)
 {
- controls_state c={0};controls_read(&c);
+ controls_state c={0};controls_read(0,&g_player[0],&c);
  if(automatic){c.throttle=1;c.steer=0;}
  if(getenv("OS_RALLY_STEER"))c.steer=(float)atof(getenv("OS_RALLY_STEER"));
  if(getenv("OS_RALLY_BRAKE"))c.brake=(float)atof(getenv("OS_RALLY_BRAKE"));
@@ -413,20 +414,19 @@ static int rally_host_tick(rally_drive *drive,rally_host_camera *chase,int autom
   rally_local_input players[2]={{input,c.steer,c.steer_analog,0}};
   int count=1;
   if(rally_race_session.mode&RALLY_RACE_SPLIT_SCREEN){
-   controls_state p2;controls_rally_second(&p2);
+   controls_state p2;controls_read(1,&g_player[1],&p2);
    players[1]=(rally_local_input){{p2.throttle,p2.brake,p2.up_held,p2.down_held},p2.steer,p2.steer_analog,0};
    count=2;
   }
-  int32_t sampled[2][6];
   const int32_t *recorded=NULL;
   if(!pilot && !(rally_ui && rally_ui->replaying) && !rally_input_replay &&
      !getenv("OS_RALLY_STEER") && !getenv("OS_RALLY_BRAKE")){
    for(int player=0;player<count;player++){
-    int kind=controls_rally_words(player,sampled[player]);
+    int kind=g_player[player].sampled_kind_plus_one-1;
     if((unsigned)kind>RALLY_STEER_BUTTONS)continue;
     players[player].sampled_kind_plus_one=kind+1;
     if(kind!=RALLY_STEER_AXIS)players[player].steer=-players[player].steer;
-    if(player==0)recorded=sampled[player];
+    if(player==0)recorded=g_player[player].words;
    }
   }
   if(rally_ui && rally_ui->replaying && rally_ui->dos_replay.count)

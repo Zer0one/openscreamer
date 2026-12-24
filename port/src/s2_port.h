@@ -171,7 +171,7 @@ void s2m_clear(uint8_t idx, int row, int rows);
 void s2m_materials(const char *cont, const char *name, int flags);
 void s2m_clip(int text, int x0, int y0, int x1, int y1);
 void s2m_blend(const int smoke[3], const int dust[3]);       /* 0x504f2 */
-int  controls_pad(int sw[6]);                                /* controls.c: the game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
+int  controls_pad(int player, int sw[6]);                    /* controls.c: a player's game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
 void s2m_materials_go(const char *cont, const char *name);   /* 0x50165: a library let go */
 void s2m_materials_all_go(void);                             /* 0x50247: all of them */
 void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room);

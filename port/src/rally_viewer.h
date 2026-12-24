@@ -559,11 +559,11 @@ static int rally_viewer(int argc,char **argv)
                     if(ev.type==SDL_QUIT)running=0;
                     if(ev.type!=SDL_KEYDOWN || (ev.key.repeat && !(pause_screen.active && pause_screen.player)))continue;
                     key=ev.key.keysym.sym;
-                    if(sample_navigation && key!=SDLK_F12)key=controls_rally_menu_key(key,demo);
+                    if(sample_navigation && key!=SDLK_F12)key=controls_rally_menu_key(&g_player[0],key,demo);
                 }else{
                     if(!sample_navigation)break;
                     sample_navigation=0;
-                    key=controls_rally_menu_key(0,demo);
+                    key=controls_rally_menu_key(&g_player[0],0,demo);
                     if(!key)break;
                     ev=(SDL_Event){0};
                 }

@@ -49,6 +49,7 @@
 #include "rally_indexed.h"
 #include "s2_port.h"
 #include "controls.h"
+static player_input g_player[OS_PLAYERS];       /* what each player's controls keep from step to step */
 #include <setjmp.h>
 
 /* every event loop gets the game controller's buttons as keys (controls.c), and F5 -- the
@@ -13599,7 +13600,7 @@ static int session(int argc, char **argv)
                six controls; the view is the game's (F1-F4, C) */
             static float owed;
             controls_state ct;
-            controls_read(&ct);
+            controls_read(0, &g_player[0], &ct);
             owed += paused || g_s2_pz.on ? 0.0f : dt;
             if (owed > 0.25f) owed = 0.25f;
             while (owed >= s2_every()) {
@@ -13638,7 +13639,7 @@ static int session(int argc, char **argv)
             drive_input in = { 0 };
             /* 0x24d40: the six controls, from the keys of CONTROLS.CFG and the game controller */
             controls_state ct;
-            controls_read(&ct);
+            controls_read(0, &g_player[0], &ct);
             in.throttle = ct.throttle;
             in.brake    = ct.brake;
             in.steer    = ct.steer;

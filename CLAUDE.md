@@ -161,7 +161,8 @@ port/src/main.c      materials, rasteriser, cameras, race, HUD, menus, modes (mo
 port/src/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
 port/src/drive.c     the player's car (header comment lists every game routine)
 port/src/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nuked OPL3, LGPL)
-port/src/controls.c  keys, CONTROLS.CFG, game controller
+port/src/controls.c  keys, CONTROLS.CFG, game controllers: what each player holds (SDL)
+port/src/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
 port/src/port.c      one-program glue, directories, containers, Windows differences
 port/src/mister.[ch] the MiSTer core's side, behind MISTER_HYBRID
 port/attic/          dead first versions, kept as a record only

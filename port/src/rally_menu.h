@@ -667,7 +667,7 @@ static int rally_menu(void)
   else while(controls_poll(&event)){if(event.type==SDL_QUIT)return 0;if(event.type==SDL_KEYDOWN && !event.key.repeat){key=event.key.keysym.sym;break;}}
   if(!script){
    int accept_accelerator=page==11 || page==18 || page==19 || page==6;
-   key=controls_rally_menu_key(key,accept_accelerator);
+   key=controls_rally_menu_key(&g_player[0],key,accept_accelerator);
   }
   if(key==SDLK_F10)return 0;
   if(key==SDLK_F11){SDL_SetWindowFullscreen(win,SDL_GetWindowFlags(win)&SDL_WINDOW_FULLSCREEN_DESKTOP?0:SDL_WINDOW_FULLSCREEN_DESKTOP);key=0;}

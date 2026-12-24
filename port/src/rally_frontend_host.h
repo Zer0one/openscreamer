@@ -404,7 +404,7 @@ static void rally_ui_record_race(const rally_session *s,const int models[6])
  int entrants=attack?2:6;
  for(int i=0;i<entrants;i++)rally_dos_store(rows+44*i+16,entrants-i-1);
  controls_state live;
- controls_read(&live);
+ controls_read(0,&g_player[0],&live);
  if(live.steer_analog!=(rally_dos_word(bank+64)==RALLY_STEER_AXIS))return;
  /* A private legacy ghost has no DOS player/control descriptor. Keep its
   * native competition recording until a DOS driver has supplied that seat. */

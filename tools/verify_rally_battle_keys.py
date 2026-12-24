@@ -19,6 +19,10 @@ static Uint8 keys[SDL_NUM_SCANCODES];
 const Uint8 *test_keyboard(int *n){if(n)*n=SDL_NUM_SCANCODES;return keys;}
 FILE *os_config_open(const char *s){(void)s;return fopen(getenv("RALLY_TEST_BINDINGS"),"rb");}
 int os_game(void){return OS_GAME_RALLY;}
+static player_input players[2];
+void start(void){memset(players,0,sizeof players);controls_init(NULL);}
+void read_player(int player,controls_state *out){controls_read(player,&players[player],out);}
+int player_words(int player,int32_t words[6]){memcpy(words,players[player].words,sizeof players[player].words);return players[player].sampled_kind_plus_one-1;}
 void press(const char *key,int down){keys[SDL_GetScancodeFromName(key)]=down;}
 '''
 class State(C.Structure):
@@ -29,7 +33,7 @@ def test(lib, bindings, case, directory):
     base=indexed('rally')
     # Make the read-only SDL config adapter open the actual fixture.
     (directory/'CONTROLS.CFG').write_bytes(bindings)
-    lib.controls_init(None)
+    lib.start()
     report={}
     keys=('Up','Down','Left','Right','Right Shift','Left Ctrl','W','X','A','D','2','1')
     scans=(72,80,75,77,54,29,17,45,30,32,3,2)
@@ -47,12 +51,12 @@ def test(lib, bindings, case, directory):
                 down=((m1,m2)[i//6]>>(i%6))&1
                 lib.press(key.encode(),down)
                 uc.mem_write(fields[0x100002]+scan,bytes([down]))
-            for i,reader in enumerate((lib.controls_read,lib.controls_rally_second)):
+            for i in range(2):
                 addr=stack+0x2000+192*i
                 original.run(pc,addr,0)
                 gas,brake,left,right,up,down=struct.unpack('<6I',uc.mem_read(addr+168,24))
                 result=State()
-                reader(C.byref(result))
+                lib.read_player(i,C.byref(result))
                 assert (result.left*1023,result.right*1023)==(left,right)
                 assert (result.gas,result.brake,result.steer,result.up,result.down)==(
                     gas/1023,brake/1023,(left-right)/1024,bool(up),bool(down)),(name,case,m1,m2,i)

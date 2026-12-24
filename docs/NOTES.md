@@ -2308,6 +2308,13 @@ files still read.  `car_state.analog` carries them to `drive.c`.
 robot off: `OS_PADTEST=11000,32767,0` gives 6.0 deg of lock at rest (a third of 18).
 **Not tested with a real controller.**
 
+**Players (2026-12-24).** `controls.c` answers for player 0 or 1 (`controls_read(player, ...)`): it
+finds the keys and the axes held, by SDL, and `player_input.h` makes the six controls of them. What
+a step has to remember (the steering last from the stick, the gear control held, Rally's six words)
+is a `player_input` the program keeps for each player (`g_player` in `main.c`). A host without SDL
+gives its own `player_sample` and uses the same header. The keys and the controller's layout are one
+`controls_bindings` a player.
+
 **Revving on the grid** (Danik, from the original; `0x18df0` -> `0x193e7`).  Until the
 green light (flag 1 at `0x18e18`) the engine routine skips gearbox and drive and only
 eases the revs to `throttle x maxrpm` (stiffness 0x4b, the neutral path); the pedal

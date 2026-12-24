@@ -87,7 +87,7 @@ def compare(guest, native, path, pads, base):
     for kind,sensitivity,distinct in itertools.product((0,2),(0,5,10,15),range(2)):
         data=bindings(kind,sensitivity,distinct)
         path.write_bytes(data)
-        native.controls_init(None)
+        native.start()
         machine.mem_write(fields[0x12939c],data[336:1456])
         machine.mem_write(fields[0x1297fc],data[1456:])
         for player in range(2):
@@ -101,7 +101,7 @@ def compare(guest, native, path, pads, base):
             assert native.move(pads,(C.c_int*4)(*axes),bits)
             native.press(b'Up',down)
             machine.mem_write(fields[0x100002]+72,bytes([down]))
-            for player,reader in enumerate((native.controls_read,native.controls_rally_second)):
+            for player in range(2):
                 addr=stack+0x2000+192*player
                 before=state['strobes']
                 guest.run(pc,addr,0)
@@ -109,9 +109,9 @@ def compare(guest, native, path, pads, base):
                 reads+=state['strobes']-before
                 expected=struct.unpack('<6i',machine.mem_read(addr+168,24))
                 sample=State()
-                reader(C.byref(sample))
+                native.read_player(player,C.byref(sample))
                 words=(C.c_int32*6)()
-                assert native.controls_rally_words(player,words)==0
+                assert native.player_words(player,words)==0
                 assert tuple(words)==expected,(pads,kind,sensitivity,distinct,t,player,expected,list(words))
                 assert sample.steer==max(-1,min(1,-expected[2]/1024))
                 assert abs(sample.gas-min(1,max(0,expected[0]/1023)))<1e-6

@@ -1811,7 +1811,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
        as the race started (s2_controls_pad) */
     {
         int sw[6];
-        if (controls_pad(sw)) I32(KEYS(s2_me) + 2 * 0x1c + 8) = 0;
+        if (controls_pad(0, sw)) I32(KEYS(s2_me) + 2 * 0x1c + 8) = 0;
     }
     F32(0x133350) = F32(0x133354) = 0.02f;
     {
