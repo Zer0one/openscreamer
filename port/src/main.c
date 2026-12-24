@@ -13108,7 +13108,7 @@ static int session(int argc, char **argv)
     }
 
     if (shot) {
-        camera cam;
+        camera cam = { 0 };
         path_at(r, t0, cam_height, &cam);
         cam.pitch = base_pitch;
         /* OS_OVERHEAD=<h>: the same spot from h units up, looking down */
