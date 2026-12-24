@@ -40,19 +40,25 @@
 #include "common/art.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
+#include "common/draw_frame.h"
 #include "common/glide/gpu_backend.h"
 #include "common/glide/render_3dfx.h"
 #include "common/materials.h"
 #include "common/mesh.h"
+#include "common/path.h"
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/reflection_uv.h"
+#include "common/rumble.h"
 #include "common/scene.h"
-#include "common/series/shadow.h"
+#include "common/shadows.h"
 #include "common/sound.h"
+#include "common/splines.h"
 #include "common/text.h"
+#include "common/track.h"
 #include "common/view.h"
 #include "screamer/s1_menu.h"
+#include "screamer/s1_race.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer2/s2_sim.h"
 #include "screamerrally/sr_draw_clip.h"
@@ -94,156 +100,13 @@
 #include "launcher/launcher_profile.h"
 #include "launcher/launcher_settings.h"
 
-static const scene *g_scene;
+const scene *g_scene;
 int   g_layer    = 3;      /* 0 / 1 = only that record run, 3 = both, 2 = none */
 
 /* the size of the picture that is kept: the launcher's SCREEN (launcher.cfg), so that a race begun
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
 static SDL_Texture *g_s2m_tex;                       /* (... and its picture while it runs) */
-
-/* ------------------------------------------------------------ camera path */
-
-/*
- * The path the camera drives along: MAPnOPP.SPL, the line the computer
- * opponents follow.
- *
- * THE .SPL FILES ARE CUBIC BEZIER CURVES.  Each 56-byte node is a point, the
- * index of the next node, and two handles:
- *
- *     +0x04  x, y, z      the point
- *     +0x10  next         index of the next node (the chain closes on node 0)
- *     +0x14  x, y         handle on the way IN to this point
- *     +0x20  x, y         handle on the way OUT of it
- *
- * and the piece of curve from node A to node B = A.next is the Bezier
- * (A.point, A.out, B.in, B.point).  Checked against the road itself: sampled
- * that way, 200 of 200 points of track 1's opponent line lie on a road tile.
- * With the handles swapped it is 140, and joining the points with straight
- * lines 157 -- the old port did roughly that, which is why its camera wandered
- * onto the grass in the bends.
- *
- * The curve is then resampled at an even PATH_STEP, so one sample is one
- * fixed distance.  The height is not in the spline; path_drape() takes it from
- * the surface of the track.
- */
-#define PATH_STEP 400.0f
-#define SPL_MAX_NODES 4096
-
-typedef struct {
-    float p[MAX_SAMPLES][3];
-    int   count;
-} path;
-
-static int path_build(path *r, const char *file)
-{
-    FILE *f = fopen(file, "rb");
-    if (!f) { fprintf(stderr, "cannot open %s\n", file); return -1; }
-    static int32_t node[SPL_MAX_NODES][14];
-    int32_t hdr[2];
-    if (fread(hdr, 4, 2, f) != 2 || hdr[0] < 2 || hdr[0] > SPL_MAX_NODES ||
-        fread(node, 56, (size_t)hdr[0], f) != (size_t)hdr[0]) {
-        fclose(f);
-        fprintf(stderr, "bad spline %s\n", file);
-        return -1;
-    }
-    fclose(f);
-    int n = hdr[0];
-
-    /* walk the chain finely, dropping a sample every PATH_STEP of distance */
-    r->count = 0;
-    float carry = 0.0f, px = 0.0f, py = 0.0f;
-    int have = 0, k = 0;
-    for (int seg = 0; seg < n; seg++) {
-        const int32_t *a = node[k];
-        int nx = a[4];
-        if (nx < 0 || nx >= n) break;
-        const int32_t *b = node[nx];
-        float P0[2] = { (float)a[1], (float)a[2] }, C1[2] = { (float)a[8], (float)a[9] };
-        float C2[2] = { (float)b[5], (float)b[6] }, P1[2] = { (float)b[1], (float)b[2] };
-        for (int j = 0; j < 512; j++) {
-            float t = (float)j / 512.0f, m = 1.0f - t;
-            float x = m*m*m*P0[0] + 3*m*m*t*C1[0] + 3*m*t*t*C2[0] + t*t*t*P1[0];
-            float y = m*m*m*P0[1] + 3*m*m*t*C1[1] + 3*m*t*t*C2[1] + t*t*t*P1[1];
-            if (have) carry += sqrtf((x - px) * (x - px) + (y - py) * (y - py));
-            if ((!have || carry >= PATH_STEP) && r->count < MAX_SAMPLES) {
-                r->p[r->count][0] = x;
-                r->p[r->count][1] = y;
-                r->p[r->count][2] = 0.0f;
-                r->count++;
-                carry = 0.0f;
-            }
-            px = x; py = y; have = 1;
-        }
-        k = nx;
-        if (k == 0) break;
-    }
-    return r->count >= 8 ? 0 : -1;
-}
-
-/*
- * SCREAMER 2's ride: along the middle of the road.  Its MAPnOPP.SPL is one line
- * for all the cars, the same curve as Screamer's (0x1099a, 0x4a831: a quadratic
- * B-spline over the handles) -- but the cars there steer for themselves and the
- * line is only what they aim at: it runs up to two road-widths wide of the road
- * in places.  So the ride is laid over the MMP's road-centre points instead,
- * taken in order: from the one nearest the grid, always the nearest not yet
- * used that lies ahead, then smoothed and set out at the even PATH_STEP.
- */
-static void path_from_road(path *r, const scene *sc)
-{
-    static float px[SCENE_MAX_WALL + 1], py[SCENE_MAX_WALL + 1];
-    static unsigned char used[SCENE_MAX_WALL];
-    int n = 0, at = 0;
-    if (sc->ndir < 16 || r->count < 8) return;
-    float best = 1e30f, dx = r->p[4][0] - r->p[0][0], dy = r->p[4][1] - r->p[0][1];
-    for (int i = 0; i < sc->ndir; i++) {
-        float d = (sc->dir[i].x - r->p[0][0]) * (sc->dir[i].x - r->p[0][0]) + (sc->dir[i].y - r->p[0][1]) * (sc->dir[i].y - r->p[0][1]);
-        used[i] = 0;
-        if (d < best) { best = d; at = i; }
-    }
-    for (;;) {
-        px[n] = sc->dir[at].x; py[n] = sc->dir[at].y; n++;
-        used[at] = 1;
-        int next = -1;
-        best = 6000.0f * 6000.0f;                       /* further than that is not the next point: the lap is closed */
-        for (int i = 0; i < sc->ndir; i++) {
-            if (used[i]) continue;
-            float ex = sc->dir[i].x - px[n - 1], ey = sc->dir[i].y - py[n - 1], d = ex * ex + ey * ey;
-            if (d < best && ex * dx + ey * dy > 0.0f) { best = d; next = i; }
-        }
-        if (next < 0) break;
-        dx = sc->dir[next].x - px[n - 1]; dy = sc->dir[next].y - py[n - 1];
-        at = next;
-    }
-    if (n < sc->ndir * 3 / 4) {                         /* not one loop: keep the cars' line */
-        fprintf(stderr, "ride: the road's centre points do not make one lap (%d of %d): along the cars' line\n", n, sc->ndir);
-        return;
-    }
-    for (int pass = 0; pass < 4; pass++) {              /* the points are whole numbers on a grid: round the corners off */
-        float fx = px[0], fy = py[0], lx = px[n - 1], ly = py[n - 1];
-        for (int k = 0; k < n; k++) {
-            float cx = px[k], cy = py[k];
-            float nx = k + 1 < n ? px[k + 1] : fx, ny = k + 1 < n ? py[k + 1] : fy;
-            px[k] = 0.25f * lx + 0.5f * cx + 0.25f * nx; py[k] = 0.25f * ly + 0.5f * cy + 0.25f * ny;
-            lx = cx; ly = cy;
-        }
-    }
-    px[n] = px[0]; py[n] = py[0];
-    r->count = 0;
-    float carry = PATH_STEP;
-    for (int k = 0; k < n; k++) {
-        float sx = px[k + 1] - px[k], sy = py[k + 1] - py[k], len = sqrtf(sx * sx + sy * sy);
-        for (float d = PATH_STEP - carry; d < len && r->count < MAX_SAMPLES; d += PATH_STEP) {
-            r->p[r->count][0] = px[k] + sx * d / len;
-            r->p[r->count][1] = py[k] + sy * d / len;
-            r->p[r->count][2] = 0.0f;
-            r->count++;
-            carry = 0.0f;
-        }
-        carry = fmodf(carry + len, PATH_STEP);
-    }
-}
 
 static void rally_reflection_slide(const scene_object *so,const rally_rotation *view,float *env_u,float *env_v)
 {
@@ -663,17 +526,6 @@ static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const sce
         out[3][k]=(float)(sign*m[9+k])-
             (block->ox*out[0][k]+block->oy*out[1][k]+block->oz*out[2][k]);
     }
-}
-
-static int place_scene_shadow(scene_object *placed, const scene_object *so, const camera *cam)
-{
-    int anchor[2];
-    if (!series_shadow_anchor(anchor, (int)so->x, (int)so->y, (int)cam->x, (int)cam->y)) return 0;
-    *placed = *so;
-    placed->x = (float)anchor[0];
-    placed->y = (float)anchor[1];
-    placed->z -= 6.f;
-    return 1;
 }
 
 void draw_object(const scene_object *so, int id, int pass,
@@ -1386,8 +1238,6 @@ void draw_guides(void)
         fb[(y + 1) * FB_W + x + 1] = col;
     }
 }
-
-static int track_under(float x, float y, int want_height, float *out);
 typedef struct {
     int id;
     int tie;
@@ -1580,341 +1430,11 @@ static void render_scene(const camera *cam, const sky *s)
 }
 
 static void s2_env_slide(const camera *cam);
-static void render_frame(const camera *cam, const sky *s)
+void render_frame(const camera *cam, const sky *s)
 {
     g_tiemark = getenv("OS_TIEMARK") != NULL;           /* a test: pixels won on a tie of depth in magenta */
     if (os_game() == 2) { s2_dark_make(); s2_env_slide(cam); }
     render_scene(cam, s);
-}
-
-/*
- * The height of the track surface under a world point.  Two ways to choose
- * when surfaces are stacked (a bridge over the road, the tunnel roof):
- *
- *   below == 0   the one whose height is closest to `ref` -- used to lay the
- *                camera path on the road it belongs to;
- *   below == 1   the HIGHEST one that is not above `ref` -- "what is under my
- *                feet", used for walking.
- *
- * Returns 0 if there is nothing there.
- */
-static int g_pick_mat;      /* material record of the surface last picked */
-static int g_pick_obj;      /* scene object that surface belongs to */
-
-
-static int surface_pick(float x, float y, float ref, int below, float *out)
-{
-    int found = 0;
-    float best = 0.0f;
-    if (!g_scene) return 0;
-    for (int o = 0; o < g_scene->count; o++) {
-        const scene_object *so = &g_scene->obj[o];
-        const mesh *mm = so->m;
-        if (!mm) continue;
-        float dx = so->x - x, dy = so->y - y;
-        if (dx*dx + dy*dy > so->radius * so->radius) continue;
-        float c = cosf(so->yaw), sn = sinf(so->yaw);
-        for (int fi = 0; fi < mm->nface; fi++) {
-            if (fabsf(mm->normal[fi].y) < 0.5f) continue;   /* not a floor */
-            int nc = mm->ncorner[fi];
-            float p[4][3];
-            int ok = 1;
-            for (int k = 0; k < nc; k++) {
-                int vi = mm->idx[fi][k];
-                if (vi < 0) { ok = 0; break; }
-                place(so, c, sn, &mm->vert[vi], p[k]);
-            }
-            if (!ok) continue;
-            /* inside the polygon, seen from above? */
-            int pos = 0, neg = 0;
-            for (int k = 0; k < nc; k++) {
-                const float *a = p[k], *b = p[(k + 1) % nc];
-                float cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-                if (cr > 0) pos++; else if (cr < 0) neg++;
-            }
-            if (pos && neg) continue;
-            /* height on the plane through the first three corners */
-            float ux = p[1][0]-p[0][0], uy = p[1][1]-p[0][1], uz = p[1][2]-p[0][2];
-            float vx = p[2][0]-p[0][0], vy = p[2][1]-p[0][1], vz = p[2][2]-p[0][2];
-            float nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
-            if (fabsf(nz) < 1e-3f) continue;
-            float z = p[0][2] - (nx * (x - p[0][0]) + ny * (y - p[0][1])) / nz;
-            if (below) {
-                if (z > ref) continue;
-                if (!found || z > best) {
-                    best = z; found = 1; g_pick_mat = mm->material[fi] / 16; g_pick_obj = o;
-                }
-            } else if (!found || fabsf(z - ref) < fabsf(best - ref)) {
-                best = z; found = 1; g_pick_mat = mm->material[fi] / 16; g_pick_obj = o;
-            }
-        }
-    }
-    if (found) *out = best;
-    return found;
-}
-
-static int surface_z(float x, float y, float ref, float *out)
-{
-    return surface_pick(x, y, ref, 0, out);
-}
-
-/* lay the camera path onto the track's own surface */
-static void path_drape(path *r)
-{
-    float ref = 0.0f;
-    int hits = 0;
-    /* start from the height of the piece nearest the first sample */
-    if (g_scene) {
-        float best = 1e30f;
-        for (int o = 0; o < g_scene->count; o++) {
-            const scene_object *so = &g_scene->obj[o];
-            if (!so->m || so->layer != 0) continue;
-            float dx = so->x - r->p[0][0], dy = so->y - r->p[0][1];
-            if (dx*dx + dy*dy < best) { best = dx*dx + dy*dy; ref = so->z; }
-        }
-    }
-    for (int i = 0; i < r->count; i++) {
-        float z;
-        if (surface_z(r->p[i][0], r->p[i][1], ref, &z)) { ref = z; hits++; }
-        else if (getenv("OS_PATHLOG")) printf("path: sample %d (%.0f, %.0f) is over no track surface\n", i, r->p[i][0], r->p[i][1]);
-        r->p[i][2] = ref;
-    }
-    /* the tiles meet at an angle where a slope starts; round that off so the
-       camera does not jerk (the ROAD is not smoothed, only the camera) */
-    for (int pass = 0; pass < 3; pass++) {
-        float prev = r->p[r->count - 1][2], first = r->p[0][2];
-        for (int k = 0; k < r->count; k++) {
-            float cur = r->p[k][2];
-            float next = (k + 1 < r->count) ? r->p[k + 1][2] : first;
-            r->p[k][2] = 0.25f * prev + 0.5f * cur + 0.25f * next;
-            prev = cur;
-        }
-    }
-    printf("camera path: %d samples, %d of them over a track surface\n",
-           r->count, hits);
-}
-
-/*
- * WHAT AM I LOOKING AT?  The renderer records which piece owns every pixel,
- * so this is exact: the piece under the centre of the screen.
- */
-static void describe_under_crosshair(void)
-{
-    /* OS_INSPECT=x,y looks at that pixel of the picture instead of its middle */
-    int px = FB_W / 2, py = (int)g_cy;
-    if (getenv("OS_INSPECT") && sscanf(getenv("OS_INSPECT"), "%d,%d", &px, &py) == 2) {
-        if (px < 0) px = 0;
-        if (px >= FB_W) px = FB_W - 1;
-        if (py < 0) py = 0;
-        if (py >= FB_H) py = FB_H - 1;
-    } else { px = FB_W / 2; py = (int)g_cy; }
-    int id = zb[py * FB_W + px] > 0.0f ? idb[py * FB_W + px] : -1;          /* (no depth: nobody's, whatever idb says) */
-    if (id < 0 || !g_scene) {
-        printf("nothing under the crosshair (sky)\n");
-        fflush(stdout);
-        return;
-    }
-    const scene_object *so = (id < g_scene->count) ? &g_scene->obj[id]
-                                                   : &g_car[id - g_scene->count];
-    const mesh *mm = so->m;
-    if (id >= g_scene->count)
-        printf("\n(this is car model AUTO%02d)", so->v);
-    printf("\n--- under the crosshair ---\n"
-           "mesh V%d   record run %d   pos (%.0f, %.0f)   height %.0f   "
-           "heading %d/2048 (%.0f deg)   %d faces\n",
-           so->v, so->layer, so->x, so->y, so->z, so->t,
-           so->t * 360.0f / 2048.0f, mm->nface);
-    int seen[MAT_MAX] = { 0 };
-    for (int f = 0; f < mm->nface; f++) {
-        int mi = mm->material[f] / 16;
-        if (mi < 0 || mi >= MAT_MAX || seen[mi]) continue;
-        seen[mi] = 1;
-        printf("  material %d: routine %d (%s), rectangle %dx%d texels\n",
-               mi, g_mat[mi].type,
-               g_mat[mi].type == 16 ? "solid" :
-               g_mat[mi].type == 64 ? "cut-out" :
-               material_blends(g_mat[mi].type) ? "see-through" : "other",
-               g_mat[mi].su, g_mat[mi].sv);
-    }
-    fflush(stdout);
-}
-
-/* the camera's place on the path at parameter t (in samples) */
-static void path_at(const path *r, float t, float cam_height, camera *cam)
-{
-    int i0 = ((int)floorf(t) % r->count + r->count) % r->count;
-    int i1 = (i0 + 1) % r->count;
-    int i2 = (i0 + 3) % r->count;
-    float f = t - floorf(t);
-    cam->x = r->p[i0][0] + (r->p[i1][0] - r->p[i0][0]) * f;
-    cam->y = r->p[i0][1] + (r->p[i1][1] - r->p[i0][1]) * f;
-    cam->z = r->p[i0][2] + (r->p[i1][2] - r->p[i0][2]) * f + cam_height;
-    cam->yaw = atan2f(r->p[i2][1] - r->p[i0][1], r->p[i2][0] - r->p[i0][0]);
-}
-
-/*
- * How far the road reaches to the left and to the right of a point on it.
- *
- * The road is a chain of pieces exactly one road wide (seen from above, the
- * record-run-0 tiles of track 1 are a single file of them all the way round),
- * and each is turned to follow the road.  So the road's edges at a point are
- * simply the edges of the PIECE under it, measured across the direction of
- * travel -- no material numbers, no guessing where tarmac ends.  Only the
- * piece's corners near the road's own height count, so a barrier moulded
- * into the piece does not widen it.  `side` is the unit vector to the RIGHT.
- * Returns 0 if the point is not on a surface at all.
- */
-/*
- * Is (x, y) over one of this piece's faces, seen from above?  EVERY face, as
- * the game does it (0x1c09c walks the block's whole face list, quads through
- * 0x1c12c and triangles through 0x1c37a).  An earlier version counted only
- * near-level "floor" faces; that left the sloping kerb at the road's edge out
- * of the track, so the drivable area ended a kerb's width short of the wall
- * line -- an invisible wall just inside the real one, and a car that reached
- * it was dragged to the wall line and held there (Danik, track 4).
- */
-static int piece_covers(const scene_object *so, float x, float y)
-{
-    const mesh *mm = so->m;
-    float c = cosf(so->yaw), sn = sinf(so->yaw);
-    for (int f = 0; f < mm->nface; f++) {
-        int nc = mm->ncorner[f], pos = 0, neg = 0, ok = 1;
-        float p[4][3];
-        for (int k = 0; k < nc; k++) {
-            int vi = mm->idx[f][k];
-            if (vi < 0) { ok = 0; break; }
-            place(so, c, sn, &mm->vert[vi], p[k]);
-        }
-        if (!ok) continue;
-        for (int k = 0; k < nc; k++) {
-            const float *a = p[k], *b = p[(k + 1) % nc];
-            float cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-            if (cr > 0) pos++; else if (cr < 0) neg++;
-        }
-        if (!(pos && neg)) return 1;
-    }
-    return 0;
-}
-
-/*
- * WHAT IS UNDER THIS POINT -- the game's own search (0x11c00 -> 0x11ccc ->
- * 0x1c09c / 0x1bfc4), in the game's own order, because it stops at the FIRST
- * answer:
- *
- *   - the nine grid cells round the point, in the order of the table at
- *     0x1cec: its own, +x, -x, +z, -z, then the four corners;
- *   - in a cell, the pieces of RECORD RUN 0 in the order they are stored
- *     (run 0 is everything you can drive on, run 1 everything else);
- *   - a piece is looked at only if the point is inside its first block's
- *     bounding circle (the circle's centre is NOT turned with the piece --
- *     the game's own shortcut);
- *   - the point is turned into the piece's frame and tried three times: as
- *     it is, then 10 and 20 units along both axes, so a seam between pieces
- *     does not count as a gap;
- *   - the faces of the piece's first block in the order of ITS list, quads
- *     and triangles alike (the sloping kerb is track too).
- *
- * want_height == 0 is "am I on the track at all" (0x1c09c): any face will do.
- * Otherwise (0x1bfc4) the face must not be vertical, and the height is the
- * face's plane through one of its corners, worked out in whole numbers with
- * the face's stored normal:  corner height - (dx * Nx + dz * Nz) / Ny.
- *
- * Until 2026-10-11 the port took, of every drivable face over the point, the
- * one nearest the car's present height.  The game does no such thing.
- */
-static int g_under_obj;        /* the piece found */
-/* a point that falls between two faces is tried again a little further on: three times,
-   10 apart, in Screamer (0x11ccc); five times, 4 apart, in Screamer 2 (0x28db7) */
-static int   g_under_tries = 3;
-static float g_under_step = 10.0f;
-static float g_under_n[3];     /* its face's normal in world axes (x, y, up), as stored: not unit, either sign */
-
-/* the drivable pieces of each cell, in stored order, found once (the search used to go
-   through every piece of the track nine times) */
-static int   under_first[256 * 256 + 1];
-static int  *under_obj;
-static float *under_cos, *under_sin;
-static void under_index(void)
-{
-    static const scene *known;
-    int *const cell_first = under_first;
-    int *cell_obj = under_obj;
-    float *obj_cos = under_cos, *obj_sin = under_sin;
-    if (known != g_scene) {
-        known = g_scene;
-        cell_obj = malloc(sizeof(int) * (size_t)(g_scene->count + 1));
-        obj_cos = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
-        obj_sin = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
-        memset(under_first, 0, sizeof under_first);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int o = 0; o < g_scene->count; o++) {
-                const scene_object *so = &g_scene->obj[o];
-                if (so->layer != 0 || !so->m) continue;
-                int kx = ((int)so->x + 0x100000) >> 13, ky = ((int)so->y + 0x100000) >> 13;
-                if (kx < 0 || kx > 255 || ky < 0 || ky > 255) continue;
-                /* SCREAMER 2: the cell whose list the piece is IN, as the game walks them (0x28ce6) */
-                if (os_game() == 2) { kx = so->cell & 255; ky = so->cell >> 8; }
-                if (!pass) cell_first[ky * 256 + kx + 1]++;
-                else cell_obj[cell_first[ky * 256 + kx]++] = o;
-            }
-            if (!pass) for (int k = 0; k < 256 * 256; k++) cell_first[k + 1] += cell_first[k];
-            else { for (int k = 256 * 256; k > 0; k--) cell_first[k] = cell_first[k - 1]; cell_first[0] = 0; }
-        }
-        for (int o = 0; o < g_scene->count; o++) { obj_cos[o] = cosf(g_scene->obj[o].yaw); obj_sin[o] = sinf(g_scene->obj[o].yaw); }
-    }
-    under_obj = cell_obj; under_cos = obj_cos; under_sin = obj_sin;
-}
-
-static int track_under(float x, float y, int want_height, float *out)
-{
-    static const int cell[9][2] = { {0,0}, {1,0}, {-1,0}, {0,1}, {0,-1}, {1,1}, {-1,-1}, {1,-1}, {-1,1} };
-    if (!g_scene) return 0;
-    under_index();
-    const int *const cell_first = under_first, *const cell_obj = under_obj;
-    const float *const obj_cos = under_cos, *const obj_sin = under_sin;
-    int cx = ((int)x + 0x100000) >> 13, cy = ((int)y + 0x100000) >> 13;
-    for (int ci = 0; ci < 9; ci++) {
-        int kx = cx + cell[ci][0], ky = cy + cell[ci][1];
-        if (kx < 0 || kx > 255 || ky < 0 || ky > 255) continue;
-        for (int at = cell_first[ky * 256 + kx]; at < cell_first[ky * 256 + kx + 1]; at++) {
-            int o = cell_obj[at];
-            const scene_object *so = &g_scene->obj[o];
-            const mesh *mm = so->m;
-            float dx = x - so->x, dy = y - so->y;
-            float bx = dx - mm->bound_cx, by = dy - mm->bound_cz;
-            if (bx * bx + by * by > mm->bound_r * mm->bound_r) continue;
-            float c = obj_cos[o], sn = obj_sin[o];
-            float lx = dx * c + dy * sn, lz = -dx * sn + dy * c;        /* into the piece's frame */
-            for (int tries = 0; tries < g_under_tries; tries++, lx += g_under_step, lz += g_under_step)
-                for (int k = 0; k < mm->ncoll; k++) {
-                    int f = mm->coll[k];
-                    if (f < 0) continue;
-                    int nc = mm->ncorner[f], pos = 0, neg = 0, ok = 1;
-                    for (int j = 0; j < nc; j++) {
-                        int va = mm->idx[f][j], vb = mm->idx[f][(j + 1) % nc];
-                        if (va < 0 || vb < 0) { ok = 0; break; }
-                        const vec3 *a = &mm->vert[va], *b = &mm->vert[vb];
-                        float cr = (b->x - a->x) * (lz - a->z) - (b->z - a->z) * (lx - a->x);
-                        if (cr > 0) pos++; else if (cr < 0) neg++;
-                    }
-                    if (!ok || (pos && neg)) continue;
-                    g_under_obj = o;
-                    if (!want_height) return 1;
-                    int nx = (int)lroundf(mm->normal[f].x * 16384.0f);
-                    int ny = (int)lroundf(mm->normal[f].y * 16384.0f);
-                    int nz = (int)lroundf(mm->normal[f].z * 16384.0f);
-                    if (ny == 0) continue;
-                    const vec3 *v0 = &mm->vert[mm->idx[f][0]];
-                    int num = ((int)lx - (int)v0->x) * nx + ((int)lz - (int)v0->z) * nz;
-                    *out = so->z + v0->y + (float)(-num / ny);
-                    g_under_n[0] = (float)nx * c - (float)nz * sn;
-                    g_under_n[1] = (float)nx * sn + (float)nz * c;
-                    g_under_n[2] = (float)ny;
-                    return 1;
-                }
-        }
-    }
-    return 0;
 }
 
 /* SCREAMER 2's routines ask what is under a wheel (the hook for 0x28ce6, s2_sim.c): the
@@ -2014,90 +1534,6 @@ int s2p_ground(int only_whether, int x, int y, int *height, int normal[3], int *
     return 0;
 }
 
-static int on_track(float x, float y)
-{
-    if (!g_scene) return 1;
-    return track_under(x, y, 0, NULL);
-}
-
-/*
- * The tilt that lays a thing heading `yaw` flat on the face track_under() has
- * just found -- how the game stands an opponent (0x1cb9c) and a prop
- * (0x15240, 0x20880) on a slope: the face's stored normal is turned into the
- * thing's own frame and each of its two level parts, x pi / 46080 of the
- * normal's 16384 units, is an angle (1.117 x the slope).
- *
- * The port's lean is + when the RIGHT side is higher.  (-fy, fx) is the left,
- * and a road rising to the right has its normal leaning left; with the sign
- * the other way round the opponents leaned AGAINST every banked bend, at
- * twice the banking (Danik's screenshot: on two wheels at 45 degrees).
- */
-static void slope_tilt(float yaw, float *pitch, float *roll)
-{
-    float nx = g_under_n[0], ny = g_under_n[1], nz = g_under_n[2];
-    float len = sqrtf(nx * nx + ny * ny + nz * nz);
-    if (nz < 0.0f) len = -len;
-    if (len != 0.0f) { nx /= len; ny /= len; }
-    float fx = sinf(yaw), fy = -cosf(yaw);
-    *pitch = -1.117f * (nx * fx + ny * fy);
-    *roll  = 1.117f * (nx * -fy + ny * fx);
-}
-
-/*
- * Which side of each wall is the track on?  +1 = the side its normal points
- * away from... measured, not assumed: the track files have walls authored
- * both ways round.  Take the side that has track 200 units from the wall's
- * middle; if that does not decide it, the side the road's centre line is on.
- */
-static float g_wall_in[SCENE_MAX_WALL];
-
-static const scene_dir *nearest_dir(float x, float y);
-
-static void walls_prepare(void)
-{
-    int undecided = 0;
-    for (int i = 0; g_scene && i < g_scene->nwall; i++) {
-        const scene_wall *w = &g_scene->wall[i];
-        float nx = cosf(w->angle), ny = -sinf(w->angle);
-        int neg = on_track(w->x - nx * 200.0f, w->y - ny * 200.0f);
-        int pos = on_track(w->x + nx * 200.0f, w->y + ny * 200.0f);
-        if (neg != pos) { g_wall_in[i] = pos ? 1.0f : -1.0f; continue; }
-        const scene_dir *d = nearest_dir(w->x, w->y);
-        float side = d ? (d->x - w->x) * nx + (d->y - w->y) * ny : -1.0f;
-        g_wall_in[i] = side > 0.0f ? 1.0f : -1.0f;
-        undecided++;
-    }
-    if (g_scene)
-        printf("walls: %d segments, inside found from the track surface for %d, "
-               "from the centre line for %d\n", g_scene->nwall,
-               g_scene->nwall - undecided, undecided);
-}
-
-/* the nearest wall segment / road-direction point (0x120c0, modes 1 and 0) */
-static const scene_wall *nearest_wall(float x, float y)
-{
-    const scene_wall *best = NULL;
-    float bd = 1e30f;
-    for (int i = 0; g_scene && i < g_scene->nwall; i++) {
-        const scene_wall *w = &g_scene->wall[i];
-        float d = (w->x - x) * (w->x - x) + (w->y - y) * (w->y - y);
-        if (d < bd) { bd = d; best = w; }
-    }
-    return best;
-}
-
-static const scene_dir *nearest_dir(float x, float y)
-{
-    const scene_dir *best = NULL;
-    float bd = 1e30f;
-    for (int i = 0; g_scene && i < g_scene->ndir; i++) {
-        const scene_dir *w = &g_scene->dir[i];
-        float d = (w->x - x) * (w->x - x) + (w->y - y) * (w->y - y);
-        if (d < bd) { bd = d; best = w; }
-    }
-    return best;
-}
-
 /* for SCREAMER 2's routines (the hook for 0x2a371): the record of the road-centre point or
    wall segment nearest a place, as the track's file has it */
 /*
@@ -2141,9 +1577,6 @@ int s2p_nearest(int walls, int x, int y, float rec[7])
     }
     return 1;
 }
-
-static mesh g_shadow_mesh;
-static int  g_shadow_ok;
 static mesh car_mesh[7];
 static int  car_mesh_ok[7];
 
@@ -2253,7 +1686,6 @@ static void s2_race_read(void);
 /* the race: four cars, one of each team, the player's (car 0; OS_CAR=0..4 its model) last
    on the grid as the game puts it; the others drive themselves */
 static scene_object *g_s2_shadow[S2_CARS];
-static scene_object *shadow_new(const scene_object *owner);
 static int g_s2_mirror_on, g_s2_mirror_frame_ok = -1;      /* the mirror: on (R, OS_S2MIRROR); its frame's picture read */
 /* (the mirror's camera after the game's last two frames, and how far between them the
    picture is: it is drawn in between like everything else, or what it shows would move
@@ -2869,33 +2301,6 @@ static void s2_render(const camera *cam, const sky *sk)
     }
 }
 
-/* the path sample nearest a point -- "where on the lap am I?" */
-static int path_nearest(const path *r, float x, float y)
-{
-    int bi = 0;
-    float best = 1e30f;
-    for (int i = 0; i < r->count; i++) {
-        float dx = r->p[i][0] - x, dy = r->p[i][1] - y;
-        float d = dx * dx + dy * dy;
-        if (d < best) { best = d; bi = i; }
-    }
-    return bi;
-}
-
-/* ------------------------------------------------------------ the player */
-
-/*
- * The player's car.  s1_sim_drive.c is the game's own model of how it moves; what
- * follows is the part that ties it to the track, from the game as well:
- *
- *   ground      player_contact(): the four wheels on the drivable surface
- *               (0x11a30, 0x16698), found by track_under();
- *   walls       player_walls(): the body's four corners against the track's
- *               own wall segments (0x11e74, 0x11f98, 0x16b88, 0x16c90);
- *   camera      the view table's routines (0x19aa0...), see g_views.
- */
-#define CAR_SPECS_MAX  16
-
 static car_state     g_pc;
 /* the chase camera's own eased heading / pitch / lean / height (see chase_step) */
 static struct { float yaw, pitch, roll, height; int init; } g_chase;
@@ -2933,9 +2338,9 @@ typedef struct { float radius, slip, pace, x, y; int kind, flags; } marker;
 #define MARKERS_MAX 64
 static marker g_mark[MARKERS_MAX];
 static int    g_nmark, g_mark_at, g_mark_seen[MARKERS_MAX], g_mark_count;
-static int    g_laps;
-static float  g_progress;      /* player +0x680: how far round the race it is, see marker_progress() */
-static float  g_lap_time, g_last_lap, g_best_lap;
+int    g_laps;
+float  g_progress;      /* player +0x680: how far round the race it is, see marker_progress() */
+float  g_lap_time, g_last_lap, g_best_lap;
 
 /*
  * RECORDS, THE PLAYER'S NAME, WHAT IS UNLOCKED (build/decomp/records.c).
@@ -2954,17 +2359,17 @@ static float  g_lap_time, g_last_lap, g_best_lap;
  */
 typedef struct { float lap[5], total[5]; char lap_name[5][4], total_name[5][4]; int rpl[5]; } track_records;
 static struct { char name[4]; int level, seen, bullet, intro; track_records t[6]; } g_save;
-static int   g_reverse;
+int   g_reverse;
 /* 0x21e50: every time a race is set up -- the first time, PLAY AGAIN, the
    replay, the intro -- picture and sound come up from nothing in half a
    second (0x18e34 from 0 to 1 at 2 a second); 0x21d8c takes them down the
    same way when the race is left */
-static float g_fade_in = 0.0f;
-static int   g_intro;              /* this run is the intro: a race with nobody in it (OS_INTRO) */
+float g_fade_in = 0.0f;
+int   g_intro;              /* this run is the intro: a race with nobody in it (OS_INTRO) */
 /* the option word 0x1d270, as the cheats leave it (OS_CHEAT): 1 / 2 the
    second / third set of props, 4 the countdown stands still, 0x10 the picture
    is mirrored (and the steering with it), 0x20 it is upside down */
-static int   g_cheat;
+int   g_cheat;
 static float g_record_lap, g_record_shown;      /* 0x1d268 and the text at 0x1f88 */
 static float g_res_lap, g_res_total;            /* a finished race waiting to be entered */
 static int   g_res_pending, g_res_laps;
@@ -3067,34 +2472,15 @@ static void records_enter(int track)
  * 0x18e19, tested by the engine 0x18da0) and the race is over once the car
  * has rolled to a stop.
  */
-static float  g_total_time, g_timer = 15.0f, g_bonus_time = 50.0f;
-static int    g_clock_on, g_time_out, g_finished, g_race_on;
-static int    g_final_rank, g_game_over;
-static struct { int ready; float h[4], ground; float hc[4], cam_pitch, cam_roll; } g_contact;
-static int    g_total_laps = 3;        /* the game's option at 0x1d2ac, + 1 */
-/*
- * THE SPECIAL MODES (the game-mode word at 0x1d25c: 1 normal, 0x20 cone
- * carnage, 0x40 slalom; build/decomp/modes.c).  Both: the player alone on the
- * track (set-up 0x1311c / 0x1309c makes no opponents, and the race frames
- * 0x20350 / 0x203b4 update only the player), ONE lap (0x2a216 passes 0 for
- * the lap option), from the grid place of the last opponent (0x13ded), and the
- * time given at the line and the checkpoints is TRACK_DATA's fourth number,
- * "carnage", instead of bonus_time (0x1962f).
- *   cone carnage  props from MAPnCNG.SPL; every frame in which a new prop was
- *                 knocked over adds one second (0x18b50); PERFECT = all hit.
- *   slalom        props from MAPnSLA.SPL, gates from MAPnSLA.MRK (32 bytes:
- *                 radius, .., +0x10 seconds, +0x14 x, +0x1c y); driving
- *                 through a gate once adds its seconds and plays DOOR
- *                 (0x18b98); PERFECT = every gate and not one prop touched.
- * At the end (0x24204 / 0x241ac): "YOU MADE IT!" at y 90, "PERFECT!" at 120.
- */
-#define MODE_CONES  0x20
-#define MODE_SLALOM 0x40
-#define MODE_ATTACK 4
-static int    g_mode = 1, g_perfect, g_attack_won;
+float  g_total_time, g_timer = 15.0f, g_bonus_time = 50.0f;
+int    g_clock_on, g_time_out, g_finished, g_race_on;
+int    g_final_rank, g_game_over;
+struct contact g_contact;
+int    g_total_laps = 3;        /* the game's option at 0x1d2ac, + 1 */
+int    g_mode = 1, g_perfect, g_attack_won;
 static int    g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
 static float  g_end_clock, g_rpl_stray;
-static float  g_carnage_time = 20.0f;
+float  g_carnage_time = 20.0f;
 #define GATES_MAX 64
 static struct { float radius, x, y, seconds; int done; } g_gate[GATES_MAX];
 static int    g_ngate, g_gates_done;
@@ -3342,26 +2728,6 @@ static int path_track(const path *r, float x, float y, int from)
 static car_pose      g_ppose;
 static scene_object *g_pshadow;
 
-static scene_object *shadow_new(const scene_object *owner)
-{
-    if (!g_shadow_ok || g_ncar >= MAX_CARS || getenv("OS_NOSHADOWS")) return NULL;
-    scene_object *s = &g_car[g_ncar++];
-    memset(s, 0, sizeof *s);
-    s->m = &g_shadow_mesh;
-    s->radius = 1200.0f;
-    s->phase = -1;
-    s->zbias = 1.01f;
-    s->shadow_owner = owner;
-    return s;
-}
-
-static void shadow_follow(scene_object *s, const scene_object *car)
-{
-    if (!s || !car) return;
-    s->x = car->x; s->y = car->y; s->z = car->z + 4.0f;
-    s->yaw = car->yaw; s->pitch = car->pitch; s->roll = car->roll;
-}
-
 /*
  * THE BODY ON ITS SUSPENSION (0x168a4, drawn by 0x15c0c).  Each wheel has a
  * deflection, at most 18 units either way, that is kicked by the car's
@@ -3537,43 +2903,7 @@ static void smoke_dump(void)
  * response are off (each tests the state), and the shadow stays flat.
  */
 static struct { int on, bounces, view; float vy, height, pitch, roll, pitch_rate, roll_rate; } g_crash;
-static float g_race_clock;                       /* (defined with the race's clocks, further down) */
-
-/*
- * RUMBLE.  The port's own: the game of 1995 had nothing of the kind (its
- * controls only read the keyboard and the game port).  A controller has a
- * heavy, slow motor and a light, fast one; what the car goes through is
- * turned into strengths 0..1 for the two.
- *
- *   KNOCKS (rumble_kick: a strength held for a moment, then dying away)
- *     a wall            by the speed it cost: a scrape is a tremble, a square hit a thump
- *     the crash         both motors full as the car is thrown up, then each landing,
- *                       weaker every time
- *     another car       a short thud for every moment of contact
- *     a cone or sign    a tick, mostly the light motor
- *   WHAT GOES ON AS LONG AS IT LASTS (rumble_step)
- *     grass             the heavy motor, by the wheels on it and the speed, shuddering
- *                       with the same  (x + y) & 15  that jolts the wheels' heights
- *     skidding          the light motor, more the faster the car slides sideways
- *     locked wheels     both, lightly
- *     wheelspin off the line   mostly the light one
- *     a spin            the heavy one
- *
- * Nothing while a replay or the intro runs, once the race is over, or while
- * the race stands still (the question, the CD player).  OS_NORUMBLE=1 switches it off;
- * OS_RUMBLE_GAIN=x multiplies it; OS_RUMBLELOG=1 prints
- * what is sent.
- */
-static struct { float low, high, hold; } g_kick;
-static float g_rumble_low, g_rumble_high;
 static int g_s2_feel_finished;                   /* (Screamer 2: the player's car has finished -- s2_rumble_step) */
-
-static void rumble_kick(float low, float high, float seconds)
-{
-    if (low > g_kick.low) g_kick.low = low;
-    if (high > g_kick.high) g_kick.high = high;
-    if (seconds > g_kick.hold) g_kick.hold = seconds;
-}
 
 /* one 1/50 s step of the race */
 static void rumble_step(float dt)
@@ -3605,20 +2935,6 @@ static void rumble_step(float dt)
     low += g_kick.low; high += g_kick.high;
     g_rumble_low = low > 1.0f ? 1.0f : low;
     g_rumble_high = high > 1.0f ? 1.0f : high;
-}
-
-/* once a picture: `driving` is 0 whenever the player is not at the wheel */
-static void rumble_show(int driving)
-{
-    static int on = -1;
-    if (on < 0) on = !getenv("OS_NORUMBLE");
-    const int go = on && driving;
-    float gain = 1.0f;
-    if (getenv("OS_RUMBLE_GAIN")) gain = (float)atof(getenv("OS_RUMBLE_GAIN"));
-    if (!go) { g_kick.low = g_kick.high = g_kick.hold = 0.0f; g_rumble_low = g_rumble_high = 0.0f; }
-    controls_rumble(g_rumble_low * gain, g_rumble_high * gain);
-    if (getenv("OS_RUMBLELOG") && (g_rumble_low > 0.0f || g_rumble_high > 0.0f))
-        printf("rumble %.2fs  heavy %.2f  light %.2f\n", g_race_clock, g_rumble_low, g_rumble_high);
 }
 /*
  * RUMBLE IN SCREAMER 2 (the port's own, as Screamer's above: rumble_kick, rumble_show): the game had
@@ -4234,7 +3550,7 @@ static int s2_track_data(const char *file, int v[11])
 }
 
 /* TRACK_DATA in MAPnA.DTR: colour, camera_hi, bonus_time, carnage */
-static void track_data_load(const char *file)
+void track_data_load(const char *file)
 {
     FILE *f = fopen(file, "r");
     if (!f) return;
@@ -4289,8 +3605,6 @@ static void track_data_load(const char *file)
  * running order (0x20418, at the end of opponents_step).
  */
 #define OPP_MAX 9
-#define SPL_NODES_MAX 96
-typedef struct { int n, start; int32_t node[SPL_NODES_MAX][14]; } gspline;
 static gspline g_opp_spl[OPP_MAX + 1];
 static int     g_nopp_spl;
 
@@ -4338,7 +3652,7 @@ static int g_opp_livery[OPP_MAX];
 static car_pose g_opp_pose[OPP_MAX];
 static scene_object *g_opp_shadow[OPP_MAX];
 static int      g_nopp;
-static float    g_race_clock;        /* seconds since the cars were lined up */
+float    g_race_clock;        /* seconds since the cars were lined up */
 static int      g_player_rank = 1;                /* player +0x688 */
 static int      g_player_spl;                  /* which spline's start node is the player's place */
 static int      g_attack_slot;
@@ -4400,17 +3714,6 @@ static void opp_piece(const gspline *sp, int node, int half, float A[2], float B
         A[0] = (float)n[8]; A[1] = (float)n[9];
         B[0] = (float)m[5]; B[1] = (float)m[6];
         C[0] = (float)m[8]; C[1] = (float)m[9];
-    }
-}
-
-/* point and direction of travel on a piece */
-static void opp_curve(const float A[2], const float B[2], const float C[2], float u,
-                      float pos[2], float der[2])
-{
-    float w0 = (1.0f - u) * (1.0f - u) * 0.5f, w2 = u * u * 0.5f, w1 = 1.0f - w0 - w2;
-    for (int k = 0; k < 2; k++) {
-        pos[k] = A[k] * w0 + B[k] * w1 + C[k] * w2;
-        der[k] = (1.0f - u) * (B[k] - A[k]) + u * (C[k] - B[k]);
     }
 }
 
@@ -4585,7 +3888,7 @@ static void props_reset(void);
 static void sound_restart(void);
 
 /* line everybody up on the grid */
-static void race_restart(const path *r)
+void race_restart(const path *r)
 {
     g_race_clock = 0.0f;
     g_player_rank = g_nopp + 1;            /* 0x12c24: the player starts last ... */
@@ -6094,59 +5397,6 @@ static void dialog_draw(int tick)
     hud_text_centred(0x34, g_text[19], 0, 2);
     hud_text_centred(0x5c, g_text[20], 0, (g_dialog_sel == 0 && blink) ? 2 : 0xe);
     hud_text_centred(0x7a, g_text[21], 0, (g_dialog_sel == 1 && blink) ? 2 : 0xe);
-}
-
-/* ------------------------------------------- props and moving scenery */
-
-/* a list of MAPnDAT.DTR as rows of words, type prefixes still on */
-static int dtr_rows(const char *file, const char *section, char rows[][8][24], int max)
-{
-    FILE *f = fopen(file, "r");
-    if (!f) return 0;
-    char line[256];
-    int in = 0, n = 0;
-    while (fgets(line, sizeof line, f) && n < max) {
-        char *p = line;
-        while (*p == ' ' || *p == '\t') p++;
-        if (!in) { if (!strncmp(p, section, strlen(section))) in = 1; continue; }
-        if (!strncmp(p, "END_LIST", 8)) break;
-        if (*p == '*' || *p == '\r' || *p == '\n' || !*p) continue;
-        int k = 0;
-        memset(rows[n], 0, sizeof rows[n]);
-        for (char *tok = strtok(p, " \t\r\n"); tok && k < 8; tok = strtok(NULL, " \t\r\n"))
-            snprintf(rows[n][k++], 24, "%s", tok);
-        if (k) n++;
-    }
-    fclose(f);
-    return n;
-}
-
-static int splines_load(const char *file, gspline *out, int max)
-{
-    FILE *f = fopen(file, "rb");
-    int n = 0;
-    if (!f) return 0;
-    int32_t hdr[2];
-    while (n < max && fread(hdr, 4, 2, f) == 2) {
-        gspline *sp = &out[n];
-        if (hdr[0] < 1 || hdr[0] > SPL_NODES_MAX) break;
-        if (fread(sp->node, 56, (size_t)hdr[0], f) != (size_t)hdr[0]) break;
-        sp->n = hdr[0];
-        sp->start = (hdr[1] >= 0 && hdr[1] < hdr[0]) ? hdr[1] : 0;
-        n++;
-    }
-    fclose(f);
-    return n;
-}
-
-static int mesh_by_name(mesh *m, const char *gfxdir, const char *name)
-{
-    char file[600], up[24];
-    int i = 0;
-    for (; name[i] && i < 23; i++) up[i] = (char)toupper((unsigned char)name[i]);
-    up[i] = 0;
-    snprintf(file, sizeof file, "%s/%s.3DX", gfxdir, up);
-    return mesh_load(m, file) == 0;
 }
 
 /*

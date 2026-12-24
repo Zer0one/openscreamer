@@ -26,6 +26,11 @@ set(OS_SOURCES
   src/common/materials.c
   src/common/raster.c
   src/common/backdrop.c
+  src/common/path.c
+  src/common/track.c
+  src/common/splines.c
+  src/common/shadows.c
+  src/common/rumble.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
