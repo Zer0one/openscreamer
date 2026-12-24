@@ -31,6 +31,8 @@ set(OS_SOURCES
   src/common/splines.c
   src/common/shadows.c
   src/common/rumble.c
+  src/common/draw.c
+  src/common/draw_frame.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
