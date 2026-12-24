@@ -34,6 +34,10 @@ set(OS_SOURCES
   src/common/rumble.c
   src/common/draw.c
   src/common/draw_frame.c
+  src/screamer2/s2_world.c
+  src/screamer2/s2_draw.c
+  src/screamer2/s2_race.c
+  src/screamer2/s2_test.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c

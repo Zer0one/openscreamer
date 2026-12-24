@@ -1,0 +1,9 @@
+/* s2_test.h - Screamer 2's test reports: see s2_test.c */
+#ifndef OPENSCREAMER_S2_TEST_H
+#define OPENSCREAMER_S2_TEST_H
+
+#include "common/view.h"
+
+void shot_report(const char *ppm, const camera *cam);
+
+#endif
