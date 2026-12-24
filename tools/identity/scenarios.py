@@ -32,9 +32,9 @@ def race(n, reverse=False):
     return [f"build/dec/MAP{n}{'I' if reverse else ''}", str(n)]
 
 
-def pad(*buttons):
-    """Buttons pressed on the first pad, half a second each."""
-    return ''.join(f'{{button 0 {b} 1}}.{{button 0 {b} 0}}.' for b in buttons)
+def pad(*buttons, n=0):
+    """Buttons pressed on the first pad (or pad n), half a second each."""
+    return ''.join(f'{{button {n} {b} 1}}.{{button {n} {b} 0}}.' for b in buttons)
 
 
 # full throttle and the wheel held over again and again: walls, grass and the other cars
@@ -120,6 +120,22 @@ def screamer2():
                script=room + 'R..E..,E..,E..,E..E..,E..,,')
     yield dict(name='s2-multiplayer', about='what the network, the serial link and Battle say', args=SOFTWARE['256-low'],
                script=room + 'R..R..R..E..,D..E..,,X..D.E..,,E..,E..E..E..,,')
+    # two players on one machine (NOTES2 S2-12): MULTIPLAYER's first row; in the pages of the two halves each
+    # player's accelerate chooses -- Up and W, or button 0 of his pad
+    two = room + 'R..R..R..E..,E..,'
+    for p, args in PROFILES.items():
+        yield dict(name=f's2-two-race-{p}', about='two players: a lap by the robot, the end, RACE AGAIN (256-low), EXIT to the teams', args=args,
+                   env=dict(robot, OS_S2MTESTLAPS=1), short=p == '3dfx-metal',
+                   script=two + '{Up}..{W}..{Up}..{W}..,,{Up}..{W}..{Up}..{W}..,,,E..,,,,{wait 100}' + ('E..,,,,{wait 100}' if p == '256-low' else '') + 'R..E..,,,X..,')
+    for p in ('256-low', '256-high'):
+        yield dict(name=f's2-two-keys-{p}', about="two players by keys: every page's choices, the race, both players' view keys, pause, EXIT", args=PROFILES[p],
+                   short=p == '256-low',
+                   script=two + '{Right}..{D}..{D}..{Up}..{W}..,{Up}..{W}..,,{Right}..{A}..{Up}..{W}..,{Right}..{Up}..{D}..{W}..,,,R..E..,,,,'
+                   + '{+Up}{+W},,{A:1}{Right:1}{F3}..{F7}..{F4}..{F8}..{F1}..{F5}..{F2}{F6}{C}..{M}..{-Up}{-W}X..,D.D.D.E..,,,X..,')
+    yield dict(name='s2-two-pads', about='two players on two game controllers: the pages, the race, START on each, the rumble', args=SOFTWARE['256-low'],
+               script='{pad 2}' + two + pad(14) + pad(13, n=1) + pad(0) + pad(0, n=1) + ',' + pad(0) + pad(0, n=1) + ',,' + pad(14, n=1) + pad(0) + pad(0, n=1) + ','
+               + pad(0) + pad(0, n=1) + ',,,' + pad(0) + ',,,,{axis 0 5 32767}{axis 1 5 32767},,,{axis 0 0 20000}{axis 1 0 -20000}.{axis 0 0 0}{axis 1 0 0},'
+               + pad(6, n=1) + ',' + pad(6) + ',' + pad(0) + ',,{axis 0 5 0}{axis 1 5 0}' + pad(6) + 'D.D.D.E..,,,X..,')
     yield dict(name='s2-pad', about='menu and race on a game controller, its rumble', args=SOFTWARE['256-low'], short=True,
                script='{pad 1},.' + pad(0) + ',' + pad(0, 0) + ',' + pad(0) + ',' + (pad(0) + '.') * 6 + '{axis 0 5 32767},,,,{axis 0 0 20000}{axis 0 0 -9000}{wait 5}' + pad(6) + ',')
     yield dict(name='s2-threads', about="the robot with the triangles' second thread on", args=SOFTWARE['65k-high'] + race(3), end=20,
