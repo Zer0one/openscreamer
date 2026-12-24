@@ -39,6 +39,7 @@
 #include "screamer2/s2_menu_host.h"
 #include "screamer2/s2_menu_plain.h"
 #include "screamer2/s2_race.h"
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_sim.h"
 
 /* a part as the bridge runs it: what every part begins with, then Screamer 2's own */
@@ -68,6 +69,7 @@ static void sound(os_instance *game, int16_t *frames, int count)
 static void stop(os_instance *game)
 {
     os_flow_stop((os_flow *)game);
+    s2_race_order_end();                    /* an order is for one race: a game started again has none */
 }
 
 const os_engine s2_engine = {
@@ -90,14 +92,18 @@ int s2_part(int argc, char **argv)
             return 0;
         }
         char dir[64], num[16];
-        int track = getenv("OS_TRACK") ? atoi(getenv("OS_TRACK")) : 1;
+        int track;
         const int straight = getenv("OS_NOMENU") || getenv("OS_S2PHYS") || getenv("OS_S2ROBOT") || getenv("OS_S2SCRIPT") || getenv("OS_SNDWAV")
                           || getenv("OS_FRAMELOG") || getenv("OS_SNDLOG") || host_no_screen()
                           || (host_no_screen_asked() && !getenv("OS_S2MENU_SHOT"));
         const char *m3 = getenv("OS_S2MENU3D");
         if ((m3 && atoi(m3) != 0) || (!straight && !getenv("OS_S2PLAINMENU") && !(m3 && atoi(m3) == 0))) { s2_menu3d(); return 0; }
-        if (straight) { if (getenv("OS_FROM_RACE")) return 0; }
-        else { track = s2_menu(); if (!track) return 0; setenv("OS_FROM_MENU", "1", 1); }
+        if (straight) {                     /* no menu: the race makes its order from the options, and so is its track */
+            s2_race_order order;
+            if (getenv("OS_FROM_RACE")) return 0;
+            s2_race_order_from_options(&order);
+            track = order.track;
+        } else { track = s2_menu(); if (!track) return 0; }      /* (the menu has given its order) */
         if (track < 1 || track > 7) track = 1;
         snprintf(dir, sizeof dir, "build/dec/MAP%d", track);
         snprintf(num, sizeof num, "%d", track);

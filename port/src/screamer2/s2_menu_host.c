@@ -464,22 +464,20 @@ float s2_menu_elapsed(void)
 }
 int s2_menu_hundredths(void) { return (int)g_s2m_hundredths; }
 
-/* the menu's race (s2_menu.h s2_menu_race): the race part, as the plain menu starts it, and
-   back to the menu when it is left */
+/* the menu's race (s2_menu.h s2_menu_race, which has given the order): the race part, as the
+   plain menu starts it, and back to the menu when it is left */
 void s2_menu_race_go(int track)
 {
     char dir[64], num[16];
     if (track < 1 || track > 7) track = 1;
     snprintf(dir, sizeof dir, "build/dec/MAP%d", track);
     snprintf(num, sizeof num, "%d", track);
-    setenv("OS_FROM_MENU", "1", 1);
     os_go(3, dir, num);
 }
 
 /* the game's own menu, from its loop (0x38540) -- the port's first steps with it: OS_S2MENU3D=1 */
 int s2_menu3d(void)
 {
-    setenv("OS_S2MENU3D", "1", 1);      /* (its races know they are its: their results go back to it) */
     g_focal_x = GAME_FOCAL * (float)g_s; g_focal_y = GAME_FOCAL * (float)SY;
     if (!fb) fb = malloc(sizeof *fb * FB_MAXW * (FB_MAXH + TALL_ROWS));
     if (!zb) zb = malloc(sizeof(float) * FB_MAXW * (FB_MAXH + TALL_ROWS));

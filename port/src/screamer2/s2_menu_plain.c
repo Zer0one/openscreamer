@@ -18,8 +18,26 @@
 #include "common/text.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_menu_plain.h"
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
+
+/*
+ * THE ORDER for the race this menu starts.  The menu still writes what its lines say to the
+ * options, as before every race of its own until the order, and reads them back when it comes
+ * next: so far that is how it remembers them, and a league's later races are run by what the
+ * first ENTER wrote.  The order is therefore made from the options as they stand, which also
+ * gives it what the menu has no line for (the gearbox, the name).  Other games read some of the
+ * same names, and what a game leaves for the next one is ended for the three games together.
+ */
+static int s2_menu_order(int track)
+{
+    s2_race_order order;
+    s2_race_order_from_options(&order);
+    order.track = track;
+    s2_race_order_give(&order);
+    return track;
+}
 
 /* the league's next race: its track, the weather drawn, the others' level; the track's number */
 static int s2_champ_race(s2_champ_t *c)
@@ -35,7 +53,7 @@ static int s2_champ_race(s2_champ_t *c)
     snprintf(num, sizeof num, "%u", s2_race_seed); setenv("OS_S2SEED", num, 1);
     snprintf(num, sizeof num, "%d", c->league); setenv("OS_S2LEAGUE", num, 1);
     setenv("OS_S2GAME", "2", 1);
-    return track;
+    return s2_menu_order(track);
 }
 
 static void s2_menu_show(void)
@@ -340,7 +358,7 @@ int s2_menu(void)
                     champ->team = v[L_TEAM]; champ->model = v[L_CAR];
                     return s2_champ_race(champ);
                 }
-                return track + 1;
+                return s2_menu_order(track + 1);
             }
         }
         host_wait(8);

@@ -25,6 +25,7 @@
 #ifdef S2_REFERENCE
 #include "screamer2/routines/s2_exe.h"                     /* (the player's STARTL.EXE: the reference build's alone) */
 #endif
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_sim.h"
 #include "host/port.h"
 #include "common/sound.h"
@@ -711,11 +712,11 @@ static void s2_race_results_put(void)
    which 0x38540 copies back into the settings after the race; the race keeps the view in use
    as the player finishes, 0x201ee).  The race part takes it as the menu kept it, all but the
    mode and the times (0x130d10..0x130d2f: the race part's own set-up makes them, as 0x339e7
-   leaves them) and the laps (0x130d48: OS_LAPS, which is the record's, or a test's). */
+   leaves them) and the laps (0x130d48: the order's, which are the record's, or a test's). */
 static void s2_menu_race_record(void)
 {
     const s2_menu_kept_t *k = os_slot(9);
-    if (!k || !getenv("OS_FROM_MENU")) return;
+    if (!k || !s2_race_order_now()->from_menu) return;
     const uint8_t *m = k->mem - S2_BASE;
     memcpy(MP(0x130c48), m + 0x130c48, 0x130d10 - 0x130c48);
     memcpy(MP(0x130d30), m + 0x130d30, 0x130d48 - 0x130d30);
@@ -730,7 +731,7 @@ static void s2_menu_race_record(void)
 int s2_menu_detail(void)
 {
     const s2_menu_kept_t *k = os_slot(9);
-    if (!k || !getenv("OS_FROM_MENU")) return -1;
+    if (!k || !s2_race_order_now()->from_menu) return -1;
     int32_t d;
     memcpy(&d, k->mem + (0x130c54 - S2_BASE), sizeof d);
     return d < 0 ? 0 : d > 2 ? 2 : d;
@@ -742,7 +743,7 @@ int s2_menu_detail(void)
 static void s2_menu_race_records(uint8_t *r, uint32_t at, uint32_t size)
 {
     const s2_menu_kept_t *k = os_slot(9);
-    if (!k || !getenv("OS_FROM_MENU")) return;
+    if (!k || !s2_race_order_now()->from_menu) return;
     memcpy(MP(at), k->mem + (at - S2_BASE), size);
     if (r) memcpy(r, MP(at), size);
 }
@@ -1680,17 +1681,14 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         static const int settings[6] = { 2, 2, -1, 2, 2, 2 };
         I32(ENTRY(i)) = team[i]; I32(ENTRY(i) + 4) = model[i];
         I32(0x124574u + 4u * (uint32_t)i) = s2_dash_of(i);         /* (how far down view 6's scene goes: 0x13cbd) */
-        I32(ENTRY(i) + 0x0c) = i == s2_me && (!getenv("OS_S2AUTO") || atoi(getenv("OS_S2AUTO")));   /* (the game's menu: AUTOMATIC / MANUAL) */
+        I32(ENTRY(i) + 0x0c) = i == s2_me && s2_race_order_now()->player[0].automatic;   /* (the game's menu: AUTOMATIC / MANUAL) */
         for (uint32_t k = 0; k < 6; k++) I32(ENTRY(i) + 0x14 + 4 * k) = settings[k];
     }
     /* the player's own set-up (0x339e7 cases 0, 2, 4: the car screen's Custom 1-4, 0x1324e8;
        arcade always the standard one): the six of 0x128aa4[team][car][set-up], into the
        player's entry (0x327ed carries it to the player's car when there is a ghost) */
-    if ((s2_mode & (2 | 4 | 8)) && getenv("OS_S2SETUP")) {
-        int six[6];
-        if (sscanf(getenv("OS_S2SETUP"), "%d,%d,%d,%d,%d,%d", &six[0], &six[1], &six[2], &six[3], &six[4], &six[5]) == 6)
-            for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = six[k];
-    }
+    if ((s2_mode & (2 | 4 | 8)) && s2_race_order_now()->player[0].setup_given)
+        for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = s2_race_order_now()->player[0].setup[k];
     s2_menu_race_record();
     if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode;
     /* the CD's song (0x2e1f3): the one MISC.DTR's CD_TRACKS has for the track, round and round,
@@ -1698,7 +1696,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
        the attract race.  A race of the port's own menu has it on, at full volume.  (A replay
        starts the race again: the song goes on.) */
     {
-        const int from_menu = getenv("OS_FROM_MENU") && os_slot(9);
+        const int from_menu = s2_race_order_now()->from_menu && os_slot(9);
         if (!from_menu) I32(0x130d58) = I32(0x130d5c) = 0x7fff;     /* (no menu: both volumes full -- the pause screen and the
                                                                    CD player work with these two) */
         s2_dtr("build/dec/GAME/MISC.DTR", "CD_TRACKS", 0x11f0d8, 4, 4);
@@ -1711,7 +1709,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     }
     if (U32(0x130d10) & 0x80) I32(0x130d48) = 0;         /* (the attract race's record has no laps: 0x3c9ac leaves them as they
                                                             are, nought in the original there -- no car ever finishes) */
-    if ((U32(0x130d10) & 2) && getenv("OS_S2SEED")) s2_seed = (uint32_t)strtoul(getenv("OS_S2SEED"), NULL, 10);   /* (a league's race: the draw of its weather came first) */
+    if ((U32(0x130d10) & 2) && s2_race_order_now()->seed_given) s2_seed = (uint32_t)s2_race_order_now()->seed;   /* (a league's race: the draw of its weather came first) */
     /* the best times (0x339e7): the lists, which length of race, and this race's two to beat */
     {
         uint8_t *r = s2_records();
@@ -1727,7 +1725,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
             F32(0x130d18) = F32(0x12f32cu + (uint32_t)I32(0x130c4c) * 300u + (uint32_t)kind * 0x834u);
             FUN_00037e06(0x132fa5, 0, 0, 0, F32(0x130d18)); FUN_00037e06(0x132fb1, 0, 0, 0, F32(0x130d14));
         }
-        if (getenv("OS_S2NAME") && strlen(getenv("OS_S2NAME")) == 3) memcpy(s2_name, getenv("OS_S2NAME"), 4);   /* (the game's menu: the name entered) */
+        if (strlen(s2_race_order_now()->player[0].name) == 3) memcpy(s2_name, s2_race_order_now()->player[0].name, 4);   /* (the game's menu: the name entered) */
         for (int i = 0; i < ncars; i++) memcpy(MP(ENTRY(i) + 8), i == s2_me ? s2_name : "CPU", 4);   /* (0x339e7: the others "CPU", 0x110fd2) */
         I32(0x133054) = 0;
     }

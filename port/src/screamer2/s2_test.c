@@ -20,6 +20,7 @@
 #include "common/view.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_race.h"
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_sim.h"
 #include "screamer2/s2_world.h"
 #include "screamer2/s2_test.h"
@@ -44,12 +45,14 @@ static const char *s2_what(const scene_object *o, int *k)
 int s2_test_phys(int track)
 {
     static const int team[4] = { 0, 1, 2, 3 };
-    int model[4] = { 1, 2, 3, 0 };
-    if (getenv("OS_CAR")) { model[0] = (atoi(getenv("OS_CAR")) % 5 + 5) % 5; for (int t = 1; t < 4; t++) model[t] = (model[0] + t) % 4; }
+    const s2_race_order *order = s2_race_order_now();
+    int model[4];
+    model[0] = (order->player[0].car % 5 + 5) % 5;
+    for (int t = 1; t < 4; t++) model[t] = (model[0] + t) % 4;
     const char *keys = getenv("OS_S2KEYS") ? getenv("OS_S2KEYS") : "A";
     const int frames = atoi(getenv("OS_S2PHYS"));
     const int ncars = getenv("OS_S2CARS") ? atoi(getenv("OS_S2CARS")) : 1;
-    if (getenv("OS_DIFF")) s2_level = atoi(getenv("OS_DIFF")) < 0 ? 0 : atoi(getenv("OS_DIFF")) > 2 ? 2 : atoi(getenv("OS_DIFF"));   /* 0 pro, 1 normal, 2 rookie (the port starts in rookie) */
+    s2_level = order->difficulty < 0 ? 0 : order->difficulty > 2 ? 2 : order->difficulty;      /* 0 pro, 1 normal, 2 rookie */
     if (!s2_race_start(track, g_s2_cond, ncars, team, model)) { fprintf(stderr, "screamer 2: the race did not start\n"); return 1; }
     if (getenv("OS_S2AT")) { int x = 0, y = 0; float h = 0; sscanf(getenv("OS_S2AT"), "%d,%d,%f", &x, &y, &h); s2_put(0, x, y, h); }   /* a test: the car put somewhere, facing h */
     if (getenv("OS_S2AIR")) {                    /* a test: "height,speed,gap,turn": car 0 in the air, car 1 behind it

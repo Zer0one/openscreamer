@@ -76,6 +76,7 @@ set(OS_SOURCES
   src/screamer2/s2_world.c
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c
+  src/screamer2/s2_race_order.c
   src/screamer2/s2_race_setup.c
   src/screamer2/s2_engine.c
   src/screamer2/s2_test.c

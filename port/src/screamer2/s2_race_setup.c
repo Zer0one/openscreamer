@@ -23,6 +23,7 @@
 #include "common/view.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_race.h"
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_race_setup.h"
 #include "screamer2/s2_sim.h"
 
@@ -36,8 +37,8 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
     g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
     /* SCREAMER 2: MAP<track><L|H><look><colours> (0x2e676).  The look is the track's
        condition & 1 (see g_s2_cond; tracks 5 and 7 have look 0 only); colours 1 = 256.
-       OS_COND=0..2 until there is a menu to choose it. */
-    g_s2_cond = getenv("OS_COND") ? atoi(getenv("OS_COND")) : 0;
+       The race's order says the condition (OS_COND=0..2 without a menu). */
+    g_s2_cond = s2_race_order_now()->condition;
     if (g_s2_cond < 0 || g_s2_cond > 2) g_s2_cond = 0;
     if (g_s2_cond == 1 && (track == 5 || track == 7)) g_s2_cond = 0;      /* (they have no look 1) */
     /* the track's set is the DETAIL's, not the picture's size (0x2e676): L only at detail 0,

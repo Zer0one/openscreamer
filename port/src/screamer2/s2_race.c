@@ -38,6 +38,7 @@
 #include "screamer2/s2_hud_attract.h"
 #include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
+#include "screamer2/s2_race_order.h"
 #include "screamer2/s2_race_setup.h"
 #include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
@@ -45,42 +46,37 @@
 
 void s2_race_begin(int track, const char *gfxdir)
 {
-    if (getenv("OS_LAPS")) s2_laps = atoi(getenv("OS_LAPS")) > 0 ? atoi(getenv("OS_LAPS")) : 3;
+    const s2_race_order *order = s2_race_order_now();      /* what this race is told (s2_race_order.h) */
+    s2_laps = order->laps > 0 ? order->laps : 3;
     g_s2_track = track; g_s2_end_t = 0.0f; g_s2_end_sel = 0;
     s2_attract_start();
     /* the cars as the menu gives them (0x339e7): the player's team (0 until there is a menu)
        and its car -- every team's choice starts as car 1 (0x32d53) -- and the others the
        next teams and the next cars round, of four */
-    int model[S2_CARS] = { 1, 2, 3, 0 };
-    if (getenv("OS_CAR")) {
-        model[0] = (atoi(getenv("OS_CAR")) % 5 + 5) % 5;
-        for (int t = 1; t < S2_CARS; t++) model[t] = (model[0] + t) % 4;
-    }
+    int model[S2_CARS];
+    model[0] = (order->player[0].car % 5 + 5) % 5;
+    for (int t = 1; t < S2_CARS; t++) model[t] = (model[0] + t) % 4;
     int n = getenv("OS_S2CARS") ? atoi(getenv("OS_S2CARS")) : S2_CARS;
     if (n < 1 || n > S2_CARS) n = S2_CARS;
     /* the kind of game (0x339e7): time attack is the player and the ghost, by day; a free
        run the player alone */
-    if (getenv("OS_S2GAME")) s2_mode = atoi(getenv("OS_S2GAME"));
-    if (getenv("OS_S2GHOST")) s2_ghost_on = atoi(getenv("OS_S2GHOST")) != 0;
+    s2_mode = order->mode;
+    s2_ghost_on = order->ghost;
     if (s2_mode == 4) n = 2;
     if (s2_mode == 8) n = 1;
     /* the player's team, and the others the next teams round (0x339e7); in the championship's
        fourth league every other car is its team's fifth */
-    int team[S2_CARS] = { 0, 1, 2, 3 };
-    if (getenv("OS_TEAM")) for (int t = 0; t < S2_CARS; t++) team[t] = (atoi(getenv("OS_TEAM")) + t) & 3;
+    int team[S2_CARS];
+    for (int t = 0; t < S2_CARS; t++) team[t] = (order->player[0].team + t) & 3;
     if (s2_mode == 2) {
         n = S2_CARS;
-        if (getenv("OS_S2LEAGUE") && atoi(getenv("OS_S2LEAGUE")) == 3) for (int t = 1; t < S2_CARS; t++) model[t] = 4;
+        if (order->league == 3) for (int t = 1; t < S2_CARS; t++) model[t] = 4;
     }
-    if (getenv("OS_S2ENTRIES") && getenv("OS_FROM_MENU")) {     /* (the game's menu: the cars its record has, 0x339e7) */
-        const char *p = getenv("OS_S2ENTRIES");
-        int cnt = 0, used = 0;
-        if (sscanf(p, "%d%n", &cnt, &used) == 1 && cnt >= 1 && cnt <= S2_CARS) {
-            int ok = 1, tm[S2_CARS], md[S2_CARS];
-            p += used;
-            for (int t = 0; t < cnt && ok; t++) { ok = sscanf(p, "%d %d%n", &tm[t], &md[t], &used) == 2 && tm[t] >= 0 && tm[t] < 4 && md[t] >= 0 && md[t] < 5; p += used; }
-            if (ok) { n = cnt; for (int t = 0; t < cnt; t++) { team[t] = tm[t]; model[t] = md[t]; } }
-        }
+    if (order->entrants >= 1 && order->entrants <= S2_CARS) {   /* (the game's menu: the cars its record has, 0x339e7) */
+        int ok = 1;
+        for (int t = 0; t < order->entrants; t++)
+            ok = ok && order->entrant[t].team >= 0 && order->entrant[t].team < 4 && order->entrant[t].car >= 0 && order->entrant[t].car < 5;
+        if (ok) { n = order->entrants; for (int t = 0; t < n; t++) { team[t] = order->entrant[t].team; model[t] = order->entrant[t].car; } }
     }
     s2_attack_plan(track, team, model);
     for (int t = 0; t < n && g_ncar < MAX_CARS; t++) {
@@ -184,7 +180,7 @@ void s2_race_begin(int track, const char *gfxdir)
             }
         }
     }
-    if (getenv("OS_DIFF")) s2_level = atoi(getenv("OS_DIFF")) < 0 ? 0 : atoi(getenv("OS_DIFF")) > 2 ? 2 : atoi(getenv("OS_DIFF"));   /* 0 pro, 1 normal, 2 rookie (the port starts in rookie) */
+    s2_level = order->difficulty < 0 ? 0 : order->difficulty > 2 ? 2 : order->difficulty;      /* 0 pro, 1 normal, 2 rookie */
     /* the sound: the game's own calls are answered by the port's mixer (s2_sim.c) */
     s2_sound_start(track);
     volumes_apply(1.0f);
@@ -400,7 +396,7 @@ static int s2_race_key(viewer *v, int k)
                 s2_champ()->nres = s2_results(s2_champ()->res);
                 s2_champ()->report = 1;
             }
-            if (!s2_replaying() && getenv("OS_S2MENU3D") && getenv("OS_FROM_MENU")) s2_race_results_keep();   /* (the game's menu: the race's result as ENTER is, 0x47e75) */
+            if (!s2_replaying() && s2_race_order_now()->own_menu) s2_race_results_keep();   /* (the game's menu: the race's result as ENTER is, 0x47e75) */
             s2_replay_take(pick == 0);
             if (pick == 0 || (pick == 1 && s2_mode != 2)) s2_race_again();     /* (a league's race: CONTINUE, to the report) */
             return 1;
@@ -587,7 +583,7 @@ int s2_race(int argc, char **argv)
     }
 
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
-    if (g_s2_on && getenv("OS_S2MENU3D") && getenv("OS_FROM_MENU") && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
+    if (g_s2_on && s2_race_order_now()->own_menu && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
     if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */
         s2_champ_t *c = s2_champ();
         c->nres = s2_results(c->res);
@@ -598,8 +594,8 @@ int s2_race(int argc, char **argv)
     /* (the window stays for the next part) */
     snd_close();
     /* started from the menu and left (not by closing the window): back to it */
-    if (getenv("OS_FROM_MENU") && !g_window_closed && !getenv("OS_DEMO")) {
-        unsetenv("OS_FROM_MENU");
+    if (s2_race_order_now()->from_menu && !g_window_closed && !getenv("OS_DEMO")) {
+        s2_race_order_done();
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(1, NULL, NULL);                  /* the menu next */
     }

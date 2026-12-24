@@ -476,33 +476,55 @@ static int s2m_resume;                 /* the menu's loop is to go on after its 
 static void s2_menu_keep(void);
 /*
  * THE MENU'S RACE (0x2b2a8 after 0x339e7 has made the race's record).  The race is the port's
- * other part, with a fresh block of its own: what the record says goes to it (the settings it
- * starts from, as the plain menu gives them), the menu's block and tables are kept, and the
+ * other part, with a fresh block of its own: what the record says goes to it as the race's
+ * order (s2_race_order.h), the menu's block and tables are kept, and the
  * part is left; the menu comes back to its loop just after this call (s2_menu_run).
  */
 static void s2_menu_race(void)
 {
     char v[32];
     const uint32_t me = 0x130c58;                        /* (entry 0: the player's -- 0x339e7) */
-    snprintf(v, sizeof v, "%d", I32(0x130c4c) + 1); setenv("OS_TRACK", v, 1);
-    snprintf(v, sizeof v, "%d", I32(0x130c50)); setenv("OS_COND", v, 1);
-    snprintf(v, sizeof v, "%d", I32(0x130d4c)); setenv("OS_DIFF", v, 1);
-    snprintf(v, sizeof v, "%d", getenv("OS_S2MTESTLAPS") ? atoi(getenv("OS_S2MTESTLAPS")) : I32(0x130d48)); setenv("OS_LAPS", v, 1);   /* (OS_S2MTESTLAPS: a test) */
-    snprintf(v, sizeof v, "%u", s2_seed); setenv("OS_S2SEED", v, 1);   /* (the random numbers as 0x339e7 left them: a league's race) */
-    snprintf(v, sizeof v, "%d", U32(0x130d10) & 0xff); setenv("OS_S2GAME", v, 1);
-    snprintf(v, sizeof v, "%d", I32(me)); setenv("OS_TEAM", v, 1);
-    snprintf(v, sizeof v, "%d", I32(me + 4)); setenv("OS_CAR", v, 1);
-    snprintf(v, sizeof v, "%d", I32(me + 0xc)); setenv("OS_S2AUTO", v, 1);
-    snprintf(v, sizeof v, "%.3s", (const char *)MP(me + 8)); setenv("OS_S2NAME", v, 1);
-    if (getenv("OS_S2MLOG")) printf("menu: the race: track %s, condition %d, level %d, laps %d, mode 0x%x, team %d car %d, automatic %d, %s\n",
-                                    getenv("OS_TRACK"), I32(0x130c50), I32(0x130d4c), I32(0x130d48), U32(0x130d10), I32(me), I32(me + 4), I32(me + 0xc), v);
-    {   /* the cars as the record has them: count, then team and model each (OS_S2ENTRIES) */
-        char e[96]; int at = snprintf(e, sizeof e, "%d", I32(0x130c48));
-        for (int i = 0; i < I32(0x130c48) && i < 4; i++)
-            at += snprintf(e + at, sizeof e - (size_t)at, " %d %d", I32(0x130c58 + 0x2c * (uint32_t)i), I32(0x130c58 + 0x2c * (uint32_t)i + 4));
-        setenv("OS_S2ENTRIES", e, 1);
-        if (getenv("OS_S2MLOG")) printf("menu: the race's cars: %s; damage %d, 0x130d64 %d, detail %d, 0x130c64 %d\n", e, I32(0x130d54), I32(0x130d64), I32(0x130c54), I32(0x130c64));
+    s2_race_order order;
+    s2_race_order_from_options(&order);                  /* (what the record has no word for: the ghost, a test's own set-up) */
+    order.track = I32(0x130c4c) + 1;
+    order.condition = I32(0x130c50);
+    order.difficulty = I32(0x130d4c);
+    order.laps = getenv("OS_S2MTESTLAPS") ? atoi(getenv("OS_S2MTESTLAPS")) : I32(0x130d48);   /* (OS_S2MTESTLAPS: a test) */
+    order.seed = s2_seed; order.seed_given = 1;          /* (the random numbers as 0x339e7 left them: a league's race) */
+    order.mode = (int)(U32(0x130d10) & 0xff);
+    order.players = order.mode & 0x40 ? 2 : 1;           /* (two players: the record's first two entries, 0x339e7 case 3) */
+    for (int p = 0; p < order.players; p++) {
+        const uint32_t e = me + 0x2c * (uint32_t)p;
+        order.player[p].team = I32(e);
+        order.player[p].car = I32(e + 4);
+        order.player[p].automatic = I32(e + 0xc) != 0;
+        snprintf(order.player[p].name, sizeof order.player[p].name, "%.3s", (const char *)MP(e + 8));
     }
+    order.entrants = I32(0x130c48);                      /* the cars as the record has them: team and model each */
+    for (int i = 0; i < I32(0x130c48) && i < S2_ORDER_CARS; i++) {
+        order.entrant[i].team = I32(me + 0x2c * (uint32_t)i);
+        order.entrant[i].car = I32(me + 0x2c * (uint32_t)i + 4);
+    }
+    order.own_menu = 1;
+    s2_race_order_give(&order);
+    if (getenv("OS_S2MLOG")) {
+        printf("menu: the race: track %d, condition %d, level %d, laps %d, mode 0x%x, team %d car %d, automatic %d, %s\n",
+               order.track, I32(0x130c50), I32(0x130d4c), I32(0x130d48), U32(0x130d10), I32(me), I32(me + 4), I32(me + 0xc), order.player[0].name);
+        printf("menu: the race's cars: %d", order.entrants);
+        for (int i = 0; i < order.entrants && i < S2_ORDER_CARS; i++) printf(" %d %d", order.entrant[i].team, order.entrant[i].car);
+        printf("; damage %d, 0x130d64 %d, detail %d, 0x130c64 %d\n", I32(0x130d54), I32(0x130d64), I32(0x130c54), I32(0x130c64));
+    }
+    /*
+     * STILL WRITTEN TO THE OPTIONS, as before every race of this menu until the order: the five
+     * of its values whose names another game reads.  Screamer 2 reads none of them from there
+     * any more.  Screamer's options page starts from the level and the laps -- and what a game
+     * leaves for the next one is ended for the three games together, not here.
+     */
+    snprintf(v, sizeof v, "%d", order.track); setenv("OS_TRACK", v, 1);
+    snprintf(v, sizeof v, "%d", order.condition); setenv("OS_COND", v, 1);
+    snprintf(v, sizeof v, "%d", order.difficulty); setenv("OS_DIFF", v, 1);
+    snprintf(v, sizeof v, "%d", order.laps); setenv("OS_LAPS", v, 1);
+    snprintf(v, sizeof v, "%d", order.player[0].car); setenv("OS_CAR", v, 1);
     FUN_000331dc();                                       /* (the port's: the settings file written before every race,
                                                               not only as the menu ends -- a window closed in a race
                                                               loses nothing) */
