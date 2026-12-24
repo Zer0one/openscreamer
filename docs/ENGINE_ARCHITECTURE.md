@@ -208,10 +208,13 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 | `port/src/launcher/` | Game choice, options, the CONTROLS page; standalone only |
 
 **In place since stage A1** (24 December 2026), for the files that existed; the old names are in
-[FILE_NAMES.md](FILE_NAMES.md). **Stage A2** (same day) moved the contents of `main.c` into them, but for
-`main` and `session`: the split of `session`'s loop is what is left of it. Three places still know more than one
-game: `common/draw_frame.c` calls the scene walk of the running game, `screamer/s1_menu.c` has the launcher's
-pages in Screamer's menu loop, and `session`.
+[FILE_NAMES.md](FILE_NAMES.md). **Stage A2** (same day) moved the contents of `main.c` into them and
+divided `session`'s race loop by game: `main.c` keeps `main` and a `session` that calls the part of the game in
+hand. Each game has `<game>_engine.c` (its parts: a menu or a race), and Screamer and Screamer 2 have
+`<game>_race_setup.c` (a race made ready) and the race's flow in `<game>_race.c`; Rally's flow was in `sr_race.c`
+already. Two places still know more than one game: `common/draw_frame.c` calls the scene walk of the running
+game, and Screamer's menu loop shows the launcher's two pages. What those pages say and do is in
+`launcher/launcher_pages.c`; the loop, the room of letters, the music and the keys are Screamer's menu's.
 
 A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
 the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files

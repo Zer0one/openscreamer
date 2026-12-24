@@ -158,7 +158,8 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
-port/src/main.c      main() and session(): the order of the parts, the race loop of Screamer and Screamer 2
+port/src/main.c      main() and session(): the parts one after another, each the part of the game in hand
+                     (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`)
 port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
                      (what came from main.c and where it is: the second table of `docs/FILE_NAMES.md`)
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
