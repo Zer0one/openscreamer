@@ -164,7 +164,6 @@ port/src/sound.c music.c fmchip.c nuked/   mixer, HMI music player, OPL chip (Nu
 port/src/controls.c  keys, CONTROLS.CFG, game controllers: what each player holds (SDL)
 port/src/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
 port/src/port.c      one-program glue, directories, containers, Windows differences
-port/src/mister.[ch] the MiSTer core's side, behind MISTER_HYBRID
 port/attic/          dead first versions, kept as a record only
 ```
 
@@ -303,6 +302,8 @@ use `SDL_RENDER_DRIVER=software`); GitHub release `v<version>`, pre-release whil
 its own CLAUDE.md), taking this source as a submodule. Branch `mister` is kept equal to
 `main`: work on either, fast-forward the other. The FM chip is in the framework
 (`~/Hybrid_MiSTer`, host version 10, jtopl); there only `fmchip.c` is replaced.
+**In this fork the MiSTer host is archived** (24 December 2026): tag `archive/mister`, not in `main`;
+what it needs to come back is in `docs/ENGINE_ARCHITECTURE.md` 3.6.
 
 
 ## macOS fork follow-up (2026-11-15)

@@ -27,9 +27,6 @@
 #include <string.h>
 #include "controls.h"
 #include "rally_control_sampler.h"
-#ifdef MISTER_HYBRID
-#include "mister.h"
-#endif
 #include "port.h"
 
 static void pad_find(void);
@@ -205,9 +202,6 @@ static int pads_wanted(void)
 
 static void pad_find(void)
 {
-#ifdef MISTER_HYBRID
-    mister_pad_mapping();                               /* MISTER: the core's joystick as a game controller */
-#endif
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) return;
     for (int p = 0; p < pads_wanted(); p++)
         for (int i = 0; !g_pad[p] && i < SDL_NumJoysticks(); i++)
@@ -471,17 +465,8 @@ static SDL_Keycode button_key(int button)
     }
     if (!g_menu) return 0;
     switch (button) {
-#ifdef MISTER_HYBRID
-    /* MISTER: in menus the OSD's Menu OK / Menu Back, which the core's
-       joystick has as two buttons of their own (mister.c) */
-    case SDL_CONTROLLER_BUTTON_LEFTSTICK:  return SDLK_RETURN;
-    case SDL_CONTROLLER_BUTTON_RIGHTSTICK: return SDLK_ESCAPE;
-    case SDL_CONTROLLER_BUTTON_MISC1:      return SDLK_RETURN;    /* (the core's own Menu OK / Back buttons) */
-    case SDL_CONTROLLER_BUTTON_PADDLE1:    return SDLK_ESCAPE;
-#else
     case SDL_CONTROLLER_BUTTON_A:          return SDLK_RETURN;
     case SDL_CONTROLLER_BUTTON_B:          return SDLK_ESCAPE;
-#endif
     case SDL_CONTROLLER_BUTTON_DPAD_UP:    return SDLK_UP;
     case SDL_CONTROLLER_BUTTON_DPAD_DOWN:  return SDLK_DOWN;
     case SDL_CONTROLLER_BUTTON_DPAD_LEFT:  return SDLK_LEFT;

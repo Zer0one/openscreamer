@@ -30,7 +30,7 @@
  * .3DX prop in MAP1L was measured: max 189 vertices / 144 faces per UNR object,
  * 128 / 89 for the props, and a few blocks can stack in one file.  The previous
  * 20000/8000 made each mesh ~400 KB, which is 76 MB for the 192 UNR objects and
- * would never fit a MiSTer.  1024/1024 is ~30 KB per mesh.
+ * would never fit a small machine.  1024/1024 is ~30 KB per mesh.
  */
 #define MESH_MAX_VERT 3072   /* the menus' track maps: Screamer 1's AMAP5 needs 2337, Screamer 2's AMAP4-VS 2599 */
 #define MESH_MAX_PARTS 16

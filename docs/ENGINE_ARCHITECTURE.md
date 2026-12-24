@@ -125,9 +125,10 @@ Battle has computer cars and its own result; Screamer 2's has two cars, no mirro
 - **Mapped.** Tied to `main.c`'s window, picture or helpers: the 15 Rally host headers
   (`rally_viewer.h`, `rally_menu.h`, `rally_host.h`, `rally_effects.h` ...), which is all of
   Rally's flow, drawing and sound glue.
-- **Read.** A second host exists: upstream's MiSTer core (`mister.c`, 519 lines), reached
-  through `MISTER_HYBRID` conditionals (40 lines in `main.c`, 13 in `port.c`). It refuses the
-  fork's Rally, 65K and 3Dfx editions and cannot be built or tested on this machine.
+- **Read.** At `dd35aba` a second host existed: upstream's MiSTer core (`mister.c`, 519 lines), reached
+  through `MISTER_HYBRID` conditionals (40 lines in `main.c`, 13 in `port.c`). It refused the
+  fork's Rally, 65K and 3Dfx editions and could not be built or tested on this machine. It is now in
+  the tag `archive/mister` only.
 
 ### 2.5 What makes the three unequal
 
@@ -191,7 +192,8 @@ The only code that includes SDL or a system header:
 - the one loop: inputs, Frame, present, Sound.
 
 Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
-dummy video driver and test switches), later `libretro`. The MiSTer host is decision 3.
+dummy video driver and test switches), later `libretro`, and `mister` if the archived host comes back
+(3.6).
 
 ### 3.4 Folders and names
 
@@ -241,6 +243,39 @@ becomes part of `sim` under another name.
   out of it as its results; the globals become the instance. Large, and to be done last, when
   the other two have shown the pattern.
 - **Launcher.** Separated from Screamer's `menu_run`. Medium.
+
+### 3.6 What a MiSTer host needs
+
+**Read** in the tag `archive/mister` (`mister.c`, `mister.h` and the places that called them), so
+that the host layer (A3) and the contract (A4) leave room for its return. Nothing here was run: the
+hardware is not available. The Libretro host needs most of it too.
+
+| Need | How the archived host had it |
+| --- | --- |
+| **Picture in a buffer, no GPU** | Palette numbers, one byte a pixel, and 256 colours of 0xRRGGBB beside them; no window, texture or renderer. The fork's `os_pixel` has 32 bits since the 65K colours: a 256-colour edition must still be able to give bytes and a palette, or the host pays a conversion on every pixel. |
+| **Sizes** | 320 x 200, 320 x 240, 640 x 200, 640 x 240, for a 15 kHz screen. Artwork is not stretched: 240 rows show more of the scene (`g_tall`), 640 columns use the high set with every second row left out (`g_yd`). The size can change while the program runs, and the host gives the distance of the instruments from the top and bottom edge (0 to 24 rows). `OS_TALL` and `OS_WIDE` still try these sizes; both stay in the shared code. |
+| **Hand-over and timing** | One picture for each field of the screen, 59.64 a second; the host waits for the field, not the engine. An option locks to every second field. Copying may be left to the second thread, so the engine must not draw on a picture until the host has given the buffer back. |
+| **Clock** | Milliseconds counted in fields, so that a picture is one field of game time however long it took. The one clock of A3 covers it if the host supplies it. |
+| **Sound** | 44100 Hz stereo, mixed by the program. The music chip is in the FPGA: the host takes the register writes of `fmchip_write`, each with its place inside the block being mixed (in 44.1 kHz frames), and a loudness; the software chip is then silent. |
+| **Input and rumble** | One controller with named buttons, analog steering, throttle and brake. Menu confirm and back are buttons of their own, apart from accelerate and brake. Rumble has off, on and strong (1.75 times). |
+| **Options and messages from outside** | Picture size, rumble, cheats (some are switches, some act once) and the rate lock come from the core's own menu and can change at any picture; the host is told which game runs, to hide the lines of the other. The game is chosen before the program starts. Missing or damaged files must be reported as a short text, and the program ends with a code the launcher reads: end, choose again, start again. |
+| **32-bit ARM, two processors** | `long` and pointers of 32 bits, `long double` of 53: the ordered sums of Screamer 2 and Rally keep `-fno-fast-math`, the rest was built with `-O3 -marm -ffast-math`. The triangle filler's second thread runs on the processor the main thread is not on. Budget: 16.7 ms a picture, all included. |
+| **Memory and start** | Few and small buffers: the memory bus is shared by both processors and was the limit, more than the sums. Files come from an SD card, so only what is needed is unpacked at the start. |
+| **State between parts** | SDL is linked into the program, so putting *all* data back between a menu and a race would break it: the build renamed the port's own data sections and restored those only. With the state as an instance (A6) this is not needed. |
+
+What it switched off, and why:
+
+- 640 x 400 and ULTRA detail: the machine cannot fill them in time.
+- Rally, 65K colours, 3Dfx: added by this fork and never built or measured there. The first two can be
+  tried; the third needs a GPU.
+- The first page with the choice of the game, the frames-a-second counter, the resolution setting: the
+  core's own menu has them.
+- A far plane that came nearer when a picture was late was tried and left off, because distant objects
+  came and went.
+
+Kept in the shared code, because they help every host: filling by two threads in lanes, the filling
+loop without divisions in a row, the quick path for the track's pieces, the palette fades, the small mesh
+limits, the sound device at 44100 Hz, the shorter start check of the files.
 
 ## 4. The Libretro decision, looked at again
 
@@ -365,11 +400,11 @@ correction that is ported, since upstream has published nothing after the merge 
    launcher's, Screamer's and Rally's menus, a coroutine only inside Screamer 2's engine for its own
    menu. **Decided: yes.**
 2. **Upstream.** Corrections carried one at a time instead of full merges. **Decided: yes.**
-3. **The MiSTer host.** It is upstream's, cannot be built or tested here, and refuses the fork's
-   Rally, 65K and 3Dfx editions; its 53 conditional places in `main.c` and `port.c` would be
+3. **The MiSTer host.** It was upstream's, could not be built or tested here, and refused the fork's
+   Rally, 65K and 3Dfx editions; its 53 conditional places in `main.c` and `port.c` would have been
    moved blind. Either keep it compiling, untested and at risk, or archive it under a tag and
    take it out of `main`, as was done for Screamer 4x4. **Decided: archive, under the tag
-   `archive/mister`; it can come back as a host folder.**
+   `archive/mister`; it can come back as a host folder** (3.6 says what it needs).
 4. **Order.** A0 to A4 before Screamer 2's two players and the CONTROLS page. **Decided: yes.**
 
 Still open from before, and not needed until A4: where the core's adapter lives. With hosts as

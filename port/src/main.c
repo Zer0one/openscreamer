@@ -13,8 +13,7 @@
  * now used for one thing only: the path the camera drives along.)
  *
  * Software rasteriser on a 320x200 framebuffer -- the original's low-res mode,
- * and what a MiSTer hybrid core wants (ARM makes a framebuffer, FPGA scans it
- * out).  The window is 4:3 and the projection carries an aspect correction, so
+ * and a plain framebuffer any host can show.  The window is 4:3 and the projection carries an aspect correction, so
  * geometry is undistorted on a modern display; see ASPECT below.
  */
 
@@ -55,12 +54,7 @@ static player_input g_player[OS_PLAYERS];       /* what each player's controls k
 /* every event loop gets the game controller's buttons as keys (controls.c), and F5 -- the
    frames a second, on every screen -- is taken here (poll_event) */
 static int poll_event(SDL_Event *e);
-#ifdef MISTER_HYBRID
-static void tall_follow(void);          /* MISTER: once a picture, the core's Resolution option */
-#define SDL_PollEvent(e) (tall_follow(), poll_event(e))
-#else
 #define SDL_PollEvent(e) poll_event(e)
-#endif
 
 
 /*
@@ -75,8 +69,8 @@ static void tall_follow(void);          /* MISTER: once a picture, the core's Re
 static int FB_W = 320, FB_H = 200;
 static int g_s = 1;                /* 1 low, 2 high */
 /*
- * A WIDE PICTURE (the MiSTer core's 640x200 and 640x240; OS_WIDE=1 tries it
- * anywhere): twice the columns, the same rows.  The artwork is the game's
+ * A WIDE PICTURE (640x200 and 640x240, sizes of the archived MiSTer host;
+ * OS_WIDE=1): twice the columns, the same rows.  The artwork is the game's
  * high set (g_s = 2, as for 640x400) and everything flat is still worked
  * out in that set's own pixels; g_yd = 2 says that the screen has only every
  * second ROW of it, and the few routines that put a pixel down (hud_put,
@@ -89,17 +83,15 @@ static int g_yd = 1;
 #define ART_H (200 * g_s)
 #define SY    (g_s / g_yd)         /* screen rows to one row of the 320 x 200 layout */
 /*
- * A TALLER PICTURE (the MiSTer core's 320x240; OS_TALL=1 tries it anywhere).
+ * A TALLER PICTURE (320x240, a size of the archived MiSTer host; OS_TALL=1).
  * The game's artwork is all made for 200 rows and none of it is stretched:
  * g_tall is the extra rows (0 or 40) and g_oy how far down the flat thing
  * being drawn is put -- the middle for whole-screen pictures and menus (the
  * default), LAY_TOP / LAY_BOT for what belongs at an edge of the race's
- * screen: as far in from it as the player's HUD margins say (the MiSTer
- * core's HUD (Top) / HUD (Bottom), 0..24 rows, followed every picture; 10
- * without the core), a television's edge being what it is.
+ * screen: as far in from it as g_hud_top / g_hud_bot say (10 rows),
+ * a television's edge being what it is.
  * The 3D view has all the rows.  The picture's memory is always 40 rows more
- * than it needs, so that the height can change while the program runs
- * (tall_follow).
+ * than it needs, so that the height can change while the program runs.
  */
 static int g_tall, g_oy;
 /* The DOS 3Dfx race mode has square pixels, 640x480. Its flat assets remain
@@ -172,9 +164,9 @@ static int       g_have_smg;
 static const scene *g_scene;
 static uint32_t g_pal[256];   /* MAPn.COL, scaled to 8 bits */
 /*
- * THE PICTURE IS EIGHT BITS A PIXEL (2026-10-16, for the MiSTer: the 32-bit picture and its
- * pixels' palette numbers beside it moved twice the memory, and the memory, which the two
- * processors share, was what a picture's time went to).  fb holds palette numbers, as the
+ * THE PICTURE IS EIGHT BITS A PIXEL (2026-10-16: the 32-bit picture and its
+ * pixels' palette numbers beside it moved twice the memory, and on a small ARM the memory, which
+ * the two processors share, was what a picture's time went to).  fb holds palette numbers, as the
  * game's own screen did, and is shown through a palette: g_pal, or g_show_src where a picture
  * is shown through another (Screamer 2's menu: g_s2m_hw).  The game's fades of the whole
  * picture -- to black, to a colour -- are the palette's as it is shown (show_palette), as they
@@ -430,47 +422,15 @@ static int sky_load(sky *s, const char *path)
  */
 static jmp_buf *g_next_part;           /* where os_go() jumps back to: the loop in main() */
 
-#ifdef MISTER_HYBRID
-/* MISTER: "update the texture, clear, copy, present" is one call (show_picture:
-   the picture and its palette to the core, at the next field) */
-#define SDL_RenderClear(r)                ((void)0)
-#define SDL_RenderCopy(r, t, a, b)        ((void)0)
-#define SDL_RenderPresent(r)              ((void)0)
-#endif
-
-/* MISTER: where a picture's time goes, for the log (mister.c).  0 the game's
-   own work is done, 1 sky and clearing, 2 the scene worked out, 5 and filled;
-   then the rest (3). */
-#ifdef MISTER_HYBRID
-#define MISTER_MARK(k) mister_mark(k)
-#else
-#define MISTER_MARK(k) ((void)0)
-#endif
 
 static SDL_Window *sys_window(SDL_Renderer **ren)
 {
     SDL_Window *win = os_slot(0);
     if (!win) {
-#ifdef MISTER_HYBRID
-        SDL_SetHint("SDL_MISTER_VSYNC", "1");            /* MISTER: a picture is shown once a field */
-        SDL_SetHint("SDL_MISTER_VIDEO_FORMAT", "INDEX8"); /* MISTER: and is the palette's numbers (fb) */
-#endif
         if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return NULL; }
         /* 4:3, as 320x200 was always meant to be shown; resizable, letterboxed */
-#ifdef MISTER_HYBRID
-        /* MISTER: the window is the core's screen, as big as the picture (its
-           size picks the video mode) */
-        win = SDL_CreateWindow("OpenScreamer", 0, 0, FB_W, FB_H, 0);
-#else
         win = SDL_CreateWindow("OpenScreamer", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                960, 720, SDL_WINDOW_RESIZABLE);
-#endif
-#ifdef MISTER_HYBRID
-        /* MISTER: no renderer -- the picture goes straight to the window's
-           surface (mister_show(), in the place of SDL_UpdateTexture below) */
-        SDL_Renderer *r = (SDL_Renderer *)win;
-        if (!win) fprintf(stderr, "no picture: %s\n", SDL_GetError());
-#else
         int driver=-1;
         if(os_gpu_backend_available(os_backend())) {
             const char *name=os_backend()==OS_BACKEND_OPENGL?"opengl":"metal";
@@ -488,7 +448,6 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
             printf("display: %s, vsync %s\n", info.name,
                    (info.flags & SDL_RENDERER_PRESENTVSYNC) ? "on" : "NOT given by the driver");
         if (r) SDL_RenderSetLogicalSize(r, 960, 720);
-#endif
         os_slot_set(0, win); os_slot_set(1, r);
     }
     if (ren) *ren = os_slot(1);
@@ -497,21 +456,13 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
 
 static SDL_Texture *sys_texture(int w, int h)
 {
-#ifdef MISTER_HYBRID
-    if (os_slot(0)) {                                   /* MISTER: the screen follows the picture's size */
-        int ww = 0, wh = 0;
-        SDL_GetWindowSize(os_slot(0), &ww, &wh);
-        if (ww != w || wh != h) SDL_SetWindowSize(os_slot(0), w, h);
-    }
-    return os_slot(0);                                  /* (there is no texture) */
-#endif
     SDL_Texture *tex = os_slot(2);
     int tw = 0, th = 0;
     if (tex) SDL_QueryTexture(tex, NULL, NULL, &tw, &th);
     if (tex && (tw != w || th != h)) { SDL_DestroyTexture(tex); tex = NULL; }
     if (!tex && os_slot(1)) {
         tex = SDL_CreateTexture(os_slot(1), SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
-#if SDL_VERSION_ATLEAST(2, 0, 12) && !defined(MISTER_HYBRID)
+#if SDL_VERSION_ATLEAST(2, 0, 12)
         if (tex && os_renderer()) {
             if (SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest))
                 fprintf(stderr, "display: nearest presentation unavailable: %s\n", SDL_GetError());
@@ -524,19 +475,14 @@ static SDL_Texture *sys_texture(int w, int h)
 }
 
 /* the picture (`rows` of fb's width from `pixels`) to the screen, through the palette as shown
-   (show_palette); the fades asked for are put back after it.  The PC: through 32 bits into the
-   texture.  MISTER: the numbers and the palette to the core (mister_show). */
+   (show_palette); the fades asked for are put back after it.  Through 32 bits into the
+   texture. */
 static void show_pixels(SDL_Texture *tex, const os_pixel *pixels, int rows)
 {
     const uint32_t *const pal = show_palette();
-#ifdef MISTER_HYBRID
-    (void)tex;
-    mister_show(os_slot(0), pixels, pal, FB_W, rows);
-#else
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
     for (int i = 0; i < FB_W * rows; i++) rgb[i] = show_pixel(pixels[i], pal);
     SDL_UpdateTexture(tex, NULL, rgb, FB_W * (int)sizeof(uint32_t));
-#endif
     g_show_fade = 1.0f; g_show_to_k = 0.0f;
 }
 #define show_picture(tex) show_pixels((tex), fb, FB_H)
@@ -666,19 +612,10 @@ static void res_init(void)
         for (int k = 0; k < 6; k++) key[k] = g_cfg_key[k];
         controls_init(key);
     }
-#ifdef MISTER_HYBRID
-    /* MISTER: the resolution is the core's OSD option, not the settings file's */
     int wide = 0;
-    if (mister_on()) { g_tall = (mister_res_mode() & 1) ? TALL_ROWS : 0; wide = mister_res_mode() >> 1; }
-#else
-    int wide = 0;
-#endif
     if (getenv("OS_TALL")) g_tall = atoi(getenv("OS_TALL")) ? TALL_ROWS : 0;
     if (getenv("OS_WIDE")) wide = atoi(getenv("OS_WIDE")) != 0;
     int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : launcher_res();
-#ifdef MISTER_HYBRID
-    hi = 0;                                  /* MISTER: there is no high resolution -- the machine cannot fill it */
-#endif
     if (hi) { g_tall = 0; wide = 0; }
     if (wide) {
         /* (the high set's flat artwork must be there) */
@@ -737,52 +674,6 @@ static void lens_set(int behind, float focal)
 }
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
 static SDL_Texture *g_s2m_tex;                       /* (... and its picture while it runs) */
-#ifdef MISTER_HYBRID
-static int g_in_race;                                /* a race (or the intro) is set up and running */
-static void race_art_load(void);
-/* MISTER: the core's Resolution option is followed at once, wherever the
-   program is (called once a picture, before anything is drawn) */
-static void tall_follow(void)
-{
-    static int quiet = -1;
-    if (quiet < 0) quiet = getenv("OS_TALL") != NULL || getenv("OS_WIDE") != NULL || !mister_on();   /* (a test's fixed size) */
-    if (mister_on()) {                               /* the HUD margins, every picture: a change shows at once */
-        mister_hud_margins(&g_hud_top, &g_hud_bot);
-        mister_menu_mask(quiet ? g_tall || g_s2m_band : mister_res_mode() & 1, os_game());
-    }
-    if (quiet || !fb || (g_s == 2 && g_yd == 1)) return;
-    const int tall = (mister_res_mode() & 1) ? TALL_ROWS : 0;
-    const int wide = mister_res_mode() >> 1;
-    if (g_s2m_tex && wide == (g_yd == 2)) {          /* Screamer 2's menu: only the black rows round it */
-        if (tall / 2 != g_s2m_band) { mister_show_wait(); g_s2m_band = tall / 2; g_s2m_tex = sys_texture(FB_W, FB_H + 2 * g_s2m_band); }
-        return;
-    }
-    if (tall == g_tall && wide == (g_yd == 2)) return;
-    mister_show_wait();                              /* (the last picture may still be on its way out) */
-    if (wide != (g_yd == 2)) {
-        /* the width is another set of artwork: the menu begins again in it,
-           a race loads its flat pictures again and goes on */
-        if (!g_in_race) {
-            if (g_argv && g_next_part)
-                os_go(g_argc, g_argc > 1 ? g_argv[1] : NULL, g_argc > 2 ? g_argv[2] : NULL);
-            return;
-        }
-        if (wide && !os_exists(os_game() == 2 ? "build/dec/GAME1/GAMEH.FNT" : "build/dec/GAME/GAMEH.FNT")) return;
-        g_s = wide ? 2 : 1; g_yd = wide ? 2 : 1;
-        FB_W = 320 * g_s; FB_H = 200 + g_tall;
-        g_clip[1] = FB_W;
-        lens_set(os_game() != OS_GAME_RALLY, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
-        race_art_load();
-    }
-    FB_H += tall - g_tall;
-    g_tall = tall;
-    LAY_MID();
-    g_vh = FB_H; g_cy = EYE_LINE * (float)FB_H;
-    g_clip[3] = FB_H;
-    { const uint8_t black = pal_near(0); for (int i = 0; i < FB_W * FB_H; i++) { fb[i] = black; zb[i] = 0.0f; idb[i] = -1; } }
-    sys_texture(FB_W, FB_H);                         /* the window's size is the core's video mode */
-}
-#endif
 
 /* a whole-screen picture (200 rows) put in the middle of the screen */
 static void pic_put(const uint8_t *pic, int scene)
@@ -878,8 +769,8 @@ static void sky_paint(const float yaw, const float pitch, const float roll,
      * and row -- is a straight-line function of the screen's x and y: it is
      * worked out at the start of each row and stepped along it in whole
      * numbers (16 bits of fraction).  (It was floating point, two floors and
-     * a remainder for every pixel: fifteen milliseconds a picture on the
-     * MiSTer.)
+     * a remainder for every pixel: fifteen milliseconds a picture on a
+     * small ARM.)
      */
     const os_pixel ground = g_ground_colour >= 0 ? (os_pixel)g_ground_colour : pal_near(COL_GROUND);
     const int w = s->w, h = s->h, pow2 = (w & (w - 1)) == 0;
@@ -1481,8 +1372,8 @@ typedef uint32_t __attribute__((may_alias)) depth_bits;       /* a depth read as
  * A TRIANGLE TO FILL, with everything the filling needs to know about the
  * object it came from.  While a scene is drawn (render_frame) the triangles
  * are only listed, in order, and filled by TWO threads, each with rows of
- * its own (see the list, below) -- the MiSTer has two processors and a
- * picture's time is mostly filling.  A row is filled by one thread only, in
+ * its own (see the list, below) -- a picture's time is mostly
+ * filling, and even a small ARM has two processors.  A row is filled by one thread only, in
  * the list's order, so the picture is the same as from one thread.
  */
 typedef struct {
@@ -1525,7 +1416,7 @@ static os_pixel high_blend565(os_pixel under, unsigned index, const uint16_t pal
     if (index >= 48 && index < 64) return os_pixel565(os_brighten565(c, index & 15));
     return os_pixel565(os_mix565(c, os_pack565(g_high565_to[index]), index & 15));
 }
-static void raster_job(const tri_job *j, int rows, int counted);
+static void raster_job(const tri_job *j, int rows);
 static void raster_list(const tri_job *j);
 
 static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
@@ -1623,12 +1514,11 @@ static void rally_raster_columns(const tri_job *j, int rows)
     }
 }
 
-static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bit (y & 7) set = this caller fills row y */
+static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set = this caller fills row y */
 {
     if (j->soft_face) { rally_raster_columns(j,rows); return; }
     const material *const m = j->m;
     const int id = j->id;
-    (void)counted;
     const float ax = j->ax, ay = j->ay, bx = j->bx, by = j->by, cx = j->cx, cy = j->cy;
 
     float area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
@@ -1657,9 +1547,6 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
         const int c1 = fmaxx - 0.5f >= (float)maxx ? maxx : ifloor(fmaxx - 0.5f);
         if (c0 > c1) return;
     }
-#ifdef MISTER_HYBRID
-    if (counted) mister_tris++; else mister_helper_cnt[0]++;
-#endif
     const float ia = j->ia, ib = j->ib, ic = j->ic;
     float inv = 1.0f / area;
     const int keyed = (m->type == 64 || m->type == 256);
@@ -1675,7 +1562,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
     const float zbias = (keyed ? 1.002f : m->type == 160 ? 0.998f : 1.0f) * j->zbias;
 
     /*
-     * The loop.  (2026-10-11, for the MiSTer's ARM, where it took over half of
+     * The loop.  (2026-10-11, for a small ARM, where it took over half of
      * a picture's time: nothing is divided or tested per row any more.)
      *  - 1/z, u/z and v/z are straight-line functions of the screen's x and y:
      *    their two slopes are worked out once a triangle;
@@ -1732,10 +1619,6 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
         if (!(xa <= (float)maxx && xb >= (float)minx)) continue;
         const int xs = xa <= (float)minx ? minx : iceil(xa), xe = xb >= (float)maxx ? maxx : ifloor(xb);
         if (xs > xe) continue;
-#ifdef MISTER_HYBRID
-        if (counted) { mister_pixels += xe - xs + 1; mister_rows++; }    /* MISTER: for the speed line of the log */
-        else { mister_helper_cnt[2] += xe - xs + 1; mister_helper_cnt[1]++; }
-#endif
         const float fx = (float)xs + 0.5f - ax, fy = py - ay;
         float iz = ia + fx * diz + fy * dizy;
         float uz = ua + fx * duz + fy * duzy, vz = va + fx * dvz + fy * dvzy;
@@ -1958,10 +1841,9 @@ static int     g_tri_n, g_tri_listing;
  * soon as it is listed, while this thread still works the scene out; when
  * this thread has listed them all it takes lanes too.  So the work is shared
  * out by itself, however busy the helper's processor is with other things
- * (on the MiSTer it has the audio and the copying of pictures to the core).
+ * (the audio, say).
  */
 #define LANES    8
-Uint64 g_helper_time[2];                         /* the helper's time painting the backdrop, and filling */
 static int g_lanes = 4;                          /* how many are in use: OS_LANES (2, 3, 4 or 8) */
 static const unsigned char g_lane_rows[9][8] = { {0}, {0xff}, {0x55, 0xaa}, {0x49, 0x92, 0x24}, {0x11, 0x22, 0x44, 0x88}, {0}, {0}, {0}, {1, 2, 4, 8, 16, 32, 64, 128} };
 #define ROWS_ALL 0xff
@@ -1975,7 +1857,6 @@ typedef struct {
        depths (it has nothing else to do while the first triangles are being
        worked out): 1 = asked for, 2 = done */
     SDL_atomic_t before;
-    SDL_atomic_t show;                   /* MISTER: a finished picture to hand over first (mister_show_later) */
     float yaw, pitch, roll, focal_x, focal_y;
     const sky *backdrop;
 } tri_helper;
@@ -2004,7 +1885,7 @@ static void frame_clear(float yaw, float pitch, float roll, const sky *s, float 
  * once both threads are at it each takes two, and one that runs out takes
  * what the other lets go of between its turns.
  */
-static int lane_work(tri_helper *h, int counted, int most)
+static int lane_work(tri_helper *h, int most)
 {
     const int n = SDL_AtomicGet(&h->listed);
     int least = n;
@@ -2029,7 +1910,7 @@ static int lane_work(tri_helper *h, int counted, int most)
         if (!ngot) continue;
         const int some = 8;                              /* (short turns: when the other thread comes for lanes it does not wait long) */
         const int to = from + some < n ? from + some : n;
-        for (int i = from; i < to; i++) raster_job(&h->list[i], (int)rows, counted);
+        for (int i = from; i < to; i++) raster_job(&h->list[i], (int)rows);
         for (int k = 0; k < ngot; k++) { SDL_AtomicSet(&h->at[got[k]], to); SDL_AtomicUnlock(&h->lane[got[k]]); }
         return 1;
     }
@@ -2047,26 +1928,15 @@ static int lanes_done(tri_helper *h)
 static int tri_helper_run(void *arg)
 {
     tri_helper *h = arg;
-#ifdef MISTER_HYBRID
-    mister_second_cpu();
-#endif
     for (;;) {
         SDL_SemWait(h->wake);
-#ifdef MISTER_HYBRID
-        if (SDL_AtomicGet(&h->show)) { mister_show_job(); SDL_AtomicSet(&h->show, 0); }
-#endif
         if (!SDL_AtomicGet(&h->busy)) continue;
-        Uint64 t0_ = SDL_GetPerformanceCounter();
         if (SDL_AtomicGet(&h->before) == 1) {
             frame_clear(h->yaw, h->pitch, h->roll, h->backdrop, h->focal_x, h->focal_y);
             SDL_AtomicSet(&h->before, 2);
         }
-        g_helper_time[0] += SDL_GetPerformanceCounter() - t0_;
         for (;;) {
-            t0_ = SDL_GetPerformanceCounter();
-            const int did_ = lane_work(h, 0, SDL_AtomicGet(&h->closed) ? (g_lanes + 1) / 2 : g_lanes);
-            if (did_) { g_helper_time[1] += SDL_GetPerformanceCounter() - t0_; continue; }
-            if (0) continue;
+            if (lane_work(h, SDL_AtomicGet(&h->closed) ? (g_lanes + 1) / 2 : g_lanes)) continue;
             if (lanes_done(h)) break;
             if (SDL_AtomicGet(&h->closed)) SDL_CPUPauseInstruction();      /* the other thread is at the last of it */
             else SDL_SemWait(h->wake);                                     /* more will be listed */
@@ -2195,25 +2065,17 @@ static void raster_flush(void)
     if (os_renderer()) { glide_flush(); return; }
     tri_helper *h = tri_helper_get();
     if (!h) {
-        for (int i = 0; i < g_tri_n; i++) raster_job(&g_tri[i], ROWS_ALL, 1);
+        for (int i = 0; i < g_tri_n; i++) raster_job(&g_tri[i], ROWS_ALL);
         g_tri_n = 0;
         return;
     }
     if (!SDL_AtomicGet(&h->busy)) return;                /* nothing was listed, nothing asked for */
-#ifdef MISTER_HYBRID
-    mister_stat[0] += g_tri_n; for (int k = 0; k < g_lanes; k++) mister_stat[1] += SDL_AtomicGet(&h->at[k]) * 8 / g_lanes;
-    mister_stat[2] += SDL_AtomicGet(&h->before) == 1;
-#endif
     SDL_AtomicSet(&h->listed, g_tri_n);
     SDL_AtomicSet(&h->closed, 1);
     SDL_SemPost(h->wake);
     while (SDL_AtomicGet(&h->before) == 1) SDL_CPUPauseInstruction();
     while (!lanes_done(h))
-        if (!lane_work(h, 1, (g_lanes + 1) / 2)) { SDL_CPUPauseInstruction();
-#ifdef MISTER_HYBRID
-            mister_stat[3]++;
-#endif
-        }
+        if (!lane_work(h, (g_lanes + 1) / 2)) SDL_CPUPauseInstruction();
     SDL_SemWait(h->done);
     g_tri_n = 0;
 }
@@ -2226,7 +2088,7 @@ static void raster_list(const tri_job *j)
         if (!g_tri_listing) glide_flush();
         return;
     }
-    if (!g_tri_listing) { raster_job(j, ROWS_ALL, 1); return; }
+    if (!g_tri_listing) { raster_job(j, ROWS_ALL); return; }
     if (g_tri_n == TRI_LIST) raster_flush();
     g_tri[g_tri_n++] = *j;
     tri_helper *h = tri_helper_get();
@@ -2770,7 +2632,7 @@ static void draw_object(const scene_object *so, int id, int pass,
     float c = piece && !g_rally_paint_world ? piece_cos[id] : cosf(so->yaw);
     float sn = piece && !g_rally_paint_world ? piece_sin[id] : sinf(so->yaw);
     /*
-     * THE TRACK'S PIECES, QUICKLY (2026-10-11, for the MiSTer: a triangle cost
+     * THE TRACK'S PIECES, QUICKLY (2026-10-11: on a small ARM a triangle cost
      * four microseconds before it was even filled).  A piece has no wheels,
      * no suspension, no tilt and no reflections, so:
      *  - a face turned away is dropped FIRST, by its normal and the eye's
@@ -3524,7 +3386,6 @@ static void render_scene(const camera *cam, const sky *s)
         g_anim_clock = (int)(atof(getenv("OS_ANIMCLOCK")) * 65535.0);
         mesh_animate_all(g_anim_clock);
     }
-    MISTER_MARK(0);
     {
         const int want = getenv("OS_LANES") ? atoi(getenv("OS_LANES")) : 4;
         g_lanes = (want == 2 || want == 3 || want == 8) ? want : 4;
@@ -3543,7 +3404,6 @@ static void render_scene(const camera *cam, const sky *s)
         } else
             frame_clear(cam->yaw, cam->pitch, cam->roll, s, g_focal_x, g_focal_y);
     }
-    MISTER_MARK(1);
     view_setup(cam);
     if (!g_scene) { raster_flush(); return; }
     g_tri_listing = 1;
@@ -3551,7 +3411,6 @@ static void render_scene(const camera *cam, const sky *s)
     g_rally_paint_world = os_game()==OS_GAME_RALLY && g_rally_race_projection!=RALLY_PROJECT_OFF;
     if (g_rally_paint_world) rally_draw_world(cam);
     else draw_legacy_scene(cam);
-    MISTER_MARK(2);
     raster_flush();
     g_tri_listing = 0;
     /* The last column stays black in the STRT3FX pictures, seen in DOSBox-X. */
@@ -3559,7 +3418,6 @@ static void render_scene(const camera *cam, const sky *s)
         for (int y = 0; y < g_vh; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
     g_rally_paint_world = 0;
     if (g_show_edges) draw_guides();
-    MISTER_MARK(5);
 }
 
 static void s2_env_slide(const camera *cam);
@@ -3567,32 +3425,7 @@ static void render_frame(const camera *cam, const sky *s)
 {
     g_tiemark = getenv("OS_TIEMARK") != NULL;           /* a test: pixels won on a tie of depth in magenta */
     if (os_game() == 2) { s2_dark_make(); s2_env_slide(cam); }
-#ifdef MISTER_HYBRID
-    /*
-     * MISTER: HOW FAR IS DRAWN FOLLOWS THE TIME THERE IS.  A picture has one
-     * field, 16.7 ms; one that takes longer is shown a whole field late.  So
-     * when the last picture took nearly all of it the far plane (the game's
-     * DETAIL setting, section 30 of CLAUDE.md) comes a little nearer, and
-     * when there is time to spare it goes back out -- never nearer than the
-     * game's own MID and LOW, 27808, and never further than what is set.
-     * OFF since 2026-10-12 (Danik: things at the far plane came and went
-     * while the speed was on the edge); OS_ADAPTFAR=1 tries it.
-     */
-    static float reach = 1.0f;
-    const float set = g_far_z;
-    if (set > 27808.0f && getenv("OS_ADAPTFAR")) {
-        const float took = mister_last_work();
-        if (took > 14.6f) reach -= 0.02f;
-        else if (took > 0.0f && took < 13.4f) reach += 0.005f;
-        if (reach > 1.0f) reach = 1.0f;
-        if (reach * set < 27808.0f) reach = 27808.0f / set;
-        g_far_z = set * reach;
-    }
     render_scene(cam, s);
-    g_far_z = set;
-#else
-    render_scene(cam, s);
-#endif
 }
 
 /*
@@ -5004,9 +4837,6 @@ static int   g_intro;              /* this run is the intro: a race with nobody 
    second / third set of props, 4 the countdown stands still, 0x10 the picture
    is mirrored (and the steering with it), 0x20 it is upside down */
 static int   g_cheat;
-#ifdef MISTER_HYBRID
-static int   g_cheat_typed;        /* MISTER: the typed words' part of it; the core's Cheats page goes with it */
-#endif
 static float g_record_lap, g_record_shown;      /* 0x1d268 and the text at 0x1f88 */
 static float g_res_lap, g_res_total;            /* a finished race waiting to be entered */
 static int   g_res_pending, g_res_laps;
@@ -5135,18 +4965,6 @@ static int    g_total_laps = 3;        /* the game's option at 0x1d2ac, + 1 */
 #define MODE_ATTACK 4
 static int    g_mode = 1, g_perfect, g_attack_won;
 static int    g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
-#ifdef MISTER_HYBRID
-/* MISTER: the core's Cheats page in Screamer's race, every picture: its switches turn over what the
-   typed words left (CLOCK, MIRRO and UPDOW turn a bit over each time, as the game's do), its Props
-   other than Normal are MONTY's / JOINT's set.  Not in the intro, nor in a replay, which is the
-   race as it was driven. */
-static void cheats_follow(void)
-{
-    if (g_intro || os_game() != 1 || g_replay) return;
-    const int osd = mister_cheats();
-    g_cheat = (g_cheat_typed & ~0x37) | ((g_cheat_typed ^ osd) & 0x34) | ((osd & 3) ? (osd & 3) : (g_cheat_typed & 3));
-}
-#endif
 static float  g_end_clock, g_rpl_stray;
 static float  g_carnage_time = 20.0f;
 #define GATES_MAX 64
@@ -5613,13 +5431,11 @@ static struct { int on, bounces, view; float vy, height, pitch, roll, pitch_rate
  *     a spin            the heavy one
  *
  * Nothing while a replay or the intro runs, once the race is over, or while
- * the race stands still (the question, the CD player).  OS_NORUMBLE=1 and, on
- * the MiSTer, the core's Rumble option (Off / On / Strong) switch it off;
+ * the race stands still (the question, the CD player).  OS_NORUMBLE=1 switches it off;
  * OS_RUMBLE_GAIN=x multiplies it; OS_RUMBLELOG=1 prints
  * what is sent.
  */
 static float g_race_clock;                       /* (defined with the race's clocks, further down) */
-#define RUMBLE_STRONG 1.75f                      /* the MiSTer core's "Strong": everything this much more, up to the motors' most */
 static struct { float low, high, hold; } g_kick;
 static float g_rumble_low, g_rumble_high;
 static int g_s2_feel_finished;                   /* (Screamer 2: the player's car has finished -- s2_rumble_step) */
@@ -5668,12 +5484,8 @@ static void rumble_show(int driving)
 {
     static int on = -1;
     if (on < 0) on = !getenv("OS_NORUMBLE");
-    int go = on && driving;
+    const int go = on && driving;
     float gain = 1.0f;
-#ifdef MISTER_HYBRID
-    go = go && mister_rumble_on();
-    if (mister_rumble_on() == 2) gain = RUMBLE_STRONG;
-#endif
     if (getenv("OS_RUMBLE_GAIN")) gain = (float)atof(getenv("OS_RUMBLE_GAIN"));
     if (!go) { g_kick.low = g_kick.high = g_kick.hold = 0.0f; g_rumble_low = g_rumble_high = 0.0f; }
     controls_rumble(g_rumble_low * gain, g_rumble_high * gain);
@@ -9842,9 +9654,7 @@ static int launcher_file(void)
 }
 static int launcher_res(void)
 {
-#ifndef MISTER_HYBRID
  if(launcher_file()){launcher_settings_load();return g_launch.res;}
-#endif
  return g_cfg.res;
 }
 static void launcher_res_low(void)
@@ -9868,9 +9678,6 @@ static int launcher_entries(void)
 {
  int n=0;
  for(int game=1;game<=3;game++) {
-#ifdef MISTER_HYBRID
-  if(game==3)continue;
-#endif
   if(os_game_available(game))g_page_game[n++]=(menu_item){game==1?66:game==2?67:71,1,NULL,0};
  }
  g_page_game[n++]=(menu_item){79,1,NULL,0};
@@ -9897,11 +9704,7 @@ static menu_item g_page_options[] = {            /* the difficulty's highest val
     /* the first line is the game's DETAIL option (how far it draws: see g_far_z); the port adds a
        fourth value, ULTRA (texts 62..65 are the port's: see menu_texts).  The picture's size is
        the launcher's SCREEN */
-#ifdef MISTER_HYBRID
-    { 62, 1, &g_opt_detail, 2 },                 /* MISTER: the game's three levels only */
-#else
     { 62, 1, &g_opt_detail, 3 },
-#endif
 #define OPT_DIFF 1
 #define OPT_LINES 6
     { 8, 1, &g_opt_diff, 2 }, { 13, 1, &g_opt_laps, 3 },
@@ -10475,23 +10278,11 @@ static void ms_enter(int scr, int pick_car, int pick_track, int letter)
  * 3 x 5 figure of its own so that it works on every screen whatever font is
  * loaded.  Remembered for the session through OS_FPS.
  */
-#ifdef MISTER_HYBRID
-/* MISTER: the race's flat artwork read again, in the set that goes with the
-   picture's new width (tall_follow) */
-static void race_art_load(void)
-{
-    hud_load();
-    if (g_art_model >= 0) { cockpit_load(g_art_model, g_art_livery); dash_load(g_art_model); }
-}
-#endif
 
 static int g_fps_on = -1, g_fps_shown;
 
 static void fps_toggle(void)
 {
-#ifdef MISTER_HYBRID
-    return;                                  /* MISTER: the core's own FPS Counter option (the hybrid library draws it) */
-#endif
     g_fps_on = !g_fps_on;
     if (g_fps_on) setenv("OS_FPS", "1", 1); else unsetenv("OS_FPS");
 }
@@ -10535,10 +10326,6 @@ static void fps_draw(void)
 {
     static Uint32 since;
     static int frames;
-#ifdef MISTER_HYBRID
-    mister_frame_done();                               /* MISTER: OS_FPSLOG=1 writes the real speed to the log; */
-    return;                                            /* the number on the screen is the core's FPS Counter option */
-#endif
     if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
     Uint32 now = SDL_GetTicks();
     frames++;
@@ -10638,9 +10425,6 @@ static int menu_run(int *track, int *car)
     int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, name_from = 0, rec_track = 0, rec_sel = 0;
     /* the options: as the settings file has them, or as the race just left hands them back */
     g_opt_detail = g_cfg.detail;
-#ifdef MISTER_HYBRID
-    if (g_opt_detail > 2) g_opt_detail = 2;  /* MISTER: no ULTRA */
-#endif
     g_opt_diff = g_cfg.diff; g_opt_laps = g_cfg.laps;
     if (getenv("OS_DIFF")) { g_opt_diff = atoi(getenv("OS_DIFF")); if (g_opt_diff > 3) g_opt_diff = 3; }
     if (getenv("OS_LAPS")) {
@@ -10720,27 +10504,12 @@ static int menu_run(int *track, int *car)
         }
         tick++;
         g_menu_tick = tick;
-        int osd_aburn = 0;
-#ifdef MISTER_HYBRID
-        {
-            /* MISTER: the core's Cheats page.  Its two triggers do what TAZOR and INVER do (kept with
-               the records); Afterburner Difficulty is ABURN's while it is on: AFTERBURNER as it is
-               switched on, and in the difficulty's line */
-            static int aburn_was = -1;
-            const int t = mister_triggers();
-            if (t & 1) { g_save.bullet = 1; save_write(); snd_play(8); printf("cheat: TAZOR (the core's)\n"); fflush(stdout); }
-            if (t & 2) { g_save.level = 9; save_write(); snd_play(8); printf("cheat: INVER (the core's)\n"); fflush(stdout); }
-            osd_aburn = mister_cheat_afterburner();
-            if (osd_aburn && aburn_was == 0) g_opt_diff = 3;
-            aburn_was = osd_aburn;
-        }
-#endif
         g_track_max = unlock ? 11 : g_save.level + 2 > 11 ? 11 : g_save.level + 2;
         g_car_max = (unlock || g_save.bullet) ? 12 : 11;
         if (g_car_max > g_nmenu_car - 1) g_car_max = g_nmenu_car - 1;
         if (!shotfile[0] && pick[0] > g_track_max) pick[0] = g_track_max;
         if (!shotfile[0] && pick[1] > g_car_max) pick[1] = g_car_max;
-        g_page_options[OPT_DIFF].max = (unlock || g_save.bullet || cheat_diff || osd_aburn) ? 3 : 2;            /* AFTERBURNER */
+        g_page_options[OPT_DIFF].max = (unlock || g_save.bullet || cheat_diff) ? 3 : 2;            /* AFTERBURNER */
         if (g_opt_diff > g_page_options[OPT_DIFF].max) g_opt_diff = g_page_options[OPT_DIFF].max;
         /* OS_MENU_KEYS="DEUS..." presses keys by itself, one every 1.2 s, for
            testing: U D L R, E enter, X escape, S save a picture, a-z typed */
@@ -11508,15 +11277,8 @@ int main(int argc, char **argv)
             os_next_done();
             int r = session(ac, av);
             glide_close();
-#ifdef MISTER_HYBRID
-            if (!os_has_next()) return r ? r : mister_exit_code();
-#else
             if (!os_has_next()) return r;
-#endif
         }
-#ifdef MISTER_HYBRID
-        mister_show_wait();
-#endif
         snd_close();
         os_state_restore();
     }
@@ -11700,18 +11462,10 @@ void s2m_palette(const uint8_t *six)           /* 0x51664: the palette shown */
 }
 /* HIGH RESOLUTION (STARTH, docs/NOTES2.md S2-9): the menu at 640 x 400 with the H set; the game's
    routines then give every place in the screen's own pixels, and these draw them as given.  A WIDE
-   picture (640 x 200 / 240, the MiSTer's: g_yd = 2) is the same game, the H set and STARTH's places,
+   picture (640 x 200 / 240: g_yd = 2) is the same game, the H set and STARTH's places,
    with every second row of its 400 (hud_put, pkc_draw, s2m_picture, s2m_dark, the clips halve the
    row) -- so this is "the H set", not "400 rows" */
 int s2_screen_hi(void) { return g_s == 2; }
-int s2_osd_triggers(void)
-{
-#ifdef MISTER_HYBRID
-    return mister_triggers();
-#else
-    return 0;
-#endif
-}
 void s2m_fonts(void)                           /* 0x50dd3 / 0x50a9c: the menu's font and sprites */
 {
     g_fnt_file = s2_screen_hi() ? "build/dec/GRAF1/MENUH.FNT" : "build/dec/GRAF1/MENUL.FNT";
@@ -12078,8 +11832,7 @@ int s2m_show(void)
         if (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
             memset(&g_s2m_keys, 0, sizeof g_s2m_keys);
         if (ev.type == SDL_QUIT) { g_s2m_closed = 1; g_window_closed = 1; }
-        /* (the controller's START / BACK, and on the MiSTer the OSD's Menu OK / Menu Back, come as
-           ENTER and ESC, down and up: controls_poll) */
+        /* (the controller's START / BACK come as ENTER and ESC, down and up: controls_poll) */
         if (ev.type != SDL_KEYDOWN && ev.type != SDL_KEYUP) continue;
         const int down = ev.type == SDL_KEYDOWN;
         const SDL_Scancode sc = ev.key.keysym.scancode;
@@ -12618,10 +12371,6 @@ static int session(int argc, char **argv)
         g_fnt_file = "build/dec/GRAF/ATTRL.FNT";      /* the credits have their own font file */
     }
     if (getenv("OS_CHEAT") && !g_intro) g_cheat = atoi(getenv("OS_CHEAT"));
-#ifdef MISTER_HYBRID
-    g_cheat_typed = g_cheat;
-    cheats_follow();
-#endif
     const int records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !getenv("OS_REPLAYFILE") && !g_intro;   /* the robot's laps are not records */
     g_record_lap = g_record_shown = (g_mode == 1 && track >= 1 && track <= 6) ? g_save.t[track - 1].lap[0] : 0.0f;
     const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
@@ -12632,10 +12381,6 @@ static int session(int argc, char **argv)
     char gfxdir[512];
     /* the DETAIL option; OS_DETAIL=0..3 for one run */
     g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
-#ifdef MISTER_HYBRID
-    if (g_detail == 3) g_detail = 2;
-    snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c", track, g_s == 2 && g_yd == 1 ? 'H' : 'L');     /* (a wide picture has the low set's tracks) */
-#else
     /* the track's set is the DETAIL's, not the picture's size, in STARTL and STARTH alike (0x131ca):
        MAPnL only at LOW, MAPnH (more scenery) at MID and above */
     if (os_game() == OS_GAME_SCREAMER) {
@@ -12644,7 +12389,6 @@ static int session(int argc, char **argv)
         if (g_detail > 0 && !full) fprintf(stderr, "GFX/MAP%dH.DAT is not there: the track is drawn as at LOW detail\n", track);
         snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c", track, full ? 'H' : 'L');
     }
-#endif
     if (os_game() == 2) {
         /* SCREAMER 2: MAP<track><L|H><look><colours> (0x2e676).  The look is the track's
            condition & 1 (see g_s2_cond; tracks 5 and 7 have look 0 only); colours 1 = 256.
@@ -12928,9 +12672,6 @@ static int session(int argc, char **argv)
 
     lens_set(os_game() != OS_GAME_RALLY, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
     g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
-#ifdef MISTER_HYBRID
-    g_in_race = 1;
-#endif
     float base_pitch = -0.10f;
 
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
@@ -13292,9 +13033,6 @@ static int session(int argc, char **argv)
     Uint64 last = SDL_GetPerformanceCounter();
     const double tick = 1.0 / (double)SDL_GetPerformanceFrequency();
     while (running) {
-#ifdef MISTER_HYBRID
-        cheats_follow();
-#endif
         /* (the frame's time from the fine clock: in whole milliseconds a 180 Hz screen's
            frames are 5 and 6 by turns) */
         const Uint64 frame_began = SDL_GetPerformanceCounter();
@@ -13998,19 +13736,7 @@ static int session(int argc, char **argv)
             sscanf(getenv("OS_SHOTEVERY"), "%d,%199s", &every_, p_);
             if (every_ > 0 && ++n_ % every_ == 0) { snprintf(f_, sizeof f_, "%s_%05d.ppm", p_, n_); write_ppm(f_); }
         }
-#ifdef MISTER_HYBRID
-        {
-            /* MISTER: the helper thread turns the picture into the screen's and
-               copies it; nothing draws on it until that thread has filled the
-               next scene */
-            tri_helper *h = tri_helper_get();
-            if (!h) show_picture(tex);
-            else if (mister_show_later(os_slot(0), fb, show_palette(), FB_W, FB_H)) { SDL_AtomicSet(&h->show, 1); SDL_SemPost(h->wake); }
-            g_show_fade = 1.0f; g_show_to_k = 0.0f;
-        }
-#else
         show_picture(tex);
-#endif
         const double worked = (double)(SDL_GetPerformanceCounter() - frame_began) * tick;
         SDL_RenderClear(ren);
         SDL_RenderCopy(ren, tex, NULL, NULL);
@@ -14037,9 +13763,6 @@ static int session(int argc, char **argv)
             }
         }
     }
-#ifdef MISTER_HYBRID
-    mister_show_wait();
-#endif
 
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
     if (g_s2_on && getenv("OS_S2MENU3D") && getenv("OS_FROM_MENU") && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
@@ -14052,9 +13775,6 @@ static int session(int argc, char **argv)
     if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO") && !shot) {      /* 0x21d8c */
         Uint32 t0 = SDL_GetTicks();
         {
-#ifdef MISTER_HYBRID
-            mister_show_wait();                          /* (the helper may still be handing the last picture over) */
-#endif
             for (;;) {
                 float f = 1.0f - (float)(SDL_GetTicks() - t0) / 500.0f;
                 if (f <= 0.0f) break;

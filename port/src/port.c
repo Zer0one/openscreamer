@@ -16,9 +16,6 @@
 #include <mach-o/dyld.h>
 extern const struct mach_header_64 __dso_handle;
 #endif
-#ifdef MISTER_HYBRID
-#include "mister.h"
-#endif
 #ifdef _WIN32
 /*
  * WINDOWS (MinGW-w64; tools/release_windows.sh).  What differs is all in this
@@ -82,16 +79,7 @@ typedef struct {
 static keep *K;
 
 /* the program's own writable statics: GNU ld gives their ends these names */
-#ifdef OS_OWN_SECTIONS
-/* the build has put the port's own statics into sections of their own
-   (CMakeLists.txt): what is saved and put back is those and nothing of the
-   libraries linked in */
-extern char __start_osdata[], __stop_osdata[], __start_osbss[], __stop_osbss[];
-#define __data_start __start_osdata
-#define _edata       __stop_osdata
-#define __bss_start  __start_osbss
-#define _end         __stop_osbss
-#elif defined(_WIN32)
+#if   defined(_WIN32)
 extern char __data_start__[], __data_end__[], __bss_start__[], __bss_end__[];
 #define __data_start __data_start__
 #define _edata       __data_end__
@@ -399,19 +387,8 @@ static void game_dirs(void)
     if (!K->packed || !ci_find(K->data, "ANIMS", K->dir_anims, sizeof K->dir_anims) || !is_dir(K->dir_anims)) K->dir_anims[0] = 0;
 }
 
-#ifdef MISTER_HYBRID
-/* MISTER: a file's name onto the core's message, whole or not at all (the message has 4 lines
-   of 71 characters); those left out are counted */
-#define NAMES_ROOM MISTER_NAMES
-static void name_add(char *names, int *more, const char *name)
-{
-    size_t at = strlen(names);
-    if (*more || at + 2 + strlen(name) > NAMES_ROOM) { (*more)++; return; }
-    snprintf(names + at, NAMES_ROOM + 1 - at, "%s%s", at ? ", " : "", name);
-}
-#endif
 
-/* what game_check (and the MiSTer's check before the pick) looks for, set by set */
+/* what game_check looks for, set by set */
 static const char *const data1[] = { "GEN", "LOCAL", "MUSIC", "SOUND", "MAP1", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6",
                                      "MAP1I", "MAP2I", "MAP3I", "MAP4I", "MAP5I", "MAP6I", NULL };
 static const char *const gfx1[]  = { "GAME", "GRAF", "MENU", "MAP1L", "MAP2L", "MAP3L", "MAP4L", "MAP5L", "MAP6L", NULL };
@@ -421,7 +398,7 @@ static const char *const none[]  = { NULL };
    (s2r_car.h passes '1' wherever the game's names take the set); the 65K-colour ones, ending
    in 2, never.  A missing menu room or menu car was a black picture and no message.  Those
    of the menus and the second look are only looked for, not read: reading them all through
-   too took another 2.6 s from the MiSTer's SD card (36 MB, 2026-10-18) */
+   too took another 2.6 s from an SD card (36 MB, 2026-10-18) */
 static const char *const data2[] = { "GEN", "GAME", "LOCAL", "SOUND", "MAP1", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6", "MAP7", NULL };
 static const char *const gfx2[]  = { "GAME1", "GRAF1", "MAP1L01", "MAP2L01", "MAP3L01", "MAP4L01", "MAP5L01", "MAP6L01", "MAP7L01",
                                      "MAP1L11", "MAP2L11", "MAP3L11", "MAP4L11", "MAP6L11",
@@ -450,50 +427,10 @@ static const int whole[] = { 1, 1, 0, 0, 1 };
 static const char *const *const sets1[] = { data1, gfx1, none, none, high1 }, *const *const sets2[] = { data2, gfx2, there2, anims2, high2 },
     *const *const sets_rally[] = { data2, gfx_rally, none, none, none };
 
-#ifdef MISTER_HYBRID
-/* MISTER: is every container game_check asks for there, in `dir` (game 1 or 2)?  Looked for
-   only, not read through (that is game_check's, after the pick): asked before the core's pick
-   (mister_pick_game), so that a game with files missing gets the message naming them and no
-   logo.  The number missing (-1: no DATA, GFX or ANIMS folder at all), their names in `names`
-   (NAMES_ROOM + 1), *more those left out */
-int os_game_missing(const char *dir, int game, char *names, int *more)
-{
-    static const char *const kind[3] = { "DATA", "GFX", "ANIMS" };
-    char sub[3][1024], path[1024], file[32], name[48];
-    int have[3], n = 0;
-    names[0] = 0;
-    *more = 0;
-    for (int k = 0; k < 3; k++) have[k] = ci_find(dir, kind[k], sub[k], sizeof sub[k]) && is_dir(sub[k]);
-    if (!have[0] && !have[1] && !have[2]) return -1;
-    for (int set = 0; set < 4; set++) {             /* not the optional high-resolution files */
-        const char *const *list = (game == 2 ? sets2 : sets1)[set];
-        const int k = set == 0 ? 0 : set == 3 ? 2 : 1;
-        if (!list[0]) continue;
-        if (!have[k]) {
-            snprintf(name, sizeof name, "%s/ (the folder)", kind[k]);
-            name_add(names, more, name);
-            n++;
-            continue;
-        }
-        for (int i = 0; list[i]; i++) {
-            snprintf(file, sizeof file, "%s.DAT", list[i]);
-            if (ci_find(sub[k], file, path, sizeof path)) continue;
-            snprintf(name, sizeof name, "%s/%s", kind[k], file);
-            name_add(names, more, name);
-            n++;
-        }
-    }
-    return n;
-}
-#endif
 
 static void game_check(void)
 {
     char bad[2400] = "", path[1024], file[32];
-#ifdef MISTER_HYBRID
-    char names[NAMES_ROOM + 1] = "", name[48];  /* MISTER: the same, short, for the core's message */
-    int more = 0;
-#endif
     int files = 0, nbad = 0, hi = 1, packs = 0;
     printf("OpenScreamer %s\n", OS_VERSION);
     printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
@@ -504,10 +441,6 @@ static void game_check(void)
         if (K->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
             size_t at = strlen(bad);
             snprintf(bad + at, sizeof bad - at, "\n  %s/  missing (the whole folder)", folder[set]);
-#ifdef MISTER_HYBRID
-            snprintf(name, sizeof name, "%s/ (the folder)", folder[set]);
-            name_add(names, &more, name);
-#endif
             nbad++;
             continue;
         }
@@ -527,10 +460,6 @@ static void game_check(void)
             size_t at = strlen(bad);
             snprintf(bad + at, sizeof bad - at, "\n  %s/%s%s  %s", folder[set], list[i],
                      K->packed ? ".DAT" : " (unpacked folder)", what);
-#ifdef MISTER_HYBRID
-            snprintf(name, sizeof name, "%s/%s%s", folder[set], list[i], K->packed ? ".DAT" : "");
-            name_add(names, &more, name);
-#endif
             nbad++;
         }
     }
@@ -560,16 +489,6 @@ static void game_check(void)
     if (nbad) {
         printf("FAILED\n");
         fflush(stdout);
-#ifdef MISTER_HYBRID
-        {
-            /* MISTER: the files that cannot be used, on the core's picture */
-            char text[400], rest[24] = "";
-            if (more) snprintf(rest, sizeof rest, " and %d more", more);
-            snprintf(text, sizeof text, "%s's files in %s/ are missing or damaged: %s%s. Copy the game's whole folder again.",
-                     os_content_name(K->game), mister_game_path(K->data), names, rest);
-            mister_fatal(text);
-        }
-#endif
         fprintf(stderr, "openscreamer: %d of the game's files cannot be used:%s\n"
                         "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
                         "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad,
@@ -637,11 +556,7 @@ static void os_help(const char *me)
 "IN THE MENU\n"
 "  UP / DOWN      choose a line           LEFT / RIGHT  change an option, the car, the track\n"
 "  ENTER          go on                   ESC           back (on the first page: leave)\n"
-#ifdef MISTER_HYBRID
-"  OPTIONS has: DETAIL (LOW, MID, HI as the original),\n"
-#else
 "  OPTIONS has: DETAIL (LOW, MID, HI as the original; ULTRA draws much further),\n"
-#endif
 "  difficulty, laps, speech, music, records.\n"
 "\n"
 "IN A RACE\n"
@@ -659,11 +574,7 @@ static void os_help(const char *me)
 "  a second controller is the second player's, in Screamer Rally's Battle\n"
 "  START = ENTER, BACK = ESC; in the menus the d-pad or stick moves, A chooses, B goes back\n"
 "  BACKSPACE      back onto the road     ESC leave the race (it asks first)\n"
-#ifdef MISTER_HYBRID
-"  F12            screenshot (shot_NNN.ppm)\n"
-#else
 "  F5             FPS counter            F11 full screen    F12 screenshot (shot_NNN.ppm)\n"
-#endif
 "\n"
 "FILES IT KEEPS (in the home directory)\n"
 "  openscreamer.cfg       settings        openscreamer.records   best times, name, what is unlocked\n"
@@ -744,9 +655,6 @@ void os_init(int argc, char **argv)
             os_help(me ? me + 1 : argv[0]);
             exit(0);
         }
-#ifdef MISTER_HYBRID
-    setvbuf(stdout, NULL, _IOLBF, 0);       /* MISTER: the log a line at a time (the launch script keeps it in /tmp) */
-#endif
     K = calloc(1, sizeof *K);
     if (!K) exit(1);
     const char *data = getenv("OPENSCREAMER_DATA"), *home = getenv("OPENSCREAMER_HOME");
@@ -798,16 +706,6 @@ void os_init(int argc, char **argv)
     if (n > 0) { exe[n] = 0; char *s = strrchr(exe, '/'); if (s) *s = 0; } else strcpy(exe, ".");
 #endif
     if (game < 1 || game > OS_GAME_RALLY) game = 0;
-#ifdef MISTER_HYBRID
-    /* MISTER: the game is the core's menu entry's, or the one picked from the core's list of
-       those found (mister.c); there is no first page choosing it */
-    static char picked[64];
-    if (!data && !game && mister_on()) {
-        game = mister_pick_game(picked, sizeof picked);
-        if (!game) exit(0);                  /* (the core says what is missing, until the player leaves it) */
-        data = picked;
-    }
-#endif
     if (data) {
         snprintf(K->data, sizeof K->data, "%s", data);
         if (!game) game = which_game(K->data);
@@ -889,10 +787,6 @@ void os_init(int argc, char **argv)
         exit(1);
     }
     if (K->renderer) K->colors = 1;
-#ifdef MISTER_HYBRID
-    if (K->game==OS_GAME_RALLY) { fprintf(stderr,"Rally content viewer is a standalone feature\n");exit(1); }
-    if (K->colors) { fprintf(stderr, "65K colours are a standalone feature\n"); exit(1); }
-#endif
     if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY))) {
         fprintf(stderr, "3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n"); exit(1);
     }
@@ -908,12 +802,8 @@ int os_highcolor(void) { return K && (K->game == 2 || K->game == OS_GAME_RALLY) 
 int os_renderer(void) { return K && (K->game == 2 || K->game == OS_GAME_RALLY) ? K->renderer : 0; }
 void os_select_renderer(int renderer, int highcolor)
 {
-#ifdef MISTER_HYBRID
-    (void)renderer; (void)highcolor;
-#else
     if (K) { K->renderer = renderer != 0; K->colors = renderer || highcolor;
         printf("renderer: %s, colours: %s\n", K->renderer ? os_gpu_backend_name(K->backend) : "software", K->colors ? "65K" : "256"); fflush(stdout); }
-#endif
 }
 /* Logical paths remain stable in the game's logic. Graphics dialect selection
  * belongs to the content service; callers may also explicitly request set 2. */

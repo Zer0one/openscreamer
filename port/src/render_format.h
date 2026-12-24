@@ -6,11 +6,7 @@
 /* A framebuffer value is either a palette index or a tagged RGB565 colour.
  * Presentation resolves indices late, preserving the original palette fades.
  * No frontend, window, clock or graphics API belongs in this interface. */
-#ifdef MISTER_HYBRID
-typedef uint8_t os_pixel;
-#else
 typedef uint32_t os_pixel;
-#endif
 enum { OS_RGB565 = 0x10000u };
 static inline uint16_t os_read16(const uint8_t *p) { return (uint16_t)(p[0] | (uint16_t)p[1] << 8); }
 static inline os_pixel os_pixel565(uint16_t c) { return (os_pixel)(OS_RGB565 | c); }

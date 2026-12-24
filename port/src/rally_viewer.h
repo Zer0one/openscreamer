@@ -919,7 +919,7 @@ static int rally_viewer(int argc,char **argv)
         if(++frames && (!getenv("OS_RALLY_BATTLE_CAPTURE") || battle) && getenv("OS_RALLY_FRAMES") && frames>=atoi(getenv("OS_RALLY_FRAMES"))){
             if(race_capture || battle_capture)write_ppm(race_capture?race_capture:battle_capture);
             if(battle_capture){
-#if SDL_VERSION_ATLEAST(2,0,18) && !defined(MISTER_HYBRID)
+#if SDL_VERSION_ATLEAST(2,0,18)
                 if(win && ren){
                     int w,h,x0,y0,x1,y1,lw,lh;
                     SDL_GetWindowSize(win,&w,&h);

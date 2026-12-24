@@ -113,9 +113,9 @@ The picture's size is SCREEN in the launcher's OPTIONS (320 x 200 or 640 x 400, 
 | `docs/NOTES.md`, `docs/NOTES2.md` | the full record for each game: every file format, where each rule of the game is in the original program, how it was checked, what is exact and what is the port's own |
 | `VERSION`, `tools/version.sh` | the version: the number in `VERSION`, its last part raised by one with every commit since |
 
-The same source runs on the MiSTer FPGA as a hybrid core:
-[openscreamer_MiSTer](https://github.com/ItsDanik/openscreamer_MiSTer) (the code for it is in
-`port/src/mister.c` and behind `MISTER_HYBRID`; an ordinary build has none of it).
+The original project also runs on the MiSTer FPGA as a hybrid core:
+[openscreamer_MiSTer](https://github.com/ItsDanik/openscreamer_MiSTer). This fork no longer carries the
+code for it: its last state here is the tag `archive/mister`.
 `tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the releases.
 
 ## Credits

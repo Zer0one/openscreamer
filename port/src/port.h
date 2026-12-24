@@ -77,12 +77,6 @@ int  os_once(int id);                   /* 1 the first time it is asked about `i
 void *os_slot(int id);                  /* a pointer that outlives the parts (window, renderer, texture), ids 0..15; what it points at must too (os_keep_calloc) */
 void os_slot_set(int id, void *p);
 
-#ifdef MISTER_HYBRID
-/* MISTER: time is counted in the core's fields (mister.c) */
-#include <SDL.h>
-#include "mister.h"
-#define SDL_GetTicks() mister_ticks()
-#endif
 
 /*
  * The environment is asked a thousand times a picture (every OS_... switch,
