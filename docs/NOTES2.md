@@ -2738,6 +2738,13 @@ answers both games now.
   taken by the side the eye is on (`0x838e5`, the same instructions as Rally's `0x81eb5`). Without
   it a barrier in front of a mound on California went behind the mound. Checked with the DOS car
   put at the same place. The software picture has its depth test and does not need the rows.
+- **The pieces that are drawn:** a cell of the road lists the cells seen from it (the fifth pair of
+  its record in `MAPn.MMP`: list `+0x10`, count `+0x24`). The programs draw only their pieces, inside
+  the bounds of the view and nearer than the track's depth + 8192 (`0x7bd14`, `0x7bf5c`, `0x7c10f`;
+  68192 read on California). The port drew every piece in range, so buildings showed in the distance
+  that DOS leaves out. A cell without a list keeps the bounds and the distance. The routine is in
+  S2_3DFX, START65H and the 256-colour programs. A wide picture and ULTRA detail keep the port's own
+  way. Checked on eight places of a lap of California in 3Dfx; on England at the start straight only.
 - **Shadow in software:** the texture is stepped evenly along the screen, by the column writers,
   which keeps the dark middle longer.
 - **Smoke:** the side a puff goes to (`0x204af`) and the sparks (`0x2aeb9`) use the program's

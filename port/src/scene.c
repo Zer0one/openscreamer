@@ -227,6 +227,22 @@ int scene_load(scene *sc,const char *gfxdir,int track) {
     return load_scene(sc,gfxdir,stem,0);
 }
 
+int scene_load_cells(scene *sc, const char *gfxdir, int track)
+{
+    char path[512];
+    snprintf(path, sizeof path, "%s/MAP%d.MMP", gfxdir, track);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *map = len > 0 ? malloc((size_t)len) : NULL;
+    if (!map || fread(map, 1, (size_t)len, f) != (size_t)len) { free(map); fclose(f); return 0; }
+    fclose(f);
+    sc->rally_map = map; sc->rally_map_size = (size_t)len;
+    return 1;
+}
+
 void scene_release_rally(scene *sc)
 {
     for (int i=0; i<sc->rally_model_count; ++i) mesh_drop(sc->rally_models+i);

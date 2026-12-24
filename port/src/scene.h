@@ -183,6 +183,8 @@ typedef struct {
 
 /* `gfxdir` holds MAPn.MMP and MAPn.UNR.  Returns the number of records. */
 int scene_load(scene *sc, const char *gfxdir, int track);
+/* Keep the track's grid of a loaded scene, for scene_rally_visible_cells(). */
+int scene_load_cells(scene *sc, const char *gfxdir, int track);
 static inline uint32_t scene_cell_word(const uint8_t *p)
 {
     return (uint32_t)p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;

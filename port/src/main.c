@@ -3430,8 +3430,36 @@ static void rally_draw_world(const camera *cam)
     g_ground_now = 0;
 }
 
+/* SCREAMER 2'S PIECES BY THE CAMERA'S CELL: each cell of the road lists the cells seen from it (the
+ * grid's fifth pair), and only their pieces are drawn, inside the bounds of the view and nearer than
+ * the track is drawn + 8192.  The same
+ * instructions as Rally's in the four programs (START65H 0x75c35, S2_3DFX 0x7be1c).  A cell without
+ * a list keeps the bounds alone.  Returns NULL where nothing is left out. */
+static const uint8_t *s2_seen_cells(const camera *cam)
+{
+    static uint8_t seen[65536];
+    if (os_game() != 2 || !g_scene->rally_map || g_far_z <= 0.0f || g_yd != 1) return NULL;   /* (a wide picture has no original) */
+    const int16_t *turn = rally_turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
+    const int end = -(int)g_far_z - 4096;
+    rally_scene_axis xs = rally_scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
+    rally_scene_axis zs = rally_scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
+    const uint8_t *cells;
+    const int n = scene_rally_visible_cells(g_scene, (int)cam->x, (int)cam->y, &cells);
+    memset(seen, 0, sizeof seen);
+    if (n) for (int k = 0; k < n; k++) {
+        const uint32_t code = scene_cell_word(cells + 4*k);
+        const int x = (int)(code & 0xffff), z = (int)(code >> 16);
+        if (x < 256 && z < 256 && x >= xs.first_cell && x <= xs.last_cell && z >= zs.first_cell && z <= zs.last_cell) seen[z*256 + x] = 1;
+    }
+    else for (int z = zs.first_cell; z <= zs.last_cell && z < 256; z++)
+        for (int x = xs.first_cell; x <= xs.last_cell && x < 256; x++) seen[z*256 + x] = 1;
+    return seen;
+}
+
 static void draw_legacy_scene(const camera *cam)
 {
+    const uint8_t *seen = s2_seen_cells(cam);
+    const uint64_t range = (uint64_t)((double)(g_far_z + 8192.0f) * (double)(g_far_z + 8192.0f)) >> 3;
     /* the pieces' places and sizes side by side (they do not move: made once a scene), so that the
        two thousand far ones are passed over without reading their records -- draw_object's own
        test of the distance, a little wider (it decides the borderline ones itself) */
@@ -3448,6 +3476,11 @@ static void draw_legacy_scene(const camera *cam)
     /* pass 0: everything solid; pass 1: the see-through materials on top */
     for (int pass = 0; pass < 2; pass++) {
         for (int o = 0; o < g_scene->count; o++) {
+            if (seen) {
+                const scene_object *so = &g_scene->obj[o];
+                if (!seen[so->cell & 0xffff] || rally_scene_distance((int)so->x - (int)cam->x, (int)so->y - (int)cam->y,
+                                                                     (int)so->z - (int)cam->z) >= range) continue;
+            }
             if (near_at) {
                 const float dx = near_at[o][0] - cam->x, dy = near_at[o][1] - cam->y, dz = near_at[o][2] - cam->z;
                 const float lim = g_drawdist + near_at[o][3];
@@ -12661,6 +12694,7 @@ static int session(int argc, char **argv)
 
     static scene sc;
     int nobj = scene_load(&sc, gfxdir, track);
+    if (os_game() == 2 && nobj > 0) scene_load_cells(&sc, gfxdir, track);
     g_scene = (nobj && g_layer != 2) ? &sc : NULL;
     /* THE REVERSED TRACKS (option bit 8 of 0x1d270).  All the game does:
        the track's data comes from DATA\MAPnI.DAT instead of MAPn.DAT
