@@ -12,14 +12,13 @@ import struct
 import tempfile
 
 from verify_rally_fog_sequence import MENU, fixtures, replay_media
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 
 def instrument(build, work, coverage=False):
-    source = Path('port/src/main.c').read_text()
+    tree=SourceTree(work)
     marker = '        draw_object(so,id,0,cam);'
-    assert source.count(marker) == 1
-    source = source.replace(marker, '''
+    tree.replace(marker, '''
         static FILE *audit;
         if (!audit) audit=fopen(getenv("RALLY_SCENE_TRACE"),"w");
         if (!audit) abort();
@@ -30,9 +29,7 @@ def instrument(build, work, coverage=False):
         fprintf(audit,"%d %d %d %d %d %d %d\\n",entries[i].weight,dynamic?-1:so->v,
                 (int)actual->x,(int)actual->z,(int)actual->y,so->m->rally_scene_bias,so->m->rally_scene_radius);
 ''' + marker)
-    marker = 'static void render_scene(const camera *cam, const sky *s)\n{'
-    assert source.count(marker)==1
-    source = source.replace(marker, marker + """
+    tree.enter_function('render_scene', """
     const char *target=getenv("RALLY_REFERENCE_EYE");
     static int near_views;
     const char *selected=getenv("RALLY_CAPTURE_VIEW");
@@ -44,10 +41,12 @@ def instrument(build, work, coverage=False):
         audit_camera.roll=-v[5]*((float)M_PI/1024);cam=&audit_camera;
     }
 """)
-    source=source.replace('static void rally_draw_world(const camera *cam)','static camera audit_camera;\nstatic void rally_draw_world(const camera *cam)',1)
+    # The scene walk and render_scene share the camera of the captured view.
+    tree.append(marker,'\ncamera audit_camera;\n')
+    for routine in ('rally_draw_world','render_scene'):
+        tree.before_function(routine,'extern camera audit_camera;\n')
     marker='            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);'
-    assert source.count(marker)==1
-    source=source.replace(marker,marker+"""
+    tree.replace(marker,marker+"""
             if(fixed_scenery && getenv("RALLY_BLOCK_TRACE")){
                 static FILE *blocks;
                 if(!blocks)blocks=fopen(getenv("RALLY_BLOCK_TRACE"),"w");
@@ -60,12 +59,10 @@ def instrument(build, work, coverage=False):
                 fprintf(blocks," %d %d %d\\n",local_eye[0],local_eye[1],local_eye[2]);
             }""")
     if coverage:
-        marker='static camera audit_camera;'
-        source=source.replace(marker, marker+'\nstatic void audit_puffs(const char *file);')
+        tree.before_function('rally_draw_world','static void audit_puffs(const char *file);\n')
         marker='    for (int id = 0; id < g_scene->count + g_ncar; id++) {'
-        assert source.count(marker)==1
-        source=source.replace(marker, '    if(cam==&audit_camera && getenv("RALLY_PUFF_FILE"))audit_puffs(getenv("RALLY_PUFF_FILE"));\n'+marker)
-        source+="""
+        tree.replace(marker, '    if(cam==&audit_camera && getenv("RALLY_PUFF_FILE"))audit_puffs(getenv("RALLY_PUFF_FILE"));\n'+marker)
+        tree.append(marker,"""
 static void audit_puffs(const char *path)
 {
     FILE *file=fopen(path,"r");
@@ -97,10 +94,9 @@ static void audit_puffs(const char *path)
     }
     fclose(file);
 }
-"""
+""")
         anchor='    for (int i = 0; i < count; ++i) {\n        int id = entries[i].id;'
-        assert source.count(anchor)==1
-        source=source.replace(anchor,r'''    static int captured;
+        tree.replace(anchor,r'''    static int captured;
     static os_pixel prior[640*480];
     static unsigned char under[640*480];
     unsigned pairs[4][4]={{0}};
@@ -110,8 +106,7 @@ static void audit_puffs(const char *path)
     if(separate){raster_flush();memcpy(prior,fb,sizeof prior);}
 '''+anchor)
         anchor='        draw_object(so,id,0,cam);\n    }\n    g_ground_now = 0;'
-        assert source.count(anchor)==1
-        source=source.replace(anchor,r'''        draw_object(so,id,0,cam);
+        tree.replace(anchor,r'''        draw_object(so,id,0,cam);
         if(separate){
             unsigned kind=!dynamic?0:so->shadow_owner?1:so->pose?2:3;
             raster_flush();
@@ -133,9 +128,7 @@ static void audit_puffs(const char *path)
         fclose(file);captured=1;
     }
     g_ground_now = 0;''')
-    path = work/'main.c'
-    path.write_text(source)
-    return link_probe(build.resolve(),work,'main',path)
+    return tree.link(build)
 
 
 def snapshots(trace):

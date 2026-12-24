@@ -12,45 +12,29 @@ import zlib
 
 from verify_rally_car_motion import check
 from verify_rally_menu_banks import member, bank_arguments, LOADERS
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 from rally_f0_page_routes import profiles, read
 
 
 def measured(build,tmp):
-    source_copy(tmp)
-    src=Path('port/src')
-    port=(src/'host/port.c').read_text()
+    tree=SourceTree(tmp)
     anchor='        return packed_open(path + 10);'
-    assert port.count(anchor)==1
-    port=port.replace(anchor,'''    {
+    tree.replace(anchor,'''    {
         FILE *stream=packed_open(path+10);
         if(stream)printf("bank %s\\n",path+10);
         return stream;
     }''')
-    (tmp/'host/port.c').write_text(port)
-    menu=(src/'screamerrally/sr_menu.h').read_text()
     anchor='  if(page==6 && k->race.mode!=RALLY_CHAMPIONSHIP){'
-    assert menu.count(anchor)==1
-    menu=menu.replace(anchor,'''  printf("page-palette %d %08x\\n",page,rally_crc32(0,g_pal,sizeof g_pal));
+    tree.replace(anchor,'''  printf("page-palette %d %08x\\n",page,rally_crc32(0,g_pal,sizeof g_pal));
 '''+anchor)
     anchor='   const rally_page_banks *next=rally_banks_for_page(owner);'
-    assert menu.count(anchor)==1
-    menu=menu.replace(anchor,'   printf("resource-page %d\\n",owner);\n'+anchor)
-    banks=(src/'screamerrally/sr_menu_banks.h').read_text()
+    tree.replace(anchor,'   printf("resource-page %d\\n",owner);\n'+anchor)
     anchor='  *active^=bit;'
-    assert banks.count(anchor)==1
-    banks=banks.replace(anchor,'  printf("geometry %d\\n",acquire?bank:-bank);\n'+anchor)
-    (tmp/'screamerrally/sr_menu_banks.h').write_text(banks)
-    # The scene header includes the bank implementations relative to its own directory.
-    (tmp/'screamerrally/sr_menu.h').write_text(menu)
-    scene=(src/'screamerrally/sr_menu_scene_host.h').read_text()
+    tree.replace(anchor,'  printf("geometry %d\\n",acquire?bank:-bank);\n'+anchor)
     anchor='   eye[0]=0;eye[1]=800;eye[2]=-1100;'
-    assert scene.count(anchor)==1
-    scene=scene.replace(anchor,'''   printf("selector %s %d %a %d %d %d %d\\n",o->name,page,dt,o->x,o->y,o->z,o->a[1]);
+    tree.replace(anchor,'''   printf("selector %s %d %a %d %d %d %d\\n",o->name,page,dt,o->x,o->y,o->z,o->a[1]);
 '''+anchor)
-    (tmp/'screamerrally/sr_menu_scene_host.h').write_text(scene)
-    (tmp/'main.c').write_text((src/'main.c').read_text())
-    return link_probes(build,tmp,{name:tmp/(name+'.c') for name in ('main','host/port')})
+    return tree.link(build)
 
 
 def palette_crc(asset,index):

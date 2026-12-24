@@ -13,16 +13,13 @@ from types import SimpleNamespace
 from rally_f0_page_routes import profiles
 from rally_f0_replays import indexed, match
 from verify_rally_car import Original
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def collect(build, data, tmp):
-    source_copy(tmp)
-    src = Path('port/src/screamerrally/sr_sim_drive.c').read_text()
-    marker = 'const int order[4]={2,0,3,1};'
-    assert src.count(marker) == 1
-    probe = tmp/'screamerrally/sr_sim_drive.c'
-    probe.write_text(src.replace(marker, '''
+    tree=SourceTree(tmp)
+    marker = '\n const int order[4]={2,0,3,1};double sum=0;'
+    tree.replace(marker, '''
  if (r.frames%19==0) {
   static FILE *log;
   if(!log)log=fopen(getenv("RALLY_TYRE_TRACE"),"wb");
@@ -35,8 +32,8 @@ def collect(build, data, tmp):
   }
   if(!log || fwrite(row,sizeof row,1,log)!=1)abort();
  }
- '''+marker))
-    binary = link_probe(build,tmp,'screamerrally/sr_sim_drive',probe)
+ '''+marker)
+    binary=tree.link(build)
     samples = []
     for track in range(1,8):
         trace = tmp/'sample.bin'

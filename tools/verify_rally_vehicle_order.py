@@ -10,7 +10,7 @@ import struct
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 
 def original_keys(folder, captured):
@@ -32,11 +32,8 @@ def original_keys(folder, captured):
 
 
 def probe(build, root):
-    src=Path('port/src/main.c').read_text()
-    def insert(marker,new):
-        nonlocal src
-        assert src.count(marker)==1,marker
-        src=src.replace(marker,new)
+    tree=SourceTree(root)
+    insert=tree.replace
     end='} tri_job;'
     insert(end,'''    int audit[6];
 } tri_job;
@@ -55,19 +52,15 @@ static void audit_raster(const tri_job *job){
             audit_face[0]=audit_batch; audit_face[1]=part->weight; audit_face[2]=bi;
             audit_face[3]=at-begin; audit_face[4]=fi; audit_face[5]=mm->material[fi]/16;
 ''')
-    mark='static void raster_list(const tri_job *j)\n{'
-    insert(mark,mark+'''
+    tree.enter_function('raster_list','''
     tri_job measured=*j;
     if(j->id>=0 && g_obj_painter[j->id].vehicle)memcpy(measured.audit,audit_face,sizeof audit_face);
     else measured.audit[0]=0;
     j=&measured;''')
     mark='const tri_job *j = &g_tri[order[i]];'
     insert(mark,mark+'\n        audit_raster(j);')
-    mark='static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set = this caller fills row y */\n{'
-    insert(mark,mark+'\n    audit_raster(j);')
-    path=root/'main.c'
-    path.write_text(src)
-    return link_probe(build,root,'main',path)
+    tree.enter_function('raster_job','\n    audit_raster(j);')
+    return tree.link(build)
 
 
 def sequence(trace):

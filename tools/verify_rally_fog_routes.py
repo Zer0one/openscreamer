@@ -14,7 +14,7 @@ import zlib
 from unicorn.x86_const import UC_X86_REG_EDI, UC_X86_REG_ESI, UC_X86_REG_EBP, UC_X86_REG_EBX
 from rally_glide_oracle import GlideImage
 from verify_rally_battle_camera_keys import keyboard_shim
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 
 def original(dos, condition, view):
@@ -42,10 +42,8 @@ def original(dos, condition, view):
 
 
 def instrument(build, root):
-    path = Path('port/src/common/glide/render_3dfx.c')
-    source = path.read_text()
+    tree = SourceTree(root)
     marker = '    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
-    assert source.count(marker) == 1
     observer = r"""
     if(r->profile==OS_3DFX_PROFILE_RALLY) {
         static FILE *file;
@@ -59,9 +57,9 @@ def instrument(build, root):
            fwrite(table,sizeof table,1,file)!=1 || fflush(file)!=0)abort();
     }
 """
-    probe = root / path.name
-    probe.write_text('#include <stdio.h>\n' + source.replace(marker, observer + marker))
-    return link_probe(build, root, 'common/glide/render_3dfx', probe)
+    tree.before(marker, observer)
+    tree.prepend(marker, '#include <stdio.h>\n')
+    return tree.link(build)
 
 
 def night_replay(root, args, probe, image):

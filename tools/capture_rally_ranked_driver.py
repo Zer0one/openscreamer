@@ -7,7 +7,7 @@ import struct
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 def stage_probe(source):
     """Observe the same boundaries as the STARTL reference debugger."""
@@ -45,23 +45,20 @@ static void sample_stage(const rally_drive *cars,int count,unsigned site,float f
     return source
 
 def main(args):
-    src=Path('port/src')
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
         bridge=Path('port/tests/rally_reference_bridge.c').read_text()
         adapter=bridge[bridge.index('void export_record('):bridge.index('void export_roads(')]
-        source_copy(root)
-        host=(src/'screamerrally/sr_race_host.h').read_text()
+        tree=SourceTree(root)
         if args.ai_trace:
             sampling='rally_race_session.frames%25'
-            assert host.count(sampling)==1
-            host=host.replace(sampling,'input->id!=atoi(getenv("RALLY_TRACE_DRIVER"))')
-        site='static int rally_host_tick('
-        assert host.count(site)==1
-        host=host.replace(site,adapter+'\n'+site)
+            tree.replace(sampling,'input->id!=atoi(getenv("RALLY_TRACE_DRIVER"))')
+        # The export routine goes to the end of the race's file; each place that calls it declares it.
+        declared='void export_record(void *,unsigned char *);\n'
+        tree.append(' if(trace)fprintf(trace,',adapter)
+        tree.before_function('rally_host_tick',declared)
         site=' if(trace)fprintf(trace,'
-        assert host.count(site)==1
-        host=host.replace(site,''' if(rally_ui && rally_ui->dos_replay.count &&
+        tree.replace(site,''' if(rally_ui && rally_ui->dos_replay.count &&
     drive->frames<=(unsigned)atoi(getenv("RALLY_TRACE_LENGTH"))){
   static FILE *body_file;
   if(!body_file)body_file=fopen(getenv("RALLY_TRACE_FILE"),"wb");
@@ -95,10 +92,8 @@ def main(args):
  }
 '''+site)
         if args.ghost:
-            attack=(src/'screamerrally/sr_race_attack.h').read_text()
             site='  return rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);'
-            assert attack.count(site)==1
-            attack=attack.replace(site,'''  int ok=rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);
+            tree.replace(site,'''  int ok=rally_session_replay_tick(s,world,&input,frame.clock,dos->steering_kind);
   if(ok && s==&rally_attack.session && s->frames<=(unsigned)atoi(getenv("RALLY_TRACE_LENGTH"))){
    static FILE *stream;
    if(!stream)stream=fopen(getenv("RALLY_TRACE_FILE"),"wb");
@@ -114,8 +109,7 @@ def main(args):
                 states=json.loads((args.tail/'result.json').read_text())['terminal_updates']
                 clocks=','.join('{'+','.join(float(v).hex()+'f' for v in state['clock'])+'}' for state in states)
                 site='   if(!rally_session_replay_tick(s,w,&neutral,clock,rally_ui->dos_ghost.steering_kind))return 0;'
-                assert attack.count(site)==1
-                attack=attack.replace(site,'''   static unsigned tail_at;
+                tree.replace(site,'''   static unsigned tail_at;
    static const rally_clock_sample observed[]={'''+clocks+'''};
    if(tail_at<sizeof observed/sizeof *observed)clock=observed[tail_at];
 '''+site+'''
@@ -128,19 +122,13 @@ def main(args):
     if(!tail || fwrite(raw,sizeof raw,1,tail)!=1 || fclose(tail))abort();
     tail_at++;
    }''')
-            (root/'screamerrally/sr_race_attack.h').write_text(attack)
-            host=host.replace(adapter+'\n','').replace('#include "screamerrally/sr_race_attack.h"',adapter+'\n#include "screamerrally/sr_race_attack.h"')
-        (root/'screamerrally/sr_race_host.h').write_text(host)
-        for name in ('main.c','screamerrally/sr_race.h'):
-            shutil.copyfile(src/name,root/name)
-        probes={'main':root/'main.c'}
         if args.stage_window:
             first,last=args.stage_window
             if not 1<=first<=last<=args.count:
                 raise ValueError('Stage window is outside the requested capture')
-            probes['screamerrally/sr_sim_frame']=root/'screamerrally/sr_sim_frame.c'
-            probes['screamerrally/sr_sim_frame'].write_text(stage_probe((src/'screamerrally/sr_sim_frame.c').read_text()))
-        binary=link_probes(args.build.resolve(),root,probes)
+            frame='screamerrally/sr_sim_frame.c'
+            tree.write(frame,stage_probe(tree.text[frame]))
+        binary=tree.link(args.build)
         home=root/'home'
         home.mkdir()
         if args.profile:

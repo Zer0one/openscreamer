@@ -13,14 +13,14 @@ from types import SimpleNamespace
 from rally_f0_page_routes import profiles
 from rally_f0_replays import indexed, match
 from verify_rally_car import Original
-from verify_rally_spring_reach import link_probes
+from source_tree import SourceTree
 
 CAR_SIZE=0xcc8
 RECORD=struct.Struct(f'<Iff4i800s{CAR_SIZE}s{CAR_SIZE}s')
 
 
-def probe(build,tmp,clock_source=None):
-    src=Path('port/src/screamerrally/sr_sim_drive.c').read_text()
+def probe(build,tmp,tree=None,window=False):
+    tree=tree or SourceTree(tmp)
     bridge=Path('port/tests/rally_reference_bridge.c').read_text()
     export=bridge[bridge.index('void export_record('):bridge.index('void export_roads(')]
     at=export.index('#undef I')
@@ -50,7 +50,7 @@ def probe(build,tmp,clock_source=None):
   fwrite(before,sizeof before,1,file);
  }
 '''
-    if clock_source is not None:
+    if window:
         capture=capture.replace('(r.frames%47==0 || r.frames>=2658)',
             '(r.frames >= capture_begin && r.frames < capture_end)')
         capture=capture.replace(' static FILE *file;', ''' static FILE *file;
@@ -59,16 +59,11 @@ def probe(build,tmp,clock_source=None):
    capture_begin=(unsigned)atoi(getenv("RALLY_BODY_BEGIN"));
    capture_end=(unsigned)atoi(getenv("RALLY_BODY_END"));
  }''')
-    assert src.count(marker)==1
-    src=src.replace(marker,capture+marker)
+    tree.replace(marker,capture+marker)
     marker=' if(stage==3 || stage==4) {'
-    src=src.replace(marker,' if(selected){export_record(&r,before);fwrite(before,sizeof before,1,file);}\n'+marker)
-    at=src.index('int rally_drive_stage_sampled(')
-    path=tmp/'driver.c';path.write_text(src[:at]+export+'\n'+src[at:])
-    sources={'screamerrally/sr_sim_drive':path}
-    if clock_source is not None:
-        sources['main']=clock_source
-    return link_probes(build,tmp,sources)
+    tree.replace(marker,' if(selected){export_record(&r,before);fwrite(before,sizeof before,1,file);}\n'+marker)
+    tree.before_function('rally_drive_stage_sampled',export+'\n')
+    return tree.link(build)
 
 
 def collect(args,tmp):

@@ -10,21 +10,15 @@ import subprocess
 import tempfile
 
 from verify_rally_dos_profile_routes import crypt, SIZE, OFFSET
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 
 def measured(build,tmp):
-    source_copy(tmp)
-    src=Path('port/src')
-    host=(src/'screamerrally/sr_race_host.h').read_text()
+    tree=SourceTree(tmp)
     anchor=' if(!(ai?rally_car_tune_ai('
-    assert host.count(anchor)==1
-    host=host.replace(anchor,''' if(!ai && choice)printf("tune %d %d %d %d %d %d\\n",setup.steering,setup.gearing,setup.tyre,setup.front_spring,setup.rear_spring,setup.brake_balance);
+    tree.replace(anchor,''' if(!ai && choice)printf("tune %d %d %d %d %d %d\\n",setup.steering,setup.gearing,setup.tyre,setup.front_spring,setup.rear_spring,setup.brake_balance);
 '''+anchor)
-    (tmp/'screamerrally/sr_race_host.h').write_text(host)
-    for f in ('main.c','screamerrally/sr_race.h'):
-        (tmp/f).write_bytes((src/f).read_bytes())
-    return link_probes(build,tmp,{'main':tmp/'main.c'})
+    return tree.link(build)
 
 
 def garage(binary,data,res,colour,backend,home):

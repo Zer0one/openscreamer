@@ -9,29 +9,23 @@ import struct
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def clock_source(tmp):
-    source_copy(tmp)
-    src = Path('port/src')
-    viewer = (src/'screamerrally/sr_race.h').read_text()
-    host = (src/'screamerrally/sr_race_host.h').read_text()
-    def replace(source, before, after):
-        assert source.count(before) == 1, before
-        return source.replace(before, after)
-    viewer = replace(viewer, 'Uint64 now=race_ticks+4;',
+    tree=SourceTree(tmp)
+    tree.replace('Uint64 now=race_ticks+4;',
                      'Uint64 now=race_ticks+(rally_ui && rally_ui->replaying?7:probe_ticks(frames));')
-    viewer = replace(viewer, '1,trace,4,0,', '1,trace,probe_ticks(n),0,')
-    viewer = replace(viewer,'1,trace,0,0,','1,trace,probe_ticks(rally_race_session.frames),0,')
-    viewer = replace(viewer,'if(!demo && rally_ui && rally_ui->from_menu && getenv("OS_RALLY_FAST_RACE")){',
+    tree.replace('1,trace,4,0,', '1,trace,probe_ticks(n),0,')
+    tree.replace('1,trace,0,0,','1,trace,probe_ticks(rally_race_session.frames),0,')
+    tree.replace('if(!demo && rally_ui && rally_ui->from_menu && getenv("OS_RALLY_FAST_RACE")){',
                      'if(!demo && rally_ui && rally_ui->from_menu && !rally_ui->replaying && getenv("OS_RALLY_FAST_RACE")){')
-    viewer = replace(viewer,'if(pause_screen.active)rally_pause_paint',
+    tree.replace('if(pause_screen.active)rally_pause_paint',
         '''if(getenv("RALLY_CLOCK_DRAW"))printf("draw %d %d %d %u %a %a %a %u %a\\n",
            frames,paused,resumed,ticks,replay_target,rally_race_session.clock,
            rally_race_session.time.step,rally_race_session.frames,rally_attack.session.clock);
         if(pause_screen.active)rally_pause_paint''')
-    host = replace(host,'if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g', '''float camera_ease[100];
+    tree.replace('if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g', '''float camera_ease[100];
  rally_easing_coefficients(rally_easing_row(rally_race_session.time.step),camera_ease);
  if(getenv("RALLY_CLOCK_DRAW"))
         printf("tick %u %u %a %a %a %d %a %a %u\\n",rally_race_session.frames,ticks,
@@ -39,22 +33,19 @@ def clock_source(tmp):
           rally_easing_row(rally_race_session.time.step),camera_ease[50],
           rally_attack.session.clock,rally_attack.session.frames);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g''')
-    (tmp/'screamerrally/sr_race_host.h').write_text(host)
-    (tmp/'screamerrally/sr_race.h').write_text('''static unsigned probe_ticks(unsigned n){
+    tree.prepend('if(pause_screen.active)rally_pause_paint','''static unsigned probe_ticks(unsigned n){
       static const unsigned pattern[]={1,2,3,4,6,2,5,3,2,1,4};
       if(getenv("RALLY_STEADY"))return 4;
       if(n<5)return 100;
       if(n%313==197)return 31;
       return pattern[n%11];
     }
-'''+viewer)
-    main = tmp/'main.c'
-    main.write_text((src/'main.c').read_text())
-    return main
+''')
+    return tree
 
 
 def instrument(build, tmp):
-    return link_probe(build,tmp,'main',clock_source(tmp))
+    return clock_source(tmp).link(build)
 
 
 def f32(x):

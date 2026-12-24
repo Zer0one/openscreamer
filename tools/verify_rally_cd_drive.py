@@ -8,24 +8,19 @@ import subprocess
 import tempfile
 
 from verify_rally_cd_player import PROFILES
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def instrument(build,tmp):
-    source_copy(tmp)
-    source=Path('port/src/main.c').read_text()
-    viewer=Path('port/src/screamerrally/sr_race.h').read_text()
+    tree=SourceTree(tmp)
     marker='        if(pause_screen.active)rally_pause_paint'
-    assert viewer.count(marker)==1
-    viewer=viewer.replace(marker,'''        if(pause_screen.active){
+    tree.replace(marker,'''        if(pause_screen.active){
             const rally_pause_screen *p=&pause_screen;
             printf("TRANSPORT %d %d %d %d %d %d %d %d %d\\n",frames,rally_ui->cd_toc.enabled,
                    p->first_track,p->last_track,p->tray_open,p->menu.count,p->player,p->track,snd_cd_track());
         }
 '''+marker)
-    (tmp/'main.c').write_text(source)
-    (tmp/'screamerrally/sr_race.h').write_text(viewer)
-    return link_probe(build.resolve(),tmp,'main',tmp/'main.c')
+    return tree.link(build)
 
 
 def fixture(original,root,kind):

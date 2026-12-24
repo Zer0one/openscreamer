@@ -1,7 +1,5 @@
-/* Exercise the real software rasterizer without game assets or a window. */
-#define main openscreamer_program_main
-#include "../src/main.c"
-#undef main
+/* Exercise the real software rasterizer without game assets or a window.
+ * tools/verify_software_materials.py compiles this at the end of the filler's own file. */
 int main(void)
 {
     static uint8_t pixels[65536];

@@ -16,6 +16,7 @@ from pathlib import Path
 from unicorn.x86_const import UC_X86_REG_ESI
 from verify_rally_car import Original
 from rally_glide_oracle import GlideImage
+from source_tree import SourceTree
 
 PROFILES = [
     ('S2 indexed', 'fa6da6456248466ef558196c409af391f38260bb71e493b2c3d326d28ae868cb', 0xb0480),
@@ -28,9 +29,9 @@ PROFILES = [
 
 
 def compile_adapter(out):
-    source = Path('port/src/main.c').read_text()
-    slide = source[source.index('static void car_reflection_slide('):source.index('static void s2_env_slide(const camera *cam)\n{')]
-    rally_slide = source[source.index('static void view_direction('):source.index('static void to_view(')]
+    tree = SourceTree(out/'source')
+    slide = tree.routine('car_reflection_slide')
+    rally_slide = tree.routine('view_direction') + tree.routine('rally_reflection_slide')
     (out/'adapter.c').write_text('''
 #include "common/reflection_uv.h"
 #include "screamerrally/sr_draw_transform.h"

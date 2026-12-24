@@ -9,20 +9,15 @@ import subprocess
 import tempfile
 import zlib
 
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def observer(build, work):
-    source_copy(work)
-    header = 'screamerrally/sr_menu_scene_host.h'
-    source = Path('port/src', header).read_text()
+    tree=SourceTree(work)
     anchor = 'rally_draw_menu_objects(&cup,1,&cam,0);'
-    assert source.count(anchor) == 1
     trace = 'printf("CUP %zu %d %d\\n",rally_ui->script_at,cam.z,cup.a[1]);'
-    (work/header).write_text(source.replace(anchor, trace + anchor))
-    for name in ('main.c', 'screamerrally/sr_menu.h'):
-        (work/name).write_bytes(Path('port/src', name).read_bytes())
-    return link_probe(build.resolve(), work, 'main', work/'main.c')
+    tree.before(anchor, trace)
+    return tree.link(build)
 
 
 def pixels(path):

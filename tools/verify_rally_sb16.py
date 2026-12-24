@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import wave
 
-from verify_rally_spring_reach import link_probes
+from source_tree import SourceTree
 
 PROBE = '''
 #include "common/sound.h"
@@ -66,9 +66,9 @@ def main():
     result=[]
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
-        source=root/'solo.c'
-        source.write_text('#define main standalone_main\n#include "main.c"\n#undef main\n'+PROBE)
-        probe=link_probes(args.build.resolve(),root,{'main':source})
+        tree=SourceTree(root)
+        tree.write('main.c','#define main standalone_main\n'+tree.text['main.c']+'\n#undef main\n'+PROBE)
+        probe=tree.link(args.build)
         for row in driver['calibration']:
             vol,pan=row['volume'],row['pan']
             assert row['sample_sha256']==digest

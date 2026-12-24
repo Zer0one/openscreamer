@@ -10,6 +10,7 @@ from unicorn.x86_const import UC_X86_REG_EAX,UC_X86_REG_EDX,UC_X86_REG_EBX,UC_X8
 from rally_f0_page_routes import decode,profiles,read,stack
 from rally_f0_replays import Original,u32
 from verify_rally_solo_finish import entries
+from source_tree import code
 
 emit=C.CFUNCTYPE(None,C.c_int,C.c_int,C.c_int,C.c_int,C.c_char_p)
 shim=r"""
@@ -18,7 +19,7 @@ static char rally_strings[200][40]={[15]="NEXT",[159]="DONE",[160]="LEFT"};
 static void (*send)(int,int,int,int,const char*);
 static void s2_sprite_centred(int y,int id){send(y,id,0,0,"");}
 static void s2_text_centred(int y,const char*s,int font,int clr,int gap){send(y,font,clr,gap,s);}
-#include "screamerrally/sr_menu_league_report.h"
+"""+code('screamerrally/sr_menu_league_report')+r"""
 void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;rally_league_report(points,"ABC",round,rounds,ticks);}
 """
 def verify(name,lib):

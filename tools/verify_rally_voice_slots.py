@@ -10,7 +10,7 @@ import tempfile
 from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESP
 from rally_f0_page_routes import directory, profiles, read
 from rally_f0_replays import Original, STOP, u32
-from verify_rally_spring_reach import link_probes
+from source_tree import SourceTree
 
 
 def check(name, meta):
@@ -95,10 +95,10 @@ if __name__=='__main__':
     assert captured['active_before']==captured['active_pending'] and captured['handle'] not in captured['active_after']
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
-        source=root/'slots.c'
+        tree=SourceTree(root)
         # The release build disables assertions. Keep fixture checks active.
-        source.write_text('#define main standalone_main\n#include "main.c"\n#undef main\n#undef NDEBUG\n'+NATIVE)
-        probe=link_probes(Path('build/macos-arm64').resolve(),root,{'main':source})
+        tree.write('main.c','#define main standalone_main\n'+tree.text['main.c']+'\n#undef main\n#undef NDEBUG\n'+NATIVE)
+        probe=tree.link(Path('build/macos-arm64'))
         subprocess.run([probe,Path('build/assessment/series/rally-dec/SOUND').resolve()],
                        env=dict(os.environ,OS_SNDWAV=str(root/'mix.wav')),check=True)
     (directory/'sb16-voice-slots.json').write_text(json.dumps(report,indent=2)+'\n')

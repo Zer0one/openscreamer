@@ -10,28 +10,23 @@ import subprocess
 import tempfile
 import time
 
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 PROFILES = [(r,c,'metal') for c in ('256','65k') for r in ('low','high')]
 PROFILES += [('high','3dfx',b) for b in ('metal','opengl')]
 
 
 def instrument(build,root):
-    source_copy(root)
-    src=Path('port/src')
-    (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'screamerrally/sr_race.h').read_text()
+    tree=SourceTree(root)
     marker='        if(pause_screen.active)rally_pause_paint'
-    assert viewer.count(marker)==1
-    viewer=viewer.replace(marker,'''        if(rally_session_on && !demo){
+    tree.replace(marker,'''        if(rally_session_on && !demo){
           const rally_pause_screen *p=&pause_screen;
           printf("CDTEST %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d\\n",frames,rally_race_session.frames,
              p->active,p->player,p->button,p->channel,p->last_track,p->track,p->tray_open,
              snd_cd_track(),snd_cd_paused(),rally_ui->volume[0],rally_ui->volume[1],rally_fx_master,(int)(32767.*rally_race_session.time.step));
         }
 '''+marker)
-    (root/'screamerrally/sr_race.h').write_text(viewer)
-    return link_probes(build.resolve(),root,{'main':root/'main.c'})
+    return tree.link(build)
 
 
 def verify_restart(command, env):

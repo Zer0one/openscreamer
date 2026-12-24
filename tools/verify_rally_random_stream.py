@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from verify_rally_secondary_fades import PROFILES
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 
 def generator_layout(image):
@@ -26,33 +26,28 @@ def generator_layout(image):
 
 
 def instrument(build,root):
-    source_copy(root)
-    source=Path('port/src/screamerrally/sr_menu_scene.c').read_text()
+    tree=SourceTree(root)
     at=' if(!tokens || !seed)return 0;'
-    assert source.count(at)==1
-    source=source.replace(at,at+'\n uint32_t first=*seed;')
+    tree.replace(at,at+'\n uint32_t first=*seed;')
     at=' for(int i=28;i<31;i++){tokens[i].target[0]=2000;'
-    assert source.count(at)==1
-    source=source.replace(at,''' FILE *audit=fopen(getenv("RALLY_RANDOM_AUDIT"),"ab");
+    tree.replace(at,''' FILE *audit=fopen(getenv("RALLY_RANDOM_AUDIT"),"ab");
  if(!audit)abort();
  fwrite(&first,4,1,audit);fwrite(seed,4,1,audit);
  for(int i=0;i<28;i++)fwrite(tokens[i].velocity,sizeof(float),3,audit);
  fclose(audit);
 '''+at)
-    test=root/'screamerrally/sr_menu_scene.c'
-    test.write_text('#include <stdio.h>\n#include <stdlib.h>\n'+source)
-    sparks=Path('port/src/screamerrally/sr_sim_sparks.c').read_text()
+    tree.prepend(at,'#include <stdio.h>\n#include <stdlib.h>\n')
     hook=' *state=seed;'
-    assert sparks.count(hook)==1
-    sparks=sparks.replace(' for(int i=0;i<count;i++)',' uint32_t first=seed;\n for(int i=0;i<count;i++)').replace(hook,hook+'''
+    name=tree.file_of(hook)
+    tree.write(name,tree.text[name].replace(' for(int i=0;i<count;i++)',' uint32_t first=seed;\n for(int i=0;i<count;i++)'))
+    tree.replace(hook,hook+'''
  const char *path=getenv("RALLY_SPARK_AUDIT");
  if(path){
   FILE *audit=fopen(path,"ab");if(!audit)abort();
   uint32_t words[]={first,count,seed};fwrite(words,sizeof words,1,audit);fclose(audit);
  }''')
-    particle=root/'screamerrally/sr_sim_sparks.c'
-    particle.write_text('#include <stdio.h>\n#include <stdlib.h>\n'+sparks)
-    return link_probes(build.resolve(),root,{'screamerrally/sr_menu_scene':test,'screamerrally/sr_sim_sparks':particle})
+    tree.prepend(hook,'#include <stdio.h>\n#include <stdlib.h>\n')
+    return tree.link(build)
 
 
 

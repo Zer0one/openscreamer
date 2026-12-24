@@ -4,7 +4,6 @@ import ctypes as C
 import json
 import os
 from pathlib import Path
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -13,7 +12,7 @@ from rally_f0_page_routes import stack
 from rally_f0_replays import Original, indexed, match, u32
 from verify_rally_dos_profile_routes import crypt, rows
 from verify_rally_recorded_race import race_profile
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 BRIDGE = """
 #include "screamerrally/sr_replay_dos.h"
@@ -70,24 +69,16 @@ def boundary(lib, edition, baseline):
 
 
 def race(args,root):
-    source_copy(root)
-    src=Path('port/src')
-    for name in ('main.c','screamerrally/sr_race.h','screamerrally/sr_race_host.h'):
-        shutil.copyfile(src/name,root/name)
-    host=(src/'screamerrally/sr_save_host.h').read_text()
+    tree=SourceTree(root)
     needle='rally_dos_slots(3000000)'
     allocation='malloc((size_t)slots*RALLY_DOS_FRAME)'
-    assert host.count(needle)==host.count(allocation)==1
-    host=host.replace(needle,'rally_dos_slots(atoi(getenv("TEST_HEAP_BYTES")))')
-    host=host.replace(allocation,'(getenv("TEST_RESERVE_FAIL")?NULL:'+allocation+')')
-    host=host.replace('if(rally_record_storage)rally_storage_slots=slots;',
+    tree.replace(needle,'rally_dos_slots(atoi(getenv("TEST_HEAP_BYTES")))')
+    tree.replace(allocation,'(getenv("TEST_RESERVE_FAIL")?NULL:'+allocation+')')
+    tree.replace('if(rally_record_storage)rally_storage_slots=slots;',
                       'if(rally_record_storage){puts("reserve DOS buffer");rally_storage_slots=slots;}')
-    release=(root/'screamerrally/sr_race_host.h').read_text()
-    assert release.count('free(rally_record_storage);')==1
-    (root/'screamerrally/sr_race_host.h').write_text(release.replace('free(rally_record_storage);',
-                                    'if(rally_record_storage)puts("release DOS buffer");free(rally_record_storage);'))
-    (root/'screamerrally/sr_save_host.h').write_text(host)
-    binary=link_probes(args.build.resolve(),root,{'main':root/'main.c'})
+    tree.replace('free(rally_record_storage);',
+                                    'if(rally_record_storage)puts("release DOS buffer");free(rally_record_storage);')
+    binary=tree.link(args.build)
     game=root/'game';game.mkdir()
     for child in args.data.resolve().iterdir():
         if child.name.upper() not in ('CONFIG','REPLAYS'):

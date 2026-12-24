@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from verify_rally_attract import compare, entries, overlay_library
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 
 # Invalid inputs are followed by a valid one. Early or unwanted exits therefore
@@ -25,11 +25,8 @@ BUTTONS={'B':('B',32),'A':('A',16),'H':('DPAD_RIGHT',8)}
 
 
 def input_build(build,tmp):
-    source_copy(tmp)
-    original=Path('port/src')
-    code=(original/'screamerrally/sr_race.h').read_text()
+    tree=SourceTree(tmp)
     anchor="skip_demo=ch=='E' || ch=='X';"
-    assert code.count(anchor)==1
     cases=[]
     for ch,(name,_) in KEYS.items():
         cases.append(f"case '{ch}': event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_{name};break;")
@@ -41,9 +38,8 @@ def input_build(build,tmp):
                 event.type=event.type==SDL_KEYDOWN?SDL_KEYUP:SDL_CONTROLLERBUTTONUP;
                 SDL_PushEvent(&event);
             }'''
-    (tmp/'screamerrally/sr_race.h').write_text(code.replace(anchor,replacement))
-    (tmp/'main.c').write_text((original/'main.c').read_text())
-    return link_probes(build,tmp,{'main':tmp/'main.c'})
+    tree.replace(anchor,replacement)
+    return tree.link(build)
 
 
 def main():

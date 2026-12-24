@@ -13,13 +13,13 @@ from unicorn.x86_const import UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_ESI
 from rally_f0_page_routes import profiles
 from rally_f0_replays import indexed, match
 from verify_rally_car import Original
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def collect_probe(build,tmp):
-    source_copy(tmp)
-    src=Path('port/src/screamerrally/sr_sim_drive.c').read_text()
-    marker=next(line for line in src.splitlines() if 'if(!rally_lean_step(&r.lean' in line)
+    tree=SourceTree(tmp)
+    start='if(!rally_lean_step(&r.lean'
+    marker=next(line for line in tree.text[tree.file_of(start)].splitlines() if start in line)
     capture='''
  if(r.frames%13==0) {
   const float params[]={b->speed,r.previous_speed,b->slip,step,r.collision_time,
@@ -36,22 +36,18 @@ def collect_probe(build,tmp):
   if(fwrite(angles,sizeof angles,1,trace)!=1)abort();
  }
 '''
-    probe=tmp/'screamerrally/sr_sim_drive.c'
-    probe.write_text(src.replace(marker,'rally_lean before=r.lean;\n'+marker+capture))
-    return link_probe(build,tmp,'screamerrally/sr_sim_drive',probe)
+    tree.replace(marker,'rally_lean before=r.lean;\n'+marker+capture)
+    return tree.link(build)
 
 
 def render_probe(build,tmp):
-    src=Path('port/src/main.c').read_text()
+    tree=SourceTree(tmp)
     # Change only the two body angles handed to the block matrix.
     # Physics, camera, wheel transforms, drop, shadow and animation advance normally.
     for angle in ('body_pitch','body_roll'):
         site=f'rally_turn_index(object->pose->{angle});'
-        assert src.count(site)==1
-        src=src.replace(site,f'getenv("RALLY_NEUTRAL_BODY")?0:{site}')
-    probe=tmp/'main.c'
-    probe.write_text(src)
-    return link_probe(build,tmp,'main',probe)
+        tree.replace(site,f'getenv("RALLY_NEUTRAL_BODY")?0:{site}')
+    return tree.link(build)
 
 
 def compare(name,records):

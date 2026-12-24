@@ -11,34 +11,34 @@ from unicorn.x86_const import UC_X86_REG_FS, UC_X86_REG_GS, UC_X86_REG_ES, UC_X8
 from rally_f0_page_routes import profiles, stack
 from rally_f0_replays import Original, STOP
 from verify_rally_indexed_routes import BUILD, DATA, BUNDLE
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 from verify_rally_visibility import descriptor
 
 
 def instrument(tmp):
-    src=Path('port/src/main.c').read_text()
+    tree=SourceTree(tmp)
     read='            if (keyed && idx == 0) continue;       /* routine 64: 0 = nothing */'
     half='fb[pi] = high_fade(os_half565(under, pm->palette[idx]), fade);'
     opaque='fb[pi] = pm->highcolor ? high_fade(flat >= 0 ? (uint16_t)flat : pm->palette[idx], fade) : tiewon ? pal_near(0xff00ff) : (uint8_t)idx;'
-    assert all(src.count(marker)==1 for marker in (read,half,opaque))
     hook='glass_pixel(idx, pm->palette[idx], beneath, os_pack565(os_pixel_rgb(fb[pi], g_pal)), fade, g_dpt)'
-    src=src.replace(read,'''            unsigned beneath=0;
+    tree.replace(read,'''            unsigned beneath=0;
             if(m->type==256 && pm->highcolor) {
                 beneath=os_pack565(os_pixel_rgb(fb[pi],g_pal));
                 if(!idx)'''+hook+''';
             }
-'''+read).replace(half,half+'\n                '+hook+';').replace(opaque,opaque+'\n            if(m->type==256 && pm->highcolor)'+hook+';')
+'''+read)
+    tree.after(half,'\n                '+hook+';')
+    tree.after(opaque,'\n            if(m->type==256 && pm->highcolor)'+hook+';')
     # The original vehicle column writer bypasses the general triangle loop.
     # Record the index and backdrop at the actual store in both paths.
     marker='            uint16_t colour = map->palette[index];'
     half_column='fb[pixel] = high_fade(os_half565(under,colour),j->fade);'
     opaque_column='fb[pixel] = high_fade(colour,j->fade);'
-    assert all(src.count(m)==1 for m in (marker,half_column,opaque_column))
     sample='glass_pixel(index,colour,back,os_pack565(os_pixel_rgb(fb[pixel],g_pal)),j->fade,g_dpt);'
-    src=src.replace(marker,marker+'\n            unsigned back=os_pack565(os_pixel_rgb(fb[pixel],g_pal));'
+    tree.replace(marker,marker+'\n            unsigned back=os_pack565(os_pixel_rgb(fb[pixel],g_pal));'
                          +'\n            if(glass && !index)'+sample)
-    src=src.replace(half_column,half_column+'\n                    '+sample)
-    src=src.replace(opaque_column,opaque_column+'\n            if(glass)'+sample)
+    tree.replace(half_column,half_column+'\n                    '+sample)
+    tree.replace(opaque_column,opaque_column+'\n            if(glass)'+sample)
     preamble=r"""
 #include <stdint.h>
 #include <stdio.h>
@@ -64,9 +64,8 @@ __attribute__((destructor)) static void save_glass(void){
     if(fclose(f))abort();
 }
 """
-    path=tmp/'glass.c'
-    path.write_text(preamble+src)
-    return link_probe(BUILD,tmp,'main',path)
+    tree.prepend(read,preamble)
+    return tree.link(BUILD)
 
 
 class OriginalGlass:

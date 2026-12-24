@@ -8,20 +8,16 @@ import tempfile
 from types import SimpleNamespace
 
 from verify_rally_ranked_glass import run
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def instrument(build, work, seam=False):
-    source_copy(work)
-    src=Path('port/src/main.c').read_text()
-    view=Path('port/src/screamerrally/sr_race.h').read_text()
+    tree=SourceTree(work)
     marker='        g_hide=drive_mode'
-    assert view.count(marker)==1
-    view=view.replace(marker,'        observed_record=rally_ranked_cursor.index;\n'+marker)
-    (work/'screamerrally/sr_race.h').write_text(view)
-    marker='static void rally_raster_columns('
+    tree.replace(marker,'        observed_record=rally_ranked_cursor.index;\n'+marker)
+    tree.prepend(marker,'extern int observed_record;\n')
     watch=r'''
-static int observed_record;
+int observed_record;
 static void observe_layer(int x,int y,int type,int shaded,int index,unsigned colour,unsigned under,unsigned result){
     static const int cells[][2]={{270,253},{290,254},{312,256},{318,256},{320,256},
        {334,257},{354,257},{370,263},{287,245},{304,268},{342,268},{320,246}};
@@ -38,17 +34,12 @@ static void observe_layer(int x,int y,int type,int shaded,int index,unsigned col
     if(observed_record==75 && x>=312/scale && x<=324/scale &&
        (y==246/scale || y==256/scale || y==266/scale))
         printf("LAYER %d,%d,%d,%d,%d,%u,%u,%u\\n",x,y,type,shaded,index,colour,under,result);'''+watch[b:]
-    assert src.count(marker)==1
-    src=src.replace(marker,watch+marker)
+    tree.before_function('rally_raster_columns',watch)
     marker='            uint16_t colour = map->palette[index];'
-    assert src.count(marker)==1
-    src=src.replace(marker,marker+'\n            unsigned background=os_pack565(os_pixel_rgb(fb[pixel],g_pal));')
+    tree.replace(marker,marker+'\n            unsigned background=os_pack565(os_pixel_rgb(fb[pixel],g_pal));')
     for store in ('fb[pixel] = high_fade(os_half565(under,colour),j->fade);','fb[pixel] = high_fade(colour,j->fade);'):
-        assert src.count(store)==1
-        src=src.replace(store,store+'\n            observe_layer(x,y,j->m->type,j->fade!=NULL,index,colour,background,(uint16_t)fb[pixel]);')
-    path=work/'main.c'
-    path.write_text(src)
-    return link_probe(build.resolve(),work,'main',path)
+        tree.replace(store,store+'\n            observe_layer(x,y,j->m->type,j->fade!=NULL,index,colour,background,(uint16_t)fb[pixel]);')
+    return tree.link(build)
 
 
 def paired(rows):

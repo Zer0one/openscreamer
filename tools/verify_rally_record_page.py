@@ -11,6 +11,7 @@ from rally_f0_page_routes import decode,read,profiles,stack
 from rally_f0_replays import Original,u32
 from verify_rally_solo_finish import entries
 from verify_rally_attack_board import CB
+from source_tree import code
 
 shim=r"""
 #include <stdio.h>
@@ -26,7 +27,7 @@ static int s2_text_wide(const char*t,int font,int gap){return 0;}
 static void s2_text(int x,int y,const char*t,int f,int colour,int gap){send(1,x,y,f,colour,g_clip[2]/g_s,t);}
 static void hud_sprite_draw(int x,int y,int id){send(2,x,y,id,g_clip[2]/g_s,0,"");}
 static void rally_hud_shade(int x,int y,int w,int h){send(3,x,y,w,h,0,"");}
-#include "screamerrally/sr_menu_records.h"
+"""+code('screamerrally/sr_menu_records')+r"""
 void frame(rally_choice_disk *disk,int field,int row,int event,int stadium,unsigned blink,int scale,int *res,void *cb){
     send=cb;g_s=scale;FB_H=200*scale;g_clip[2]=0;
     for(int i=142;i<=158;i++)snprintf(rally_strings[i],40,"T%d",i);

@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from verify_rally_race_sound import Cue, Road
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 PROFILES = [('rally','low','256','metal'),('STARTH','high','256','metal'),
             ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -30,41 +30,31 @@ def native_cue(root):
 
 
 def instrument(build,root):
-    source_copy(root)
-    src=Path('port/src')
-    for name in ('main.c','screamerrally/sr_race.h','screamerrally/sr_race_host.h'):
-        (root/name).write_bytes((src/name).read_bytes())
-    drive=(src/'screamerrally/sr_sim_drive.c').read_text()
+    tree=SourceTree(root)
     at=' frame->audio.tyre=rally_tyre_cue('
-    assert drive.count(at)==1
-    drive=drive.replace(at,''' printf("TYRE %a %a %a %d %d\\n",r.grip,r.suspension.grounded,b->speed,
+    tree.replace(at,''' printf("TYRE %a %a %a %d %d\\n",r.grip,r.suspension.grounded,b->speed,
         r.track.surface[r.contact[2].kind].rolling_sound,r.track.surface[r.contact[2].kind].skid_sound);
 '''+at)
-    (root/'screamerrally/sr_sim_drive.c').write_text('#include <stdio.h>\n'+drive)
-    audio=(src/'screamerrally/sr_sound.h').read_text()
+    tree.prepend(at,'#include <stdio.h>\n')
     at=' for(int i=0;i<roads;i++)rally_road_voice(i,s->surface_audio[i].tyre);'
-    assert audio.count(at)==1
-    audio=audio.replace(at,''' printf("TICK %u %d %u %d\\n",s->frames,s->count,s->audio_retry_mask,roads);
+    tree.replace(at,''' printf("TICK %u %d %u %d\\n",s->frames,s->count,s->audio_retry_mask,roads);
 '''+at)
     at='  if(!cue.sample || (unsigned)cue.sample>=128)return;'
-    assert audio.count(at)==1
-    audio=audio.replace(at,'''  if(!cue.sample){printf("ROAD %d 0 0 - 0\\n",entrant);return;}
+    tree.replace(at,'''  if(!cue.sample){printf("ROAD %d 0 0 - 0\\n",entrant);return;}
 '''+at)
     at=' snd_volume(voice->handle,cue.volume/32767.f);'
-    assert audio.count(at)==1
-    audio=audio.replace(at,at+'''
+    tree.replace(at,at+'''
  printf("ROAD %d %d %d ",entrant,voice->sample,cue.volume);
  audit_road(voice->handle);''')
-    (root/'screamerrally/sr_sound.h').write_text('void audit_road(int);\n'+audio)
-    sound=(src/'common/sound.c').read_text()+'''
+    tree.prepend(at,'void audit_road(int);\n')
+    tree.append('static voice *voice_of(int handle)','''
 void audit_road(int h){
     voice *v=voice_of(h);
     if(!v)abort();
     printf("%s %d\\n",v->s->name,(int)lroundf(v->gain*32767.f));
 }
-'''
-    (root/'common/sound.c').write_text(sound)
-    return link_probes(build.resolve(),root,{n:root/(n+'.c') for n in ('main','screamerrally/sr_sim_drive','common/sound')})
+''')
+    return tree.link(build)
 
 
 def main():

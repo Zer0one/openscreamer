@@ -61,10 +61,8 @@ def audit():
         file=Path(path)
         if rally_source(path):
             continue
-        if path=='port/src/main.c':
-            group=group_by_main[name]
-        else:
-            group=group_by_path[str(file.relative_to('port/src'))]
+        # A file without an entry came from main.c: its routines are assigned one by one.
+        group=group_by_path.get(str(file.relative_to('port/src'))) or group_by_main[name]
         result[key]=dict(group=group,source_line=v['line'],direct_callers=sorted(incoming[key]),
                          address_references=sorted(references[key]),direct_path=key in direct,
                          scope='compiled dependency; branch reachability and original behaviour evaluated per caller')

@@ -11,6 +11,7 @@ from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_EAX,UC_X86_REG_EBX,UC_X86_REG_ECX,UC_X86_REG_EDX,UC_X86_REG_ESP,UC_X86_REG_EIP
 from rally_f0_page_routes import decode,profiles,read,stack
 from rally_f0_replays import Original,u32
+from source_tree import code
 
 ASSETS=Path('build/assessment/series/rally-dec')
 TEXT=[l for l in (ASSETS/'LOCAL/STRINGS.TXT').read_bytes().splitlines() if not l.startswith(b'*')]
@@ -112,7 +113,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as path:
         lib=Path(path)/'loading.dylib'
         cmd=['cc','-shared','-Iport/src','port/src/screamerrally/sr_save_choice.c','-x','c','-','-o',lib]
-        subprocess.run(cmd,input='#include "screamerrally/sr_race_loading.h"\nint records(const rally_choice_disk *s,int c,int t,int n,char r[2][32]){return rally_loading_records(s,c,t,n,r);}',text=True,check=True)
+        subprocess.run(cmd,input='#include "screamerrally/sr_hud_instruments.h"\n#include "screamerrally/sr_save_choice.h"\n'+code('screamerrally/sr_race_loading')+'int records(const rally_choice_disk *s,int c,int t,int n,char r[2][32]){return rally_loading_records(s,c,t,n,r);}',text=True,check=True)
         draw=C.CDLL(str(lib)).records
         draw.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_void_p]
         data=fixture()

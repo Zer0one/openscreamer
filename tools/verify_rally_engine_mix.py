@@ -14,7 +14,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_EDX, UC
 from rally_f0_page_routes import decode, profiles
 from verify_rally_car import Original
 from verify_rally_dos_profile_routes import crypt
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 PROFILES=[('rally','low','256','metal'),('STARTH','high','256','metal'),
           ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -22,35 +22,26 @@ PROFILES=[('rally','low','256','metal'),('STARTH','high','256','metal'),
 
 
 def instrument(build,root):
-    source_copy(root)
-    src=Path('port/src')
-    # The quoted includes of copied translation units resolve in this directory.
-    for name in ('main.c','screamerrally/sr_race_host.h','screamerrally/sr_race.h'):
-        (root/name).write_bytes((src/name).read_bytes())
-    sound=(src/'common/sound.c').read_text()+'''
+    tree=SourceTree(root)
+    tree.append('static voice *voice_of(int handle)','''
 void audit_engine(int handle){
  voice *v=voice_of(handle);
  if(!v || !g_rally_sb16)abort();
  printf(" %s %d %d %d\\n",v->s->name,(int)lround(v->step*22050),
         (int)lroundf(v->gain*32767.f),32768+(int)lroundf(v->pan*32768.f));
 }
-'''
-    audio=(src/'screamerrally/sr_sound.h').read_text()
+''')
     anchor='  rally_audio_position(voice,rally_engine_sample[i],&rally_engine_distance[i],'
-    assert audio.count(anchor)==1
-    audio=audio.replace(anchor,'''  float previous=rally_engine_distance[i];
+    tree.replace(anchor,'''  float previous=rally_engine_distance[i];
 '''+anchor)
-    end='50000,octaves);'
-    assert audio.count(end)==1
-    audio=audio.replace(end,end+'''
+    tree.prepend(anchor,'void audit_engine(int);\n')
+    tree.after('50000,octaves);','''
   printf("ENGINE %u %d %d %d %d %d %d %d %a %d %d %a %d %d %a %a %a",s->frames,s->mode,i,
          rally_entrant_model[i],rally_dos_word(rally_ui->last_settings+16+44*i),kind,
          eye->position[0],eye->position[2],eye->yaw,second->position[0],second->position[2],second->yaw,
          source[0],source[2],d->engine.rpm,d->tuning.spec.max_rpm,previous);
   audit_engine(voice);''')
-    (root/'screamerrally/sr_sound.h').write_text('void audit_engine(int);\n'+audio)
-    (root/'common/sound.c').write_text(sound)
-    return link_probes(build.resolve(),root,{k:root/(k+'.c') for k in ('main','common/sound')})
+    return tree.link(build)
 
 
 class Engine:

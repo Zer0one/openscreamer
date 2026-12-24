@@ -6,20 +6,18 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
-import shutil
 import subprocess
 import tempfile
 
+from source_tree import SourceTree
+
 
 def instrument(build, tmp):
-    source=Path('port/src/screamerrally/sr_sim_car.c').read_text()
+    tree=SourceTree(tmp)
     lookup='w->length=(float)(((double)w->length-w->rest)*in->easing[in->spring_rate[i]]+w->rest);'
-    assert source.count(lookup)==1
     # Count only actual reads by compressed wheels. Compile and link the same
     # target options and every other object from the normal CMake build.
-    probe=tmp/'spring.c'
-    probe.write_text('''#include <stdio.h>
+    tree.prepend(lookup,'''#include <stdio.h>
 #include <stdlib.h>
 static unsigned long hits[50][200];
 extern int rally_easing_row(float);
@@ -30,37 +28,9 @@ __attribute__((destructor)) static void emit_reads(void) {
         if(hits[r][i]) fprintf(out,"%d,%d,%lu\\n",r,i,hits[r][i]);
     if(fclose(out)) abort();
 }
-''' + source.replace(lookup,'hits[rally_easing_row(in->step)][in->spring_rate[i]]++;\n                '+lookup))
-    return link_probe(build,tmp,'screamerrally/sr_sim_car',probe)
-
-
-def source_copy(folder):
-    """All of port/src in folder: a header changed there is found before the original."""
-    shutil.copytree('port/src',folder,dirs_exist_ok=True)
-
-
-def link_probe(build,tmp,module,probe):
-    return link_probes(build,tmp,{module:probe})
-
-
-def link_probes(build,tmp,probes):
-    target=build/'CMakeFiles/openscreamer.dir'
-    flags=(target/'flags.make').read_text()
-    def option(name):
-        return shlex.split(re.search(r'^'+name+r' = (.*)$',flags,re.M)[1])
-    link=shlex.split((target/'link.txt').read_text())
-    for name,source in probes.items():
-        obj=f'CMakeFiles/openscreamer.dir/src/{name}.c.o'
-        settings=re.search(r'^# Custom options: '+re.escape(obj)+r'_OPTIONS = (.*)$',flags,re.M)
-        extra=settings[1].split(';') if settings else []
-        built=tmp/(name.replace('/','-')+'-measured.o')
-        subprocess.run([link[0],'-I'+str(tmp),*option('C_DEFINES'),*option('C_INCLUDES'),*option('C_FLAGS'),*extra,
-                        '-I'+str(Path('port/src').resolve()),'-c',source,'-o',built],cwd=build,check=True)
-        assert link.count(obj)==1
-        link[link.index(obj)]=str(built)
-    link[link.index('-o')+1]=str(tmp/'measured')
-    subprocess.run(link,cwd=build,check=True)
-    return tmp/'measured'
+''')
+    tree.before(lookup,'hits[rally_easing_row(in->step)][in->spring_rate[i]]++;\n                ')
+    return tree.link(build)
 
 
 def main():

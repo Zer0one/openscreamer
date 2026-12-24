@@ -11,6 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX,UC_X86_REG_EBX,UC_X86_REG_ECX,UC_X8
 
 from rally_f0_replays import Original,u32
 from rally_f0_page_routes import decode,hud_entries,profiles,stack
+from source_tree import code
 
 shim=r'''
 #include <stdio.h>
@@ -23,7 +24,7 @@ static int s2_text(int x,int y,const char*s,int f,int c,int gap){
     return text(x,y,s,f,c,gap);
 }
 static void hud_sprite_px(int x,int y,int id){sprite(x,y,id);}
-#include "screamerrally/sr_hud_split.h"
+'''+code('screamerrally/sr_hud_split')+r'''
 void init(int scale,void *draw,void *icon){g_s=scale;text=draw;sprite=icon;}
 void row(int player,int lap,int target,int place,int flags){rally_battle_standing(player,lap,target,place,flags);}
 '''

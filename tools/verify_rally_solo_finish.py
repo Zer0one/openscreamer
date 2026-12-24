@@ -11,6 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC
 
 from rally_f0_page_routes import decode, profiles, stack
 from rally_f0_replays import Original, u32
+from source_tree import code
 
 entries={
     'rally':(0x3b6c4,0x3be90,0x3c6c4), 'STARTH':(0x3ba54,0x3c22c,0x3ca78),
@@ -23,7 +24,7 @@ shim=r'''
 #include "screamerrally/sr_hud_instruments.h"
 static char rally_game_text[64][40];
 static void (*s2_text_centred)(int,const char*,int,int,int);
-#include "screamerrally/sr_hud_solo_result.h"
+'''+code('screamerrally/sr_hud_solo_result')+r'''
 void init(void *cb){s2_text_centred=cb;}
 void label(int i,const char *s){snprintf(rally_game_text[i],40,"%s",s);}
 void draw(int mode,int place,float total,float best,float timer,unsigned flags){

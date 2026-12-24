@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -12,7 +11,7 @@ import tempfile
 from compare_rally_ranked_driver import ROSTER
 from verify_rally_champ_board import verify
 from verify_rally_solo_finish import entries
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 # Capture only commands issued by the results page, forwarding each call to
 # the real renderer. Normalize button anchors to the centre expected by DOS.
@@ -50,17 +49,17 @@ static void board_emblem(int x,int y,int id){
 
 
 def instrument(build, tmp):
-    source_copy(tmp)
-    src=Path('port/src')
-    for name in ('main.c','screamerrally/sr_race.h','screamerrally/sr_draw_effects.h'):
-        shutil.copyfile(src/name,tmp/name)
-    prefix,body=(src/'screamerrally/sr_hud_scores.h').read_text().split('static void rally_champ_score_board(')
+    tree=SourceTree(tmp)
+    name,at,_=tree.function('rally_champ_score_board')
+    prefix,body=tree.text[name][:at],tree.text[name][at:]
+    if name.endswith('.c'):     # as a header it sees what the file around it includes
+        prefix+='#include "screamerrally/sr_replay_dos.h"\n#include "screamerrally/sr_save_host.h"\n'
     for normal,wrapped in [('s2_sprite_centred','board_sprite'),('rally_hud_shade','board_panel'),
                            ('s2_text','board_text'),('hud_sprite_draw','board_emblem')]:
         body=body.replace(normal+'(',wrapped+'(')
     body=body.replace('    static const int points','    board_begin(saved,circuit,replay,choice,ticks);\n    static const int points')
-    (tmp/'screamerrally/sr_hud_scores.h').write_text(prefix+PROBE+'\nstatic void rally_champ_score_board('+body)
-    return link_probe(build,tmp,'main',tmp/'main.c')
+    tree.write(name,prefix+PROBE+'\n'+body)
+    return tree.link(build)
 
 
 def read_frames(path):

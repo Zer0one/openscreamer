@@ -6,21 +6,23 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 def inject(build,tmp,candidates):
-    source_copy(tmp)
-    main=Path('port/src/main.c').read_text()
-    at=main.index('static void emit_face(')
-    main=main[:at]+'''static int vis_survey,vis_id,vis_set,vis_unresolved,vis_poses[2];
-static unsigned vis_count[2][2048][5];
-static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)+'''return 1;default:return 0;}}
-'''+main[at:]
-    at=main.index('{',main.rindex('static void emit_face('))+1
-    main=main[:at]+'\n    if(vis_survey){vis_count[vis_set][vis_id][4]+=vis_unresolved;return;}'+main[at:]
+    tree=SourceTree(tmp)
+    declared='''extern int vis_survey,vis_id,vis_set,vis_unresolved,vis_poses[2];
+extern unsigned vis_count[2][2048][5];
+int vis_candidate(int v);
+'''
+    drawing='        draw_object(so,id,0,cam);'
+    tree.append(drawing,'''
+int vis_survey,vis_id,vis_set,vis_unresolved,vis_poses[2];
+unsigned vis_count[2][2048][5];
+int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)+'''return 1;default:return 0;}}
+''')
+    tree.enter_function('emit_face','\n    if(vis_survey){vis_count[vis_set][vis_id][4]+=vis_unresolved;return;}')
     mark='    return rally_visibility_decision(rally_vis_table,radius,point)==0;'
-    assert main.count(mark)==1
-    main=main.replace(mark,'''    int result=rally_visibility_decision(rally_vis_table,radius,point);
+    tree.replace(mark,'''    int result=rally_visibility_decision(rally_vis_table,radius,point);
     if(vis_survey){
         unsigned *stat=vis_count[vis_set][vis_id];
         int outside=0;
@@ -40,19 +42,15 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
     }
     return result==0;''')
     mark='int nc = mm->ncorner[fi];'
-    assert main.count(mark)>=2
-    main=main.replace(mark,mark+' vis_unresolved=0;')
+    tree.replace(mark,mark+' vis_unresolved=0;',every=True)
     mark='        if (!dynamic) {\n            int x = so->cell'
-    assert main.count(mark)==1
-    main=main.replace(mark,'        if(vis_survey && (dynamic || !vis_candidate(so->v)))continue;\n'+mark)
+    tree.replace(mark,'        if(vis_survey && (dynamic || !vis_candidate(so->v)))continue;\n'+mark)
     mark='        draw_object(so,id,0,cam);'
-    assert main.count(mark)==1
-    main=main.replace(mark,'        vis_id=so->v;\n'+mark)
-    viewer=Path('port/src/screamerrally/sr_race.h').read_text()
+    tree.replace(mark,'        vis_id=so->v;\n'+mark)
     mark='        if(shot){write_ppm(shot);'
-    assert viewer.count(mark)==1
-    viewer=viewer.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
+    tree.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
             camera survey={0};
+            void rally_draw_world(const camera *cam);
             g_rally_race_projection=original_projection;
             g_vh=FB_H;g_cy=130*g_s;
             vis_survey=g_rally_paint_world=1;
@@ -90,9 +88,11 @@ static int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in cand
             vis_survey=g_rally_paint_world=0;
         }
 '''+mark)
-    (tmp/'screamerrally/sr_race.h').write_text(viewer)
-    (tmp/'main.c').write_text(main)
-    return link_probe(build,tmp,'main',tmp/'main.c')
+    for name in {tree.function('emit_face')[0]} | {name for place in (
+                                                  '    int result=rally_visibility_decision(rally_vis_table,radius,point);',
+                                                  'int nc = mm->ncorner[fi]; vis_unresolved=0;',drawing,mark) for name in tree.files(place)}:
+        tree.write(name,declared+tree.text[name])
+    return tree.link(build)
 
 def run(a,tmp):
     rows=json.loads(a.bounds.read_text())['exceptions']

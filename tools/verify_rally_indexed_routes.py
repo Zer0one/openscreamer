@@ -11,7 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EDI, UC_X86_REG_FS, UC_
 from rally_f0_page_routes import decode, profiles, read, stack
 from rally_f0_replays import Original
 from verify_rally_indexed_208 import dispatch_probe
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 from verify_rally_visibility import descriptor
 
 BUILD = Path('build/macos-arm64').resolve()
@@ -21,10 +21,8 @@ EVIDENCE = Path('build/verification/rally-f5/indexed-races.json')
 
 
 def instrument(tmp):
-    source = Path('port/src/main.c').read_text()
+    tree=SourceTree(tmp)
     site = 'fb[pi] = rally_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);'
-    assert source.count(site) == 1
-    probe = tmp/'indexed.c'
     prelude = r'''
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,9 +55,10 @@ __attribute__((destructor)) static void save_span_samples(void){
     if(fclose(f))abort();
 }
 '''
-    probe.write_text(prelude+source.replace(site,'uint8_t under = (uint8_t)fb[pi];\n                '+site+
-        '\n                sample_span(j->tex_phase,fade!=NULL,idx,under,key_zero_208,fb[pi],g_smg);'))
-    return link_probe(BUILD,tmp,'main',probe)
+    tree.replace(site,'uint8_t under = (uint8_t)fb[pi];\n                '+site+
+        '\n                sample_span(j->tex_phase,fade!=NULL,idx,under,key_zero_208,fb[pi],g_smg);')
+    tree.prepend(site,prelude)
+    return tree.link(BUILD)
 
 
 class Spans:

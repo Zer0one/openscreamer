@@ -13,22 +13,19 @@ from types import SimpleNamespace
 from rally_f0_page_routes import profiles
 from rally_f0_replays import indexed, match
 from verify_rally_car import Original
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 SIZE=0xcc8
 RECORD=struct.Struct(f'<Iif400s2304s{SIZE}s{SIZE}s')
 
 
 def collect(args,tmp):
-    source_copy(tmp)
-    src=Path('port/src/screamerrally/sr_sim_drive.c').read_text()
+    tree=SourceTree(tmp)
     bridge=Path('port/tests/rally_reference_bridge.c').read_text()
     export=bridge[bridge.index('void export_record('):bridge.index('void *read_snapshot(')]
-    at=src.index('int rally_drive_stage_sampled(')
-    src=src[:at]+export+src[at:]
+    tree.before_function('rally_drive_stage_sampled',export)
     marker=' if(stage==0) {\n r.previous_speed'
-    assert src.count(marker)==1
-    src=src.replace(marker,'''
+    tree.replace(marker,'''
  static FILE *log;
  unsigned char record[0xcc8];
  int selected=stage==0 && (r.frames%47==0 || r.frames>=2658);
@@ -42,9 +39,8 @@ def collect(args,tmp):
  }
 '''+marker)
     marker=' if(stage==1) {'
-    src=src.replace(marker,' if(selected){export_record(&r,record);fwrite(record,sizeof record,1,log);}\n'+marker)
-    path=tmp/'screamerrally/sr_sim_drive.c';path.write_text(src)
-    binary=link_probe(args.build.resolve(),tmp,'screamerrally/sr_sim_drive',path)
+    tree.replace(marker,' if(selected){export_record(&r,record);fwrite(record,sizeof record,1,log);}\n'+marker)
+    binary=tree.link(args.build)
     env=dict(os.environ,OS_ONETHREAD='1',SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',
              OS_RALLY_RACE='1',OS_RALLY_ENTRANTS='6',OS_CAR='4',OS_COND='0',OS_DIFF='0',
              OS_RALLY_RUN=str(args.frames),RALLY_TYRE_CAPTURE=str(tmp/'capture.bin'))

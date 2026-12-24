@@ -12,6 +12,7 @@ from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX,
 
 from rally_f0_page_routes import decode, hud_entries, profiles, stack
 from rally_f0_replays import Original, indexed, match, u32
+from source_tree import code
 
 shim=r'''
 #include <string.h>
@@ -20,7 +21,7 @@ shim=r'''
 static int g_s,g_hud_native;
 static void (*s2_text)(int,int,const char*,int,int,int);
 static void s2_text_centred(int y,const char*s,int f,int c,int gap){}
-#include "screamerrally/sr_hud_timing.h"
+'''+code('screamerrally/sr_hud_timing')+r'''
 static rally_timing_hud hud;
 static rally_race_rules rules;
 static rally_race_car car;

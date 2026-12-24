@@ -9,32 +9,28 @@ import tempfile
 
 from verify_rally_cd_drive import fixture
 from verify_rally_cd_player import PROFILES
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def instrument(build, root):
-    source_copy(root)
-    source=Path('port/src/common/cdaudio.c').read_text()
+    tree=SourceTree(root)
     marker='    rally_cd_toc toc;\n    /* STARTL'
-    assert source.count(marker)==1
-    source=source.replace(marker,'''    const char *fault=getenv("CD_TEST_FAULT");
+    tree.replace(marker,'''    const char *fault=getenv("CD_TEST_FAULT");
     int failures=atoi(getenv("CD_TEST_FAILURES"));
     int target=(previous.enabled!=0)==atoi(getenv("CD_TEST_WARM"));
     if(target && symlink("track_20.wav",fault))abort();
     rally_cd_toc toc;
     /* STARTL''')
     marker='        if (toc.status!=RALLY_CD_NOT_READY) return toc;'
-    assert source.count(marker)==1
-    source=source.replace(marker,'''        if(target) {
+    tree.replace(marker,'''        if(target) {
             printf("CD_SCAN %d %d %d %d\\n",attempt+1,toc.status,toc.first,toc.last);
             if(attempt+1==failures && failures<3 && unlink(fault))abort();
         }
 '''+marker)
     marker='    toc.last=previous.last;'
-    source=source.replace(marker,marker+'\n    printf("CD_RETAIN %d %d\\n",toc.first,toc.last);')
-    path=root/'common/cdaudio.c'
-    path.write_text('#include <unistd.h>\n'+source)
-    return link_probe(build.resolve(),root,'common/cdaudio',path)
+    tree.replace(marker,marker+'\n    printf("CD_RETAIN %d %d\\n",toc.first,toc.last);')
+    tree.prepend(marker,'#include <unistd.h>\n')
+    return tree.link(build)
 
 
 def verify(args,root):

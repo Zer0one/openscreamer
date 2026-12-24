@@ -12,7 +12,7 @@ from unicorn.x86_const import UC_X86_REG_ESP,UC_X86_REG_EIP
 from rally_f0_page_routes import decode,profiles,stack
 from rally_f0_replays import Original,u32
 from verify_rally_indexed_routes import BUNDLE,BUILD,DATA
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def original_bank(name):
@@ -47,17 +47,15 @@ def original_bank(name):
 def main():
     rows={}
     with tempfile.TemporaryDirectory() as t:
-        root=Path(t);src=Path('port/src/host/port.c').read_text()
+        root=Path(t)
         anchor='        return packed_open(path + 10);'
-        assert src.count(anchor)==1
-        source_copy(root)
-        probe=root/'host/port.c'
-        probe.write_text(src.replace(anchor,'''    {
+        tree=SourceTree(root)
+        tree.replace(anchor,'''    {
         FILE *stream=packed_open(path+10);
         if(stream && !strncmp(path+10,"CARS",4))printf("race bank %s\\n",path+10);
         return stream;
-    }'''))
-        measured=link_probe(BUILD,root,'host/port',probe)
+    }''')
+        measured=tree.link(BUILD)
         for name in ('rally','STARTH','START65L','START65H','rally-3dfx'):
             banks=original_bank(name)
             flags=['-res','low' if name in ('rally','START65L') else 'high']

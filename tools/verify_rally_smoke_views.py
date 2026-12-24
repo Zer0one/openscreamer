@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from verify_rally_fog_sequence import fixtures, MENU, replay_media
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 PROFILES = [('low','256','metal'),('high','256','metal'),('low','65k','metal'),
             ('high','65k','metal'),('high','3dfx','metal'),('high','3dfx','opengl')]
@@ -39,17 +39,14 @@ def clock_table(reference):
 
 
 def probe(build, root, reference):
-    source_copy(root)
-    src = Path('port/src')
-    host = (src/'screamerrally/sr_race_host.h').read_text()
+    tree=SourceTree(root)
     rows = clock_table(reference)
     initializer = ',\n'.join('[%d][%d]={%d,%du,%du}'%(frame,car,*values)
                              for (frame,car),values in rows.items())
-    clocks = 'static const struct {int draw;uint32_t fraction,ticks;} original_clock[144][6]={'+initializer+'};\n'
-    host = clocks+host
+    clocks = '#include <stdint.h>\nstatic const struct {int draw;uint32_t fraction,ticks;} original_clock[144][6]={'+initializer+'};\n'
     before = '   car->effect_ticks=effect_ticks;'
-    assert host.count(before)==1
-    host = host.replace(before,before+'''
+    tree.prepend(before,clocks)
+    tree.replace(before,before+'''
    if(getenv("RALLY_REFERENCE_EVENTS") && rally_race_session.frames+1<144){
     unsigned n=rally_race_session.frames;
     if(original_clock[n][i].draw){
@@ -59,8 +56,7 @@ def probe(build, root, reference):
     car->effect_ticks=original_clock[n+1][i].ticks;
    }''')
     marker = '  if(ok)rally_ui_record_controls'
-    assert host.count(marker)==1
-    host = host.replace(marker,'''  if(ok && rally_race_session.frames>=75 && rally_ui && rally_ui->replaying){
+    tree.replace(marker,'''  if(ok && rally_race_session.frames>=75 && rally_ui && rally_ui->replaying){
    for(int car=0;car<2;car++){
     const rally_drive *d=rally_race_session.car+car;
     printf("SMOKE CAR %u %d %d %d %d %d %d %d\\n",rally_race_session.frames,car,chase->view,
@@ -73,13 +69,9 @@ def probe(build, root, reference):
    }
   }
 '''+marker)
-    (root/'screamerrally/sr_race_host.h').write_text(host)
-    (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    viewer=(src/'screamerrally/sr_race.h').read_text()
     marker='for(int i=0;i<rally_race_session.count;i++)rally_drive_publish_pose'
-    assert viewer.count(marker)==1
-    (root/'screamerrally/sr_race.h').write_text(viewer.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker))
-    return link_probes(build.resolve(),root,{'main':root/'main.c'})
+    tree.replace(marker,'if(!getenv("RALLY_REFERENCE_EVENTS"))'+marker)
+    return tree.link(build)
 
 
 def collect(stdout):

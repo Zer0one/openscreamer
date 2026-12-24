@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX,
                                UC_X86_REG_EDX, UC_X86_REG_ESI, UC_X86_REG_ESP, UC_X86_REG_EIP)
 from rally_f0_page_routes import profiles, decode, read, stack
 from rally_f0_replays import Original, u32
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 
 def original(name):
@@ -68,27 +68,18 @@ def original(name):
 
 
 def instrument(build,root):
-    source_copy(root)
-    source=Path('port/src/main.c').read_text()
+    tree=SourceTree(root)
     marker='        g_rally_memory_profile=os_rally_memory_profile('
-    assert source.count(marker)==1
-    source=source.replace(marker,'        if(getenv("RALLY_TEST_POOL"))memory_bytes=strtoull(getenv("RALLY_TEST_POOL"),NULL,10);\n'+marker)
-    header=Path('port/src/screamerrally/sr_race.h').read_text()
+    tree.replace(marker,'        if(getenv("RALLY_TEST_POOL"))memory_bytes=strtoull(getenv("RALLY_TEST_POOL"),NULL,10);\n'+marker)
     marker='    mlb_load(paths.materials);'
-    assert header.count(marker)==1
-    header=header.replace(marker,marker+'\n    printf("MEMORY %d %s\\n",g_rally_memory_profile,paths.materials);')
-    (root/'screamerrally/sr_race.h').write_text(header)
-    compiled=root/'main.c'
-    compiled.write_text(source)
+    tree.replace(marker,marker+'\n    printf("MEMORY %d %s\\n",g_rally_memory_profile,paths.materials);')
     # Simulate one missing archive member at the file adapter only. This
     # exercises the real loader without changing the installed archives.
-    adapter=Path('port/src/host/port.c').read_text()
     marker='    if (path && mode && mode[0]'
-    index=adapter.index(marker,adapter.index('FILE *os_fopen(const char *path, const char *mode)\n{'))
-    adapter=adapter[:index]+'''    if(path && strstr(path,"/MAP3.WLB") && getenv("RALLY_TEST_MISSING_WLB"))return NULL;
-'''+adapter[index:]
-    (root/'host/port.c').write_text(adapter)
-    return link_probes(build.resolve(),root,{'main':compiled,'host/port':root/'host/port.c'})
+    opening=tree.part('FILE *os_fopen(const char *path, const char *mode)\n{',marker)
+    tree.replace(opening+marker,opening+'''    if(path && strstr(path,"/MAP3.WLB") && getenv("RALLY_TEST_MISSING_WLB"))return NULL;
+'''+marker)
+    return tree.link(build)
 
 
 def races(args,root):

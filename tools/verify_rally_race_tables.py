@@ -9,13 +9,12 @@ import tempfile
 
 from capture_rally_race_tables import WORDS
 from verify_rally_cd_player import PROFILES
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 
 def instrument(build,root):
-    source=Path('port/src/main.c').read_text()
+    tree=SourceTree(root)
     marker='        if(argc<2 && !getenv("OS_NOMENU")'
-    assert source.count(marker)==1
     dump='''
         FILE *test_tables=os_fopen(getenv("RALLY_TEST_TABLES"),"wb");
         if(!test_tables)abort();
@@ -29,8 +28,8 @@ def instrument(build,root):
         fwrite(&rally_tables.competition.overtake_seconds,sizeof(float),1,test_tables);
         if(fclose(test_tables))abort();
 '''
-    (root/'main.c').write_text(source.replace(marker,dump+marker))
-    return link_probe(build.resolve(),root,'main',root/'main.c')
+    tree.before(marker,dump)
+    return tree.link(build)
 
 
 def verify(args,root):

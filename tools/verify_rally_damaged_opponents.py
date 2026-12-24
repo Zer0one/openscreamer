@@ -41,7 +41,7 @@ def main():
     results = {}
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
-        binary = probe(args.build.resolve(), tmp, clock_source(tmp))
+        binary = probe(args.build, tmp, clock_source(tmp), True)
         for track, driver, frame, steady in CASES:
             records = collect(binary,args.data.resolve(),tmp,track,frame,steady)
             moments = []

@@ -10,7 +10,7 @@ import tempfile
 from types import SimpleNamespace
 
 from verify_rally_ranked_glass import run
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 from verify_rally_visibility import TABLE
 
 
@@ -36,22 +36,20 @@ def sample_tracks(probe,media,root,output):
 
 
 def instrument(build,root):
-    src=Path('port/src/main.c').read_text()
+    tree=SourceTree(root)
     marker='static int32_t *rally_vis_table;'
-    assert src.count(marker)==1
-    src=src.replace(marker,marker+'\nstatic unsigned vis_decisions[3];')
+    tree.replace(marker,marker+'\nunsigned vis_decisions[3];')
     marker='    return rally_visibility_decision(rally_vis_table,radius,point)==0;'
-    assert src.count(marker)==1
-    src=src.replace(marker,'''    int result=rally_visibility_decision(rally_vis_table,radius,point);
+    tree.replace(marker,'''    int result=rally_visibility_decision(rally_vis_table,radius,point);
     vis_decisions[result+1]++;
     return result==0;''')
     marker='    const uint32_t *const pal = show_palette();'
-    offset=src.index(marker,src.index('static void write_ppm_of('))
-    src=src[:offset]+'''    if(rally_vis_table)printf("VIS %u %u %u\\n",vis_decisions[0],vis_decisions[1],vis_decisions[2]);
-'''+src[offset:]
-    path=root/'main.c'
-    path.write_text(src)
-    return link_probe(build.resolve(),root,'main',path)
+    routine=tree.routine('write_ppm_of')
+    opening=routine[:routine.index(marker)]
+    tree.replace(opening+marker,opening+'''    if(vis_decisions[0]+vis_decisions[1]+vis_decisions[2])printf("VIS %u %u %u\\n",vis_decisions[0],vis_decisions[1],vis_decisions[2]);
+'''+marker)
+    tree.before_function('write_ppm_of','extern unsigned vis_decisions[3];\n')
+    return tree.link(build)
 
 
 def verify(args,root):

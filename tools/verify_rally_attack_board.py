@@ -11,6 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX,UC_X86_REG_EBX,UC_X86_REG_ECX,UC_X8
 from rally_f0_page_routes import decode,profiles,stack
 from rally_f0_replays import Original,u32
 from verify_rally_solo_finish import entries
+from source_tree import code
 
 CB=C.CFUNCTYPE(None,C.c_int,C.c_int,C.c_int,C.c_int,C.c_int,C.c_int,C.c_char_p)
 shim=r'''
@@ -28,7 +29,7 @@ static void rally_result_clip(int t,int b){clip=t;}
 static void hud_sprite_draw(int x,int y,int id){send(3,x,y,id,clip,0,"");}
 #include "screamerrally/sr_sim.h"
 #include "screamerrally/sr_hud_champ_result.h"
-#include "screamerrally/sr_hud_scores.h"
+'''+code('screamerrally/sr_hud_scores')+r'''
 static rally_choice_disk disk;
 void start(int scale,void *out){
     g_s=scale;send=out;

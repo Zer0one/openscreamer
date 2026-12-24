@@ -11,7 +11,7 @@ import tempfile
 
 from rally_glide_oracle import GlideImage,decode
 from unicorn.x86_const import UC_X86_REG_ESI
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 # Read the actual texels passed to os_glide_gpu_texture. Keep the observer in
 # a temporary build so texture storage and allocation in the game are unchanged.
@@ -35,15 +35,14 @@ DRAW = r'''
 '''
 
 def instrument(build,tmp):
-    filename=Path('port/src/common/glide/render_3dfx.c')
-    source=filename.read_text()
+    tree=SourceTree(tmp)
     marker='        upload_w=info.width;'
     draw='    return os_glide_gpu_draw(r->gpu, &s, out, 3, 0);'
-    assert source.count(marker)==source.count(draw)==1
-    probe=tmp/filename.name
     preamble='#include <stdio.h>\n#include <stdlib.h>\nstatic FILE *upload_trace(void){static FILE *f;if(!f)f=fopen(getenv("RALLY_UPLOADS"),"ab");if(!f)abort();return f;}\n'
-    probe.write_text(preamble+source.replace(marker,UPLOAD+marker).replace(draw,DRAW+draw))
-    return link_probe(build,tmp,'common/glide/render_3dfx',probe)
+    tree.before(marker,UPLOAD)
+    tree.before(draw,DRAW)
+    tree.prepend(marker,preamble)
+    return tree.link(build)
 
 
 def colour444(c):

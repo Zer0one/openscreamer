@@ -7,20 +7,17 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def measured(build,root):
-    source_copy(root)
-    name='screamerrally/sr_menu_scene_host.h'
-    s=Path('port/src',name).read_text()
-    marker='rally_draw_menu_objects(objects,count,&cam);'
-    assert s.count(marker)==1
+    tree=SourceTree(root)
+    marker='rally_draw_menu_objects(objects,count,&cam,0);'
     before="""static uint16_t backdrop[FB_MAXW*(FB_MAXH+TALL_ROWS)];
   if(os_renderer() && page==12 && choice->car==2)
       for(int q=0;q<FB_W*FB_H;q++)backdrop[q]=os_pack565(os_pixel_rgb(fb[q],g_pal));
   """
-    s=s.replace(marker,before+marker+r'''
+    tree.replace(marker,before+marker+r'''
   if(page==12 && choice->car==2){
       static int best=2049;
       int yaw=objects[0].a[1],target=atoi(getenv("SELECTOR_YAW"));
@@ -36,11 +33,7 @@ def measured(build,root):
       }
   }
 ''')
-    (root/name).write_text(s)
-    (root/'screamerrally/sr_menu.h').write_bytes(Path('port/src/screamerrally/sr_menu.h').read_bytes())
-    src=root/'main.c'
-    src.write_text(Path('port/src/main.c').read_text())
-    return link_probe(build.resolve(),root,'main',src)
+    return tree.link(build)
 
 
 def compare(args,exe,ref,out,work,edition,backend):

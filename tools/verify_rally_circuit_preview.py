@@ -16,7 +16,7 @@ from rally_f0_page_routes import decode, profiles, read, stack
 from rally_f0_replays import Original, u32
 from verify_rally_dos_profile_routes import crypt
 from verify_rally_menu_banks import LOADERS
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 class Preview:
@@ -119,30 +119,23 @@ class Preview:
 
 
 def measured(build,tmp):
-    source_copy(tmp)
-    src=Path('port/src')
-    scene=(src/'screamerrally/sr_menu_scene_host.h').read_text()
-    at='  rally_draw_menu_objects(objects,count,&cam);'
-    assert scene.count(at)==1
-    scene=scene.replace(at,'''  if(page==9){
+    tree=SourceTree(tmp)
+    at='  rally_draw_menu_objects(objects,count,&cam,0);'
+    tree.replace(at,'''  if(page==9){
    printf("PREVIEW-CAMERA %d %d %d %d %d %d\\n",cam.a[0],cam.a[1],cam.a[2],cam.x,cam.y,cam.z);
    printf("PREVIEW %zu %d %a",rally_ui->script_at,selection,dt);
    for(int i=0;i<count;i++)printf(" %s %d %d %d %d",objects[i].name,objects[i].x,objects[i].y,objects[i].z,objects[i].a[1]);
    printf("\\n");
   }
 '''+at)
-    (tmp/'screamerrally/sr_menu_scene_host.h').write_text(scene)
-    menu=(src/'screamerrally/sr_menu.h').read_text()
     a='   hud_sprite_draw(216,0,87+sel);'
-    assert menu.count(a)==1
-    menu=menu.replace('   hud_sprite_draw(4,2,10);\n'+a,
+    tree.replace('   hud_sprite_draw(4,2,10);\n'+a,
                       '   printf("PREVIEW-UI %u %d\\n",circuit_ticks,n);\n   observe_preview_sprites=1;\n   hud_sprite_draw(4,2,10);\n'+a)
-    menu=menu.replace('if(sel+1<n)hud_sprite_draw(298,172,137);\n   }','if(sel+1<n)hud_sprite_draw(298,172,137);\n   }\n   observe_preview_sprites=0;')
-    (tmp/'screamerrally/sr_menu.h').write_text(menu)
-    main=(src/'main.c').read_text().replace('static void hud_sprite_px(int x, int y, int n)\n{',
-      'static int observe_preview_sprites;\nstatic void hud_sprite_px(int x, int y, int n)\n{\n    if(observe_preview_sprites)printf("PREVIEW-SPRITE %d %d %d\\n",x,y,n);')
-    (tmp/'main.c').write_text(main)
-    return link_probe(build.resolve(),tmp,'main',tmp/'main.c')
+    tree.replace('if(sel+1<n)hud_sprite_draw(298,172,137);\n   }','if(sel+1<n)hud_sprite_draw(298,172,137);\n   }\n   observe_preview_sprites=0;')
+    tree.prepend(a,'extern int observe_preview_sprites;\n')
+    tree.enter_function('hud_sprite_px','\n    if(observe_preview_sprites)printf("PREVIEW-SPRITE %d %d %d\\n",x,y,n);')
+    tree.before_function('hud_sprite_px','int observe_preview_sprites;\n')
+    return tree.link(build)
 
 
 def route(args,tmp,probe,name,backend):

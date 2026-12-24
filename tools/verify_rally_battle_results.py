@@ -11,6 +11,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC
 
 from rally_f0_page_routes import decode, profiles, stack
 from rally_f0_replays import Original, u32
+from source_tree import code
 
 entries = {'rally':0x3b434,'STARTH':0x3b7c4,'START65L':0x3c0ec,
            'START65H':0x3c484,'rally-3dfx':0x4c654}
@@ -28,7 +29,7 @@ static void s2_text(int x,int y,const char*t,int font,int bank,int gap){
     emit(1,x-80,y,160,t,font,bank,gap);
 }
 static void rally_hud_shade(int x,int y,int w,int h){emit(2,x,y,w,"",h,0,0);}
-#include "screamerrally/sr_hud_battle_result.h"
+'''+code('screamerrally/sr_hud_battle_result')+r'''
 void init(void *cb){emit=cb;}
 void label(int index,const char*s){snprintf(rally_game_text[index],40,"%s",s);}
 int run(int mask,int *sel,int event,int blink,int first,int second){

@@ -6,13 +6,13 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probe
+from source_tree import SourceTree
 
 
 def measured(build,tmp):
+    tree=SourceTree(tmp)
     # The unmodified dashboard routines write the same framebuffer as the
     # production race. Only the harness owns timing and original input pixels.
-    main=Path('port/src/main.c').read_text()
     shim=r'''
 #undef main
 int main(int argc,char **argv)
@@ -36,7 +36,7 @@ int main(int argc,char **argv)
         g_rally_dial_gpu=os_3dfx_open_backend(backend,128,152,err,sizeof err);
         if(!g_rally_dial_gpu)return 5;
         for(int i=0;i<4;i++)points[i][1]=rally_glide_hud_y(points[i][1]);
-        rally_glide_dial(0,points);
+        rally_glide_dial(0,points,NULL);
         glide_close();
     }else{
         os_pixel ink=bytes==1?91:os_pixel565(91);
@@ -50,9 +50,10 @@ int main(int argc,char **argv)
     free(fb);fclose(src);return fclose(dst)!=0;
 }
 '''
-    src=tmp/'main.c'
-    src.write_text('#define main openscreamer_test_entry\n'+main+'\n'+shim)
-    return link_probe(build.resolve(),tmp,'main',src)
+    tree.write('main.c','#define main openscreamer_test_entry\n'+tree.text['main.c'])
+    file=tree.function('rally_glide_dial')[0]
+    tree.write(file,tree.text[file]+shim)
+    return tree.link(build)
 
 
 if __name__=='__main__':

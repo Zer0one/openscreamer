@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from verify_rally_spring_reach import link_probes, source_copy
+from source_tree import SourceTree
 
 PROFILES=[('STARTL','low','256','metal'),('STARTH','high','256','metal'),
           ('START65L','low','65k','metal'),('START65H','high','65k','metal'),
@@ -28,13 +28,9 @@ SELECTORS={
 
 
 def instrument(build,root):
-    source_copy(root)
-    src=Path('port/src')
-    (root/'main.c').write_bytes((src/'main.c').read_bytes())
-    menu=(src/'screamerrally/sr_menu.h').read_text()
+    tree=SourceTree(root)
     point='   float shade=rally_menu_fade_step(&exit_opacity,menu_step,rate,'
-    assert menu.count(point)==1
-    menu=menu.replace(point,'''   static FILE *audit_clock;
+    tree.replace(point,'''   static FILE *audit_clock;
    float required_shade=0;int required_done=0;
    const char *clock_path=getenv("RALLY_AUDIT_CLOCK");
    if(clock_path){
@@ -45,8 +41,7 @@ def instrument(build,root):
    }
 '''+point)
     point='   if(immediate)exit_opacity=1.f;'
-    assert menu.count(point)==1
-    menu=menu.replace(point,point+'''
+    tree.replace(point,point+'''
    if(clock_path){
     if(shade!=required_shade || (exit_opacity>=1)!=required_done){
      fprintf(stderr,"Fade %d -> %d got %a/%d expected %a/%d\\n",scene,next_scene,shade,exit_opacity>=1,required_shade,required_done);
@@ -54,8 +49,7 @@ def instrument(build,root):
     }
     puts("MATCHED DOS FADE");
    }''')
-    (root/'screamerrally/sr_menu.h').write_text(menu)
-    return link_probes(build.resolve(),root,{'main':root/'main.c'})
+    return tree.link(build)
 
 
 def main():

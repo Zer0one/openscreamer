@@ -6,37 +6,31 @@ from pathlib import Path
 import tempfile
 import subprocess
 from types import SimpleNamespace
-import shutil
 
 from verify_rally_ranked_glass import run
-from verify_rally_spring_reach import link_probe, source_copy
+from source_tree import SourceTree
 
 
 def instrument(build,work):
-    source_copy(work)
-    src=Path('port/src/main.c').read_text()
-    view=Path('port/src/screamerrally/sr_race.h').read_text()
-    menu=Path('port/src/screamerrally/sr_menu_scene_host.h').read_text()
+    tree=SourceTree(work)
     mark='        g_hide=drive_mode'
-    assert view.count(mark)==1
-    view=view.replace(mark,'        reflection_observer_record=rally_ranked_cursor.index;\n'+mark)
-    mark='rally_draw_menu_objects(objects,count,&cam);'
-    assert menu.count(mark)==1
-    menu=menu.replace(mark,'''if(page==12 && choice->car==2 && objects[0].x==0 && objects[0].y==0 && objects[0].z==0 &&
+    tree.replace(mark,'        reflection_observer_record=rally_ranked_cursor.index;\n'+mark)
+    mark='rally_draw_menu_objects(objects,count,&cam,0);'
+    tree.replace(mark,'''if(page==12 && choice->car==2 && objects[0].x==0 && objects[0].y==0 && objects[0].z==0 &&
      getenv("DOS_MENU_YAW") && !reflection_menu_done){
      /* Feed the published input angle into the real geometry and face submission. */
      int saved=objects[0].a[1];
      objects[0].a[1]=atoi(getenv("DOS_MENU_YAW"));
      reflection_menu_done=reflection_menu_active=1;
-     rally_draw_menu_objects(objects,count,&cam);
+     rally_draw_menu_objects(objects,count,&cam,0);
      reflection_menu_active=0;objects[0].a[1]=saved;
   }else '''+mark)
-    mark='static int          g_ncar;'
-    assert src.count(mark)==1
-    src=src.replace(mark,'static int reflection_observer_record,reflection_menu_active,reflection_menu_done;\n'+mark)
+    tree.append('rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);','int reflection_observer_record,reflection_menu_active,reflection_menu_done;\n')
+    for user in ('        g_hide=drive_mode','rally_draw_menu_objects(objects,count,&cam,0);',
+                 'rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);'):
+        tree.prepend(user,'extern int reflection_observer_record,reflection_menu_active,reflection_menu_done;\n')
     mark='rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);'
-    assert src.count(mark)==1
-    src=src.replace(mark,mark+r'''
+    tree.replace(mark,mark+r'''
                                 if(reflection_menu_active || (reflection_observer_record==75 && so==g_car && !g_mirror_pass)){
                                     int i=vi-blk->vbase;
                                     printf("UV %d %d %d %d %d %d %d %d\n",i,
@@ -45,10 +39,7 @@ def instrument(build,work):
                                       (int)os_reflection_texel(q_ref[vi][1],env_v,128,OS_REFLECTION_RALLY_SOFTWARE),
                                       (int)env_u,(int)env_v);
                                 }''')
-    for name,value in [('main.c',src),('screamerrally/sr_race.h',view),('screamerrally/sr_menu_scene_host.h',menu)]:
-        (work/name).write_text(value)
-    shutil.copyfile('port/src/screamerrally/sr_menu.h',work/'screamerrally/sr_menu.h')
-    return link_probe(build.resolve(),work,'main',work/'main.c')
+    return tree.link(build)
 
 
 def parse(text):
