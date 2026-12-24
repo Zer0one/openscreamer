@@ -117,11 +117,11 @@ static void rally_needle_put(void *context,int x,int y)
         fb[y*FB_W+x]=*(const os_pixel *)context;
 }
 
-static void rally_hud_instruments(const rally_session *session,int player,int view,float easing)
+static void rally_hud_instruments(const rally_session *session,int player,int subject,int view,float easing)
 {
     char digits[20];
     int imperial = (rally_game_text[30][0] | 32) == 'm';
-    const rally_drive *car = &session->car[player];
+    const rally_drive *car = &session->car[subject];
     int split = !!(session->mode & RALLY_RACE_SPLIT_SCREEN);
     rally_dial_reading dial;
     if (!rally_dial_frame(&rally_dials[player],&dial,split,player,view,imperial,
@@ -153,9 +153,9 @@ static void rally_hud_instruments(const rally_session *session,int player,int vi
 
 /* 0x3a4b0, single-player race screen. The time strings carry the original
  * leading 1 for fixed-width digits. GAME.TXT supplies all four labels. */
-static void rally_hud_times(const rally_session *s)
+static void rally_hud_times(const rally_session *s,int subject)
 {
-    const float values[4]={s->timing[0].lap_time,s->timing[0].race_time,
+    const float values[4]={s->timing[subject].lap_time,s->timing[subject].race_time,
                            s->rules.lap_record,s->rules.race_record};
     char text[40];
     int native=g_hud_native;
@@ -184,10 +184,9 @@ static void rally_hud_shade(int x,int y,int w,int h)
     }
 }
 
-static void rally_hud_positions(const rally_session *s,int player)
+static void rally_hud_positions(const rally_session *s,int player,int y)
 {
     if(s->count<=1 && !rally_attack.active)return;
-    int y=5+100*player;
     rally_hud_shade(108,y+1,104,7);
     hud_sprite_draw(108,y-1,33);
     for(int i=0;i<s->count;i++){
@@ -242,7 +241,10 @@ static void rally_hud_direction(const rally_session *s,int player,float elapsed)
   s2_sprite_centred(y,sprite);
 }
 
-static void rally_race_hud(int view,float easing,rally_clock_sample time,int paused,int failed,int pause_menu)
+/* The followed car of a replay (0x255fe writes 0x1207f0) owns the instruments,
+ * place, lap, clocks, position bar and wrong-way text. The finish test and the
+ * direction signs keep the primary driver (0x1207f8). */
+static void rally_race_hud(int view,int subject,float easing,rally_clock_sample time,int paused,int failed,int pause_menu)
 {
  float elapsed=time.elapsed;
  rally_session*s=&rally_race_session;char text[128];
@@ -250,8 +252,8 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
  g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
  int split=!!(s->mode&RALLY_RACE_SPLIT_SCREEN);
  if(!(s->mode&RALLY_MODE_ATTRACT)){
-  rally_hud_instruments(s,0,view,easing);
-  if(split)rally_hud_instruments(s,1,view,easing);
+  rally_hud_instruments(s,0,split?0:subject,view,easing);
+  if(split)rally_hud_instruments(s,1,1,view,easing);
  }
  rally_split_times.gap_time=fmaxf(0.f,rally_split_times.gap_time-elapsed);
  if(split){
@@ -259,7 +261,7 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
   for(int i=0;i<2;i++){
    if(!(s->timing[i].flags&1)){
     rally_hud_direction(s,i,elapsed);
-    rally_hud_positions(s,i);
+    rally_hud_positions(s,i,5+100*i);
     rally_draw_gap(&rally_split_times,1,i,s->place[i]);
    }
    rally_battle_standing(i,s->timing[i].furthest_lap,s->rules.target_laps,s->place[i],s->timing[i].flags);
@@ -270,7 +272,7 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
   if(!(s->timing[0].flags&1)){
    rally_hud_direction(s,0,elapsed);
    if((s->count>1 || rally_attack.active) && (!(s->mode&4) || rally_attack.active)){
-    int place=rally_attack.active?rally_attack.place:s->place[0];
+    int place=rally_attack.active?rally_attack.place:s->place[subject];
     if(place==1)hud_sprite_draw(270,4,51);
     int native=g_hud_native;
     g_hud_native=1;
@@ -281,7 +283,7 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
    }
    rally_draw_gap(&rally_split_times,0,0,s->place[0]);
    if(!(s->rules.mode&RALLY_RACE_FREE)){
-    int lap=s->timing[0].furthest_lap+1;
+    int lap=s->timing[subject].furthest_lap+1;
     if(lap>s->rules.target_laps)lap=s->rules.target_laps;
     int native=g_hud_native;
     g_hud_native=1;
@@ -291,17 +293,17 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
     snprintf(text,sizeof text,"%d",s->rules.target_laps);
     s2_text(width+5*g_s,20*g_s,text,4,1,2*g_s);
     g_hud_native=native;
-    rally_hud_times(s);
+    rally_hud_times(s,subject);
    }
    rally_draw_best_lap(&rally_split_times,elapsed,rally_game_text[26]);
    if(s->rules.mode&RALLY_RACE_FREE)
     rally_sector_frame(&rally_split_times,s->timing,&s->rules,elapsed,rally_game_text[22],rally_game_text[24]);
-   rally_hud_positions(s,0);
+   rally_hud_positions(s,subject,5);
   }
  }
  LAY_TOP();
- for(int i=0;i<s->count;i++)
-  rally_wrong_way(rally_wrong_way_time+i,s->car[i].right_way,elapsed,i,split,
+ for(int i=split?0:subject;i<(split?s->count:subject+1);i++)
+  rally_wrong_way(rally_wrong_way_time+i,s->car[i].right_way,elapsed,split?i:0,split,
                   paused || pause_menu,view,rally_game_text[27]);
  /* STARTL 0x3adf0..0x3af7d. The replay reader enables this strip for
   * the whole playback. Its text follows the primary camera. */
@@ -333,7 +335,7 @@ static void rally_race_hud(int view,float easing,rally_clock_sample time,int pau
   text[0]=0;
  }
  else {
-  int sprite=rally_start_sprite(s->clock,s->mode,s->timing[0].flags);
+  int sprite=rally_start_sprite(s->clock,s->mode,s->timing[subject].flags);
   if(sprite>=0)s2_sprite_centred(60,sprite);
   text[0]=0;
  }
@@ -372,13 +374,13 @@ static void rally_leader_mark(const rally_session *s,int subject)
 
 /* The logical anchors are shared with the 640x400 software variant. Each
  * Voodoo service maps its own inputs before writing the physical frame. */
-static void rally_present_hud(int view,float easing,rally_clock_sample time,int paused,int failed,int pause_menu)
+static void rally_present_hud(int view,int subject,float easing,rally_clock_sample time,int paused,int failed,int pause_menu)
 {
     int extra=g_3dfx_rows;
     g_rally_race_text=1;
     g_rally_glide_hud=extra && FB_H==480 && g_s==2;
     if(g_rally_glide_hud)g_3dfx_rows=0;
-    rally_race_hud(view,easing,time,paused,failed,pause_menu);
+    rally_race_hud(view,subject,easing,time,paused,failed,pause_menu);
     g_3dfx_rows=extra;
     g_rally_glide_hud=0;
     g_rally_race_text=0;

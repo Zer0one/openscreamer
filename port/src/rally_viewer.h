@@ -879,7 +879,7 @@ static int rally_viewer(int argc,char **argv)
                         printf("Rally result FX: %d %a %d\n",before,draw_time.step,rally_fx_master);
                 }
             }
-            rally_present_hud(chase.view,chase.easing[50],draw_time,paused && !pause_screen.active,physics_error,pause_screen.active);
+            rally_present_hud(chase.view,chase.trackside.followed,chase.easing[50],draw_time,paused && !pause_screen.active,physics_error,pause_screen.active);
         }
         if(pause_screen.active){
             if(!pause_screen.player){
