@@ -310,10 +310,19 @@ Left for the later stages, because a move changes no code: `common/sound.c` and
 `host/port.c` still mix host and services; the files of A2 share
 what were `main.c`'s variables through their headers, about 280 of them, until A4 to A6 give each engine its state.
 
-Function and variable names are not part of A1 and A2. Rally's begin with `rally_`, most of Screamer 2's
-with `s2_`, `s2m_`, `s2p_` or `s2r_`, Screamer's have no prefix. They become `s1_`, `s2_` and `sr_` in A4,
-engine by engine, when its contract is written and what leaves its folder is known: one commit of names
-only for each engine, with the same machine code before and after.
+**Names inside the files, first part of A4** (24 December 2026). A function defined in a game's folder begins with
+that game's prefix, `s1_`, `s2_` or `sr_`, also when only its own file sees it; so do the types that a header of the
+folder shows, and its constants, in capitals (`S1_MODE_CONES`). A prefix therefore says where a name is defined. One
+commit of names only for each engine, with the same machine code before and after. Outside the rule, on purpose:
+
+- `g_` stays the mark of a variable of the whole program in Screamer, Screamer 2 and `common/`, until A4 to A6 give each
+  engine its state and the variable becomes a member.
+- Types, constants and variables that one file keeps to itself may go without a prefix.
+- What `common/`, `host/` and `engine/` define has none of the three prefixes, whichever game it is for.
+- Local variables, members of structures, the `OS_` switches, and names kept in files the player has are not names of
+  this kind and stay.
+
+State: Screamer done. Old names lead to new ones in [FILE_NAMES.md](FILE_NAMES.md#names-of-routines).
 
 ### 3.5 What changes for each engine
 

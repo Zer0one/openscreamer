@@ -238,3 +238,15 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `launcher/launcher_settings.c`, `.h` | The launcher's choices. Game, edition, renderer and picture size, and their file. |
 
 Rally's headers that were compiled inside `main.c` are `.c` files with a header each: `sr_draw_effects`, `sr_hud_battle_result`, `sr_hud_scores`, `sr_hud_solo_result`, `sr_hud_split`, `sr_hud_timing`, `sr_menu`, `sr_menu_attract_draw`, `sr_menu_banks`, `sr_menu_league_report`, `sr_menu_records`, `sr_menu_scene_host`, `sr_pause_host`, `sr_race`, `sr_race_attack`, `sr_race_host`, `sr_race_loading`, `sr_save_host`, `sr_sound`.
+
+## Names of routines
+
+Since 24 December 2026 the functions of a game's folder begin with its prefix, with the types and constants its headers
+show ([ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md), 3.4). The dated records keep the names of their day. From an old
+name to today's:
+
+| Game | Before | Now | Example |
+| --- | --- | --- | --- |
+| Screamer | no prefix | `s1_` before the same name, `S1_` before a constant | `cars_collide` is `s1_cars_collide`, `MODE_CONES` is `S1_MODE_CONES` |
+
+A correction taken from the original project uses the names of the left column.

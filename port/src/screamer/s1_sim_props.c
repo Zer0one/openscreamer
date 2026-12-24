@@ -69,10 +69,10 @@ static mesh  g_prop_mesh[PROP_KINDS];
 static int   g_prop_mesh_ok[PROP_KINDS];
 static int   g_props_hit;
 
-int props_total(void) { return g_nprop; }
-int props_hit(void)   { return g_props_hit; }
+int s1_props_total(void) { return g_nprop; }
+int s1_props_hit(void)   { return g_props_hit; }
 
-void props_reset(void)
+void s1_props_reset(void)
 {
     g_props_hit = 0;
     for (int i = 0; i < g_nprop; i++) {
@@ -85,7 +85,7 @@ void props_reset(void)
     }
 }
 
-static void props_show(void)
+static void s1_props_show(void)
 {
     for (int i = 0; i < g_nprop; i++) {
         prop *q = &g_prop[i];
@@ -96,7 +96,7 @@ static void props_show(void)
     }
 }
 
-void props_init(const path *r, const char *data, const char *gfxdir, int track)
+void s1_props_init(const path *r, const char *data, const char *gfxdir, int track)
 {
     static gspline spl[1];
     static char rows[PROP_KINDS][8][24];
@@ -112,7 +112,7 @@ void props_init(const path *r, const char *data, const char *gfxdir, int track)
     /* OS_PROPFILE=CNG or SLA: the layouts of the game's other two modes */
     snprintf(file, sizeof file, "%s/MAP%d%s.SPL", data, track,
              getenv("OS_PROPFILE") ? getenv("OS_PROPFILE")
-             : g_mode == MODE_CONES ? "CNG" : g_mode == MODE_SLALOM ? "SLA" : "OST");   /* 0x14fb4 */
+             : g_mode == S1_MODE_CONES ? "CNG" : g_mode == S1_MODE_SLALOM ? "SLA" : "OST");   /* 0x14fb4 */
     if (!splines_load(file, spl, 1)) return;
     int node = spl[0].start;
     for (int i = 0; i < spl[0].n && g_nprop < PROPS_MAX && g_ncar < MAX_CARS; i++) {
@@ -146,8 +146,8 @@ void props_init(const path *r, const char *data, const char *gfxdir, int track)
         q->obj->phase = -1;
         q->obj->radius = 3000.0f;
     }
-    props_reset();
-    props_show();
+    s1_props_reset();
+    s1_props_show();
     printf("props: %d of %d kinds\n", g_nprop, nkind);
     if (getenv("OS_PROPDUMP"))
         for (int i = 0; i < g_nprop; i++)
@@ -164,12 +164,12 @@ void props_init(const path *r, const char *data, const char *gfxdir, int track)
 }
 
 /* one 1/50 s step: the car against the props, and the ones in the air */
-void props_step(void)
+void s1_props_step(void)
 {
-    const float dt = DRIVE_DT, frames = DRIVE_DT * 30.0f;
-    const car_state *c = &g_pc;
+    const float dt = S1_DRIVE_DT, frames = S1_DRIVE_DT * 30.0f;
+    const s1_car_state *c = &g_pc;
     float cx[2], cy[2], rad = 0.0f;
-    if (g_pobj && g_pobj->m) car_circles(g_pobj->m, c->x, c->y, c->yaw, cx, cy, &rad);
+    if (g_pobj && g_pobj->m) s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, cx, cy, &rad);
     for (int i = 0; i < g_nprop; i++) {
         prop *q = &g_prop[i];
         if (!q->flying && g_pobj && fabsf(c->x - q->x) < 1500.0f &&
@@ -236,17 +236,17 @@ void props_step(void)
         }
         q->gz = ground;
     }
-    props_show();
+    s1_props_show();
 }
-anim    g_anim[ANIMS_MAX];
+s1_anim    g_anim[S1_ANIMS_MAX];
 int     g_nanim;
-static gspline g_anim_spl[ANIMS_MAX];
-static mesh    g_anim_mesh[ANIMS_MAX];
+static gspline g_anim_spl[S1_ANIMS_MAX];
+static mesh    g_anim_mesh[S1_ANIMS_MAX];
 
-static void anim_place(anim *a)
+static void s1_anim_place(s1_anim *a)
 {
     float A[2], B[2], C[2], pos[2], der[2];
-    opp_piece(a->sp, a->node, a->half, A, B, C);
+    s1_opp_piece(a->sp, a->node, a->half, A, B, C);
     opp_curve(A, B, C, a->u, pos, der);
     const int32_t *n = a->sp->node[a->node];
     int nx = (n[4] >= 0 && n[4] < a->sp->n) ? n[4] : 0;
@@ -256,21 +256,21 @@ static void anim_place(anim *a)
     if (der[0] != 0.0f || der[1] != 0.0f) a->obj->yaw = atan2f(der[0], -der[1]);
 }
 
-void anims_init(const char *data, const char *gfxdir, int track)
+void s1_anims_init(const char *data, const char *gfxdir, int track)
 {
-    static char rows[ANIMS_MAX][8][24];
+    static char rows[S1_ANIMS_MAX][8][24];
     char file[600];
     g_nanim = 0;
     if (getenv("OS_NOANIMS") || g_detail == 0) return;      /* LOW DETAIL has none (0x15374) */
     snprintf(file, sizeof file, "%s/MAP%dANM.SPL", data, track);
-    int nspl = splines_load(file, g_anim_spl, ANIMS_MAX);
+    int nspl = splines_load(file, g_anim_spl, S1_ANIMS_MAX);
     snprintf(file, sizeof file, "%s/MAP%dDAT.DTR", data, track);
-    int nrow = dtr_rows(file, "ANIMATIONS", rows, ANIMS_MAX);
+    int nrow = dtr_rows(file, "ANIMATIONS", rows, S1_ANIMS_MAX);
     for (int k = 0; k < nrow && g_ncar < MAX_CARS; k++) {
         int spl = atoi(rows[k][2] + 1);
         if (rows[k][0][0] != 's' || spl < 0 || spl >= nspl || g_anim_spl[spl].n < 2) continue;
         if (!mesh_by_name(&g_anim_mesh[g_nanim], gfxdir, rows[k][0] + 1)) continue;
-        anim *a = &g_anim[g_nanim];
+        s1_anim *a = &g_anim[g_nanim];
         memset(a, 0, sizeof *a);
         a->sp = &g_anim_spl[spl];
         a->node = a->sp->start;
@@ -281,25 +281,25 @@ void anims_init(const char *data, const char *gfxdir, int track)
         a->obj->m = &g_anim_mesh[g_nanim];
         a->obj->phase = -1;
         a->obj->radius = 12000.0f;
-        anim_place(a);
+        s1_anim_place(a);
         g_nanim++;
     }
     printf("moving scenery: %d of %d rows, %d splines\n", g_nanim, nrow, nspl);
 }
 
-void anims_step(void)
+void s1_anims_step(void)
 {
     for (int k = 0; k < g_nanim; k++) {
-        anim *a = &g_anim[k];
+        s1_anim *a = &g_anim[k];
         /* only within 52000 units of the viewpoint, as the game: each one
            waits where its spline starts until the player comes near, which
            is what times the bus onto the bridge as you arrive */
         if (fabsf(g_pc.x - a->obj->x) >= 52000.0f || fabsf(g_pc.y - a->obj->y) >= 52000.0f)
             continue;
-        float left = a->speed * DRIVE_DT;
+        float left = a->speed * S1_DRIVE_DT;
         for (int guard = 0; guard < 8 && left > 0.0f; guard++) {
             float A[2], B[2], C[2], pos[2], der[2];
-            opp_piece(a->sp, a->node, a->half, A, B, C);
+            s1_opp_piece(a->sp, a->node, a->half, A, B, C);
             opp_curve(A, B, C, a->u, pos, der);
             float len = sqrtf(der[0] * der[0] + der[1] * der[1]);
             if (len < 1.0f) len = 1.0f;
@@ -314,8 +314,8 @@ void anims_step(void)
                 a->node = (nx >= 0 && nx < a->sp->n) ? nx : 0;
             }
         }
-        anim_place(a);
-        if (getenv("OS_PROPDUMP") && fmodf(g_race_clock, 2.0f) < DRIVE_DT)
+        s1_anim_place(a);
+        if (getenv("OS_PROPDUMP") && fmodf(g_race_clock, 2.0f) < S1_DRIVE_DT)
             printf("  moving %d  %.1fs  at %.0f, %.0f, %.0f  heading %.2f\n", k, g_race_clock,
                    a->obj->x, a->obj->y, a->obj->z, a->obj->yaw);
     }

@@ -20,7 +20,7 @@
 #include "screamer2/s2_draw.h"
 #include "screamerrally/sr_draw_order.h"
 
-void draw_legacy_scene(const camera *cam)
+void s1_draw_legacy_scene(const camera *cam)
 {
     const uint8_t *seen = s2_seen_cells(cam);
     const uint64_t range = (uint64_t)((double)(g_far_z + 8192.0f) * (double)(g_far_z + 8192.0f)) >> 3;
@@ -60,13 +60,13 @@ void draw_legacy_scene(const camera *cam)
                 draw_object(&g_car[k], g_scene->count + k, pass, cam);
     }
 }
-mesh car_mesh[7];
-int  car_mesh_ok[7];
+mesh s1_car_mesh[7];
+int  s1_car_mesh_ok[7];
 
 /*
  * Stand a car on the track: the height and tilt that put its four wheels on
  * the surface, using the port's own surface lookup.  NOT what runs in a
- * race -- that is player_contact() and the opponents' one-point rule, both
+ * race -- that is s1_player_contact() and the opponents' one-point rule, both
  * the game's.  This only sets the player's car down before the first step
  * (race set-up, BACKSPACE) and is the independent measure OS_TILTCHECK
  * compares the opponents' tilt with.
@@ -78,7 +78,7 @@ int  car_mesh_ok[7];
  * into the slope then found nothing above it and stayed stuck inside the
  * road -- Danik.)  Returns 0 if no wheel found a surface.
  */
-int car_ground(const mesh *mm, float x, float y, float ref, float yaw,
+int s1_car_ground(const mesh *mm, float x, float y, float ref, float yaw,
                       float *z, float *pitch, float *roll)
 {
     float fx = sinf(yaw), fy = -cosf(yaw);          /* forward */
@@ -110,13 +110,13 @@ int car_ground(const mesh *mm, float x, float y, float ref, float yaw,
 }
 
 /* load the seven car models; who drives which is decided later */
-void cars_load(const char *gfxdir)
+void s1_cars_load(const char *gfxdir)
 {
     g_ncar = 0;
     for (int k = 0; k < 7; k++) {
         char file[600];
         snprintf(file, sizeof file, "%s/AUTO%02d.3DX", gfxdir, k);
-        car_mesh_ok[k] = (mesh_load(&car_mesh[k], file) == 0);
+        s1_car_mesh_ok[k] = (mesh_load(&s1_car_mesh[k], file) == 0);
     }
     char sfile[600];
     snprintf(sfile, sizeof sfile, "%s/SHADOW.3DX", gfxdir);

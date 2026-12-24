@@ -6,9 +6,9 @@ extern int g_dash[29];
 extern int g_have_dash;
 extern float g_needle_speed, g_needle_rpm;
 
-void cockpit_load(int model, int livery);
-void cockpit_draw(void);
-void dash_load(int model);
-void dash_step(void);
+void s1_cockpit_load(int model, int livery);
+void s1_cockpit_draw(void);
+void s1_dash_load(int model);
+void s1_dash_step(void);
 
 #endif

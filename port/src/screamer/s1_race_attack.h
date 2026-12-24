@@ -2,9 +2,9 @@
 #ifndef OPENSCREAMER_S1_RACE_ATTACK_H
 #define OPENSCREAMER_S1_RACE_ATTACK_H
 
-void attack_init(int track);
-void attack_restart(void);
-void attack_step(void);
-void attack_finish(void);
+void s1_attack_init(int track);
+void s1_attack_restart(void);
+void s1_attack_step(void);
+void s1_attack_finish(void);
 
 #endif

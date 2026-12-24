@@ -47,7 +47,7 @@ int launcher_is_page(int page)
 }
 
 /* a page's lines, and how many */
-const menu_item *launcher_items(int page, int *n)
+const s1_menu_item *launcher_items(int page, int *n)
 {
     if (page == PAGE_GAME) { *n = launcher_entries(); return g_page_game; }
     *n = 5;
@@ -61,14 +61,14 @@ int launcher_values_turn(int page)
 }
 
 /* the room's row the first line of the games' page is on; -1 for any other page */
-int launcher_first_row(const menu_item *items, int n)
+int launcher_first_row(const s1_menu_item *items, int n)
 {
     return items == g_page_game ? (n==6?3:4) : -1;
 }
 
 /* how high line i of a page is, y where the menu would have it: the games' page has its own
    places when there are more lines than the game's pages have (six at most, rows 2..12) */
-int launcher_line_y(const menu_item *items, int n, int i, int y)
+int launcher_line_y(const s1_menu_item *items, int n, int i, int y)
 {
     return items==g_page_game && n>6 ? 600-i*520 : y;
 }
@@ -94,8 +94,8 @@ void launcher_shown(int page, int row, int n)
 int launcher_mouse_row(int page, float my)
 {
     float best=32.0f;int row=-1;
-    for(int k=0;k<MS_LETTERS;k++)if(g_ml[k].used) {
-        const ms_letter *letter=&g_ml[k];
+    for(int k=0;k<S1_MS_LETTERS;k++)if(g_ml[k].used) {
+        const s1_ms_letter *letter=&g_ml[k];
         float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:4100.0f)-letter->pos[2];
         if(depth<=0)continue;
         float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*(float)HOST_SCREEN_H;
@@ -106,7 +106,7 @@ int launcher_mouse_row(int page, float my)
 }
 
 /* ENTER on line `row` (the item `it`); returns the page that is shown next */
-int launcher_enter(int page, int row, const menu_item *it)
+int launcher_enter(int page, int row, const s1_menu_item *it)
 {
     if(page==PAGE_LAUNCH_OPTIONS) {
         if(row==4)return PAGE_GAME;

@@ -18,8 +18,8 @@
 
 /* the size of the picture that is kept: the launcher's SCREEN (launcher.cfg), so that a race begun
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
-menu_item g_page_game[5];
-menu_item g_page_launch_options[] = {
+s1_menu_item g_page_game[5];
+s1_menu_item g_page_launch_options[] = {
  {74,1,NULL,0},{75,1,NULL,0},{76,1,NULL,0},{77,1,NULL,0},{78,1,NULL,0}
 };
 struct launch g_launch;
@@ -87,9 +87,9 @@ int launcher_entries(void)
 {
  int n=0;
  for(int game=1;game<=3;game++) {
-  if(os_game_available(game))g_page_game[n++]=(menu_item){game==1?66:game==2?67:71,1,NULL,0};
+  if(os_game_available(game))g_page_game[n++]=(s1_menu_item){game==1?66:game==2?67:71,1,NULL,0};
  }
- g_page_game[n++]=(menu_item){79,1,NULL,0};
+ g_page_game[n++]=(s1_menu_item){79,1,NULL,0};
  return n;
 }
 int launcher_selection(int saved)

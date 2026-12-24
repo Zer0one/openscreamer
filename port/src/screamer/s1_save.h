@@ -17,16 +17,16 @@
  * level the player has been shown ("NEW TRACK AVAILABLE" blinks until then);
  * bullet (0x207ec): the thirteenth car and the fourth difficulty.
  */
-typedef struct { float lap[5], total[5]; char lap_name[5][4], total_name[5][4]; int rpl[5]; } track_records;
+typedef struct { float lap[5], total[5]; char lap_name[5][4], total_name[5][4]; int rpl[5]; } s1_track_records;
 
-extern struct save { char name[4]; int level, seen, bullet, intro; track_records t[6]; } g_save;
+extern struct save { char name[4]; int level, seen, bullet, intro; s1_track_records t[6]; } g_save;
 extern float g_record_lap, g_record_shown;
 extern float g_res_lap, g_res_total;
 extern int g_res_pending, g_res_laps;
 
-void save_load(void);
-void save_write(void);
-void replay_name(char *file, size_t n, int track, int number);
-void records_enter(int track);
+void s1_save_load(void);
+void s1_save_write(void);
+void s1_replay_name(char *file, size_t n, int track, int number);
+void s1_records_enter(int track);
 
 #endif

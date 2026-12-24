@@ -16,7 +16,7 @@
  * decompiler output was complete (build/decomp/player_update.c keeps it).
  * The collision (which corner is off the track, which wall is nearest) is in
  * main.c, player_walls(), also from the game; so are the four-wheel ground
- * contact (player_contact), the suspension (suspension_step), the crash and
+ * contact (s1_player_contact), the suspension (s1_suspension_step), the crash and
  * the smoke.
  *
  * THE DAMPING TABLE.  The game smooths values with
@@ -37,28 +37,28 @@
 
 #define FPS 50.0f
 
-static float damp(int i)
+static float s1_damp(int i)
 {
     return powf(0.5f + (float)i * 0.005f, 50.0f / (FPS + 1.0f));
 }
 
-float drive_damp(int i) { return damp(i); }
+float s1_drive_damp(int i) { return s1_damp(i); }
 
-static void approach(float *v, float target, int i)        /* 0x22b60 */
+static void s1_approach(float *v, float target, int i)        /* 0x22b60 */
 {
-    *v = (*v - target) * damp(i) + target;
+    *v = (*v - target) * s1_damp(i) + target;
 }
 
 /* 0x220fc: the same for an angle -- near the target it eases through a sine */
-static void approach_angle(float *v, float target, int i)
+static void s1_approach_angle(float *v, float target, int i)
 {
     if (fabsf(target - *v) < 1.5707963f)
-        *v = sinf(*v - target) * damp(i) + target;
+        *v = sinf(*v - target) * s1_damp(i) + target;
     else
-        *v = (*v - target) * damp(i) + target;
+        *v = (*v - target) * s1_damp(i) + target;
 }
 
-static float sqrt0(float x) { return x < 0.0f ? 0.0f : sqrtf(x); }   /* 0x22bcc */
+static float s1_sqrt0(float x) { return x < 0.0f ? 0.0f : sqrtf(x); }   /* 0x22bcc */
 
 /* per-gear pull, the table at 0x1d84 in the data segment */
 static const float GEAR_PULL[8] = { 0.0f, 5.0f, 3.5f, 2.0f, 0.95f, 0.78f, 0.72f, 0.0f };
@@ -66,13 +66,13 @@ static const float GEAR_PULL[8] = { 0.0f, 5.0f, 3.5f, 2.0f, 0.95f, 0.78f, 0.72f,
 /* --------------------------------------------------------------- CARS.DTR */
 
 /* values carry a type letter: d decimal, f float, x hex, s string */
-static double dtr_num(const char *tok)
+static double s1_dtr_num(const char *tok)
 {
     if (tok[0] == 'x') return (double)strtoul(tok + 1, NULL, 16);
     return atof(tok + 1);
 }
 
-int cars_dtr_load(car_spec *out, int max, const char *path)
+int s1_cars_dtr_load(s1_car_spec *out, int max, const char *path)
 {
     FILE *f = fopen(path, "r");
     if (!f) return 0;
@@ -85,20 +85,20 @@ int cars_dtr_load(car_spec *out, int max, const char *path)
         if (!strncmp(p, "END_LIST", 8)) break;
         for (char *tok = strtok(p, " \t\r\n"); tok; tok = strtok(NULL, " \t\r\n")) {
             if (tok[0] == '*') break;                  /* comment to end of line */
-            car_spec *c = &out[n];
+            s1_car_spec *c = &out[n];
             switch (field) {
             case 0:
                 memset(c, 0, sizeof *c);
                 snprintf(c->name, sizeof c->name, "%s", tok + 1);
                 break;
-            case 1: c->livery    = (int)dtr_num(tok); break;
-            case 2: c->maxspd    = (float)dtr_num(tok); break;
-            case 3: c->maxrpm    = (float)dtr_num(tok); break;
-            case 4: c->grip      = (float)dtr_num(tok); break;
-            case 5: c->accel     = (float)dtr_num(tok); break;
-            case 6: c->automatic = (int)dtr_num(tok); break;
-            case 7: c->nshift    = (int)dtr_num(tok); break;
-            default: c->ratio[field - 7] = (float)dtr_num(tok); break;   /* 1..6 */
+            case 1: c->livery    = (int)s1_dtr_num(tok); break;
+            case 2: c->maxspd    = (float)s1_dtr_num(tok); break;
+            case 3: c->maxrpm    = (float)s1_dtr_num(tok); break;
+            case 4: c->grip      = (float)s1_dtr_num(tok); break;
+            case 5: c->accel     = (float)s1_dtr_num(tok); break;
+            case 6: c->automatic = (int)s1_dtr_num(tok); break;
+            case 7: c->nshift    = (int)s1_dtr_num(tok); break;
+            default: c->ratio[field - 7] = (float)s1_dtr_num(tok); break;   /* 1..6 */
             }
             if (++field == 14) { field = 0; n++; }
         }
@@ -110,7 +110,7 @@ int cars_dtr_load(car_spec *out, int max, const char *path)
 /* ------------------------------------------------------------------ set-up */
 
 /* the tail of 0x136c8: turn the table row into the constants the frame uses */
-void drive_init(car_state *c, const car_spec *spec, float wheelbase)
+void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase)
 {
     memset(c, 0, sizeof *c);
     c->spec = *spec;
@@ -126,21 +126,21 @@ void drive_init(car_state *c, const car_spec *spec, float wheelbase)
     c->grip_lock      = spec->grip * 11500.0f;
 }
 
-float drive_kmh(const car_state *c) { return c->speed * 340.0f / 21000.0f; }
+float s1_drive_kmh(const s1_car_state *c) { return c->speed * 340.0f / 21000.0f; }
 
 /* ------------------------------------------------------------------ 0x18da0 */
 
-static void engine(car_state *c, const drive_input *in)
+static void s1_engine(s1_car_state *c, const s1_drive_input *in)
 {
-    const car_spec *s = &c->spec;
-    const float M = s->maxrpm, dt = DRIVE_DT;
+    const s1_car_spec *s = &c->spec;
+    const float M = s->maxrpm, dt = S1_DRIVE_DT;
 
     /* 0x18df0 -> 0x193e7: until the green light none of the gearbox or the
        drive is run -- the engine just follows the pedal, as it does in
        neutral.  So the player can rev on the grid, and an automatic car held
        over 8500 rpm at the green takes first with its wheels spinning. */
     if (c->waiting) {
-        approach(&c->rpm, c->throttle * M, 0x4b);
+        s1_approach(&c->rpm, c->throttle * M, 0x4b);
         if (c->speed < dt * 500.0f) c->gear = 0;
         return;
     }
@@ -162,7 +162,7 @@ static void engine(car_state *c, const drive_input *in)
         /* neutral: the car coasts down and the engine follows the pedal */
         c->speed -= dt * 500.0f;
         if (c->speed < 0.0f) c->speed = 0.0f;
-        approach(&c->rpm, c->throttle * M, 0x4b);
+        s1_approach(&c->rpm, c->throttle * M, 0x4b);
     } else {
         float ratio = s->ratio[c->gear];
         float top = s->maxspd;                       /* +0x510, the speed cap */
@@ -189,7 +189,7 @@ static void engine(car_state *c, const drive_input *in)
         float pull, curve;
         if (s->nshift == 1) {
             pull  = s->accel;
-            curve = sqrt0(1.0f - c->speed / vgear);  /* argument not recovered:
+            curve = s1_sqrt0(1.0f - c->speed / vgear);  /* argument not recovered:
                                                         only the one-gear "Raz
                                                         car" takes this path */
         } else {
@@ -203,7 +203,7 @@ static void engine(car_state *c, const drive_input *in)
 
         if (c->rpm <= M) {
             if (c->throttle * M < c->rpm) {          /* engine braking */
-                c->rpm -= sqrt0(c->rpm / M) * c->k_engine_brake * dt;
+                c->rpm -= s1_sqrt0(c->rpm / M) * c->k_engine_brake * dt;
                 if (c->rpm < M * c->throttle) c->rpm = M * c->throttle;
             }
         } else {                                     /* over-revving */
@@ -226,7 +226,7 @@ static void engine(car_state *c, const drive_input *in)
 
 /* ------------------------------------------------------- 0x16094 / 0x16140 */
 
-static void pedals(car_state *c, const drive_input *in)
+static void s1_pedals(s1_car_state *c, const s1_drive_input *in)
 {
     /* no drive while sliding, locked or spinning */
     if (c->throttle >= 0.0f && c->slide_want == 0.0f && c->lock == 0.0f && !c->spin)
@@ -238,10 +238,10 @@ static void pedals(car_state *c, const drive_input *in)
        brings it up to full */
     if (in->brake <= 0.0f)   c->brake = 0.0f;
     else if (c->analog & 4)  c->brake = in->brake;
-    else                     approach(&c->brake, 1.0f, 0x52);
+    else                     s1_approach(&c->brake, 1.0f, 0x52);
 
     if (fabsf(c->drift) < 0.1f) {
-        c->speed -= c->k_brake * DRIVE_DT * c->brake;
+        c->speed -= c->k_brake * S1_DRIVE_DT * c->brake;
         if (c->speed < 0.0f) c->speed = 0.0f;
         if (c->grip_lock < c->brake * c->speed && !c->spin) {
             /* braking that hard with a front wheel on the grass spins the
@@ -254,19 +254,19 @@ static void pedals(car_state *c, const drive_input *in)
 
 /* ------------------------------------------------------------------ 0x1628c */
 
-static void steering(car_state *c, const drive_input *in)
+static void s1_steering(s1_car_state *c, const s1_drive_input *in)
 {
     int stiff = c->launch ? 0x58
               : (c->lock == 0.0f && c->slide_want == 0.0f && !c->spin) ? 0x50 : 0x55;
 
     /* 18 degrees of lock at a standstill, falling to 1 degree at top speed */
-    c->steer_max = (1.0f - sqrt0(c->speed / c->spec.maxspd)) * 0.296706f + 0.0174533f;
+    c->steer_max = (1.0f - s1_sqrt0(c->speed / c->spec.maxspd)) * 0.296706f + 0.0174533f;
 
     float want = in->steer * c->steer_max;
     /* 0x163bb: a stick's wheel is where the stick is, unless the car is
        sliding or leaving the line -- then it is eased like the keys' */
     if ((c->analog & 2) && stiff == 0x50) c->steer = want;
-    else approach(&c->steer, want, stiff);
+    else s1_approach(&c->steer, want, stiff);
     if (fabsf(c->steer) < 1e-5f) c->steer = 0.0f;
     /* 0x16458: on the grass the wheel is tugged about -- by up to 0.05 rad at a
        crawl, less the faster the car goes, one way or the other from one spot
@@ -274,14 +274,14 @@ static void steering(car_state *c, const drive_input *in)
     if (c->rough) {
         int spot = (int)c->x + (int)c->y;
         float tug = (float)(spot & 0x3f) * 0.0008f * ((spot & 1) ? -1.0f : 1.0f);
-        c->steer += sqrt0(1.0f - c->speed / c->spec.maxspd) * tug;
+        c->steer += s1_sqrt0(1.0f - c->speed / c->spec.maxspd) * tug;
         if (fabsf(c->steer) > c->steer_max) c->steer = c->steer < 0.0f ? -c->steer_max : c->steer_max;
     }
 
     if (c->steer != 0.0f) {
         /* the car turns about a point one wheelbase / tan(lock) to its side */
         c->radius = c->wheelbase / tanf(c->steer);
-        c->turn   = DRIVE_DT * c->speed / c->radius;
+        c->turn   = S1_DRIVE_DT * c->speed / c->radius;
         c->yaw   += c->turn;
     } else {
         c->radius = 0.0f;
@@ -291,9 +291,9 @@ static void steering(car_state *c, const drive_input *in)
 
 /* ------------------------------------------------------- 0x17d04 / 0x188a8 */
 
-static void skid(car_state *c)
+static void s1_skid(s1_car_state *c)
 {
-    const float dt = DRIVE_DT;
+    const float dt = S1_DRIVE_DT;
 
     if (!c->spin) {
         if (c->lock == 0.0f) {
@@ -337,14 +337,14 @@ static void skid(car_state *c)
             }
         } else {
             /* wheels locked: slide straight on until the speed comes down */
-            c->lock *= damp(98);
+            c->lock *= s1_damp(98);
             if (c->lock * c->speed < 2000.0f) c->lock = 0.0f;
-            approach(&c->slip, 0.0f, 7);
+            s1_approach(&c->slip, 0.0f, 7);
             c->yaw += c->slip * 0.2f;
         }
-        approach_angle(&c->drift, sqrt0(fabsf(cosf(c->roll)) * 2.0f) * c->slip, 0x5a);
+        s1_approach_angle(&c->drift, s1_sqrt0(fabsf(cosf(c->roll)) * 2.0f) * c->slip, 0x5a);
     }
-    approach(&c->slide, c->slide_want, 0x50);
+    s1_approach(&c->slide, c->slide_want, 0x50);
     if (c->slide < 10.0f) c->slide = 0.0f;
 
     /* 0x188a8: a spin throws the tail round once and then settles */
@@ -364,9 +364,9 @@ static void skid(car_state *c)
 
 /* ------------------------------------------------------------------ 0x16f24 */
 
-static void integrate(car_state *c)
+static void s1_integrate(s1_car_state *c)
 {
-    const float dt = DRIVE_DT;
+    const float dt = S1_DRIVE_DT;
     float cp = cosf(c->pitch);
 
     /* forward */
@@ -376,9 +376,9 @@ static void integrate(car_state *c)
     /* shoved off a wall */
     c->x += c->shove_x * c->shove * dt;
     c->y += c->shove_y * c->shove * dt;
-    c->yaw_rate *= damp(80);
+    c->yaw_rate *= s1_damp(80);
     c->yaw += c->yaw_rate * dt;
-    c->shove *= damp(91);
+    c->shove *= s1_damp(91);
     if (fabsf(c->shove) < 250.0f) c->shove = 0.0f;
 
     /*
@@ -387,7 +387,7 @@ static void integrate(car_state *c)
      * when the slide starts (0x17f4d) and keeps it; the slide speed is never
      * negative (see the skid routine), so there is one direction only.
      */
-    float k = sqrt0(fabsf(cosf(c->roll)));
+    float k = s1_sqrt0(fabsf(cosf(c->roll)));
     c->x += k * dt * c->slide * c->slide_dx;
     c->y += k * dt * c->slide * c->slide_dy;
 
@@ -398,7 +398,7 @@ static void integrate(car_state *c)
 /* 0x16c90: glancing a wall scrubs speed by how squarely it was hit.
    `side` is (front-right corner out) - (front-left corner out): the game turns
    the nose with exactly that, so a hit with the tail alone does not steer. */
-void drive_hit_wall(car_state *c, float push_x, float push_y, float side,
+void s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
                     float wall_angle)
 {
     float len = sqrtf(push_x * push_x + push_y * push_y);
@@ -421,11 +421,11 @@ void drive_hit_wall(car_state *c, float push_x, float push_y, float side,
     if (!c->spin) c->drift = 0.0f;
 }
 
-void drive_step(car_state *c, const drive_input *in)
+void s1_drive_step(s1_car_state *c, const s1_drive_input *in)
 {
-    integrate(c);
-    engine(c, in);
-    pedals(c, in);
-    steering(c, in);
-    skid(c);
+    s1_integrate(c);
+    s1_engine(c, in);
+    s1_pedals(c, in);
+    s1_steering(c, in);
+    s1_skid(c);
 }

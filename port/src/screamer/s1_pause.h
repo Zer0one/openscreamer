@@ -6,9 +6,9 @@ extern int g_dialog_sel, g_rpl_view;
 extern struct cd { int on, sel, chan, track; float press, fade; } g_cd;
 extern int g_song_now;
 
-void cd_open(void);
-void cd_key(int key);
-void cd_draw(float dt);
-void dialog_draw(int tick);
+void s1_cd_open(void);
+void s1_cd_key(int key);
+void s1_cd_draw(float dt);
+void s1_dialog_draw(int tick);
 
 #endif

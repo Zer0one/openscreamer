@@ -34,7 +34,7 @@
  * total time, it is written to REPLAYS\MAPn.ATK (0x1b964: the header, then
  * the records) and becomes the GHOST -- the next run records into the other
  * one while this one is played back as a second car, by the clock (0x23018;
- * its place run along a curve through four records, 0x22724 -- ghost_curve)
+ * its place run along a curve through four records, 0x22724 -- s1_ghost_curve)
  * and not collided with.  "YOU MADE IT!"
  * if the ghost was beaten (or there was none), else "TRY AGAIN" (0x24174).
  * The grid place alternates with the recording (0x13ded: slot = recording +
@@ -54,12 +54,12 @@ static scene_object *g_ghost;
 static car_pose      g_ghost_pose;
 static int           g_attack_track = 1;
 
-static void attack_file(char *file, size_t n) { snprintf(file, n, "REPLAYS/MAP%d%s.ATK", g_attack_track, g_reverse ? "I" : ""); }
+static void s1_attack_file(char *file, size_t n) { snprintf(file, n, "REPLAYS/MAP%d%s.ATK", g_attack_track, g_reverse ? "I" : ""); }
 
-static void attack_save(const ghost_run *run)                   /* 0x1b964 */
+static void s1_attack_save(const ghost_run *run)                   /* 0x1b964 */
 {
     char file[64];
-    attack_file(file, sizeof file);
+    s1_attack_file(file, sizeof file);
     FILE *f = fopen(file, "wb");
     if (!f) { fprintf(stderr, "time attack: cannot write %s\n", file); return; }
     int32_t h[9] = { GHOST_MAX, run->n, run->n, 1, g_run_now, 0, run->car, 0, 0 };
@@ -70,11 +70,11 @@ static void attack_save(const ghost_run *run)                   /* 0x1b964 */
     printf("time attack: %.2f s saved to %s\n", run->total, file);
 }
 
-static int attack_load(void)                                    /* 0x1ba3c */
+static int s1_attack_load(void)                                    /* 0x1ba3c */
 {
     ghost_run *run;
     char file[64];
-    attack_file(file, sizeof file);
+    s1_attack_file(file, sizeof file);
     FILE *f = fopen(file, "rb");
     if (!f) return 0;
     int32_t h[9];
@@ -92,9 +92,9 @@ static int attack_load(void)                                    /* 0x1ba3c */
     return 1;
 }
 
-void attack_init(int track)
+void s1_attack_init(int track)
 {
-    if (g_mode != MODE_ATTACK || !g_pobj || g_ncar >= MAX_CARS) return;
+    if (g_mode != S1_MODE_ATTACK || !g_pobj || g_ncar >= MAX_CARS) return;
     g_attack_track = track;
     for (int i = 0; i < 2; i++) {
         g_run[i].f = calloc(GHOST_MAX, sizeof(ghost_frame));
@@ -107,16 +107,16 @@ void attack_init(int track)
     g_ghost->z = -1.0e7f;
     g_run_now = 0;
     g_have_ghost = 0;
-    if (getenv("OS_GHOST") && attack_load()) {
+    if (getenv("OS_GHOST") && s1_attack_load()) {
         g_have_ghost = 1;
         printf("time attack: ghost of %.2f s loaded\n", g_run[g_run_now ^ 1].total);
     }
 }
 
 /* at the grid: which recording, which slot, the ghost back to its start */
-void attack_restart(void)
+void s1_attack_restart(void)
 {
-    if (g_mode != MODE_ATTACK || !g_ghost) return;
+    if (g_mode != S1_MODE_ATTACK || !g_ghost) return;
     if (g_attack_flip) { g_run_now ^= 1; g_attack_flip = 0; }
     g_run[g_run_now].n = 0;
     g_run[g_run_now].car = g_spec_now;
@@ -136,7 +136,7 @@ void attack_restart(void)
  *     C2 = P2 + (P1 - P3) * (|P2 - P1| / 3) / |P1 - P3|
  * all in whole units, cut not rounded, as the game works it out.
  */
-static void ghost_curve(const ghost_frame *p0, const ghost_frame *p1, const ghost_frame *p2,
+static void s1_ghost_curve(const ghost_frame *p0, const ghost_frame *p1, const ghost_frame *p2,
                         const ghost_frame *p3, float t, int out[3])
 {
     const int P0[3] = { p0->x, p0->h, p0->y }, P1[3] = { p1->x, p1->h, p1->y };
@@ -158,9 +158,9 @@ static void ghost_curve(const ghost_frame *p0, const ghost_frame *p1, const ghos
     }
 }
 
-void attack_step(void)
+void s1_attack_step(void)
 {
-    if (g_mode != MODE_ATTACK || !g_ghost) return;
+    if (g_mode != S1_MODE_ATTACK || !g_ghost) return;
     ghost_run *rec = &g_run[g_run_now], *gh = &g_run[g_run_now ^ 1];
     if (g_race_on && !g_finished && !g_game_over && rec->n < GHOST_MAX) {      /* 0x231d0 */
         ghost_frame *q = &rec->f[rec->n];
@@ -185,7 +185,7 @@ void attack_step(void)
         float span = gh->f[g_ghost_at].time - a->time;
         if (span != 0.0f) {
             int out[3];
-            ghost_curve(&gh->f[i - 1], a, &gh->f[i + 1], &gh->f[i + 2], (g_race_clock - a->time) / span, out);
+            s1_ghost_curve(&gh->f[i - 1], a, &gh->f[i + 1], &gh->f[i + 2], (g_race_clock - a->time) / span, out);
             g_ghost->x = (float)out[0]; g_ghost->z = (float)out[1]; g_ghost->y = (float)out[2];
         }
     }
@@ -200,19 +200,19 @@ void attack_step(void)
                hypotf(g_ghost->x - g_pobj->x, g_ghost->y - g_pobj->y), i, gh->n);
     if (gh->car >= 0 && gh->car < g_nspec) {
         int model = atoi(g_spec[gh->car].name + 4);
-        if (model >= 0 && model <= 6 && car_mesh_ok[model]) { g_ghost->m = &car_mesh[model]; g_ghost->v = model; }
+        if (model >= 0 && model <= 6 && s1_car_mesh_ok[model]) { g_ghost->m = &s1_car_mesh[model]; g_ghost->v = model; }
     }
 }
 
 /* 0x23ef0, then 0x1fd64's save */
-void attack_finish(void)
+void s1_attack_finish(void)
 {
-    if (g_mode != MODE_ATTACK || !g_ghost) return;
+    if (g_mode != S1_MODE_ATTACK || !g_ghost) return;
     ghost_run *rec = &g_run[g_run_now];
     g_attack_won = !g_have_ghost || g_total_time < g_run[g_run_now ^ 1].total;
     if (!g_attack_won) return;
     rec->total = g_total_time;
-    attack_save(rec);
+    s1_attack_save(rec);
     g_have_ghost = 1;
     g_attack_flip = 1;
 }

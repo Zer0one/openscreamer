@@ -43,19 +43,19 @@ void s1_test_views(int ddemo)
     {
         static int view_set = 0;                 /* once, not every frame */
         if (ddemo && getenv("OS_VIEW") && !view_set) {
-            g_view = atoi(getenv("OS_VIEW")) % PLAYER_VIEWS;
+            g_view = atoi(getenv("OS_VIEW")) % S1_PLAYER_VIEWS;
             view_set = 1;
         }
     }
     if (ddemo && getenv("OS_VIEWCHANGE")) {
         static int vc_frame = -1, vc_view = 0, vc_now = 0;
         if (vc_frame < 0) sscanf(getenv("OS_VIEWCHANGE"), "%d,%d", &vc_frame, &vc_view);
-        if (vc_now++ == vc_frame) view_change(vc_view);
+        if (vc_now++ == vc_frame) s1_view_change(vc_view);
     }
 }
 
 /* the robot's hands and feet for this picture */
-void s1_test_driver(const path *r, drive_input *in)
+void s1_test_driver(const path *r, s1_drive_input *in)
 {
     /* the headless test driver: aim at the road ahead, lift for bends */
     int a = (g_pat + 6) % r->count, b = (g_pat + 30) % r->count;
@@ -96,7 +96,7 @@ void s1_test_crash(void)
 {
     if (getenv("OS_CRASHAT")) {     /* seconds into the race: crash on purpose */
         static int done = 0;
-        if (!done && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { done = 1; crash_start(); }
+        if (!done && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { done = 1; s1_crash_start(); }
     }
 }
 
@@ -106,7 +106,7 @@ void s1_test_lean(void)
         static int n = 0;
         if (n++ % 10 == 0)
             printf("  body  %.1fs  %3.0f km/h  pitch %+5.1f deg  roll %+5.1f deg  drop %+3.0f\n",
-                   g_race_clock, drive_kmh(&g_pc), g_ppose.body_pitch * 57.3f,
+                   g_race_clock, s1_drive_kmh(&g_pc), g_ppose.body_pitch * 57.3f,
                    g_ppose.body_roll * 57.3f, g_ppose.body_drop);
     }
 }
@@ -129,7 +129,7 @@ int s1_test_intro(void)
 void s1_test_cd(void)
 {
     if (getenv("OS_CDTEST") && !g_cd.on && g_race_clock > 7.0f) {      /* a test: open it, cursor on button n */
-        cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3;
+        s1_cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3;
     }
 }
 
@@ -147,7 +147,7 @@ int s1_test_log(int ddemo)
     if (df % 50 == 0 || df == ddemo)
         printf("drive %5.1fs  t=%4d  %3.0f km/h  gear %d  %4.0f rpm  steer %+5.1f deg"
                "  z %6.0f  pitch %+4.1f  hits %d%s\n", df / 50.0f, g_pat,
-               drive_kmh(&g_pc), g_pc.gear, g_pc.rpm, g_pc.steer * 57.3f, g_pc.z,
+               s1_drive_kmh(&g_pc), g_pc.gear, g_pc.rpm, g_pc.steer * 57.3f, g_pc.z,
                g_pc.pitch * 57.3f, g_wall_hits,
                g_pc.spin ? " SPIN" : g_pc.slide > 0 ? " skid" : "");
     if (getenv("OS_OPPDUMP") && df % 250 == 0) {

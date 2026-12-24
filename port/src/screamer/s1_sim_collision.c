@@ -27,7 +27,7 @@
  * from each axle, each a quarter of the wheelbase in radius (0x136c8 builds
  * them).  Two cars touch when a circle of one overlaps a circle of the other.
  */
-void car_circles(const mesh *mm, float x, float y, float yaw,
+void s1_car_circles(const mesh *mm, float x, float y, float yaw,
                         float cx[2], float cy[2], float *radius)
 {
     /*
@@ -64,9 +64,9 @@ void car_circles(const mesh *mm, float x, float y, float yaw,
  *    0.21 of its speed and has its nose pushed away from the other car.
  *  - Opponent behind (it ran into the player): it drops to 70% of its speed.
  */
-static void player_hits(opponent *o, float nx, float ny, float pen)
+static void s1_player_hits(s1_opponent *o, float nx, float ny, float pen)
 {
-    car_state *c = &g_pc;
+    s1_car_state *c = &g_pc;
     float px = nx * pen, py = ny * pen;
     g_car_contact = 1;
     /* 0x17818 opens with the CRASH sample, started afresh on every frame of
@@ -98,7 +98,7 @@ static void player_hits(opponent *o, float nx, float ny, float pen)
         c->shove = c->speed * 0.21f;
         c->shove_x = nx; c->shove_y = ny;
         c->yaw_rate = c->speed * (player_left ? 0.0002f : -0.0002f);
-        c->speed *= drive_damp(90);
+        c->speed *= s1_drive_damp(90);
         g_wall_hits++;
     } else {
         o->speed *= 0.7f;
@@ -108,25 +108,25 @@ static void player_hits(opponent *o, float nx, float ny, float pen)
     o->off_age = 0.0f;
 }
 
-void cars_collide(void)
+void s1_cars_collide(void)
 {
-    car_state *c = &g_pc;
+    s1_car_state *c = &g_pc;
     if (!g_pobj) return;
     float pcx[2], pcy[2], pr;
-    car_circles(g_pobj->m, c->x, c->y, c->yaw, pcx, pcy, &pr);
+    s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, pcx, pcy, &pr);
     /* 0x175aa / 0x177f7: +0x7c4 eases to 1 while touching a car, to 0 when
        not (stiffness 0x32); the commentator speaks when it is over 0.8 */
     {
-        float kk = drive_damp(0x32);
+        float kk = s1_drive_damp(0x32);
         g_hitcar = (g_hitcar - (float)g_car_contact) * kk + (float)g_car_contact;
         g_car_contact = 0;
     }
 
     for (int k = 0; k < g_nopp; k++) {
-        opponent *o = &g_opp[k];
+        s1_opponent *o = &g_opp[k];
         if (!o->obj) continue;
         float ocx[2], ocy[2], orad;
-        car_circles(o->obj->m, o->x, o->y, o->yaw, ocx, ocy, &orad);
+        s1_car_circles(o->obj->m, o->x, o->y, o->yaw, ocx, ocy, &orad);
 
         /* the player and this opponent (0x12378: only within 1500 of each other) */
         if (fabsf(c->x - o->x) < 1500.0f && fabsf(c->y - o->y) < 1500.0f &&
@@ -137,8 +137,8 @@ void cars_collide(void)
                     float dist = sqrtf(dx * dx + dy * dy);
                     if (dist < 1.0f) dist = 1.0f;
                     if (dist < pr + orad) {
-                        player_hits(o, dx / dist, dy / dist, pr + orad - dist);
-                        car_circles(o->obj->m, o->x + 0, o->y + 0, o->yaw, ocx, ocy, &orad);
+                        s1_player_hits(o, dx / dist, dy / dist, pr + orad - dist);
+                        s1_car_circles(o->obj->m, o->x + 0, o->y + 0, o->yaw, ocx, ocy, &orad);
                         break;
                     }
                 }
@@ -171,11 +171,11 @@ void cars_collide(void)
         /* this opponent and the ones after it (0x1cffc / 0x1d1f0): the faster
            of the two drops to their average speed, the other is moved over */
         for (int j = k + 1; j < g_nopp; j++) {
-            opponent *q = &g_opp[j];
+            s1_opponent *q = &g_opp[j];
             if (!q->obj) continue;
             if (fabsf(o->x - q->x) >= 1500.0f || fabsf(o->y - q->y) >= 1500.0f) continue;
             float qcx[2], qcy[2], qrad;
-            car_circles(q->obj->m, q->x, q->y, q->yaw, qcx, qcy, &qrad);
+            s1_car_circles(q->obj->m, q->x, q->y, q->yaw, qcx, qcy, &qrad);
             for (int a = 0; a < 2; a++)
                 for (int b = 0; b < 2; b++) {
                     float dx = ocx[a] - qcx[b], dy = ocy[a] - qcy[b];
@@ -220,9 +220,9 @@ void cars_collide(void)
  * keep.
  */
 
-void player_contact(void)
+void s1_player_contact(void)
 {
-    car_state *c = &g_pc;
+    s1_car_state *c = &g_pc;
     const mesh *mm = g_pobj->m;
     float tr = mm->track_half > 0.0f ? mm->track_half : 226.0f;
     float af = mm->axle_front, ar = mm->axle_rear;
@@ -273,7 +273,7 @@ void player_contact(void)
         static int n = 0;
         if (n++ % 5 == 0)
             printf("  ground at %.0f, %.0f  %3.0f km/h  wheels %6.0f %6.0f %6.0f %6.0f  car %7.1f  nose %+5.1f  lean %+5.1f deg%s\n",
-                   c->x, c->y, drive_kmh(c), g_contact.h[0], g_contact.h[1], g_contact.h[2], g_contact.h[3], c->z,
+                   c->x, c->y, s1_drive_kmh(c), g_contact.h[0], g_contact.h[1], g_contact.h[2], g_contact.h[3], c->z,
                    c->pitch * 57.3f, c->roll * 57.3f, c->rough ? "  GRASS under a front wheel" : "");
     }
 }

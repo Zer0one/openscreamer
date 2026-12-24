@@ -846,7 +846,7 @@ int rally_viewer(int argc,char **argv)
             scene_object *o=&g_car[0];o->x=point.x;o->y=point.y;o->z=point.z;
             o->yaw=point.yaw+(float)M_PI*.5f;
             float z,pitch,roll;
-            if(car_ground(&vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
+            if(s1_car_ground(&vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
         }
         camera cam=point;
         cam.x-=cosf(point.yaw+orbit)*2500.f;cam.y-=sinf(point.yaw+orbit)*2500.f;cam.z+=eye;

@@ -36,10 +36,10 @@
  */
 int g_radar_zoom = 24;       /* 0x20810 starts at 1 = the widest of the three (0x23a85); M steps on */
 
-static void hud_radar(void)
+static void s1_hud_radar(void)
 {
     if (!g_radar_zoom) return;
-    const car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     g_clip[0] = 4 * g_s; g_clip[1] = 0x4c * g_s; g_clip[2] = 0x7c * SY + g_oy; g_clip[3] = 0xc4 * SY + g_oy;
     /* every pixel of the window to the palette's nearest of three quarters of it: the game's
        table, built once a palette (0x25870) */
@@ -66,7 +66,7 @@ static void hud_radar(void)
     g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H;
 }
 
-void hud_draw(int instruments)
+void s1_hud_draw(int instruments)
 {
     char buf[64];
     if (g_replay) {                                          /* 0x23475: the blinking R, the lights and nothing else */
@@ -83,7 +83,7 @@ void hud_draw(int instruments)
     if (g_have_implet) pkc_draw(g_implet);
     LAY_BOT();
     if (instruments == 1 && g_views[g_view].cockpit) {
-        cockpit_draw();
+        s1_cockpit_draw();
         if (g_have_dash) {
             dash_needle(g_dash[2], g_dash[3], g_dash[0], g_needle_speed, 255);
             dash_needle(g_dash[5], g_dash[6], g_dash[0], g_needle_rpm, 255);
@@ -118,7 +118,7 @@ void hud_draw(int instruments)
     hud_clock(buf, sizeof buf, g_record_shown);     /* 0x23658: the record, not this race's best */
     hud_text(8, 0x58, buf, 3, 2, 1);
     LAY_BOT();
-    hud_radar();
+    s1_hud_radar();
     LAY_TOP();
 
     if (g_race_clock < 8.0f) hud_sprite_draw(0x78, 0x36, (int)(g_race_clock) / 2);
@@ -133,7 +133,7 @@ void hud_draw(int instruments)
      * voice), on its trackside camera, and leaves the race; the port keeps it
      * on screen until ENTER starts the race again.
      */
-    if (g_finished && g_mode == MODE_ATTACK) {
+    if (g_finished && g_mode == S1_MODE_ATTACK) {
         hud_text_centred(0x5a, g_text[g_attack_won ? 14 : 13], 0, 2);
     } else if (g_finished && g_mode != 1) {
         hud_text_centred(0x5a, g_text[14], 0, 2);

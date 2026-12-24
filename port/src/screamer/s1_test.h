@@ -7,7 +7,7 @@
 #include "screamer/s1_sim_drive.h"
 
 void s1_test_views(int ddemo);
-void s1_test_driver(const path *r, drive_input *in);
+void s1_test_driver(const path *r, s1_drive_input *in);
 void s1_test_crash(void);
 void s1_test_lean(void);
 int  s1_test_intro(void);

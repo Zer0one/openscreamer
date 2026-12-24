@@ -44,8 +44,8 @@
  * is run again from them (OS_REPLAYCHECK=1 prints how far the second run
  * strays from the first).  Not written to a file.
  */
-#define REPLAY_MAX 60000                         /* twenty minutes */
-typedef struct { drive_input in; float x, y; int reset; } replay_step;
+#define S1_REPLAY_MAX 60000                         /* twenty minutes */
+typedef struct { s1_drive_input in; float x, y; int reset; } s1_replay_step;
 
 /*
  * A REPLAY KEPT IN A FILE.  The game's (0x1b728 writes, 0x1b830 reads) is its
@@ -54,16 +54,16 @@ typedef struct { drive_input in; float x, y; int reset; } replay_step;
  * -- the two programs' physics are not step for step the same, so neither
  * could play the other's -- and in its own directory, openscreamer.replays.
  */
-typedef struct { char magic[8]; int track, reverse, car, laps, diff, cheat, steps; } replay_head;
+typedef struct { char magic[8]; int track, reverse, car, laps, diff, cheat, steps; } s1_replay_head;
 
 extern int g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
 extern float g_end_clock, g_rpl_stray;
 extern int g_reset_key;
-extern replay_step *g_rec;
+extern s1_replay_step *g_rec;
 extern int g_rpl_file;
 
-int replay_write(const char *file, int track);
-int replay_head_read(const char *file, replay_head *h);
-int replay_read(const char *file);
+int s1_replay_write(const char *file, int track);
+int s1_replay_head_read(const char *file, s1_replay_head *h);
+int s1_replay_read(const char *file);
 
 #endif

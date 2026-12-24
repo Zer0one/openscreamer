@@ -4,8 +4,8 @@
 
 #include "common/mesh.h"
 
-void car_circles(const mesh *mm, float x, float y, float yaw, float cx[2], float cy[2], float *radius);
-void cars_collide(void);
-void player_contact(void);
+void s1_car_circles(const mesh *mm, float x, float y, float yaw, float cx[2], float cy[2], float *radius);
+void s1_cars_collide(void);
+void s1_player_contact(void);
 
 #endif

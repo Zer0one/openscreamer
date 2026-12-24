@@ -12,7 +12,7 @@
  * CARS.  AUTOnn.3DX in the track's container: twelve blocks -- body, nose,
  * tail, four tyres, four hubs, and one untextured block -- each carrying its
  * own position (mesh.c applies it), so the loaded mesh is a whole car standing
- * on y = 0 with its nose towards local -Z (see player_sync).  Their materials are records in the
+ * on y = 0 with its nose towards local -Z (see s1_player_sync).  Their materials are records in the
  * track's own MAPn.MLB, like everything else.
  */
 #define MAX_CARS MAX_OBJS       /* cars, and the props and moving scenery too */

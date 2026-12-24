@@ -31,34 +31,34 @@ typedef struct {
     float pitch, roll, head0, head1, p0[3], p1[3], f, speed;
     int   pow4;
     float now[3], head;
-} ms_cam;
+} s1_ms_cam;
 typedef struct {
     int   used, line, code, unsel, ring, bounce;
     int next_code, flipping; float flip_time;
     float a4, head, s[3], t[3], ax, ay, p, rate, delay, top;
     float pos[3], fit_width;
-} ms_letter;
-#define MS_LETTERS 192     /* includes all seven game variants and the backend row */
+} s1_ms_letter;
+#define S1_MS_LETTERS 192     /* includes all seven game variants and the backend row */
 
-extern ms_cam g_mc;
-extern ms_letter g_ml[MS_LETTERS];
+extern s1_ms_cam g_mc;
+extern s1_ms_letter g_ml[S1_MS_LETTERS];
 extern mesh g_ms_cube, g_ms_car[7], g_ms_map[6];
 extern int g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
 extern int g_ms_style, g_ms_shown, g_ms_leaving, g_ms_ready;
 extern float g_ms_wave, g_ms_logo[2], g_ms_turn_car, g_ms_turn_map;
 
-void ms_cam_go(float x, float h, float z, float head);
-void ms_cam_step(float dt);
-camera ms_cam_port(void);
-void ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll, int phase, const car_pose *pose, const camera *cam);
-void ms_begin(const uint8_t *bg);
-void ms_load(const car_spec *specs, int nspec);
-void ms_page_build(const menu_item *items, int n, int sel, int fly);
-void ms_options_update(void);
-int ms_page_step(float dt, int sel);
-void ms_ring_step(float dt, int letter);
-void ms_letters_draw(const camera *cam);
-void ms_logos(float dt);
-void ms_enter(int scr, int pick_car, int pick_track, int letter);
+void s1_ms_cam_go(float x, float h, float z, float head);
+void s1_ms_cam_step(float dt);
+camera s1_ms_cam_port(void);
+void s1_ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll, int phase, const car_pose *pose, const camera *cam);
+void s1_ms_begin(const uint8_t *bg);
+void s1_ms_load(const s1_car_spec *specs, int nspec);
+void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly);
+void s1_ms_options_update(void);
+int s1_ms_page_step(float dt, int sel);
+void s1_ms_ring_step(float dt, int letter);
+void s1_ms_letters_draw(const camera *cam);
+void s1_ms_logos(float dt);
+void s1_ms_enter(int scr, int pick_car, int pick_track, int letter);
 
 #endif

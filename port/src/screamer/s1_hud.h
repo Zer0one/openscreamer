@@ -4,6 +4,6 @@
 
 extern int g_radar_zoom;
 
-void hud_draw(int instruments);
+void s1_hud_draw(int instruments);
 
 #endif

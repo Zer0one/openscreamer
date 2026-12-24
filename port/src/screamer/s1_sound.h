@@ -5,12 +5,12 @@
 extern int g_snd_engine, g_snd_skid, g_snd_wall;
 extern float g_ear[2], g_ear_yaw;
 
-void comment(int ev, int mode, float delay);
-void comment_rearm(int ev);
-int song_for(int slot);
-void sound_load(const char *data, int track);
-void sound_restart(void);
-void sound_step(void);
-void sound_world(float lx, float ly, int over);
+void s1_comment(int ev, int mode, float delay);
+void s1_comment_rearm(int ev);
+int s1_song_for(int slot);
+void s1_sound_load(const char *data, int track);
+void s1_sound_restart(void);
+void s1_sound_step(void);
+void s1_sound_world(float lx, float ly, int over);
 
 #endif

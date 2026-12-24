@@ -15,7 +15,7 @@ float g_record_lap, g_record_shown;      /* 0x1d268 and the text at 0x1f88 */
 float g_res_lap, g_res_total;            /* a finished race waiting to be entered */
 int   g_res_pending, g_res_laps;
 
-void save_load(void)
+void s1_save_load(void)
 {
     memset(&g_save, 0, sizeof g_save);
     strcpy(g_save.name, "GRA");
@@ -46,7 +46,7 @@ void save_load(void)
     fclose(f);
 }
 
-void save_write(void)
+void s1_save_write(void)
 {
     FILE *f = fopen("openscreamer.records", "w");
     if (!f) return;
@@ -58,7 +58,7 @@ void save_write(void)
     fclose(f);
 }
 
-static int record_put(float *time, char name[][4], int *rpl, float value)       /* 0x2e5e4 */
+static int s1_record_put(float *time, char name[][4], int *rpl, float value)       /* 0x2e5e4 */
 {
     int at = 0;
     while (at < 5 && !(value <= time[at])) at++;
@@ -72,20 +72,20 @@ static int record_put(float *time, char name[][4], int *rpl, float value)       
     snprintf(name[at], 4, "%.3s", g_save.name);
     return at;
 }
-void replay_name(char *file, size_t n, int track, int number)
+void s1_replay_name(char *file, size_t n, int track, int number)
 {
     snprintf(file, n, "openscreamer.replays/replay%d%d.rpl", track, number);
 }
 
-void records_enter(int track)
+void s1_records_enter(int track)
 {
     if (!g_res_pending || track < 1 || track > 6) return;
     g_res_pending = 0;
-    save_load();                                 /* the menu may have changed the name since */
-    track_records *r = &g_save.t[track - 1];
-    record_put(r->lap, r->lap_name, NULL, g_res_lap);
+    s1_save_load();                                 /* the menu may have changed the name since */
+    s1_track_records *r = &g_save.t[track - 1];
+    s1_record_put(r->lap, r->lap_name, NULL, g_res_lap);
     if (g_res_laps == 3) {
-        int at = record_put(r->total, r->total_name, r->rpl, g_res_total);
+        int at = s1_record_put(r->total, r->total_name, r->rpl, g_res_total);
         /* 0x2e9bd: a record total keeps its replay.  It gets the lowest number
            no other total of the track has (the game renames TEMP.RPL to
            REPLAY<track><number>.RPL), shown as an "R" beside the time */
@@ -94,9 +94,9 @@ void records_enter(int track)
             for (int i = 0; i < 5; i++)
                 if (r->rpl[i] == number) { number++; i = -1; }
             char file[128];
-            replay_name(file, sizeof file, track, number);
-            if (replay_write(file, track)) r->rpl[at] = number;
+            s1_replay_name(file, sizeof file, track, number);
+            if (s1_replay_write(file, track)) r->rpl[at] = number;
         }
     }
-    save_write();
+    s1_save_write();
 }

@@ -10,13 +10,13 @@
  * The player's car.  s1_sim_drive.c is the game's own model of how it moves; what
  * follows is the part that ties it to the track, from the game as well:
  *
- *   ground      player_contact(): the four wheels on the drivable surface
+ *   ground      s1_player_contact(): the four wheels on the drivable surface
  *               (0x11a30, 0x16698), found by track_under();
  *   walls       player_walls(): the body's four corners against the track's
  *               own wall segments (0x11e74, 0x11f98, 0x16b88, 0x16c90);
  *   camera      the view table's routines (0x19aa0...), see g_views.
  */
-#define CAR_SPECS_MAX  16
+#define S1_CAR_SPECS_MAX  16
 /*
  * THE SPECIAL MODES (the game-mode word at 0x1d25c: 1 normal, 0x20 cone
  * carnage, 0x40 slalom; build/decomp/modes.c).  Both: the player alone on the
@@ -33,9 +33,9 @@
  *                 (0x18b98); PERFECT = every gate and not one prop touched.
  * At the end (0x24204 / 0x241ac): "YOU MADE IT!" at y 90, "PERFECT!" at 120.
  */
-#define MODE_CONES  0x20
-#define MODE_SLALOM 0x40
-#define MODE_ATTACK 4
+#define S1_MODE_CONES  0x20
+#define S1_MODE_SLALOM 0x40
+#define S1_MODE_ATTACK 4
 
 extern int g_laps;
 extern float g_progress;
@@ -53,8 +53,8 @@ extern int g_mode, g_perfect, g_attack_won;
 extern float g_carnage_time;
 extern float g_race_clock;
 
-void track_data_load(const char *file);
-void race_restart(const path *r);
+void s1_track_data_load(const char *file);
+void s1_race_restart(const path *r);
 int s1_race(int argc, char **argv);
 
 #endif

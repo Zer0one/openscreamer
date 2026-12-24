@@ -43,7 +43,7 @@ float g_puff_timer;
 static mesh  g_smoke_mesh;
 static int   g_smoke_ok;
 
-void smoke_init(const char *gfxdir)
+void s1_smoke_init(const char *gfxdir)
 {
     char file[600];
     snprintf(file, sizeof file, "%s/SMOKE.3DX", gfxdir);
@@ -61,9 +61,9 @@ void smoke_init(const char *gfxdir)
     }
 }
 
-void smoke_step(float dt)
+void s1_smoke_step(float dt)
 {
-    const car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     if (!g_smoke_ok || !g_pobj || !g_pobj->m) return;
     int skid = g_skidding = c->lock != 0.0f || c->slide > 0.0f || c->spin || fabsf(c->drift) > 0.23f
             || (c->launch && c->throttle > 0.0f && g_race_on) || getenv("OS_SMOKETEST")
@@ -105,7 +105,7 @@ void smoke_step(float dt)
     }
 }
 
-void smoke_dump(void)
+void s1_smoke_dump(void)
 {
     static int n = 0;
     if (!getenv("OS_SMOKEDUMP") || n++ % 100) return;

@@ -24,14 +24,14 @@
 static int32_t g_cockpit[FB_MAXW * FB_MAXH];
 static int     g_have_cockpit;
 
-void cockpit_load(int model, int livery)
+void s1_cockpit_load(int model, int livery)
 {
     char file[128];
     snprintf(file, sizeof file, "build/dec/GAME/COCK%02d%cL.PKC", model, livery ? 'B' : 'A');
     g_have_cockpit = pkc_load(file, g_cockpit);
 }
 
-void cockpit_draw(void)
+void s1_cockpit_draw(void)
 {
     if (!g_have_cockpit) return;
     pkc_draw(g_cockpit);
@@ -57,7 +57,7 @@ int   g_dash[29];
 int   g_have_dash;
 float g_needle_speed, g_needle_rpm;
 
-void dash_load(int model)
+void s1_dash_load(int model)
 {
     char want[16];
     snprintf(want, sizeof want, "COCK%02d%c", model, g_s == 2 ? 'H' : 'L');
@@ -81,10 +81,10 @@ void dash_load(int model)
 }
 
 /* one 1/50 s step of the needles' easing */
-void dash_step(void)
+void s1_dash_step(void)
 {
-    const car_state *c = &g_pc;
-    float k = drive_damp(0x5a);
+    const s1_car_state *c = &g_pc;
+    float k = s1_drive_damp(0x5a);
     float ws = c->speed / c->spec.maxspd * 4.0840706f;
     /* the rev counter's sweep: 3.613 rad on a dashboard, pi on the outside
        views' instrument (0x2367c, modes 1 and 2) */

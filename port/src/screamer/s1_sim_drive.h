@@ -11,8 +11,8 @@
  * angles in radians.  The speedometer is  km/h = speed * 340 / 21000  (the
  * car table's own comment gives 340 km/h for a max speed of 21000).
  */
-#ifndef SCREAMER_DRIVE_H
-#define SCREAMER_DRIVE_H
+#ifndef OPENSCREAMER_S1_SIM_DRIVE_H
+#define OPENSCREAMER_S1_SIM_DRIVE_H
 
 /* one row of CARS_DATA in GEN.DAT's CARS.DTR -- the game copies it verbatim
    into the player record at +0x470 */
@@ -26,17 +26,17 @@ typedef struct {
     int   automatic;      /* +0x490  1 = the game shifts for you */
     int   nshift;         /* +0x494  number of gears */
     float ratio[7];       /* +0x498.. gear 1..nshift (index 0 unused) */
-} car_spec;
+} s1_car_spec;
 
 typedef struct {
     float throttle;       /* 0..1 */
     float brake;          /* 0 or 1 (a key) */
     float steer;          /* -1 = full right .. +1 = full left */
     int   shift;          /* +1 / -1 on the frame a gear key goes down */
-} drive_input;
+} s1_drive_input;
 
 typedef struct {
-    car_spec spec;
+    s1_car_spec spec;
 
     /* where it is: x, y on the ground, z up (the port's axes) */
     float x, y, z;
@@ -51,7 +51,7 @@ typedef struct {
 
     /* how this step's controls are made (controls.h): bit 1 = the steering is a
        stick's, bit 2 = the brake is a trigger's.  The caller sets it before
-       drive_step(); it is not in drive_input because that is what replay
+       s1_drive_step(); it is not in s1_drive_input because that is what replay
        files are made of. */
     int   analog;
     float throttle;       /* +0x144 */
@@ -86,19 +86,19 @@ typedef struct {
     float grip_spin;      /* +0x188 */
     float grip_decel;     /* +0x18c */
     float grip_lock;      /* +0x190 */
-} car_state;
+} s1_car_state;
 
 /* the physics runs at a fixed 50 steps a second, the game's own reference rate */
-#define DRIVE_DT 0.02f
+#define S1_DRIVE_DT 0.02f
 
-int   cars_dtr_load(car_spec *out, int max, const char *path);
-void  drive_init(car_state *c, const car_spec *spec, float wheelbase);
-void  drive_step(car_state *c, const drive_input *in);
+int   s1_cars_dtr_load(s1_car_spec *out, int max, const char *path);
+void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase);
+void  s1_drive_step(s1_car_state *c, const s1_drive_input *in);
 /* the car ran into something whose face lies `angle` radians off its heading */
-void  drive_hit_wall(car_state *c, float push_x, float push_y, float side,
+void  s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
                      float wall_angle);
-float drive_kmh(const car_state *c);
+float s1_drive_kmh(const s1_car_state *c);
 /* the game's per-frame smoothing factor for stiffness i (see s1_sim_drive.c) */
-float drive_damp(int i);
+float s1_drive_damp(int i);
 
 #endif

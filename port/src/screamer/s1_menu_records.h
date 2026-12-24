@@ -4,9 +4,9 @@
 
 #include <stdint.h>
 
-void records_draw(const uint8_t *bg, int track, int sel);
-void name_draw(const uint8_t *bg, int pos);
-void champ_darken(int x0, int y0, int w, int h);
-void champ_draw(const uint8_t *bg, int tick);
+void s1_records_draw(const uint8_t *bg, int track, int sel);
+void s1_name_draw(const uint8_t *bg, int pos);
+void s1_champ_darken(int x0, int y0, int w, int h);
+void s1_champ_draw(const uint8_t *bg, int tick);
 
 #endif

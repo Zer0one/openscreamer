@@ -49,7 +49,7 @@ static void render_scene(const camera *cam, const sky *s)
 
     g_rally_paint_world = os_game()==OS_GAME_RALLY && g_rally_race_projection!=RALLY_PROJECT_OFF;
     if (g_rally_paint_world) rally_draw_world(cam);
-    else draw_legacy_scene(cam);
+    else s1_draw_legacy_scene(cam);
     raster_flush();
     g_tri_listing = 0;
     /* The last column stays black in the STRT3FX pictures, seen in DOSBox-X. */

@@ -20,17 +20,17 @@
 #include "screamer/s1_sim_props.h"
 #include "screamer/s1_sound.h"
 
-marker g_mark[MARKERS_MAX];
-int    g_nmark, g_mark_at, g_mark_seen[MARKERS_MAX], g_mark_count;
-struct gate g_gate[GATES_MAX];
+s1_marker g_mark[S1_MARKERS_MAX];
+int    g_nmark, g_mark_at, g_mark_seen[S1_MARKERS_MAX], g_mark_count;
+struct gate g_gate[S1_GATES_MAX];
 int    g_ngate, g_gates_done;
 
-static float line_bonus(void)                    /* 0x195fc */
+static float s1_line_bonus(void)                    /* 0x195fc */
 {
-    return (g_mode & (MODE_CONES | MODE_SLALOM)) ? g_carnage_time : g_bonus_time;
+    return (g_mode & (S1_MODE_CONES | S1_MODE_SLALOM)) ? g_carnage_time : g_bonus_time;
 }
 
-void gates_load(const char *data, int track)
+void s1_gates_load(const char *data, int track)
 {
     char file[600];
     snprintf(file, sizeof file, "%s/MAP%dSLA.MRK", data, track);
@@ -39,7 +39,7 @@ void gates_load(const char *data, int track)
     if (!f) return;
     int32_t n = 0, r[8];
     if (fread(&n, 4, 1, f) == 1)
-        for (int i = 0; i < n && i < GATES_MAX; i++) {
+        for (int i = 0; i < n && i < S1_GATES_MAX; i++) {
             if (fread(r, 4, 8, f) != 8) break;
             g_gate[g_ngate].radius = (float)r[0];
             if (getenv("OS_GATEWIDE")) g_gate[g_ngate].radius *= 2.0f;      /* testing: the robot does not slalom */
@@ -53,19 +53,19 @@ void gates_load(const char *data, int track)
     printf("slalom: %d gates\n", g_ngate);
 }
 
-void markers_load(const char *file)
+void s1_markers_load(const char *file)
 {
     g_nmark = 0;
     FILE *f = fopen(file, "rb");
     if (!f) { fprintf(stderr, "note: no markers at %s\n", file); return; }
     int32_t n = 0;
-    if (fread(&n, 4, 1, f) == 1 && n > 0 && n <= MARKERS_MAX)
+    if (fread(&n, 4, 1, f) == 1 && n > 0 && n <= S1_MARKERS_MAX)
         for (int i = 0; i < n; i++) {
             int32_t rec[8];
             float fl[8];
             if (fread(rec, 4, 8, f) != 8) break;
             memcpy(fl, rec, sizeof fl);
-            marker *m = &g_mark[g_nmark++];
+            s1_marker *m = &g_mark[g_nmark++];
             m->radius = (float)rec[0];
             m->kind   = rec[1];
             m->slip   = fl[3];
@@ -88,16 +88,16 @@ void markers_load(const char *file)
  * The running order (0x20418), the opponents' catch-up and "lapped" all go
  * by this number.
  */
-float marker_progress(int at, int laps, float x, float y)
+float s1_marker_progress(int at, int laps, float x, float y)
 {
     if (!g_nmark) return 0.0f;
-    const marker *a = &g_mark[at], *b = &g_mark[(at + 1) % g_nmark];
+    const s1_marker *a = &g_mark[at], *b = &g_mark[(at + 1) % g_nmark];
     int span = (int)(sqrtf((b->x - a->x) * (b->x - a->x) + (b->y - a->y) * (b->y - a->y)) * 0.05f);
     int gone = (int)(sqrtf((x - a->x) * (x - a->x) + (y - a->y) * (y - a->y)) * 0.05f);
     return (span ? (float)gone / (float)span : 0.0f) + (float)at + (float)(laps * 100);
 }
 
-void markers_reset(void)
+void s1_markers_reset(void)
 {
     memset(g_mark_seen, 0, sizeof g_mark_seen);
     g_progress = 0.0f;
@@ -107,23 +107,23 @@ void markers_reset(void)
 }
 
 /* 0x1820c + 0x19490, once per physics step */
-void markers_step(car_state *c)
+void s1_markers_step(s1_car_state *c)
 {
     if (g_race_on && !g_finished) {
-        if (g_clock_on) { g_lap_time += DRIVE_DT; g_total_time += DRIVE_DT; }
-        if (!(g_cheat & 4)) g_timer -= DRIVE_DT;                 /* 0x18ad0 */
+        if (g_clock_on) { g_lap_time += S1_DRIVE_DT; g_total_time += S1_DRIVE_DT; }
+        if (!(g_cheat & 4)) g_timer -= S1_DRIVE_DT;                 /* 0x18ad0 */
         g_time_out = (g_timer < 0.0f);
         if (g_time_out) g_timer = 0.0f;
     }
-    if (g_race_on && g_mode == MODE_CONES) {                 /* 0x18b50 */
+    if (g_race_on && g_mode == S1_MODE_CONES) {                 /* 0x18b50 */
         static int paid;
-        if (props_hit() < paid) paid = 0;
-        if (paid < props_hit()) {
-            g_timer += 1.0f; paid = props_hit();
-            if (getenv("OS_MODELOG")) printf("prop %d of %d down: +1 s, %.1f left\n", paid, props_total(), g_timer);
+        if (s1_props_hit() < paid) paid = 0;
+        if (paid < s1_props_hit()) {
+            g_timer += 1.0f; paid = s1_props_hit();
+            if (getenv("OS_MODELOG")) printf("prop %d of %d down: +1 s, %.1f left\n", paid, s1_props_total(), g_timer);
         }
     }
-    if (g_race_on && g_mode == MODE_SLALOM)                  /* 0x18b98 */
+    if (g_race_on && g_mode == S1_MODE_SLALOM)                  /* 0x18b98 */
         for (int i = 0; i < g_ngate; i++) {
             float dx = c->x - g_gate[i].x, dy = c->y - g_gate[i].y, rad = g_gate[i].radius;
             if (fabsf(dx) >= rad || fabsf(dy) >= rad || sqrtf(dx * dx + dy * dy) > rad) continue;
@@ -139,7 +139,7 @@ void markers_step(car_state *c)
     if (g_nmark == 0) return;
     for (int k = -1; k <= 1; k++) {
         int i = ((g_mark_at + k) % g_nmark + g_nmark) % g_nmark;
-        const marker *m = &g_mark[i];
+        const s1_marker *m = &g_mark[i];
         float dx = c->x - m->x, dy = c->y - m->y;
         if (fabsf(dx) >= m->radius || fabsf(dy) >= m->radius) continue;
         if (sqrtf(dx * dx + dy * dy) > m->radius) continue;
@@ -148,17 +148,17 @@ void markers_step(car_state *c)
         if (i == 0 && !g_clock_on && g_race_on) {             /* the start: clocks on */
             g_clock_on = 1;
             g_lap_time = 0.0f;
-            g_timer = g_timer / 5.0f + line_bonus();
-            comment_rearm(22);
+            g_timer = g_timer / 5.0f + s1_line_bonus();
+            s1_comment_rearm(22);
         } else if (i == 0 && g_mark_count >= g_nmark - 1) {   /* across the line */
             if (g_laps + 1 >= g_total_laps) {
                 g_finished = 1;
                 /* 0x23fbc / 0x23f68 */
-                if (g_mode == MODE_CONES)  g_perfect = props_total() == props_hit();
-                if (g_mode == MODE_SLALOM) g_perfect = g_ngate == g_gates_done && props_hit() == 0;
-                attack_finish();
+                if (g_mode == S1_MODE_CONES)  g_perfect = s1_props_total() == s1_props_hit();
+                if (g_mode == S1_MODE_SLALOM) g_perfect = g_ngate == g_gates_done && s1_props_hit() == 0;
+                s1_attack_finish();
             }
-            else if (!g_finished) { g_timer = g_timer / 5.0f + line_bonus(); comment_rearm(22); }
+            else if (!g_finished) { g_timer = g_timer / 5.0f + s1_line_bonus(); s1_comment_rearm(22); }
             g_laps++;
             g_last_lap = g_lap_time;
             {
@@ -169,9 +169,9 @@ void markers_step(car_state *c)
                    the screen changes and "new lap record" is said */
                 if (g_last_lap < g_record_lap) {
                     g_record_lap = g_record_shown = g_last_lap;
-                    comment(7, 3, 0.2f);
+                    s1_comment(7, 3, 0.2f);
                 }
-                if (!g_finished) comment(5, g_laps + 1 == g_total_laps ? 2 : best ? 1 : 0, 0.0f);
+                if (!g_finished) s1_comment(5, g_laps + 1 == g_total_laps ? 2 : best ? 1 : 0, 0.0f);
             }
             if (g_best_lap == 0.0f || g_last_lap < g_best_lap) g_best_lap = g_last_lap;
             if (g_finished && !g_replay) {       /* 0x20eb8: the race's total and best lap are handed back */
@@ -194,14 +194,14 @@ void markers_step(car_state *c)
             if ((m->flags & 2) && g_clock_on && !g_finished) {
                 /* 0x19490: the checkpoint call goes by the time that was left:
                    under 3 s recording 2, up to 15 s recording 0, more recording 1 */
-                comment(4, g_timer < 3.0f ? 2 : g_timer <= 15.0f ? 0 : 1, 0.0f);
-                g_timer = g_timer / 5.0f + line_bonus();
-                comment_rearm(22);
+                s1_comment(4, g_timer < 3.0f ? 2 : g_timer <= 15.0f ? 0 : 1, 0.0f);
+                g_timer = g_timer / 5.0f + s1_line_bonus();
+                s1_comment_rearm(22);
             }
         }
     }
     /* 0x19490's last lines: only once the marker it is at has been passed
        properly (the line itself: once the clocks run) */
     if (g_mark_at == 0 ? g_clock_on : g_mark_seen[g_mark_at])
-        g_progress = marker_progress(g_mark_at, g_laps, c->x, c->y);
+        g_progress = s1_marker_progress(g_mark_at, g_laps, c->x, c->y);
 }

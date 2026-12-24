@@ -22,7 +22,7 @@
  *                       weaker every time
  *     another car       a short thud for every moment of contact
  *     a cone or sign    a tick, mostly the light motor
- *   WHAT GOES ON AS LONG AS IT LASTS (rumble_step)
+ *   WHAT GOES ON AS LONG AS IT LASTS (s1_rumble_step)
  *     grass             the heavy motor, by the wheels on it and the speed, shuddering
  *                       with the same  (x + y) & 15  that jolts the wheels' heights
  *     skidding          the light motor, more the faster the car slides sideways

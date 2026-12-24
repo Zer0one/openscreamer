@@ -14,8 +14,8 @@ extern struct in {
     camera view;
 } g_in;
 
-void intro_init(const char *data, int track);
-void intro_step(float dt);
-void intro_draw(void);
+void s1_intro_init(const char *data, int track);
+void s1_intro_step(float dt);
+void s1_intro_draw(void);
 
 #endif

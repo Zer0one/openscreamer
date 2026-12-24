@@ -35,11 +35,11 @@
  * that drains away after three seconds (0x1d6ac).  max_spd, accel, brakes,
  * skill are the nine rows of OPPONENTS in MAPnA.DTR.
  *
- * Contact between cars is the game's too (cars_collide, below), and so are
+ * Contact between cars is the game's too (s1_cars_collide, below), and so are
  * how a car stands on the road (0x1cb9c: one point, track_under) and the
- * running order (0x20418, at the end of opponents_step).
+ * running order (0x20418, at the end of s1_opponents_step).
  */
-#define OPP_MAX 9
+#define S1_OPP_MAX 9
 
 typedef struct {
     int   node, half;       /* which piece of its curve */
@@ -56,16 +56,16 @@ typedef struct {
     float x, y, z, yaw, pitch, roll;
     int   mark_at;          /* marker last reached (+0x320): PACE, and how far it has got */
     int   mk_count, mk_laps;             /* markers passed this lap (+0x324), laps done (+0x40c) */
-    unsigned char mk_seen[MARKERS_MAX];  /* +0x328 */
-    float progress;         /* +0x408, see marker_progress() */
+    unsigned char mk_seen[S1_MARKERS_MAX];  /* +0x328 */
+    float progress;         /* +0x408, see s1_marker_progress() */
     int   rank;             /* +0x410: its place in the running order */
     scene_object *obj;
-} opponent;
-#define RACE_HOLD 6.0f               /* held until the green light (0x20d45), then go */
+} s1_opponent;
+#define S1_RACE_HOLD 6.0f               /* held until the green light (0x20d45), then go */
 
-extern gspline g_opp_spl[OPP_MAX + 1];
+extern gspline g_opp_spl[S1_OPP_MAX + 1];
 extern int g_nopp_spl;
-extern opponent g_opp[OPP_MAX];
+extern s1_opponent g_opp[S1_OPP_MAX];
 extern int g_nopp;
 extern int g_player_rank;
 extern int g_player_spl;
@@ -73,11 +73,11 @@ extern int g_attack_slot;
 extern int g_car_contact, g_lapped_one;
 extern float g_hitcar;
 
-int difficulty(void);
-void opp_piece(const gspline *sp, int node, int half, float A[2], float B[2], float C[2]);
-void opp_place(opponent *o, int k);
-void opp_assign_cars(void);
-void opponents_init(const path *r, const char *data, int track);
-void opponents_step(const path *r);
+int s1_difficulty(void);
+void s1_opp_piece(const gspline *sp, int node, int half, float A[2], float B[2], float C[2]);
+void s1_opp_place(s1_opponent *o, int k);
+void s1_opp_assign_cars(void);
+void s1_opponents_init(const path *r, const char *data, int track);
+void s1_opponents_step(const path *r);
 
 #endif

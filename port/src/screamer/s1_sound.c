@@ -83,10 +83,10 @@ static int   g_nqueue, g_voice_handle = -1;
 static float g_voice_clock;
 static int   g_snd_stage = -1, g_snd_over, g_had_lead;
 static int   g_snd_track0;                    /* first of the track's own sounds */
-static int   g_anim_snd[ANIMS_MAX], g_opp_snd[OPP_MAX];
-static float g_anim_dist[ANIMS_MAX], g_opp_dist[OPP_MAX];
+static int   g_anim_snd[S1_ANIMS_MAX], g_opp_snd[S1_OPP_MAX];
+static float g_anim_dist[S1_ANIMS_MAX], g_opp_dist[S1_OPP_MAX];
 
-void comment(int ev, int mode, float delay)              /* 0x2479c */
+void s1_comment(int ev, int mode, float delay)              /* 0x2479c */
 {
     if (ev < 0 || ev >= EVENTS || g_nqueue >= QUEUE) return;
     if (getenv("OS_NOSPEECH")) return;          /* SPEECH OFF (the game's flag at 0x1d2c4) */
@@ -95,34 +95,34 @@ void comment(int ev, int mode, float delay)              /* 0x2479c */
     g_nqueue++;
 }
 
-static int comment_hold(int cond, int ev, float t)              /* 0x24bec */
+static int s1_comment_hold(int cond, int ev, float t)              /* 0x24bec */
 {
     if (!cond) { g_ev_timer[ev] = 0.0f; return 0; }
     if (g_ev_timer[ev] < 0.0f) return 0;
-    g_ev_timer[ev] += DRIVE_DT;
+    g_ev_timer[ev] += S1_DRIVE_DT;
     if (g_ev_timer[ev] < t) return 0;
-    comment(ev, 3, 0.7f);
+    s1_comment(ev, 3, 0.7f);
     g_ev_timer[ev] = -1.0f;
     return 1;
 }
 
-static void comment_repeat(int cond, int ev, float t)           /* 0x24c68 */
+static void s1_comment_repeat(int cond, int ev, float t)           /* 0x24c68 */
 {
     if (!cond) { g_ev_timer[ev] = 0.0f; return; }
-    g_ev_timer[ev] += DRIVE_DT;
-    if (g_ev_timer[ev] >= t) { comment(ev, 3, 0.7f); g_ev_timer[ev] = 0.0f; }
+    g_ev_timer[ev] += S1_DRIVE_DT;
+    if (g_ev_timer[ev] >= t) { s1_comment(ev, 3, 0.7f); g_ev_timer[ev] = 0.0f; }
 }
 
-static void comment_once(int ev, int mode)                      /* 0x24cd0 */
+static void s1_comment_once(int ev, int mode)                      /* 0x24cd0 */
 {
     if (g_ev_timer[ev] == -1.0f) return;
-    comment(ev, mode, 0.7f);
+    s1_comment(ev, mode, 0.7f);
     g_ev_timer[ev] = -1.0f;
 }
 
-void comment_rearm(int ev) { g_ev_timer[ev] = 0.0f; }    /* 0x24d1c */
+void s1_comment_rearm(int ev) { g_ev_timer[ev] = 0.0f; }    /* 0x24d1c */
 
-static int comment_pick(int ev, int mode)                       /* 0x24a24 */
+static int s1_comment_pick(int ev, int mode)                       /* 0x24a24 */
 {
     if (mode >= 0 && mode < 3) return g_ev_sample[ev][mode];
     for (int tries = 0; tries < 3; tries++) {
@@ -132,7 +132,7 @@ static int comment_pick(int ev, int mode)                       /* 0x24a24 */
     return g_ev_sample[ev][g_ev_turn[ev]];
 }
 
-static void comment_step(void)                                  /* 0x24820 */
+static void s1_comment_step(void)                                  /* 0x24820 */
 {
     if (g_voice_handle != -1) {
         if (!snd_playing(g_voice_handle)) {
@@ -142,14 +142,14 @@ static void comment_step(void)                                  /* 0x24820 */
         }
         return;
     }
-    g_voice_clock += DRIVE_DT;
+    g_voice_clock += S1_DRIVE_DT;
     if (!g_nqueue) return;
     int first = 0;
     for (int i = 1; i < g_nqueue; i++) if (g_queue[i].delay < g_queue[first].delay) first = i;
     if (first) { __typeof__(g_queue[0]) t = g_queue[0]; g_queue[0] = g_queue[first]; g_queue[first] = t; }
     if (g_voice_clock < g_queue[0].delay) return;
     {
-        int smp = comment_pick(g_queue[0].ev, g_queue[0].mode);
+        int smp = s1_comment_pick(g_queue[0].ev, g_queue[0].mode);
         g_voice_handle = snd_play(smp);
         if (getenv("OS_SNDLOG")) {
             const char *nm = "-";
@@ -171,7 +171,7 @@ static void comment_step(void)                                  /* 0x24820 */
  * shipped: 1, 2, 5, 3, 4, 6, 7, 1.  The same number is the MUSICn.HMP file
  * and, plus one, the CD track.
  */
-int song_for(int slot)
+int s1_song_for(int slot)
 {
     static int table[8] = { 1, 2, 5, 3, 4, 6, 7, 1 }, loaded;
     if (!loaded) {
@@ -193,7 +193,7 @@ int song_for(int slot)
     return table[slot & 7];
 }
 
-void sound_load(const char *data, int track)
+void s1_sound_load(const char *data, int track)
 {
     char file[600];
     snd_init("build/dec/SOUND", "build/dec/GEN/SFXSBASE.DTR");
@@ -202,9 +202,9 @@ void sound_load(const char *data, int track)
             g_ev_sample[e][v] = g_ev_name[e][v] ? snd_add(g_ev_name[e][v], 1.0f, 0, 0, 0) : -1;
     snprintf(file, sizeof file, "%s/MAP%dDAT.DTR", data, track);
     g_snd_track0 = snd_add_list(file);
-    /* 0x134f8: with MUSIC on (0x1d2c8) the race plays "music%d" of song_for(2 + track) */
+    /* 0x134f8: with MUSIC on (0x1d2c8) the race plays "music%d" of s1_song_for(2 + track) */
     {
-        int n = getenv("OS_MUSIC") ? atoi(getenv("OS_MUSIC")) : g_intro ? song_for(0) : song_for(2 + (track - 1) % 6);
+        int n = getenv("OS_MUSIC") ? atoi(getenv("OS_MUSIC")) : g_intro ? s1_song_for(0) : s1_song_for(2 + (track - 1) % 6);
         /* everything starts SILENT: a race and the intro both fade in from
            nothing (0x21e50), and the song must not be heard at full volume
            for the moment the rest of the loading takes (Danik) */
@@ -217,13 +217,13 @@ void sound_load(const char *data, int track)
     if (os_once(2)) atexit(snd_close);
 }
 
-void sound_restart(void)
+void s1_sound_restart(void)
 {
     g_snd_engine = snd_stop(g_snd_engine);
     g_snd_skid = snd_stop(g_snd_skid);
     g_voice_handle = snd_stop(g_voice_handle);
-    for (int k = 0; k < ANIMS_MAX; k++) { g_anim_snd[k] = snd_stop(g_anim_snd[k]); g_anim_dist[k] = 0.0f; }
-    for (int k = 0; k < OPP_MAX; k++) { g_opp_snd[k] = snd_stop(g_opp_snd[k]); g_opp_dist[k] = 0.0f; }
+    for (int k = 0; k < S1_ANIMS_MAX; k++) { g_anim_snd[k] = snd_stop(g_anim_snd[k]); g_anim_dist[k] = 0.0f; }
+    for (int k = 0; k < S1_OPP_MAX; k++) { g_opp_snd[k] = snd_stop(g_opp_snd[k]); g_opp_dist[k] = 0.0f; }
     g_snd_engine = snd_play(SND_ENGINE);
     g_snd_stage = -1;
     g_snd_over = 0;
@@ -237,7 +237,7 @@ void sound_restart(void)
  * when its source comes within 40000 units and stops beyond that; its
  * loudness is ((40000 - distance) / 40000) squared, and its pitch rises and
  * falls with how fast the distance is closing: 65536 + 9 x (units nearer this
- * frame).  It is panned too: sound_pan().
+ * frame).  It is panned too: s1_sound_pan().
  */
 /*
  * 0x21cfb / 0x1dffc: the pan.  The line from the source to the camera is
@@ -247,7 +247,7 @@ void sound_restart(void)
  */
 float g_ear[2], g_ear_yaw;      /* where sounds are heard from, and which way it faces */
 
-static float sound_pan(float x, float y)
+static float s1_sound_pan(float x, float y)
 {
     float dx = x - g_ear[0], dy = y - g_ear[1];
     float d = sqrtf(dx * dx + dy * dy);
@@ -281,7 +281,7 @@ static float sound_pan(float x, float y)
 static int   g_ear_cut;                /* the listener has just jumped: no shift this step */
 static float g_doppler = 50.0f / 30.0f;
 
-static int sound_from(int handle, float *last, int sample, float x, float y, float pitch_scale)
+static int s1_sound_from(int handle, float *last, int sample, float x, float y, float pitch_scale)
 {
     float d = sqrtf((x - g_ear[0]) * (x - g_ear[0]) + (y - g_ear[1]) * (y - g_ear[1]));
     if (g_ear_cut) *last = d;
@@ -293,7 +293,7 @@ static int sound_from(int handle, float *last, int sample, float x, float y, flo
     if (!snd_playing(handle)) { handle = snd_play(sample); *last = d; }
     float k = (40000.0f - d) / 40000.0f;
     snd_volume(handle, k * k);
-    snd_pan(handle, sound_pan(x, y));
+    snd_pan(handle, s1_sound_pan(x, y));
     /* per 1/30 s frame, as for the other frame-rate-bound rules */
     float closing = (*last - d) * g_doppler;
     snd_pitch(handle, (int)((65536.0f + 9.0f * closing) * pitch_scale));
@@ -301,18 +301,18 @@ static int sound_from(int handle, float *last, int sample, float x, float y, flo
     return handle;
 }
 
-void sound_step(void)
+void s1_sound_step(void)
 {
-    const car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     int over = g_finished || g_game_over;
     if (over && !g_snd_over) {
         g_snd_over = 1;
         g_snd_engine = snd_stop(g_snd_engine);
         g_snd_skid = snd_stop(g_snd_skid);
         g_nqueue = 0;
-        if (g_game_over) comment(25, 3, 0.0f);                  /* 0x20f88 */
-        else if (g_mode == MODE_ATTACK) comment(g_attack_won ? 11 : 12, 3, 0.0f);   /* 0x23ef0 */
-        else comment(g_player_rank == 1 ? 11 : 12, 3, 0.0f);    /* 0x23e78 */
+        if (g_game_over) s1_comment(25, 3, 0.0f);                  /* 0x20f88 */
+        else if (g_mode == S1_MODE_ATTACK) s1_comment(g_attack_won ? 11 : 12, 3, 0.0f);   /* 0x23ef0 */
+        else s1_comment(g_player_rank == 1 ? 11 : 12, 3, 0.0f);    /* 0x23e78 */
     }
     if (!over) {
         int kind = g_nmark ? g_mark[g_mark_at].kind : 0;
@@ -325,7 +325,7 @@ void sound_step(void)
         }
         /* 0x20d45: the countdown, one event a state of the lights */
         int stage = (int)g_race_clock / 2;
-        if (stage != g_snd_stage && stage < 4) { g_snd_stage = stage; comment(stage, 0, 0.0f); }
+        if (stage != g_snd_stage && stage < 4) { g_snd_stage = stage; s1_comment(stage, 0, 0.0f); }
     }
 
     /* 0x2425c: what the commentator notices, once the race is on */
@@ -333,33 +333,33 @@ void sound_step(void)
         const scene_dir *d = nearest_dir(c->x, c->y);
         float off = d ? fabsf(wrap_pi(c->yaw - (d->angle + 3.1415927f))) : 3.0f;
         int wrong_way = off < 0.7853982f;
-        comment_repeat(wrong_way, 16, 5.0f);
-        comment_repeat(c->speed < 1000.0f, 17, 8.0f);
+        s1_comment_repeat(wrong_way, 16, 5.0f);
+        s1_comment_repeat(c->speed < 1000.0f, 17, 8.0f);
         /* which of these a mode has is the game's own masks on 0x1d25c */
-        if ((g_mode == 1 || g_mode == MODE_ATTACK) && g_timer <= 5.0f) comment_once(22, 3);
-        if (g_mode == 1 && comment_hold(g_player_rank == 1, 21, 5.0f)) g_had_lead = 1;
-        if (comment_hold(g_had_lead && g_player_rank >= 2, 24, 5.0f)) g_had_lead = 0;
-        if (g_mode == MODE_CONES && props_total() == props_hit()) comment_once(26, 3);      /* 0x2437b */
-        if (g_mode == MODE_SLALOM && g_ngate == g_gates_done && props_hit() == 0) comment_once(26, 3);
-        if (g_mode == MODE_CONES && g_clock_on) comment_once(19, 3);                        /* 0x24570 */
-        if (!wrong_way) comment_hold(g_nmark && (g_mark[g_mark_at].flags & 4), 20, 0.0f);
-        comment_hold((int)c->slide_want != 0, 10, c->spec.grip * 2.9f);      /* 0x243e3: player +0x488 is the car's grip */
+        if ((g_mode == 1 || g_mode == S1_MODE_ATTACK) && g_timer <= 5.0f) s1_comment_once(22, 3);
+        if (g_mode == 1 && s1_comment_hold(g_player_rank == 1, 21, 5.0f)) g_had_lead = 1;
+        if (s1_comment_hold(g_had_lead && g_player_rank >= 2, 24, 5.0f)) g_had_lead = 0;
+        if (g_mode == S1_MODE_CONES && s1_props_total() == s1_props_hit()) s1_comment_once(26, 3);      /* 0x2437b */
+        if (g_mode == S1_MODE_SLALOM && g_ngate == g_gates_done && s1_props_hit() == 0) s1_comment_once(26, 3);
+        if (g_mode == S1_MODE_CONES && g_clock_on) s1_comment_once(19, 3);                        /* 0x24570 */
+        if (!wrong_way) s1_comment_hold(g_nmark && (g_mark[g_mark_at].flags & 4), 20, 0.0f);
+        s1_comment_hold((int)c->slide_want != 0, 10, c->spec.grip * 2.9f);      /* 0x243e3: player +0x488 is the car's grip */
         /* player +0x788 is the number of opponents, written once when the race
            is set up (0x12c34): "bad" is for running LAST for eight seconds */
-        comment_hold((g_nopp < 2 ? 2 : g_nopp) < g_player_rank, 13, 8.0f);
-        if (g_mode == 1) comment_hold(g_lapped_one, 23, 2.0f);   /* 0x24464 */
-        comment_repeat(g_hitcar > 0.8f, 15, 0.0f);         /* 0x2454a */
+        s1_comment_hold((g_nopp < 2 ? 2 : g_nopp) < g_player_rank, 13, 8.0f);
+        if (g_mode == 1) s1_comment_hold(g_lapped_one, 23, 2.0f);   /* 0x24464 */
+        s1_comment_repeat(g_hitcar > 0.8f, 15, 0.0f);         /* 0x2454a */
     }
-    comment_step();
+    s1_comment_step();
     g_ear_yaw = c->yaw;
-    sound_world(c->x, c->y, over);                       /* heard from the player's car (0x212c0) */
-    snd_render(DRIVE_DT);
+    s1_sound_world(c->x, c->y, over);                       /* heard from the player's car (0x212c0) */
+    snd_render(S1_DRIVE_DT);
 }
 
 /* the sounds that are not the player's own: the moving scenery and the other
    cars' engines, heard from (lx, ly) -- the player's car, or in the intro the
    camera */
-void sound_world(float lx, float ly, int over)
+void s1_sound_world(float lx, float ly, int over)
 {
     /* a camera that moved further in one step than any car can go has cut
        to another place (the game has a flag for it; the port sees the jump) */
@@ -369,7 +369,7 @@ void sound_world(float lx, float ly, int over)
     g_ear[0] = lx; g_ear[1] = ly; ear_ok = 1;
     /* the moving scenery */
     for (int k = 0; k < g_nanim; k++)
-        g_anim_snd[k] = sound_from(g_anim_snd[k], &g_anim_dist[k],
+        g_anim_snd[k] = s1_sound_from(g_anim_snd[k], &g_anim_dist[k],
                                    g_anim[k].sound >= 0 ? g_snd_track0 + g_anim[k].sound : -1,
                                    g_anim[k].obj->x, g_anim[k].obj->y, 1.0f);
     /*
@@ -378,10 +378,10 @@ void sound_world(float lx, float ly, int over)
      * nearer car takes the voice of a farther one.  Pitch (16.16) is
      *     speed x 2.4 + 13568 + 9 x (units nearer this frame)
      * and loudness ((35000 - distance) / 35000) squared x 23552 of 32767.
-     * Panned by sound_pan().
+     * Panned by s1_sound_pan().
      */
     int near[3] = { -1, -1, -1 };
-    float dist[OPP_MAX];
+    float dist[S1_OPP_MAX];
     for (int k = 0; k < g_nopp; k++) {
         dist[k] = hypotf(g_opp[k].x - lx, g_opp[k].y - ly);
         if (over || dist[k] >= 35000.0f || getenv("OS_NOOPPSOUND")) continue;
@@ -412,7 +412,7 @@ void sound_world(float lx, float ly, int over)
         }
         float q = (35000.0f - dist[k]) / 35000.0f;
         snd_volume(g_opp_snd[k], q * q * (23552.0f / 32767.0f));
-        snd_pan(g_opp_snd[k], sound_pan(g_opp[k].x, g_opp[k].y));
+        snd_pan(g_opp_snd[k], s1_sound_pan(g_opp[k].x, g_opp[k].y));
         /* 0x20e63: ON THE GRID THE OTHERS REV.  Until the green light the
            speed their engine note is made from is not their speed (they stand
            still) but  sin(car number x 0.5 x seconds on the grid) x 15000 --

@@ -8,7 +8,7 @@
  * A table of 53 STAGES at 0x22b8 (44 bytes each: kind, a number, a number,
  * text, next stage, stage on failure, picture name, .., race index, font)
  * drives it; the current stage is 0x203d8, the one to come back to 0x203dc.
- * The table is perfectly regular, so champ_stage_at() rebuilds it:
+ * The table is perfectly regular, so s1_champ_stage_at() rebuilds it:
  *   four LEAGUES (rookie, amateur, pro, bullet) of 13 stages each --
  *     a text screen ("WELCOME TO ..." before race 1, "PREPARE FOR THE NEXT
  *     RACE!" before the others), ENTER starts the race: tracks 1..6 in
@@ -26,20 +26,20 @@
  * The game keeps all of it in CONFIG\CHOICE.DAT with its options and
  * records; the port keeps its own small file, openscreamer.champ.
  */
-typedef struct { int kind, league, race, text, next, pic, font, need; } champ_stage;
-typedef struct { int stage, prev, car, failed; int pos[6], pts[6]; float time[6]; } champ_state;
+typedef struct { int kind, league, race, text, next, pic, font, need; } s1_champ_stage;
+typedef struct { int stage, prev, car, failed; int pos[6], pts[6]; float time[6]; } s1_champ_state;
 
-extern champ_state g_ch;
+extern s1_champ_state g_ch;
 extern char g_champ_text[96][40];
 extern int g_champ_block[32], g_champ_blocks;
 
-champ_stage champ_stage_at(int s);
-void champ_save(void);
-void champ_new(void);
-int champ_load(void);
-void champ_result(int pos, float time, int timeover);
-int champ_total(void);
-int champ_enter(void);
-void champ_texts(void);
+s1_champ_stage s1_champ_stage_at(int s);
+void s1_champ_save(void);
+void s1_champ_new(void);
+int s1_champ_load(void);
+void s1_champ_result(int pos, float time, int timeover);
+int s1_champ_total(void);
+int s1_champ_enter(void);
+void s1_champ_texts(void);
 
 #endif

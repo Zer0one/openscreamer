@@ -8,9 +8,9 @@
 #include "screamer/s1_race.h"
 #include "screamer/s1_sim_drive.h"
 
-extern car_state g_pc;
+extern s1_car_state g_pc;
 extern struct chase { float yaw, pitch, roll, height; int init; } g_chase;
-extern car_spec g_spec[CAR_SPECS_MAX];
+extern s1_car_spec g_spec[S1_CAR_SPECS_MAX];
 extern int g_nspec, g_spec_now;
 extern scene_object *g_pobj;
 extern int g_pat;
@@ -19,15 +19,15 @@ extern car_pose g_ppose;
 extern scene_object *g_pshadow;
 extern struct crash { int on, bounces, view; float vy, height, pitch, roll, pitch_rate, roll_rate; } g_crash;
 
-void guides_build(const path *r);
-void suspension_step(car_pose *w, const car_state *c, const mesh *mm, float dt);
-void wheels_step(car_pose *w, float speed, float steer_part, float dt);
-void rumble_step(float dt);
-void crash_start(void);
-void crash_step(float dt);
-void player_sync(void);
-void player_reset(const path *r, int sample);
-void player_car(const path *r, int which);
-void player_env(const path *r);
+void s1_guides_build(const path *r);
+void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm, float dt);
+void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt);
+void s1_rumble_step(float dt);
+void s1_crash_start(void);
+void s1_crash_step(float dt);
+void s1_player_sync(void);
+void s1_player_reset(const path *r, int sample);
+void s1_player_car(const path *r, int which);
+void s1_player_env(const path *r);
 
 #endif

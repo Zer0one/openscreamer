@@ -57,7 +57,7 @@
 #include "screamer/s1_sound.h"
 
 int    g_laps;
-float  g_progress;      /* player +0x680: how far round the race it is, see marker_progress() */
+float  g_progress;      /* player +0x680: how far round the race it is, see s1_marker_progress() */
 float  g_lap_time, g_last_lap, g_best_lap;
 int   g_reverse;
 /* 0x21e50: every time a race is set up -- the first time, PLAY AGAIN, the
@@ -90,7 +90,7 @@ int    g_mode = 1, g_perfect, g_attack_won;
 float  g_carnage_time = 20.0f;
 
 /* TRACK_DATA in MAPnA.DTR: colour, camera_hi, bonus_time, carnage */
-void track_data_load(const char *file)
+void s1_track_data_load(const char *file)
 {
     FILE *f = fopen(file, "r");
     if (!f) return;
@@ -114,7 +114,7 @@ void track_data_load(const char *file)
 float    g_race_clock;        /* seconds since the cars were lined up */
 
 /* line everybody up on the grid */
-void race_restart(const path *r)
+void s1_race_restart(const path *r)
 {
     g_race_clock = 0.0f;
     g_player_rank = g_nopp + 1;            /* 0x12c24: the player starts last ... */
@@ -126,52 +126,52 @@ void race_restart(const path *r)
     g_swoop.on = 0;
     if (getenv("OS_LAPS") && atoi(getenv("OS_LAPS")) > 0) g_total_laps = atoi(getenv("OS_LAPS"));
     if (g_mode != 1) g_total_laps = 1;
-    attack_restart();
+    s1_attack_restart();
     g_perfect = 0; g_gates_done = 0;
     g_end_clock = 0.0f; g_dialog = 0; g_rpl_at = 0; g_rpl_stray = 0.0f;
     g_fade_in = 0.0f;
     if (!g_replay) { g_rpl_n = 0; g_replay_seen = 0; }
     for (int i = 0; i < g_ngate; i++) g_gate[i].done = 0;
     if (getenv("OS_TIMER")) g_timer = (float)atof(getenv("OS_TIMER"));   /* the countdown's start, for testing */
-    markers_reset();
-    props_reset();
-    sound_restart();
+    s1_markers_reset();
+    s1_props_reset();
+    s1_sound_restart();
     for (int k = 0; k < g_nopp; k++) {
-        opponent *o = &g_opp[k];
+        s1_opponent *o = &g_opp[k];
         scene_object *keep = o->obj;
         memset(o, 0, sizeof *o);
         o->obj = keep;
         o->node = g_opp_spl[k].start;
         o->z = r->p[0][2];
         float A[2], B[2], C[2], pos[2], der[2];
-        opp_piece(&g_opp_spl[k], o->node, 0, A, B, C);
+        s1_opp_piece(&g_opp_spl[k], o->node, 0, A, B, C);
         opp_curve(A, B, C, 0.0f, pos, der);
         surface_z(pos[0], pos[1], o->z, &o->z);
         o->rank = k + 1;                   /* 0x1491b: ... and the others in grid order */
-        for (int it = 0; it < 12; it++) opp_place(o, k);     /* settle on the road */
+        for (int it = 0; it < 12; it++) s1_opp_place(o, k);     /* settle on the road */
     }
     /* the player: the start node of the last spline is its place on the grid */
     if (g_nopp_spl > g_player_spl && g_pobj) {
         const gspline *sp = &g_opp_spl[g_player_spl];
         const int32_t *n = sp->node[sp->start];
         float A[2], B[2], C[2], pos[2], der[2];
-        opp_piece(sp, sp->start, 0, A, B, C);
+        s1_opp_piece(sp, sp->start, 0, A, B, C);
         opp_curve(A, B, C, 0.0f, pos, der);
-        car_spec keep = g_pc.spec;
+        s1_car_spec keep = g_pc.spec;
         float wb = g_pc.wheelbase;
-        drive_init(&g_pc, &keep, wb);
+        s1_drive_init(&g_pc, &keep, wb);
         g_pc.x = (float)n[1]; g_pc.y = (float)n[2];
         g_pc.yaw = atan2f(der[0], -der[1]);
         g_pc.z = r->p[0][2];
         surface_z(g_pc.x, g_pc.y, g_pc.z, &g_pc.z);
         float z, pitch, roll;
-        if (car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
+        if (s1_car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
             g_pc.z = z; g_pc.pitch = pitch; g_pc.roll = roll;
         }
         g_pat = path_nearest(r, g_pc.x, g_pc.y);
         g_chase.init = 0;
         g_pc.surface = 0.0f;
-        player_sync();
+        s1_player_sync();
     }
 }
 
@@ -197,7 +197,7 @@ static struct {
 static int s1_race_key(viewer *v, int k)
 {
     path *r = run.r;
-    if (g_cd.on && k != OS_KEY_F12) { cd_key(k); if (k == OS_KEY_F5) fps_toggle(); return 0; }
+    if (g_cd.on && k != OS_KEY_F12) { s1_cd_key(k); if (k == OS_KEY_F5) fps_toggle(); return 0; }
     if (g_intro) {                       /* 0x211d0: ESC, ENTER or SPACE ends it */
         if (k == OS_KEY_ESCAPE || k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) g_in.st |= 2;
         if (k == OS_KEY_F12) { write_ppm("intro.ppm"); printf("saved intro.ppm\n"); }
@@ -218,7 +218,7 @@ static int s1_race_key(viewer *v, int k)
         break;
     /* 0x211d0: the radar's key -- 24, 48, 72, off, and round again */
     case 'm':   g_radar_zoom = g_radar_zoom >= 72 ? 0 : g_radar_zoom + 24; break;
-    case 'n':   if (v->mode == VIEWER_DRIVE) player_car(r, g_spec_now + 1); break;
+    case 'n':   if (v->mode == VIEWER_DRIVE) s1_player_car(r, g_spec_now + 1); break;
     case OS_KEY_BACKSPACE:
         if (v->mode == VIEWER_DRIVE && !g_replay) g_reset_key = 1;     /* done in the next step, so the replay has it */
         break;
@@ -226,8 +226,8 @@ static int s1_race_key(viewer *v, int k)
         /* in the championship a race is run once: ENTER leaves it when it is over */
         if (g_dialog) {                  /* YES: the race again.  NO: leave */
             if (g_dialog_sel == 0) {
-                if (run.records_ok) records_enter(run.track);        /* 0x1febf */
-                g_replay = 0; g_replay_seen = 0; race_restart(r);
+                if (run.records_ok) s1_records_enter(run.track);        /* 0x1febf */
+                g_replay = 0; g_replay_seen = 0; s1_race_restart(r);
             }
             else return 1;
         }
@@ -240,11 +240,11 @@ static int s1_race_key(viewer *v, int k)
            (Danik, 2026-10-09; 0x21048 only counts them down). */
         break;
     case 'p':
-        if (v->mode == VIEWER_DRIVE && !g_dialog && !g_replay) cd_open();     /* 0x211d0 */
+        if (v->mode == VIEWER_DRIVE && !g_dialog && !g_replay) s1_cd_open();     /* 0x211d0 */
         else v->paused = !v->paused;
         break;
     case OS_KEY_PAUSE:                     /* (START, and the keyboard's Pause: the CD player, over the still race) */
-        if (v->mode == VIEWER_DRIVE && !g_dialog && !g_replay && !g_finished && !g_game_over) cd_open();
+        if (v->mode == VIEWER_DRIVE && !g_dialog && !g_replay && !g_finished && !g_game_over) s1_cd_open();
         break;
     case OS_KEY_UP:
         if (g_dialog) { g_dialog_sel = 0; snd_play(SND_CLICK); }
@@ -256,18 +256,18 @@ static int s1_race_key(viewer *v, int k)
         break;
     case 'c':
         if (g_replay) {                  /* trackside, then the four driving views */
-            g_rpl_view = (g_rpl_view + 2) % (PLAYER_VIEWS + 1) - 1;
-            if (g_rpl_view >= 0) view_change(g_rpl_view);
+            g_rpl_view = (g_rpl_view + 2) % (S1_PLAYER_VIEWS + 1) - 1;
+            if (g_rpl_view >= 0) s1_view_change(g_rpl_view);
         }
         else if (v->mode == VIEWER_DRIVE && !g_swoop.on) {              /* 0x19b5f: no other view until this one is reached */
-            int to = (g_view + 1) % PLAYER_VIEWS;
+            int to = (g_view + 1) % S1_PLAYER_VIEWS;
             if (to == 1 && (g_cheat & 0x20)) to = 2;         /* 0x19b9e: no cockpit upside down */
-            view_change(to);
+            s1_view_change(to);
         }
         break;
     case OS_KEY_F5:  fps_toggle(); break;
     case OS_KEY_F1: case OS_KEY_F2: case OS_KEY_F3: case OS_KEY_F4:
-        if (v->mode == VIEWER_DRIVE && !g_swoop.on) view_change((k - OS_KEY_F1) % PLAYER_VIEWS);
+        if (v->mode == VIEWER_DRIVE && !g_swoop.on) s1_view_change((k - OS_KEY_F1) % S1_PLAYER_VIEWS);
         break;
     case OS_KEY_F11: host_full_screen(); break;
     case OS_KEY_F12: viewer_shot(v, s1_test_report); break;
@@ -280,7 +280,7 @@ static int s1_race_key(viewer *v, int k)
 static void s1_race_drive(float dt, int autopilot)
 {
     path *r = run.r;
-    drive_input in = { 0 };
+    s1_drive_input in = { 0 };
     /* 0x24d40: the six controls, from the keys of CONTROLS.CFG and the game controller */
     controls_state ct;
     controls_read(0, &g_player[0], &ct);
@@ -294,20 +294,20 @@ static void s1_race_drive(float dt, int autopilot)
     if (autopilot) s1_test_driver(r, &in);
     run.phys_acc += dt;
     if (g_dialog || g_cd.on) run.phys_acc = 0.0f;       /* the question, and the CD player, are over a still picture */
-    while (run.phys_acc >= DRIVE_DT) {
-        run.phys_acc -= DRIVE_DT;
+    while (run.phys_acc >= S1_DRIVE_DT) {
+        run.phys_acc -= S1_DRIVE_DT;
         if (g_intro) {                   /* 0x2780c: only the others, the scenery and the credits */
-            g_race_clock += DRIVE_DT;
-            g_race_on = (g_race_clock >= RACE_HOLD);
-            opponents_step(r);
-            props_step();
-            anims_step();
-            intro_step(DRIVE_DT);
+            g_race_clock += S1_DRIVE_DT;
+            g_race_on = (g_race_clock >= S1_RACE_HOLD);
+            s1_opponents_step(r);
+            s1_props_step();
+            s1_anims_step();
+            s1_intro_step(S1_DRIVE_DT);
             if (g_in.st == 4) run.running = 0;
             continue;
         }
         in.shift = run.shift_key; run.shift_key = 0;
-        if (!g_rec) g_rec = calloc(REPLAY_MAX, sizeof *g_rec);
+        if (!g_rec) g_rec = calloc(S1_REPLAY_MAX, sizeof *g_rec);
         if (g_replay) {                  /* 0x22e74: the controls come from the recording */
             if (g_rpl_at >= g_rpl_n) {   /* ... until it runs out: 0x22dd8 */
                 g_replay = 0; g_replay_seen = 1; g_dialog = 1; g_dialog_sel = 0;
@@ -319,23 +319,23 @@ static void s1_race_drive(float dt, int autopilot)
             }
             in = g_rec[g_rpl_at].in;
             in_analog = g_rec[g_rpl_at].reset & 6;
-            if (g_rec[g_rpl_at].reset & 1) player_reset(r, g_pat);
+            if (g_rec[g_rpl_at].reset & 1) s1_player_reset(r, g_pat);
             float stray = hypotf(g_pc.x - g_rec[g_rpl_at].x, g_pc.y - g_rec[g_rpl_at].y);
             if (stray > g_rpl_stray) g_rpl_stray = stray;
             g_rpl_at++;
-        } else if (g_rpl_n < REPLAY_MAX) {                         /* 0x22f34 */
+        } else if (g_rpl_n < S1_REPLAY_MAX) {                         /* 0x22f34 */
             g_rec[g_rpl_n].in = in;
             g_rec[g_rpl_n].x = g_pc.x; g_rec[g_rpl_n].y = g_pc.y;
             g_rec[g_rpl_n].reset = g_reset_key | in_analog;     /* bit 0 back on the road, bits 1-2 stick / trigger */
             g_rpl_n++;
-            if (g_reset_key) player_reset(r, g_pat);
+            if (g_reset_key) s1_player_reset(r, g_pat);
             g_reset_key = 0;
-        } else if (g_reset_key) { player_reset(r, g_pat); g_reset_key = 0; }
+        } else if (g_reset_key) { s1_player_reset(r, g_pat); g_reset_key = 0; }
         /* 0x21048 + 0x1fd64: five seconds of the end screen, then the
            replay of a finished normal race, then the question */
         if ((g_finished || g_game_over) && !g_replay
             && (!autopilot || getenv("OS_REPLAYCHECK"))) {
-            g_end_clock += DRIVE_DT;
+            g_end_clock += S1_DRIVE_DT;
             if (g_end_clock >= 5.0f && getenv("OS_CHAMP") && g_finished) {
                 run.running = 0;             /* 0x1fe86: the championship goes straight on to its standings */
                 run.phys_acc = 0.0f;
@@ -344,14 +344,14 @@ static void s1_race_drive(float dt, int autopilot)
             if (g_end_clock >= 5.0f) {
                 if (g_mode == 1 && g_finished && !g_replay_seen && !getenv("OS_NOREPLAY")) {
                     g_replay = 1; g_rpl_view = -1;
-                    race_restart(r);
+                    s1_race_restart(r);
                 } else { g_dialog = 1; g_dialog_sel = 0; }
                 run.phys_acc = 0.0f;
                 break;
             }
         }
-        g_race_clock += DRIVE_DT;
-        g_race_on = (g_race_clock >= RACE_HOLD);
+        g_race_clock += S1_DRIVE_DT;
+        g_race_on = (g_race_clock >= S1_RACE_HOLD);
         g_pc.waiting = !g_race_on;       /* the pedal still works: it revs the engine (s1_sim_drive.c) */
         if (g_time_out && !getenv("OS_NOTIMER")) {
             in.throttle = 0.0f;
@@ -363,42 +363,42 @@ static void s1_race_drive(float dt, int autopilot)
         if (g_crash.on) { in.throttle = 0.0f; in.steer = 0.0f; }
         {
             int was = g_crash.bounces;
-            crash_step(DRIVE_DT);
+            s1_crash_step(S1_DRIVE_DT);
             if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
         }
         g_pc.analog = in_analog;
-        drive_step(&g_pc, &in);
-        opponents_step(r);
-        props_step();
-        anims_step();
-        player_env(r);
-        chase_step();
-        swoop_step();
-        dash_step();
-        smoke_step(DRIVE_DT);
-        sound_step();
-        rumble_step(DRIVE_DT);
+        s1_drive_step(&g_pc, &in);
+        s1_opponents_step(r);
+        s1_props_step();
+        s1_anims_step();
+        s1_player_env(r);
+        s1_chase_step();
+        s1_swoop_step();
+        s1_dash_step();
+        s1_smoke_step(S1_DRIVE_DT);
+        s1_sound_step();
+        s1_rumble_step(S1_DRIVE_DT);
         if (g_pobj && g_pobj->m && !getenv("OS_NOLEAN"))
-            suspension_step(&g_ppose, &g_pc, g_pobj->m, DRIVE_DT);
+            s1_suspension_step(&g_ppose, &g_pc, g_pobj->m, S1_DRIVE_DT);
         s1_test_lean();                  /* (OS_LEANDUMP) */
-        wheels_step(&g_ppose, g_pc.speed,
-                    g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, DRIVE_DT);
+        s1_wheels_step(&g_ppose, g_pc.speed,
+                    g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
     }
 }
 
 /* where the picture is taken from */
 static void s1_race_camera(viewer *v)
 {
-    chase_camera(&v->cam);
+    s1_chase_camera(&v->cam);
     if (g_intro && g_in.cam_ok) { v->cam = g_in.view; g_hide = g_pobj; g_vh = FB_H; }
     /* the race is over: the game's trackside camera, the car in view.  The camera flies there
        from the view in use, as for any other change (0x19c04); a replay cuts to it (0x19cbe) */
     static int beside;
     camera side;
     if (!((g_finished || g_game_over || (g_replay && g_rpl_view < 0)) && !getenv("OS_NOTRACKSIDE")
-        && trackside_camera(&side))) beside = 0;
+        && s1_trackside_camera(&side))) beside = 0;
     else {
-        if (!beside && !g_replay) { camera from; view_pose(&from); swoop_start(&from, &side); }
+        if (!beside && !g_replay) { camera from; s1_view_pose(&from); s1_swoop_start(&from, &side); }
         beside = 1;
         v->cam = side;
         if (g_swoop.on && !g_replay) {
@@ -418,17 +418,17 @@ static int s1_race_screens(const viewer *v, float dt)
 {
     int end = 0;
     if (g_intro) {
-        intro_draw();
+        s1_intro_draw();
         end = s1_test_intro();           /* (OS_INTRO_TEST) */
     }
     else if (v->mode == VIEWER_DRIVE && g_dialog) { }      /* 0x219d0 draws the track again by itself, without the race's screen */
     else if (v->mode == VIEWER_DRIVE && !v->overhead && !getenv("OS_NOHUD"))
         /* 0x19c23, 0x1a11c: the instruments of the outside views stay on while the camera flies,
            the dashboard waits until it is there; the trackside view has neither */
-        hud_draw(g_swoop.on ? 2 : !(g_finished || g_game_over));
-    if (g_dialog) dialog_draw((int)((uint32_t)host_ms() / 10));      /* (the game's clock: 1/100 s) */
+        s1_hud_draw(g_swoop.on ? 2 : !(g_finished || g_game_over));
+    if (g_dialog) s1_dialog_draw((int)((uint32_t)host_ms() / 10));      /* (the game's clock: 1/100 s) */
     s1_test_cd();                        /* (OS_CDTEST) */
-    if (g_cd.on) cd_draw(dt);
+    if (g_cd.on) s1_cd_draw(dt);
     return end;
 }
 
@@ -437,12 +437,12 @@ int s1_race(int argc, char **argv)
     const char *data  = (argc > 1) ? argv[1] : "build/dec/MAP1";
     int track         = (argc > 2) ? atoi(argv[2]) : 1;
     if (getenv("OS_MODE"))                       /* cones | slalom */
-        g_mode = !strcmp(getenv("OS_MODE"), "cones") ? MODE_CONES
-               : !strcmp(getenv("OS_MODE"), "slalom") ? MODE_SLALOM
-               : !strcmp(getenv("OS_MODE"), "attack") ? MODE_ATTACK : 1;
+        g_mode = !strcmp(getenv("OS_MODE"), "cones") ? S1_MODE_CONES
+               : !strcmp(getenv("OS_MODE"), "slalom") ? S1_MODE_SLALOM
+               : !strcmp(getenv("OS_MODE"), "attack") ? S1_MODE_ATTACK : 1;
     /* 0x2a264: the lap to beat is the track's record -- in the normal game and
        the championship; the special modes get 0 */
-    save_load();
+    s1_save_load();
     g_intro = getenv("OS_INTRO") != NULL;
     if (g_intro) {                               /* 0x27710: mode 0x100, no options, LOGOL.SPR for sprites */
         g_mode = 1;
@@ -493,10 +493,10 @@ int s1_race(int argc, char **argv)
     const int can_drive = (g_pobj != NULL);
     /* a record's replay, chosen in VIEW RECORDS (0x291f7): the race is set up
        as it was and run from the file; when it runs out, back to the menu */
-    if (g_intro) intro_init(data, track);
-    if (!g_intro && getenv("OS_REPLAYFILE") && replay_read(getenv("OS_REPLAYFILE"))) {
+    if (g_intro) s1_intro_init(data, track);
+    if (!g_intro && getenv("OS_REPLAYFILE") && s1_replay_read(getenv("OS_REPLAYFILE"))) {
         g_rpl_file = 1; g_replay = 1; g_rpl_view = -1;
-        race_restart(r);
+        s1_race_restart(r);
     }
     viewer v;
     viewer_start(&v, r, t0, cam_height, base_pitch, can_drive);
@@ -549,8 +549,8 @@ int s1_race(int argc, char **argv)
                 snprintf(title, sizeof title,
                          "OpenScreamer   %s   %3.0f km/h   gear %d   %4.0f rpm   POS %d/%d"
                          "   lap %d  %.1f s  (last %.2f, best %.2f)   %s%s   t=%d",
-                         g_race_clock < RACE_HOLD ? "GET READY" : "DRIVE",
-                         drive_kmh(&g_pc), g_pc.gear, g_pc.rpm,
+                         g_race_clock < S1_RACE_HOLD ? "GET READY" : "DRIVE",
+                         s1_drive_kmh(&g_pc), g_pc.gear, g_pc.rpm,
                          g_player_rank, g_nopp + 1,
                          g_laps + 1, g_lap_time, g_last_lap, g_best_lap,
                          g_pc.spec.name,
@@ -565,7 +565,7 @@ int s1_race(int argc, char **argv)
         if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
         g_anim_clock = (int)(g_anim_time * 65535.0f);
         mesh_animate_all(g_anim_clock);
-        smoke_dump();
+        s1_smoke_dump();
         render_frame(&view, &sk);
         /* the trackside view has no instruments (overlay 0 in the view table) */
         /* 0x1ffec: the whole picture is turned over before the instruments go on */
@@ -592,7 +592,7 @@ int s1_race(int argc, char **argv)
         frame_show();
     }
 
-    if (run.records_ok) records_enter(track);        /* 0x2a1a8, 0x28f42 */
+    if (run.records_ok) s1_records_enter(track);        /* 0x2a1a8, 0x28f42 */
     if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) frame_fade_out();      /* 0x21d8c */
     host_mouse_capture(0);
     /* (the window stays for the next part) */

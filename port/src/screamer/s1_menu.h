@@ -16,10 +16,10 @@
  * font, and only what the port can do is offered as working: NORMAL GAME, and
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
-typedef struct { int line, works, *value, max; } menu_item;
+typedef struct { int line, works, *value, max; } s1_menu_item;
 
 extern char g_menu_text[81][40];
 
-int menu_run(int *track, int *car);
+int s1_menu_run(int *track, int *car);
 
 #endif

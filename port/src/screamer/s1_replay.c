@@ -15,16 +15,16 @@
 int    g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
 float  g_end_clock, g_rpl_stray;
 int g_reset_key;
-replay_step *g_rec;
+s1_replay_step *g_rec;
 int g_rpl_file;                           /* this run only plays a file back */
 
-int replay_write(const char *file, int track)
+int s1_replay_write(const char *file, int track)
 {
     if (!g_rec || g_rpl_n <= 0) return 0;
     mkdir(os_path("openscreamer.replays"), 0755);
     FILE *f = fopen(file, "wb");
     if (!f) return 0;
-    replay_head h = { "OSRPL01", track, g_reverse, g_spec_now, g_total_laps,
+    s1_replay_head h = { "OSRPL01", track, g_reverse, g_spec_now, g_total_laps,
                       getenv("OS_DIFF") ? atoi(getenv("OS_DIFF")) : 1, g_cheat, g_rpl_n };
     int ok = fwrite(&h, sizeof h, 1, f) == 1 && fwrite(g_rec, sizeof *g_rec, (size_t)g_rpl_n, f) == (size_t)g_rpl_n;
     fclose(f);
@@ -32,23 +32,23 @@ int replay_write(const char *file, int track)
     return ok;
 }
 
-int replay_head_read(const char *file, replay_head *h)
+int s1_replay_head_read(const char *file, s1_replay_head *h)
 {
     FILE *f = fopen(file, "rb");
     if (!f) return 0;
     int ok = fread(h, sizeof *h, 1, f) == 1 && !memcmp(h->magic, "OSRPL01", 8)
-             && h->steps > 0 && h->steps <= REPLAY_MAX && h->track >= 1 && h->track <= 6;
+             && h->steps > 0 && h->steps <= S1_REPLAY_MAX && h->track >= 1 && h->track <= 6;
     fclose(f);
     return ok;
 }
 
-int replay_read(const char *file)
+int s1_replay_read(const char *file)
 {
-    replay_head h;
-    if (!replay_head_read(file, &h)) return 0;
+    s1_replay_head h;
+    if (!s1_replay_head_read(file, &h)) return 0;
     FILE *f = fopen(file, "rb");
     if (!f) return 0;
-    if (!g_rec) g_rec = calloc(REPLAY_MAX, sizeof *g_rec);
+    if (!g_rec) g_rec = calloc(S1_REPLAY_MAX, sizeof *g_rec);
     fseek(f, (long)sizeof h, SEEK_SET);
     int ok = fread(g_rec, sizeof *g_rec, (size_t)h.steps, f) == (size_t)h.steps;
     fclose(f);

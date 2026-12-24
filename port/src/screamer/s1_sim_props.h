@@ -20,18 +20,18 @@
  * The game moves one only while it is within 52000 units of the camera (so
  * does the port), and not at all with its "animations" option off.
  */
-#define ANIMS_MAX 8
-typedef struct { int node, half, sound; float u, speed; const gspline *sp; scene_object *obj; } anim;
+#define S1_ANIMS_MAX 8
+typedef struct { int node, half, sound; float u, speed; const gspline *sp; scene_object *obj; } s1_anim;
 
-extern anim g_anim[ANIMS_MAX];
+extern s1_anim g_anim[S1_ANIMS_MAX];
 extern int g_nanim;
 
-int props_total(void);
-int props_hit(void);
-void props_reset(void);
-void props_init(const path *r, const char *data, const char *gfxdir, int track);
-void props_step(void);
-void anims_init(const char *data, const char *gfxdir, int track);
-void anims_step(void);
+int s1_props_total(void);
+int s1_props_hit(void);
+void s1_props_reset(void);
+void s1_props_init(const path *r, const char *data, const char *gfxdir, int track);
+void s1_props_step(void);
+void s1_anims_init(const char *data, const char *gfxdir, int track);
+void s1_anims_step(void);
 
 #endif

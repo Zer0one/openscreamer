@@ -31,7 +31,7 @@
  * the crash -- are in the table but are not offered while driving.  The port
  * offered row 5 for a day; do not put it back.
  */
-const cam_view g_views[] = {
+const s1_cam_view g_views[] = {
     { "bumper cam",       0.0f,   0.0f, 0.0f,    1, 200, 0 },   /* table row 0 */
     { "cockpit",          0.0f,   0.0f, 0.0f,    1, 132, 1 },   /* row 1 */
     { "near chase",    1300.0f, 300.0f, 0.1885f, 0, 200, 0 },   /* row 2 */
@@ -56,10 +56,10 @@ float g_camera_hi = 300.0f;
 struct swoop g_swoop;
 
 /* one 1/50 s step of the chase camera's easing */
-void chase_step(void)
+void s1_chase_step(void)
 {
-    const cam_view *v = &g_views[g_view];
-    const car_state *c = &g_pc;
+    const s1_cam_view *v = &g_views[g_view];
+    const s1_car_state *c = &g_pc;
     /* 0x1a53d: it eases to the car's heading (without its skid angle), and to
        the lean and nose-up of the heading-only, jolt-free wheel set */
     const float car_pitch = g_contact.ready ? g_contact.cam_pitch : c->pitch;
@@ -71,18 +71,18 @@ void chase_step(void)
         g_chase.init = 1;
         return;
     }
-    float k = drive_damp(0x51);
+    float k = s1_drive_damp(0x51);
     g_chase.yaw   = c->yaw     + wrap_pi(g_chase.yaw   - c->yaw)     * k;
     g_chase.roll  = car_roll   + wrap_pi(g_chase.roll  - car_roll)   * k;
     g_chase.pitch = want_pitch + wrap_pi(g_chase.pitch - want_pitch) * k;
     float want_h = c->z + v->above - v->behind * sinf(g_chase.pitch);
-    g_chase.height = want_h + (g_chase.height - want_h) * drive_damp(0);
+    g_chase.height = want_h + (g_chase.height - want_h) * s1_drive_damp(0);
 }
 
 /* the camera to draw from: the view's own, plus what is left of a change */
-void chase_camera(camera *cam)
+void s1_chase_camera(camera *cam)
 {
-    view_pose(cam);
+    s1_view_pose(cam);
     if (g_swoop.on) {
         cam->x += g_swoop.x; cam->y += g_swoop.y; cam->z += g_swoop.z;
         cam->yaw += g_swoop.yaw; cam->pitch += g_swoop.pitch; cam->roll += g_swoop.roll;
@@ -96,9 +96,9 @@ void chase_camera(camera *cam)
     g_cy = EYE_LINE * (float)g_vh;
 }
 
-static void swoop_done(void)
+static void s1_swoop_done(void)
 {
-    float lim = DRIVE_DT * 200.0f;
+    float lim = S1_DRIVE_DT * 200.0f;
     if (cosf(g_swoop.yaw) > 0.99995f && cosf(g_swoop.pitch) > 0.99995f &&
         cosf(g_swoop.roll) > 0.99995f && fabsf(g_swoop.x) < lim &&
         fabsf(g_swoop.y) < lim && fabsf(g_swoop.z) < lim)
@@ -106,18 +106,18 @@ static void swoop_done(void)
 }
 
 /* the change starts: what is left between the two cameras */
-void swoop_start(const camera *from, const camera *now)
+void s1_swoop_start(const camera *from, const camera *now)
 {
     g_swoop.x = from->x - now->x; g_swoop.y = from->y - now->y; g_swoop.z = from->z - now->z;
     g_swoop.yaw   = wrap_pi(from->yaw - now->yaw);
     g_swoop.pitch = wrap_pi(from->pitch - now->pitch);
     g_swoop.roll  = wrap_pi(from->roll - now->roll);
     g_swoop.on = 1;
-    swoop_done();                      /* nothing to fly across?  then it is over */
+    s1_swoop_done();                      /* nothing to fly across?  then it is over */
 }
 
 /* choose a view: remember where the camera was so it can fly across */
-void view_change(int to)
+void s1_view_change(int to)
 {
     /*
      * Where the camera is NOW, in the view being left -- worked out afresh
@@ -130,13 +130,13 @@ void view_change(int to)
      * and the change is immediate.
      */
     camera old, now;
-    view_pose(&old);
+    s1_view_pose(&old);
     const camera *from = &old;
     g_view = ((to % NVIEWS) + NVIEWS) % NVIEWS;
     g_chase.init = 0;
-    chase_step();                      /* the new view's camera, settled */
-    view_pose(&now);
-    swoop_start(from, &now);
+    s1_chase_step();                      /* the new view's camera, settled */
+    s1_view_pose(&now);
+    s1_swoop_start(from, &now);
     if (getenv("OS_SWOOPDBG"))
         printf("swoop: from (%.0f %.0f %.0f) yaw %.2f  to (%.0f %.0f %.0f) yaw %.2f  car (%.0f %.0f %.0f)\n",
                from->x, from->y, from->z, from->yaw, now.x, now.y, now.z, now.yaw,
@@ -146,19 +146,19 @@ void view_change(int to)
 }
 
 /* one 1/50 s step of the change dying away */
-void swoop_step(void)
+void s1_swoop_step(void)
 {
     if (!g_swoop.on) return;
-    float kp = drive_damp(90), ka = drive_damp(0x19);
+    float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19);
     g_swoop.x *= kp; g_swoop.y *= kp; g_swoop.z *= kp;
     g_swoop.yaw *= ka; g_swoop.pitch *= ka; g_swoop.roll *= ka;
-    swoop_done();
+    s1_swoop_done();
 }
 
-void view_pose(camera *cam)
+void s1_view_pose(camera *cam)
 {
-    const cam_view *v = &g_views[g_view];
-    const car_state *c = &g_pc;
+    const s1_cam_view *v = &g_views[g_view];
+    const s1_car_state *c = &g_pc;
     g_hide = NULL;
     if (v->incar) {
         float heading = c->yaw + c->drift;
@@ -197,17 +197,17 @@ void view_pose(camera *cam)
 static gspline g_rpl_spl[1];
 static int     g_have_rpl;
 
-void trackside_init(const char *data, int track)
+void s1_trackside_init(const char *data, int track)
 {
     char file[600];
     snprintf(file, sizeof file, "%s/MAP%dRPL.SPL", data, track);
     g_have_rpl = splines_load(file, g_rpl_spl, 1);
 }
 
-int trackside_camera(camera *cam)
+int s1_trackside_camera(camera *cam)
 {
     if (!g_have_rpl || !g_pobj) return 0;
-    const car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     float best = 1e30f;
     const int32_t *at = NULL;
     for (int i = 0; i < g_rpl_spl[0].n; i++) {

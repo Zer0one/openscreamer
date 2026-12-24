@@ -99,28 +99,28 @@ int s1_race_setup(const char *data, int track, path **road, sky *sk)
     if (g_reverse && g_scene)
         for (int i = 0; i < sc.ndir; i++) sc.dir[i].angle += (float)M_PI;
     path_drape(r);
-    if (g_scene && !getenv("OS_NOCARS")) cars_load(gfxdir);
-    if (g_scene && g_ncar >= 0 && car_mesh_ok[0]) {
-        g_nspec = cars_dtr_load(g_spec, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
+    if (g_scene && !getenv("OS_NOCARS")) s1_cars_load(gfxdir);
+    if (g_scene && g_ncar >= 0 && s1_car_mesh_ok[0]) {
+        g_nspec = s1_cars_dtr_load(g_spec, S1_CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
         if (g_nspec == 0) fprintf(stderr, "note: no build/dec/GEN/CARS.DTR -- no driving\n");
-        guides_build(r);
+        s1_guides_build(r);
         walls_prepare();
         snprintf(path_, sizeof path_, "%s/MAP%d.MRK", data, track);
-        markers_load(path_);
-        if (g_mode == MODE_SLALOM) gates_load(data, track);
+        s1_markers_load(path_);
+        if (g_mode == S1_MODE_SLALOM) s1_gates_load(data, track);
         hud_load();
-        sound_load(data, track);
-        snprintf(path_, sizeof path_, "%s/MAP%d%c.DTR", data, track, 'A' + difficulty());
-        track_data_load(path_);
-        markers_reset();
-        player_car(r, getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 0);
-        opponents_init(r, data, track);
-        smoke_init(gfxdir);
-        props_init(r, data, gfxdir, track);
-        attack_init(track);
-        if (g_mode == MODE_ATTACK) race_restart(r);        /* the grid place goes by the recording */
-        anims_init(data, gfxdir, track);
-        trackside_init(data, track);
+        s1_sound_load(data, track);
+        snprintf(path_, sizeof path_, "%s/MAP%d%c.DTR", data, track, 'A' + s1_difficulty());
+        s1_track_data_load(path_);
+        s1_markers_reset();
+        s1_player_car(r, getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 0);
+        s1_opponents_init(r, data, track);
+        s1_smoke_init(gfxdir);
+        s1_props_init(r, data, gfxdir, track);
+        s1_attack_init(track);
+        if (g_mode == S1_MODE_ATTACK) s1_race_restart(r);        /* the grid place goes by the recording */
+        s1_anims_init(data, gfxdir, track);
+        s1_trackside_init(data, track);
     }
 
     return 1;

@@ -49,7 +49,7 @@ char     g_menu_text[81][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
-static void menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh *model, int livery)
+static void s1_menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh *model, int livery)
 {
     if (bg) pic_put(bg, 1);
     g_vh = FB_H; g_cy = (float)FB_H * 0.5f;
@@ -111,16 +111,16 @@ static void menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh
     }
 }
 static int g_opt_detail = 2, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
-static const menu_item g_page_main[] = {
+static const s1_menu_item g_page_main[] = {
     { 0, 1, NULL, 0 }, { 1, 1, NULL, 0 }, { 2, 1, NULL, 0 }, { 3, 0, NULL, 0 }, { 4, 1, NULL, 0 },
 };
-static const menu_item g_page_special[] = {      /* the game's page 4 */
+static const s1_menu_item g_page_special[] = {      /* the game's page 4 */
     { 28, 1, NULL, 0 }, { 29, 1, NULL, 0 }, { 30, 1, NULL, 0 },
 };
-static const menu_item g_page_attack[] = {       /* the game's page 3: NEW / RESUME */
+static const s1_menu_item g_page_attack[] = {       /* the game's page 3: NEW / RESUME */
     { 24, 1, NULL, 0 }, { 25, 1, NULL, 0 },
 };
-static menu_item g_page_options[] = {            /* the difficulty's highest value is 0x2081c */
+static s1_menu_item g_page_options[] = {            /* the difficulty's highest value is 0x2081c */
     /* the first line is the game's DETAIL option (how far it draws: see g_far_z); the port adds a
        fourth value, ULTRA (texts 62..65 are the port's: see menu_texts).  The picture's size is
        the launcher's SCREEN */
@@ -130,12 +130,12 @@ static menu_item g_page_options[] = {            /* the difficulty's highest val
     { 8, 1, &g_opt_diff, 2 }, { 13, 1, &g_opt_laps, 3 },
     { 17, 1, &g_opt_speech, 1 }, { 19, 1, &g_opt_music, 1 }, { 21, 1, NULL, 0 },
 };
-static const menu_item g_page_records[] = {      /* the game's page 6: a track's records */
+static const s1_menu_item g_page_records[] = {      /* the game's page 6: a track's records */
     { 31, 1, NULL, 0 }, { 32, 1, NULL, 0 }, { 33, 1, NULL, 0 }, { 34, 1, NULL, 0 }, { 35, 1, NULL, 0 }, { 36, 1, NULL, 0 },
 };
 
 /* returns 1 with *track (1..6) and *car (row of CARS_DATA) chosen, 0 to quit */
-int menu_run(int *track, int *car)
+int s1_menu_run(int *track, int *car)
 {
     static char lines[96][40];
     static uint8_t bg[2][FB_MAXW * FB_MAXH];
@@ -155,8 +155,8 @@ int menu_run(int *track, int *car)
     for (int k = 0; k < 3; k++) strcpy(g_menu_text[62 + k], g_menu_text[5 + k]);     /* LOW / MID / HI DETAIL */
     strcpy(g_menu_text[65], "ULTRA DETAIL");
     launcher_texts();
-    car_spec specs[CAR_SPECS_MAX];
-    int nspec = cars_dtr_load(specs, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
+    s1_car_spec specs[S1_CAR_SPECS_MAX];
+    int nspec = s1_cars_dtr_load(specs, S1_CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
     if (g_nmenu_car > nspec) g_nmenu_car = nspec;
 
     g_fnt_file = "build/dec/GRAF/MENUL.FNT";
@@ -181,7 +181,7 @@ int menu_run(int *track, int *car)
     static os_pixel frozen[FB_MAXW * (FB_MAXH + 40)];
     pcx_load("build/dec/GRAF/MENU1L.PCX", bg_main, pal_main);
     pcx_load("build/dec/GRAF/MENU4L.PCX", bg_cars, pal_cars);     /* 0x1110: the cars' picture */
-    ms_load(specs, nspec);
+    s1_ms_load(specs, nspec);
     int scr_shown = -1, leaving_set = 0;
     float fade = 0.0f, fade_in = 0.6f;
     char page_sig[512] = "";
@@ -196,7 +196,7 @@ int menu_run(int *track, int *car)
     static uint8_t bg_champ[FB_MAXW * FB_MAXH];
     static uint32_t pal_champ[256];
     int champ_pic = -1;
-    champ_texts();
+    s1_champ_texts();
     if (getenv("OS_REPLAYFILE")) {               /* back from a record's replay: the options as they were */
         if (getenv("OS_KEEP_DIFF"))  setenv("OS_DIFF", getenv("OS_KEEP_DIFF"), 1);
         if (getenv("OS_KEEP_LAPS"))  setenv("OS_LAPS", getenv("OS_KEEP_LAPS"), 1);
@@ -204,17 +204,17 @@ int menu_run(int *track, int *car)
         unsetenv("OS_REPLAYFILE"); unsetenv("OS_KEEP_CHEAT");
     }
     if (getenv("OS_CHAMP")) {                    /* back from a championship race */
-        champ_load();
+        s1_champ_load();
         const char *res = getenv("OS_CHAMP_RESULT");
         int pos = 0, over = 0; float time = 0.0f;
-        if (res && sscanf(res, "%d,%f,%d", &pos, &time, &over) == 3) champ_result(pos, time, over);
+        if (res && sscanf(res, "%d,%f,%d", &pos, &time, &over) == 3) s1_champ_result(pos, time, over);
         if (getenv("OS_KEEP_DIFF")) setenv("OS_DIFF", getenv("OS_KEEP_DIFF"), 1);
         if (getenv("OS_KEEP_LAPS")) setenv("OS_LAPS", getenv("OS_KEEP_LAPS"), 1);
         unsetenv("OS_CHAMP"); unsetenv("OS_CHAMP_RESULT");
         mode = 2; page = 6;
     }            /* page 0 main, 1 options, -1 = the selection screens */
     /* coming back from a race: the options as they were left */
-    save_load();
+    s1_save_load();
     /* OS_UNLOCK=1: everything open, for testing (not saved) */
     int unlock = getenv("OS_UNLOCK") != NULL;
     int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, name_from = 0, rec_track = 0, rec_sel = 0;
@@ -231,7 +231,7 @@ int menu_run(int *track, int *car)
     if (getenv("OS_NOMUSIC") && !getenv("OS_FROM_RACE_OPTS")) g_opt_music = 0;      /* asked for on the command line */
     if (getenv("OS_MENU_PAGE")) { page = atoi(getenv("OS_MENU_PAGE")); if (page > PAGE_GAME) page = PAGE_GAME; }
     if (getenv("OS_REC_TRACK")) rec_track = atoi(getenv("OS_REC_TRACK")) % 6;
-    if (getenv("OS_CHAMP_STAGE")) { champ_new(); g_ch.stage = atoi(getenv("OS_CHAMP_STAGE")); g_ch.pos[0] = 2; g_ch.pts[0] = 7; g_ch.time[0] = 151.37f; }
+    if (getenv("OS_CHAMP_STAGE")) { s1_champ_new(); g_ch.stage = atoi(getenv("OS_CHAMP_STAGE")); g_ch.pos[0] = 2; g_ch.pts[0] = 7; g_ch.time[0] = 151.37f; }
     float turn = 0.0f;
     const char *shot = getenv("OS_MENU_SHOT");          /* "screen,pick,file": one frame, no window */
     char shotfile[256] = "";
@@ -273,8 +273,8 @@ int menu_run(int *track, int *car)
                 if (strncmp(cheat[c_].word, typed, (size_t)ntyped)) continue; \
                 fits = 1; \
                 if (ntyped < 5) continue; \
-                if (cheat[c_].what == 0) { g_save.bullet = cheat[c_].value; save_write(); } \
-                if (cheat[c_].what == 1) { g_save.level = cheat[c_].value; save_write(); } \
+                if (cheat[c_].what == 0) { g_save.bullet = cheat[c_].value; s1_save_write(); } \
+                if (cheat[c_].what == 1) { g_save.level = cheat[c_].value; s1_save_write(); } \
                 if (cheat[c_].what == 2) cheat_word = cheat[c_].flip ? cheat_word ^ cheat[c_].value : cheat[c_].value; \
                 if (cheat[c_].what == 3) { g_opt_diff = cheat[c_].value; cheat_diff = 1; } \
                 snd_play(8); \
@@ -285,14 +285,14 @@ int menu_run(int *track, int *car)
         } } while (0)
     int net_msg = 0;
     char typed[8] = "", rplfile[128] = "";
-    replay_head rplhead;
+    s1_replay_head rplhead;
     int ntyped = 0, cheat_word = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0, cheat_diff = 0;
     int result = -1, music_on = 0;
     while (result < 0) {
-        /* 0x29e47: the menu plays "music%d" of 0x1f00 = song_for(1), while MUSIC is on */
+        /* 0x29e47: the menu plays "music%d" of 0x1f00 = s1_song_for(1), while MUSIC is on */
         if (!shotfile[0] && music_on != g_opt_music) {
             music_on = g_opt_music;
-            snd_music("build/dec/MUSIC", music_on ? song_for(1) : 0);
+            snd_music("build/dec/MUSIC", music_on ? s1_song_for(1) : 0);
         }
         tick++;
         g_menu_tick = tick;
@@ -361,14 +361,14 @@ int menu_run(int *track, int *car)
             fade -= dt * (scr_shown == 0 ? 2.0f : 1.5f);
             if (fade > 0.0f) {
                 if (scr_shown == 0) {
-                    ms_cam_step(dt);
+                    s1_ms_cam_step(dt);
                     g_mc.roll += dt * (float)M_PI;
                     memcpy(g_pal, pal_main, sizeof g_pal);
-                    ms_begin(bg_main);
-                    camera c = ms_cam_port();
+                    s1_ms_begin(bg_main);
+                    camera c = s1_ms_cam_port();
                     view_setup(&c);
-                    ms_letters_draw(&c);
-                    ms_logos(0.0f);
+                    s1_ms_letters_draw(&c);
+                    s1_ms_logos(0.0f);
                 } else memcpy(fb, frozen, FB_BYTES);
                 float keep = fade;
                 MENU_SHOW();
@@ -390,19 +390,19 @@ int menu_run(int *track, int *car)
             scr_shown = want;
             fade = shotfile[0] ? 1.0f : 0.0f;
             fade_in = want == 0 ? 0.6f : 1.5f;
-            ms_enter(want, pick[1], pick[0], name_letter);
+            s1_ms_enter(want, pick[1], pick[0], name_letter);
             page_sig[0] = 0;
         }
         if (fade < 1.0f) { fade += dt * fade_in; if (fade > 1.0f) fade = 1.0f; }
         if (page == -2 || page == 8) {           /* the name (screen 4), a track's records (screen 6) */
             if (page == -2) {
                 memcpy(g_pal, bgpal[1], sizeof g_pal);
-                for (int k = 0; k < steps; k++) { ms_ring_step(dt, name_letter); ms_cam_step(dt); }
-                ms_begin(bg[1]);
-                camera c = ms_cam_port();
+                for (int k = 0; k < steps; k++) { s1_ms_ring_step(dt, name_letter); s1_ms_cam_step(dt); }
+                s1_ms_begin(bg[1]);
+                camera c = s1_ms_cam_port();
                 view_setup(&c);
-                ms_letters_draw(&c);
-                name_draw(NULL, name_pos);
+                s1_ms_letters_draw(&c);
+                s1_name_draw(NULL, name_pos);
             }
             else {
                 if (champ_pic != 100 + rec_track) {
@@ -412,7 +412,7 @@ int menu_run(int *track, int *car)
                     champ_pic = 100 + rec_track;
                 }
                 memcpy(g_pal, pal_champ, sizeof g_pal);
-                records_draw(bg_champ, rec_track, rec_sel);
+                s1_records_draw(bg_champ, rec_track, rec_sel);
             }
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
@@ -431,8 +431,8 @@ int menu_run(int *track, int *car)
                     if (key == OS_KEY_ESCAPE) { page = 7; snd_play(0); }
                     /* 0x291f7: ENTER on a total that kept its replay plays it */
                     if ((key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER) && g_save.t[rec_track].rpl[rec_sel]) {
-                        replay_name(rplfile, sizeof rplfile, rec_track + 1, g_save.t[rec_track].rpl[rec_sel]);
-                        if (replay_head_read(rplfile, &rplhead)) {
+                        s1_replay_name(rplfile, sizeof rplfile, rec_track + 1, g_save.t[rec_track].rpl[rec_sel]);
+                        if (s1_replay_head_read(rplfile, &rplhead)) {
                             pick[0] = rplhead.track - 1 + (rplhead.reverse ? 6 : 0); pick[1] = rplhead.car;
                             mode = 1; result = 1; snd_play(3);
                         } else rplfile[0] = 0;
@@ -451,10 +451,10 @@ int menu_run(int *track, int *car)
                     if (name_letter > 25) name_letter = 0;
                     g_save.name[name_pos] = (char)('A' + name_letter);
                     float a = (float)name_letter * -0.24166098f;       /* the camera walks round to it */
-                    ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)name_letter * 0.24166098f);
+                    s1_ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)name_letter * 0.24166098f);
                 }
                 if (key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER || key == OS_KEY_SPACE) {   /* 0x29005 */
-                    save_write();
+                    s1_save_write();
                     page = next_page; screen = next_screen; snd_play(0);
                 }
                 if (key == OS_KEY_ESCAPE) { page = name_from; snd_play(0); }         /* 0x282fa: the page it was called from */
@@ -462,7 +462,7 @@ int menu_run(int *track, int *car)
             continue;
         }
         if (page == 6) {                         /* a championship stage */
-            champ_stage st = champ_stage_at(g_ch.stage);
+            s1_champ_stage st = s1_champ_stage_at(g_ch.stage);
             if (champ_pic != st.pic) {
                 char file[64];
                 snprintf(file, sizeof file, "build/dec/GRAF/CHAMP%dL.PCX", st.pic);
@@ -470,7 +470,7 @@ int menu_run(int *track, int *car)
                 champ_pic = st.pic;
             }
             memcpy(g_pal, pal_champ, sizeof g_pal);
-            champ_draw(bg_champ, shotfile[0] ? 0 : tick * 2);
+            s1_champ_draw(bg_champ, shotfile[0] ? 0 : tick * 2);
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
@@ -481,7 +481,7 @@ int menu_run(int *track, int *car)
                 if (ev.type != OS_EVENT_KEY_DOWN) continue;
                 switch (ev.key) {
                 case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE: {
-                    int what = champ_enter();
+                    int what = s1_champ_enter();
                     if (what == 1) { page = -1; screen = 1; snd_play(0); }          /* 0x291ae: the car, before every race */
                     else if (what == 2) page = 0;
                     break;
@@ -494,7 +494,7 @@ int menu_run(int *track, int *car)
             continue;
         }
         if (page >= 0) {
-            const menu_item *items = page == 0 ? g_page_main : page == 1 ? g_page_options
+            const s1_menu_item *items = page == 0 ? g_page_main : page == 1 ? g_page_options
                                    : page == 2 ? g_page_special : page == 7 ? g_page_records : g_page_attack;
             int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
             if (launcher_is_page(page)) items = launcher_items(page, &n);
@@ -507,26 +507,26 @@ int menu_run(int *track, int *car)
                     strncat(sig, g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)], 40);
                     strcat(sig, "|");
                 }
-                if(launcher_values_turn(page) && g_ms_shown==page && strcmp(sig,page_sig)) {ms_options_update();strcpy(page_sig,sig);}
+                if(launcher_values_turn(page) && g_ms_shown==page && strcmp(sig,page_sig)) {s1_ms_options_update();strcpy(page_sig,sig);}
                 if (strcmp(sig, page_sig)) {
                     if (g_ms_shown == -1 || shotfile[0]) {
-                        ms_page_build(items, n, sel[page], 1);
+                        s1_ms_page_build(items, n, sel[page], 1);
                         g_ms_shown = page; g_ms_leaving = 0; strcpy(page_sig, sig);
                     } else g_ms_leaving = 1;
                 }
                 for (int k = 0; k < steps; k++) {
-                    if (ms_page_step(dt, sel[page]) && g_ms_leaving) {
-                        ms_page_build(items, n, sel[page], 0);
+                    if (s1_ms_page_step(dt, sel[page]) && g_ms_leaving) {
+                        s1_ms_page_build(items, n, sel[page], 0);
                         g_ms_shown = page; g_ms_leaving = 0; strcpy(page_sig, sig);
                     }
-                    ms_cam_step(dt);
+                    s1_ms_cam_step(dt);
                 }
-                ms_begin(bg_main);
-                camera c = ms_cam_port();
+                s1_ms_begin(bg_main);
+                camera c = s1_ms_cam_port();
                 launcher_camera(page, &c);
                 view_setup(&c);
-                ms_letters_draw(&c);
-                for (int k = 0; k < steps; k++) ms_logos(dt);
+                s1_ms_letters_draw(&c);
+                for (int k = 0; k < steps; k++) s1_ms_logos(dt);
                 /* 0x2df38: the game's own word for what the port cannot do either */
                 if (net_msg && (tick * 2 & 0x7f) < 0x48) hud_text_centred(0xbe, g_menu_text[55], 0, 2);
             }
@@ -545,7 +545,7 @@ int menu_run(int *track, int *car)
                     sel[page]=row;ev.type=OS_EVENT_KEY_DOWN;ev.key=OS_KEY_RETURN;
                 }
                 if (ev.type != OS_EVENT_KEY_DOWN) continue;
-                const menu_item *it = &items[sel[page]];
+                const s1_menu_item *it = &items[sel[page]];
                 idle = 0.0f;
                 CHEAT_KEY(ev.key);
                 switch (ev.key) {
@@ -572,14 +572,14 @@ int menu_run(int *track, int *car)
                     else if (page == 0 && it->line == 1) page = 5;
                     else if (page == 0 && it->line == 2) page = 2;
                     else if (page == 5 && it->line == 24) {            /* NEW (0x28c6b): the name, the welcome, the car */
-                        champ_new(); mode = 2; page = -2; next_page = 6;
+                        s1_champ_new(); mode = 2; page = -2; next_page = 6;
                     } else if (page == 5) {                            /* RESUME: the screen before the last race (0x28c9e) */
-                        champ_load(); g_ch.stage = g_ch.prev; mode = 2; page = -2; next_page = 6;
+                        s1_champ_load(); g_ch.stage = g_ch.prev; mode = 2; page = -2; next_page = 6;
                     }
                     else if (page == 0 && it->line == 4) page = 1;
                     else if (page == 2 && it->line == 28) page = 3;
-                    else if (page == 2) { mode = it->line == 29 ? MODE_CONES : MODE_SLALOM; page = -2; next_page = -1; next_screen = 0; }
-                    else if (page == 3) { mode = MODE_ATTACK; resume = it->line == 25; page = -2; next_page = -1; next_screen = 0; }
+                    else if (page == 2) { mode = it->line == 29 ? S1_MODE_CONES : S1_MODE_SLALOM; page = -2; next_page = -1; next_screen = 0; }
+                    else if (page == 3) { mode = S1_MODE_ATTACK; resume = it->line == 25; page = -2; next_page = -1; next_screen = 0; }
                     break;
                 case OS_KEY_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if (launcher_is_page(page)) { if (!launcher_back(&page)) result = 0; }
                                   else if (page != 0) page = 0;
@@ -609,25 +609,25 @@ int menu_run(int *track, int *car)
             for (int k = 0; k < steps; k++) {
                 g_ms_turn_car += dt * 1.5707964f; if (g_ms_turn_car >= 6.2831855f) g_ms_turn_car = 0.0f;
                 g_ms_turn_map += dt * 0.7853982f; if (g_ms_turn_map >= 6.2831855f) g_ms_turn_map = 0.0f;
-                ms_cam_step(dt);
+                s1_ms_cam_step(dt);
             }
-            ms_begin(screen == 0 ? bg[0] : bg_cars);
-            camera c = ms_cam_port();
+            s1_ms_begin(screen == 0 ? bg[0] : bg_cars);
+            camera c = s1_ms_cam_port();
             view_setup(&c);
             if (screen == 0) {
                 for (int i = 0; i < 12; i++)
                     if (g_ms_map_ok[i % 6] && abs(i - pick[0]) <= 1)
-                        ms_draw(&g_ms_map[i % 6], (float)i * -40000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_map, 0.0f,
+                        s1_ms_draw(&g_ms_map[i % 6], (float)i * -40000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_map, 0.0f,
                                 0x6000, NULL, &c);
             } else {
                 for (int i = 0; i < g_nmenu_car; i++) {
                     int model_no = atoi(specs[i].name + 4) % 7;
                     if (g_ms_car_ok[model_no] && abs(i - pick[1]) <= 2)
-                        ms_draw(&g_ms_car[model_no], (float)i * -4000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_car, 0.0f,
+                        s1_ms_draw(&g_ms_car[model_no], (float)i * -4000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_car, 0.0f,
                                 specs[i].livery | 0x6000, &still, &c);
                 }
             }
-            menu_frame(screen, pick[screen], turn, NULL, NULL, 0);
+            s1_menu_frame(screen, pick[screen], turn, NULL, NULL, 0);
         }
         if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
         MENU_SHOW();
@@ -641,7 +641,7 @@ int menu_run(int *track, int *car)
             int key0 = ev.key;
             /* 0x28fd5, 0x28255: leaving the track screen, the new track has been seen */
             if (screen == 0 && (key0 == OS_KEY_RETURN || key0 == OS_KEY_KP_ENTER || key0 == OS_KEY_SPACE || key0 == OS_KEY_ESCAPE)
-                && g_save.seen != g_save.level) { g_save.seen = g_save.level; save_write(); }
+                && g_save.seen != g_save.level) { g_save.seen = g_save.level; s1_save_write(); }
             CHEAT_KEY(key0);
             switch (ev.key) {
             /* 0x2859e .. 0x287cd: not until the camera is most of the way to the last one */
@@ -649,13 +649,13 @@ int menu_run(int *track, int *car)
                 int to = pick[screen] + (ev.key == OS_KEY_RIGHT ? 1 : -1);
                 if (to < 0 || to > max || g_mc.f >= 0.8f) break;
                 pick[screen] = to; snd_play(6);
-                ms_cam_go((float)to * (screen == 0 ? -40000.0f : -4000.0f), g_mc.p1[1], g_mc.p1[2], 0.0f);
+                s1_ms_cam_go((float)to * (screen == 0 ? -40000.0f : -4000.0f), g_mc.p1[1], g_mc.p1[2], 0.0f);
                 break;
             }
             case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
                 snd_play(0);
                 if (screen == 0) screen = 1;
-                else if (mode == 2) { pick[0] = champ_stage_at(g_ch.stage).race; g_ch.car = pick[1]; champ_save(); result = 1; }  /* 0x28f22 */
+                else if (mode == 2) { pick[0] = s1_champ_stage_at(g_ch.stage).race; g_ch.car = pick[1]; s1_champ_save(); result = 1; }  /* 0x28f22 */
                 else result = 1;
                 break;
             /* 0x2821e: back from the tracks is the name screen */
@@ -697,16 +697,16 @@ int menu_run(int *track, int *car)
         setenv("OS_DIFF", diff, 1);
         if (g_opt_speech) unsetenv("OS_NOSPEECH"); else setenv("OS_NOSPEECH", "1", 1);
         if (g_opt_music) unsetenv("OS_NOMUSIC"); else setenv("OS_NOMUSIC", "1", 1);
-        if (mode == MODE_CONES) setenv("OS_MODE", "cones", 1);
-        else if (mode == MODE_SLALOM) setenv("OS_MODE", "slalom", 1);
-        else if (mode == MODE_ATTACK) setenv("OS_MODE", "attack", 1);
+        if (mode == S1_MODE_CONES) setenv("OS_MODE", "cones", 1);
+        else if (mode == S1_MODE_SLALOM) setenv("OS_MODE", "slalom", 1);
+        else if (mode == S1_MODE_ATTACK) setenv("OS_MODE", "attack", 1);
         else unsetenv("OS_MODE");
-        if (mode == MODE_ATTACK && resume) setenv("OS_GHOST", "1", 1); else unsetenv("OS_GHOST");
+        if (mode == S1_MODE_ATTACK && resume) setenv("OS_GHOST", "1", 1); else unsetenv("OS_GHOST");
         if (mode == 2 && result == 1) {          /* 0x28ef6: three laps, the league's opponents */
             static const char *file[4] = { "0", "1", "2", "4" };
             setenv("OS_KEEP_DIFF", diff, 1);
             setenv("OS_KEEP_LAPS", laps[g_opt_laps & 3], 1);
-            setenv("OS_DIFF", file[champ_stage_at(g_ch.stage).league & 3], 1);
+            setenv("OS_DIFF", file[s1_champ_stage_at(g_ch.stage).league & 3], 1);
             setenv("OS_LAPS", "3", 1);
             setenv("OS_CHAMP", "1", 1);
         } else { unsetenv("OS_CHAMP"); unsetenv("OS_KEEP_DIFF"); unsetenv("OS_KEEP_LAPS"); }

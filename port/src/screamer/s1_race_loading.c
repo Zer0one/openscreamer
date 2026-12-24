@@ -32,7 +32,7 @@
  * would be a flicker.  OS_LOAD_SHOT=<file> saves it.  Returns 0 when the
  * window was closed meanwhile.
  */
-int loading_show(int track)
+int s1_loading_show(int track)
 {
     static uint8_t pic[FB_MAXW * FB_MAXH];
     uint32_t pal[256];

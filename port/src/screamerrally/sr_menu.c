@@ -464,7 +464,7 @@ int rally_menu(void)
   /* Keep artwork visible; the original font is drawn over a darkened panel. */
   g_oy=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_hud_native=0;
   int menu_glide_hud=g_rally_glide_hud;g_rally_glide_hud=glide_selector;
-  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){champ_darken(12,6,296,188);champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==RALLY_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=RALLY_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
+  if(!room && page!=4 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){s1_champ_darken(12,6,296,188);s1_champ_darken(12,6,296,188);}if(page==0)s2_sprite_centred(2,6);else if(page==1 || page==14 || page==15)s2_sprite_centred(2,7);else if(page==2){}else if(page==17 || page==18 || page==19 || page==10 || page==8 || page==9 || page==11 || page==20 || page==12 || page==13 || page==RALLY_MENU_MULTIPLAYER){}else if(page!=4 && (page!=6 || k->race.mode!=RALLY_CHAMPIONSHIP))hud_text_centred(10,title,0,1);
   if(page==6 && k->race.mode!=RALLY_CHAMPIONSHIP){
    int count=k->race.mode==RALLY_TIME_ATTACK?1+k->ghost_present:6,order[RALLY_ENTRANTS]={0,1,2,3,4,5};
    for(int i=0;i<count;i++)for(int j=i+1;j<count;j++){
@@ -637,12 +637,12 @@ int rally_menu(void)
   else if(page==2)rally_setup_editor_draw(&setup_editor,g_s,(unsigned)menu_ticks,menu_step,rally_menu_setup_draw);
   else if(room && page!=6) {
    char selected[128];snprintf(selected,sizeof selected,"< %s >",lines[sel]);
-   champ_darken(12,158,296,26);hud_text_centred(163,selected,3,1);
+   s1_champ_darken(12,158,296,26);hud_text_centred(163,selected,3,1);
    char position[24];snprintf(position,sizeof position,"%d / %d",sel+1,n);hud_text(280,146,position,3,1,1);
   } else for(int i=0;i<n;i++)rally_menu_row(page==6?150+i*12:40+i*14,lines[i],sel==i);
   char name[64];snprintf(name,sizeof name,"%s: %s%s",rally_label(0,"PLAYER"),k->profile.name,edit?"_":"");char notice[33];snprintf(notice,sizeof notice,"%.32s",k->message[0]?k->message:hint);
   if(page!=0 && page!=4 && page!=12 && page!=13 && page!=10 && page!=8 && page!=20 && page!=RALLY_MENU_MULTIPLAYER){if(page!=6 && !room)hud_text(24,174,name,3,1,1);if(!room || k->message[0])hud_text(18,187,notice,3,1,1);}
-  else if(edit){champ_darken(12,42,296,24);hud_text(18,48,name,3,1,1);}
+  else if(edit){s1_champ_darken(12,42,296,24);hud_text(18,48,name,3,1,1);}
   if(((battle_player && page==8) || page==4) && k->message[0])s2_text_centred(180,k->message,3,3,2);
   if(getenv("OS_RALLY_NAME_TRACE") && (sprite_page!=page || trace_player!=battle_player || trace_quit!=name_entry.quit)){
    printf("Rally name route: page=%d player=%d name=%.3s first=%.3s second=%.3s quit=%d\n",

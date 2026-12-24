@@ -14,13 +14,13 @@
 #include "screamer/s1_save_champ.h"
 
 /* 0x2d348: a track's records, over the track's loading picture (0x2c897: "load%d%c.pcx") */
-void records_draw(const uint8_t *bg, int track, int sel)
+void s1_records_draw(const uint8_t *bg, int track, int sel)
 {
-    const track_records *r = &g_save.t[track];
+    const s1_track_records *r = &g_save.t[track];
     char buf[64];
     pic_put(bg, 0);
-    champ_darken(0x30, 0x24, 0xe2, 0xa0);
-    champ_darken(0x30, 0x24, 0xe2, 0xa0);
+    s1_champ_darken(0x30, 0x24, 0xe2, 0xa0);
+    s1_champ_darken(0x30, 0x24, 0xe2, 0xa0);
     hud_text_centred(2, g_menu_text[31 + track], 3, 0);
     hud_text_centred(0x28, g_menu_text[42], 0, 0);
     hud_text_centred(0x78, g_menu_text[43], 0, 0);
@@ -37,7 +37,7 @@ void records_draw(const uint8_t *bg, int track, int sel)
 }
 
 /* 0x2e4f8: ENTER YOUR NAME, the three letters and a dash under the one being set */
-void name_draw(const uint8_t *bg, int pos)
+void s1_name_draw(const uint8_t *bg, int pos)
 {
     char buf[16];
     if (bg) pic_put(bg, 0);
@@ -47,7 +47,7 @@ void name_draw(const uint8_t *bg, int pos)
     hud_text(0x83 + pos * 0x15, 0x58, "\x01-", 2, 2, 1);
 }
 
-void champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 75% */
+void s1_champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 75% */
 {
     x0 *= g_s; y0 = y0 * SY + g_oy; w *= g_s; h *= SY;
     for (int y = y0; y < y0 + h && y < FB_H; y++)
@@ -56,26 +56,26 @@ void champ_darken(int x0, int y0, int w, int h)           /* 0x25cc8: to 75% */
         }
 }
 
-static const char *champ_line(int block, int line)
+static const char *s1_champ_line(int block, int line)
 {
     if (block < 0 || block >= g_champ_blocks) return "";
     int at = g_champ_block[block] + line;
     return at < g_champ_block[block + 1] - 1 ? g_champ_text[at] : "";
 }
 
-void champ_draw(const uint8_t *bg, int tick)
+void s1_champ_draw(const uint8_t *bg, int tick)
 {
-    champ_stage st = champ_stage_at(g_ch.stage);
+    s1_champ_stage st = s1_champ_stage_at(g_ch.stage);
     char buf[64];
     pic_put(bg, 0);
     if (st.kind == 3) {                                           /* 0x2ce58 */
-        champ_darken(0x10, 0x24, 0x120, 0x88);
-        champ_darken(0x10, 0x24, 0x120, 0x88);
-        hud_text_centred(2, champ_line(st.text, 0), 2, 2);
-        hud_text(0x1c, 0x30, champ_line(1, 0), 0, 0xf, 1);
-        hud_text(0x58, 0x30, champ_line(0, 0), 0, 0xf, 1);
-        hud_text(0xaa, 0x30, champ_line(2, 0), 0, 0xf, 1);
-        hud_text(0xf6, 0x30, champ_line(3, 0), 0, 0xf, 1);
+        s1_champ_darken(0x10, 0x24, 0x120, 0x88);
+        s1_champ_darken(0x10, 0x24, 0x120, 0x88);
+        hud_text_centred(2, s1_champ_line(st.text, 0), 2, 2);
+        hud_text(0x1c, 0x30, s1_champ_line(1, 0), 0, 0xf, 1);
+        hud_text(0x58, 0x30, s1_champ_line(0, 0), 0, 0xf, 1);
+        hud_text(0xaa, 0x30, s1_champ_line(2, 0), 0, 0xf, 1);
+        hud_text(0xf6, 0x30, s1_champ_line(3, 0), 0, 0xf, 1);
         int y = 0x3e;
         for (int i = 0; i < 6; i++, y += 0xe) {
             snprintf(buf, sizeof buf, "-%d-", i + 1);
@@ -99,15 +99,15 @@ void champ_draw(const uint8_t *bg, int tick)
             }
         }
         y += 4;
-        snprintf(buf, sizeof buf, "%s:\x01%02d", champ_line(5, 0), champ_total());
+        snprintf(buf, sizeof buf, "%s:\x01%02d", s1_champ_line(5, 0), s1_champ_total());
         hud_text(0x114 - hud_text(0, 0, buf, 0, 0xf, 0), y, buf, 0, 0xf, 1);
         y += 0x18;
-        snprintf(buf, sizeof buf, "%s:%d", champ_line(4, 0), st.need);
+        snprintf(buf, sizeof buf, "%s:%d", s1_champ_line(4, 0), st.need);
         hud_text((320 - hud_text(0, 0, buf, 0, 0xf, 0)) / 2, y, buf, 0, 0xf, 1);
     } else {
         int y = 0x20, n = g_champ_block[st.text + 1] - 1 - g_champ_block[st.text];
         for (int i = 0; i < n; i++, y += g_font[st.font].height)
-            hud_text_centred(y, champ_line(st.text, i), st.font, 2);
+            hud_text_centred(y, s1_champ_line(st.text, i), st.font, 2);
     }
     if ((tick & 0x7f) < 0x48) hud_text_centred(0xbe, g_menu_text[56], 0, 2);
 }

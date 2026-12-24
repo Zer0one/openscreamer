@@ -21,14 +21,14 @@
 #include "launcher/launcher_pages.h"
 #include "launcher/launcher_settings.h"
 
-ms_cam    g_mc;
-ms_letter g_ml[MS_LETTERS];
+s1_ms_cam    g_mc;
+s1_ms_letter g_ml[S1_MS_LETTERS];
 mesh      g_ms_cube, g_ms_car[7], g_ms_map[6];
 int       g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
 int       g_ms_style, g_ms_shown = -1, g_ms_leaving, g_ms_ready;
 float     g_ms_wave, g_ms_logo[2], g_ms_turn_car = 1.5707964f, g_ms_turn_map = 1.5707964f;
 
-static void ms_cam_set(float x, float h, float z, float pitch, float head)
+static void s1_ms_cam_set(float x, float h, float z, float pitch, float head)
 {
     memset(&g_mc, 0, sizeof g_mc);
     g_mc.pitch = pitch; g_mc.head0 = g_mc.head1 = g_mc.head = head;
@@ -39,7 +39,7 @@ static void ms_cam_set(float x, float h, float z, float pitch, float head)
 }
 
 /* a new target: the start is where the camera is now */
-void ms_cam_go(float x, float h, float z, float head)
+void s1_ms_cam_go(float x, float h, float z, float head)
 {
     memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
     g_mc.head0 = g_mc.head;
@@ -47,7 +47,7 @@ void ms_cam_go(float x, float h, float z, float head)
     g_mc.f = 1.0f;
 }
 
-void ms_cam_step(float dt)                                 /* 0x29530 */
+void s1_ms_cam_step(float dt)                                 /* 0x29530 */
 {
     float f = g_mc.pow4 ? powf(g_mc.f, 4.0f) : g_mc.f;
     float d = g_mc.head0 - g_mc.head1;
@@ -64,14 +64,14 @@ void ms_cam_step(float dt)                                 /* 0x29530 */
     }
 }
 
-camera ms_cam_port(void)
+camera s1_ms_cam_port(void)
 {
     camera c = { g_mc.now[0], g_mc.now[2], g_mc.now[1],
                  -(float)M_PI / 2.0f + g_mc.head, g_mc.pitch, g_mc.roll };
     return c;
 }
 
-void ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll,
+void s1_ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll,
                     int phase, const car_pose *pose, const camera *cam)
 {
     scene_object o;
@@ -82,13 +82,13 @@ void ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, 
     for (int pass = 0; pass < 2; pass++) draw_object(&o, 0, pass, cam);
 }
 
-void ms_begin(const uint8_t *bg)
+void s1_ms_begin(const uint8_t *bg)
 {
     pic_put(bg, 1);
     g_vh = FB_H; g_cy = (float)FB_H * 0.5f;
 }
 
-void ms_load(const car_spec *specs, int nspec)
+void s1_ms_load(const s1_car_spec *specs, int nspec)
 {
     if (g_ms_ready) return;
     g_ms_ready = 1;
@@ -113,7 +113,7 @@ static const int g_ms_fly[8][5] = {              /* 0x2218: where a page's lette
     { -2000, 2000, 3500, 0, 0 }, { 50, 5000, 4500, 3000, 3000 },
 };
 
-void ms_page_build(const menu_item *items, int n, int sel, int fly)      /* 0x29838 */
+void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /* 0x29838 */
 {
     memset(g_ml, 0, sizeof g_ml);
     const int *st = g_ms_fly[g_ms_style];
@@ -125,10 +125,10 @@ void ms_page_build(const menu_item *items, int n, int sel, int fly)      /* 0x29
         int x = 0x1200 - (((len - 1) * -0x280 + 0x2400) >> 1), y = row * -0x180 + 0x820;
         /* the game's pages have six lines at most (rows 2..12) */
         y = launcher_line_y(items, n, i, y);
-        for (int k = 0; k < len && at < MS_LETTERS; k++) {
+        for (int k = 0; k < len && at < S1_MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;
-            ms_letter *l = &g_ml[at++];
+            s1_ms_letter *l = &g_ml[at++];
             l->fit_width = 1.0f;
             l->next_code=ch-0x20; l->used = 1; l->line = i; l->code = ch - 0x20; l->unsel = (i != sel);
             l->t[0] = (float)x; l->t[1] = (float)y; l->t[2] = 0.0f;
@@ -153,7 +153,7 @@ void ms_page_build(const menu_item *items, int n, int sel, int fly)      /* 0x29
 
 /* 0x2b8b8: one frame of the page's letters.  Returns 1 when a page that is
    being left has turned far enough for the next one to take its place. */
-void ms_options_update(void)
+void s1_ms_options_update(void)
 {
     int first=0;
     for(int row=0;row<5;row++) {
@@ -164,7 +164,7 @@ void ms_options_update(void)
         if(changed) {
             int order=0;
             for(int k=LAUNCH_VALUE_AT;k<length;k++) {
-                ms_letter *letter=&g_ml[first+k];
+                s1_ms_letter *letter=&g_ml[first+k];
                 int code=(unsigned char)text[k]-0x20;
                 if(code || letter->next_code) {
                     letter->next_code=code;
@@ -177,13 +177,13 @@ void ms_options_update(void)
         first+=length;
     }
 }
-int ms_page_step(float dt, int sel)
+int s1_ms_page_step(float dt, int sel)
 {
     int turned = 0;
     g_ms_wave += dt * 9.424778f;
     if (g_ms_wave > 25.132742f) g_ms_wave = 0.0f;
-    for (int i = 0; i < MS_LETTERS; i++) {
-        ms_letter *l = &g_ml[i];
+    for (int i = 0; i < S1_MS_LETTERS; i++) {
+        s1_ms_letter *l = &g_ml[i];
         if (!l->used) continue;
         if(l->flipping) {
             l->flip_time+=dt;
@@ -211,11 +211,11 @@ int ms_page_step(float dt, int sel)
 }
 
 /* ---- the alphabet ring of the name screen: 0x2c320 sets it up ---- */
-static void ms_ring_build(void)
+static void s1_ms_ring_build(void)
 {
     memset(g_ml, 0, sizeof g_ml);
     for (int k = 0; k < 26; k++) {
-        ms_letter *l = &g_ml[k];
+        s1_ms_letter *l = &g_ml[k];
         float a = (float)k * -0.24166098f;
         l->used = 1; l->ring = 1; l->line = k; l->code = k + 0x21; l->unsel = 1;
         l->pos[0] = sinf(a) * 3500.0f; l->pos[2] = cosf(a) * 3500.0f;
@@ -227,10 +227,10 @@ static void ms_ring_build(void)
     }
 }
 
-void ms_ring_step(float dt, int letter)                    /* 0x2cd74, 0x2b54c */
+void s1_ms_ring_step(float dt, int letter)                    /* 0x2cd74, 0x2b54c */
 {
     for (int k = 0; k < 26; k++) {
-        ms_letter *l = &g_ml[k];
+        s1_ms_letter *l = &g_ml[k];
         l->unsel = (k != letter);
         l->delay -= dt;
         if (l->delay >= 0.0f) continue;
@@ -256,22 +256,22 @@ void ms_ring_step(float dt, int letter)                    /* 0x2cd74, 0x2b54c *
     }
 }
 
-void ms_letters_draw(const camera *cam)
+void s1_ms_letters_draw(const camera *cam)
 {
     if (!g_ms_cube_ok) return;
-    for (int i = 0; i < MS_LETTERS; i++) {
-        const ms_letter *l = &g_ml[i];
+    for (int i = 0; i < S1_MS_LETTERS; i++) {
+        const s1_ms_letter *l = &g_ml[i];
         if (!l->used || (l->ring && l->delay > 0.0f)) continue;
         float lens = g_focal_x;
         if (l->fit_width > 0) g_focal_x *= l->fit_width;
-        ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4 + (l->flipping && l->flip_time>0 ? l->flip_time/0.28f*6.2831853f : 0), l->head, 0.0f,
+        s1_ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4 + (l->flipping && l->flip_time>0 ? l->flip_time/0.28f*6.2831853f : 0), l->head, 0.0f,
                 0x35e * l->code + 0x226, NULL, cam);
         g_focal_x = lens;
     }
 }
 
 /* the two SCREAMER logos sliding in (0x2df38: sprites 15 and 14) */
-void ms_logos(float dt)
+void s1_ms_logos(float dt)
 {
     if (g_nspr <= 15) return;
     float to0 = (float)((320 - g_spr[15].w / g_s) / 2), to1 = (float)((320 - g_spr[14].w / g_s) / 2);
@@ -284,10 +284,10 @@ void ms_logos(float dt)
 }
 
 /* entering a screen: its camera, as the game's set-up routines leave it */
-void ms_enter(int scr, int pick_car, int pick_track, int letter)
+void s1_ms_enter(int scr, int pick_car, int pick_track, int letter)
 {
     if (scr == 0) {                              /* 0x29ea0 */
-        ms_cam_set(0.0f, 0.0f, 4100.0f, 0.0f, 0.0f);
+        s1_ms_cam_set(0.0f, 0.0f, 4100.0f, 0.0f, 0.0f);
         g_mc.speed = 0.6f;
         g_ms_shown = -1; g_ms_leaving = 0;
         if (g_nspr > 15) {
@@ -295,13 +295,13 @@ void ms_enter(int scr, int pick_car, int pick_track, int letter)
             g_ms_logo[1] = (float)((320 - g_spr[14].w / g_s) / 2 - 800);
         }
     } else if (scr == 2) {                       /* 0x2bdcc */
-        ms_cam_set((float)pick_car * -4000.0f, 500.0f, 4100.0f, -0.3926991f, 0.0f);
+        s1_ms_cam_set((float)pick_car * -4000.0f, 500.0f, 4100.0f, -0.3926991f, 0.0f);
     } else if (scr == 3) {                       /* 0x2c078 */
-        ms_cam_set((float)pick_track * -40000.0f, 4800.0f, 13000.0f, -0.6283185f, 0.0f);
+        s1_ms_cam_set((float)pick_track * -40000.0f, 4800.0f, 13000.0f, -0.6283185f, 0.0f);
     } else if (scr == 4) {                       /* 0x2c320 */
         float a = (float)letter * -0.24166098f;
-        ms_cam_set(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, -0.6283185f, (float)letter * 0.24166098f);
+        s1_ms_cam_set(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, -0.6283185f, (float)letter * 0.24166098f);
         g_mc.speed = 8.0f; g_mc.pow4 = 0;
-        ms_ring_build();
+        s1_ms_ring_build();
     }
 }

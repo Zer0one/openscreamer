@@ -49,14 +49,14 @@ int   g_dialog_sel, g_rpl_view = -1;
 struct cd g_cd;
 int     g_song_now;
 
-void cd_open(void)
+void s1_cd_open(void)
 {
     memset(&g_cd, 0, sizeof g_cd);
     g_cd.on = 1; g_cd.fade = 1.0f;
     g_cd.track = (g_song_now >= 1 && g_song_now <= 7) ? g_song_now : 1;
 }
 
-static void cd_close(void)
+static void s1_cd_close(void)
 {
     g_cd.on = 0;
     cfg_save();
@@ -65,16 +65,16 @@ static void cd_close(void)
     if (!getenv("OS_NOMUSIC")) snd_music("build/dec/MUSIC", g_song_now);
 }
 
-void cd_key(int key)
+void s1_cd_key(int key)
 {
     static int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
     if (key == OS_KEY_LEFT && g_cd.sel > 0)  { g_cd.sel--; g_cd.press = 0.0f; }
     if (key == OS_KEY_RIGHT && g_cd.sel < 6) { g_cd.sel++; g_cd.press = 0.0f; }
-    if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE) { cd_close(); return; }      /* (PAUSE: START, out of it again) */
+    if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE) { s1_cd_close(); return; }      /* (PAUSE: START, out of it again) */
     if (key != OS_KEY_RETURN && key != OS_KEY_KP_ENTER) return;
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
-    case 0: cd_close(); break;
+    case 0: s1_cd_close(); break;
     case 2: if (g_cd.track > 1) g_cd.track--; break;
     case 3: if (g_cd.track < 7) g_cd.track++; break;
     case 4: *vol[g_cd.chan] -= 1024; if (*vol[g_cd.chan] < 0) *vol[g_cd.chan] = 0; break;
@@ -84,7 +84,7 @@ void cd_key(int key)
     }
 }
 
-void cd_draw(float dt)
+void s1_cd_draw(float dt)
 {
     static const int button[7][3] = { { 59, 7, 11 }, { 83, 8, 12 }, { 113, 9, 13 }, { 137, 10, 14 },
                                       { 167, 57, 59 }, { 167, 58, 60 }, { 217, 61, 62 } };
@@ -100,8 +100,8 @@ void cd_draw(float dt)
         volumes_apply(g_cd.fade);
     }
     g_oy = 0;
-    champ_darken(0, 0, 320, FB_H / SY);
-    champ_darken(0, 0, 320, FB_H / SY);
+    s1_champ_darken(0, 0, 320, FB_H / SY);
+    s1_champ_darken(0, 0, 320, FB_H / SY);
     LAY_MID();
     if (g_have_cdfront) pkc_draw(g_cdfront);
     char buf[8];
@@ -123,7 +123,7 @@ void cd_draw(float dt)
 }
 
 /* 0x219d0: the picture darkened three times, the question, YES and NO */
-void dialog_draw(int tick)
+void s1_dialog_draw(int tick)
 {
     {   /* (three times the game's table of three quarters) */
         const uint8_t *const d = pal_darker(0.75f);

@@ -6,8 +6,8 @@ extern int g_skidding;
 extern int g_crash_puff;
 extern float g_puff_timer;
 
-void smoke_init(const char *gfxdir);
-void smoke_step(float dt);
-void smoke_dump(void);
+void s1_smoke_init(const char *gfxdir);
+void s1_smoke_step(float dt);
+void s1_smoke_dump(void);
 
 #endif

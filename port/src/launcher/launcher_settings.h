@@ -14,8 +14,8 @@
 #define LAUNCH_VALUE_AT 7
 #define LAUNCH_OPTIONS_DEPTH 4500.0f
 
-extern menu_item g_page_game[5];
-extern menu_item g_page_launch_options[];
+extern s1_menu_item g_page_game[5];
+extern s1_menu_item g_page_launch_options[];
 extern struct launch { int res, colors, renderer, backend, loaded; } g_launch;
 
 void launcher_settings_load(void);

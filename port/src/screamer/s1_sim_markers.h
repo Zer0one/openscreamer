@@ -24,19 +24,19 @@
  * meant it to.  A lap counts (0x19490) when the finish marker is reached with
  * every other marker passed.
  */
-typedef struct { float radius, slip, pace, x, y; int kind, flags; } marker;
-#define MARKERS_MAX 64
-#define GATES_MAX 64
+typedef struct { float radius, slip, pace, x, y; int kind, flags; } s1_marker;
+#define S1_MARKERS_MAX 64
+#define S1_GATES_MAX 64
 
-extern marker g_mark[MARKERS_MAX];
-extern int g_nmark, g_mark_at, g_mark_seen[MARKERS_MAX], g_mark_count;
-extern struct gate { float radius, x, y, seconds; int done; } g_gate[GATES_MAX];
+extern s1_marker g_mark[S1_MARKERS_MAX];
+extern int g_nmark, g_mark_at, g_mark_seen[S1_MARKERS_MAX], g_mark_count;
+extern struct gate { float radius, x, y, seconds; int done; } g_gate[S1_GATES_MAX];
 extern int g_ngate, g_gates_done;
 
-void gates_load(const char *data, int track);
-void markers_load(const char *file);
-float marker_progress(int at, int laps, float x, float y);
-void markers_reset(void);
-void markers_step(car_state *c);
+void s1_gates_load(const char *data, int track);
+void s1_markers_load(const char *file);
+float s1_marker_progress(int at, int laps, float x, float y);
+void s1_markers_reset(void);
+void s1_markers_step(s1_car_state *c);
 
 #endif

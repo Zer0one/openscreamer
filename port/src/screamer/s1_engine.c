@@ -43,13 +43,13 @@ int s1_part(int argc, char **argv)
             && !getenv("OS_MENU_KEYS") && !getenv("OS_CHAMP") && !getenv("OS_FROM_RACE")
             && !(os_both_games() && !getenv("OS_GAME_CHOSEN")))      /* (both games: the page that chooses comes first) */
             what = 2;                            /* 0x10092: the intro comes before the menu */
-        else what = menu_run(&track, &car);
+        else what = s1_menu_run(&track, &car);
         if (!what) return 0;
         if (what == 2) {
             /* 0x277af: the track goes round the six, one on every time */
-            save_load();
+            s1_save_load();
             g_save.intro = (g_save.intro + 1) % 6;
-            save_write();
+            s1_save_write();
             track = g_save.intro + 1;
             setenv("OS_INTRO", "1", 1);
         } else unsetenv("OS_INTRO");
@@ -61,7 +61,7 @@ int s1_part(int argc, char **argv)
         snprintf(carnum, sizeof carnum, "%d", car);
         setenv("OS_CAR", carnum, 1);
         setenv("OS_FROM_MENU", "1", 1);
-        if (what != 2 && !loading_show(track > 6 ? track - 6 : track)) return 0;
+        if (what != 2 && !s1_loading_show(track > 6 ? track - 6 : track)) return 0;
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(3, dir, num);
         return 0;

@@ -31,10 +31,10 @@
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sound.h"
 
-car_state     g_pc;
-/* the chase camera's own eased heading / pitch / lean / height (see chase_step) */
+s1_car_state     g_pc;
+/* the chase camera's own eased heading / pitch / lean / height (see s1_chase_step) */
 struct chase g_chase;
-car_spec      g_spec[CAR_SPECS_MAX];
+s1_car_spec      g_spec[S1_CAR_SPECS_MAX];
 int           g_nspec, g_spec_now;
 scene_object *g_pobj;                 /* the player's car as a drawn object */
 int           g_pat;                  /* path sample the car is at */
@@ -45,7 +45,7 @@ int           g_wall_hits;
 static float         g_corner[4][2];
 
 /* the G overlay: the game's wall segments as dots in the world */
-void guides_build(const path *r)
+void s1_guides_build(const path *r)
 {
     static float guide[SCENE_MAX_WALL * 4][3];
     int n = 0;
@@ -65,7 +65,7 @@ void guides_build(const path *r)
 }
 
 /* which sample is the car at?  look near the last answer first */
-static int path_track(const path *r, float x, float y, int from)
+static int s1_path_track(const path *r, float x, float y, int from)
 {
     int bi = from;
     float best = 1e30f;
@@ -89,7 +89,7 @@ static int path_track(const path *r, float x, float y, int from)
  * front wheels about the vertical by  steer / (steer limit x 1.5)  radians:
  * always 38 degrees at full lock, however little the car really steers at
  * speed.  (The same routine leans the body blocks on the suspension, +0x4e0
- * and +0x4e8: suspension_step.)
+ * and +0x4e8: s1_suspension_step.)
  *
  * The shadow is SHADOW.3DX, one see-through rectangle (material routine 224:
  * it darkens what is under it through MAPn.SMG), a separate object that is
@@ -113,7 +113,7 @@ scene_object *g_pshadow;
 static struct { float phase, lat, lng; int defl; } g_susp[4];
 static float g_susp_prev_speed;
 
-void suspension_step(car_pose *w, const car_state *c, const mesh *mm, float dt)
+void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm, float dt)
 {
     /* the change of speed over one GAME frame (1/30 s), not one 1/50 s step */
     float a = (c->speed - g_susp_prev_speed) * 0.00175f * (50.0f / 30.0f);
@@ -128,13 +128,13 @@ void suspension_step(car_pose *w, const car_state *c, const mesh *mm, float dt)
         if (fabsf(g_susp[n].lat) < fabsf(lat)) { g_susp[n].phase = 0.0f; g_susp[n].lat = lat; }
         if (fabsf(g_susp[n].lng) < fabsf(lng)) {
             g_susp[n].phase = 0.0f;
-            g_susp[n].lng = (g_susp[n].lng - lng) * drive_damp(0x3d) + lng;
+            g_susp[n].lng = (g_susp[n].lng - lng) * s1_drive_damp(0x3d) + lng;
         }
         int d = (int)(cosf(g_susp[n].phase * 12.566371f + 3.1415927f) * (g_susp[n].lat + g_susp[n].lng));
         g_susp[n].defl = d > 18 ? 18 : d < -18 ? -18 : d;
-        g_susp[n].lat *= drive_damp(61);
+        g_susp[n].lat *= s1_drive_damp(61);
         if (fabsf(g_susp[n].lat) < 2.0f) g_susp[n].lat = 0.0f;
-        g_susp[n].lng *= drive_damp(71);
+        g_susp[n].lng *= s1_drive_damp(71);
         if (fabsf(g_susp[n].lng) < 2.0f) g_susp[n].lng = 0.0f;
         g_susp[n].phase += dt;
     }
@@ -149,7 +149,7 @@ void suspension_step(car_pose *w, const car_state *c, const mesh *mm, float dt)
     w->body_pitch = atanf((float)(g_susp[2].defl - g_susp[3].defl) / wb) * 2.0f;
 }
 
-void wheels_step(car_pose *w, float speed, float steer_part, float dt)
+void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt)
 {
     w->env_scroll = fmodf(w->env_scroll + speed * dt * (w->env ? 0.03f : 0.002f), 256.0f);
     w->spin -= speed * dt / 108.6f;                 /* = speed x 3 units a second */
@@ -175,9 +175,9 @@ void wheels_step(car_pose *w, float speed, float steer_part, float dt)
 struct crash g_crash;
 
 /* one 1/50 s step of the race */
-void rumble_step(float dt)
+void s1_rumble_step(float dt)
 {
-    const car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     float low = 0.0f, high = 0.0f;
     if (g_kick.hold > 0.0f) g_kick.hold -= dt;
     else {                                           /* a knock dies away in about a fifth of a second */
@@ -206,7 +206,7 @@ void rumble_step(float dt)
     g_rumble_high = high > 1.0f ? 1.0f : high;
 }
 
-void crash_start(void)
+void s1_crash_start(void)
 {
     if (g_crash.on || getenv("OS_NOCRASH")) return;
     memset(&g_crash, 0, sizeof g_crash);
@@ -219,20 +219,20 @@ void crash_start(void)
     const scene_dir *d = nearest_dir(g_pc.x, g_pc.y);
     if (d) g_pc.yaw = d->angle;
     g_pc.drift = 0.0f; g_pc.spin = 0;
-    view_change(CRASH_VIEW);
+    s1_view_change(S1_CRASH_VIEW);
     snd_play(SND_DENT);                             /* 0x18540 */
-    comment(9, 3, 0.5f);
-    printf("crash at %.0f km/h, total time %.2f\n", drive_kmh(&g_pc) / 0.6f, g_total_time);
+    s1_comment(9, 3, 0.5f);
+    printf("crash at %.0f km/h, total time %.2f\n", s1_drive_kmh(&g_pc) / 0.6f, g_total_time);
 }
 
-void crash_step(float dt)
+void s1_crash_step(float dt)
 {
     if (!g_crash.on) return;
     g_crash.height += g_crash.vy * dt;
     g_crash.vy -= dt * 6000.0f;
-    g_crash.pitch_rate *= drive_damp(97);
+    g_crash.pitch_rate *= s1_drive_damp(97);
     g_crash.pitch += g_crash.pitch_rate * dt;
-    g_crash.roll_rate *= drive_damp(97);
+    g_crash.roll_rate *= s1_drive_damp(97);
     g_crash.roll += g_crash.roll_rate * dt;
     if (g_crash.height > 0.0f) return;
     g_crash.bounces++;
@@ -244,11 +244,11 @@ void crash_step(float dt)
     g_crash.pitch_rate = -1.0f;
     if (g_crash.bounces > 3) {
         g_crash.on = 0;
-        view_change(g_crash.view);
+        s1_view_change(g_crash.view);
     }
 }
 
-void player_sync(void)
+void s1_player_sync(void)
 {
     if (!g_pobj) return;
     g_pobj->x = g_pc.x; g_pobj->y = g_pc.y; g_pobj->z = g_pc.z;
@@ -293,12 +293,12 @@ void player_sync(void)
  * centre line and facing along it, both taken from the track file's own
  * road-direction points -- which is what the game does at the start (0x136c8).
  */
-void player_reset(const path *r, int sample)
+void s1_player_reset(const path *r, int sample)
 {
     int i = (sample % r->count + r->count) % r->count, j = (i + 1) % r->count;
-    car_spec keep = g_pc.spec;
+    s1_car_spec keep = g_pc.spec;
     float wb = g_pc.wheelbase;
-    drive_init(&g_pc, &keep, wb);
+    s1_drive_init(&g_pc, &keep, wb);
     g_pc.x = r->p[i][0];
     g_pc.y = r->p[i][1];
     g_pc.yaw = atan2f(r->p[j][0] - r->p[i][0], -(r->p[j][1] - r->p[i][1]));
@@ -317,25 +317,25 @@ void player_reset(const path *r, int sample)
     g_pc.surface = 0.0f;
     if (g_pobj) {
         float z, pitch, roll;
-        if (car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
+        if (s1_car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
             g_pc.z = z; g_pc.pitch = pitch; g_pc.roll = roll;
         }
     }
-    player_sync();
+    s1_player_sync();
 }
 static int g_art_model = -1, g_art_livery;
 /* choose which car is driven: the row of CARS.DTR, and its model */
-void player_car(const path *r, int which)
+void s1_player_car(const path *r, int which)
 {
     if (g_nspec == 0) return;
     g_spec_now = (which % g_nspec + g_nspec) % g_nspec;
-    const car_spec *sp = &g_spec[g_spec_now];
+    const s1_car_spec *sp = &g_spec[g_spec_now];
     int model = atoi(sp->name + 4);                 /* "AUTO03" -> 3 */
-    if (model < 0 || model > 6 || !car_mesh_ok[model]) model = 0;
-    const mesh *mm = &car_mesh[model];
+    if (model < 0 || model > 6 || !s1_car_mesh_ok[model]) model = 0;
+    const mesh *mm = &s1_car_mesh[model];
     float px = g_pc.x, py = g_pc.y, pz = g_pc.z, pyaw = g_pc.yaw;
     int had = (g_pobj != NULL);
-    drive_init(&g_pc, sp, mm->wheelbase > 0 ? mm->wheelbase : 935.0f);
+    s1_drive_init(&g_pc, sp, mm->wheelbase > 0 ? mm->wheelbase : 935.0f);
     if (!g_pobj) {
         g_pobj = &g_car[g_ncar++];
         memset(g_pobj, 0, sizeof *g_pobj);
@@ -344,8 +344,8 @@ void player_car(const path *r, int which)
     g_pobj->m = mm;
     g_pobj->v = model;
     g_pobj->phase = sp->livery;                     /* the second paint job: frame 4 of 8 */
-    cockpit_load(model, sp->livery != 0);
-    dash_load(model);
+    s1_cockpit_load(model, sp->livery != 0);
+    s1_dash_load(model);
     g_art_model = model; g_art_livery = sp->livery != 0;
     g_pobj->radius = 1200.0f;
 
@@ -370,9 +370,9 @@ void player_car(const path *r, int which)
     g_corner[2][0] =  half; g_corner[2][1] =  zf;
     g_corner[3][0] =  half; g_corner[3][1] = -zr;
 
-    opp_assign_cars();
-    if (had) { g_pc.x = px; g_pc.y = py; g_pc.z = pz; g_pc.yaw = pyaw; player_sync(); }
-    else player_reset(r, 2);
+    s1_opp_assign_cars();
+    if (had) { g_pc.x = px; g_pc.y = py; g_pc.z = pz; g_pc.yaw = pyaw; s1_player_sync(); }
+    else s1_player_reset(r, 2);
     printf("car %d: %s  top speed %.0f km/h, %d gears, %s, grip %.2f\n",
            g_spec_now, sp->name, sp->maxspd * 340.0f / 21000.0f, sp->nshift,
            sp->automatic ? "automatic" : "manual (A / Z)", sp->grip);
@@ -388,16 +388,16 @@ void player_car(const path *r, int which)
  *     line -- straight back onto the track (one departure from the game
  *     here, explained at the push);
  *  3. the car is moved by the largest push in x and the largest in y;
- *  4. the wall response (drive_hit_wall): speed lost by how squarely the car
+ *  4. the wall response (s1_drive_hit_wall): speed lost by how squarely the car
  *     is heading into the wall, the nose swung away from it by which FRONT
  *     corner is out, and a shove along the push.
  *
  * So you can drive anywhere the track pieces go -- verges included -- and
  * what stops you is the wall, at the angle the wall really has.
  */
-static void player_walls(void)
+static void s1_player_walls(void)
 {
-    car_state *c = &g_pc;
+    s1_car_state *c = &g_pc;
     float fx = sinf(c->yaw), fy = -cosf(c->yaw);      /* forward */
     float rx = -cosf(c->yaw), ry = -sinf(c->yaw);     /* right */
     float cr = fabsf(cosf(c->roll)), cp = fabsf(cosf(c->pitch));
@@ -450,7 +450,7 @@ static void player_walls(void)
     /* front-right out swings the nose left (+), front-left out swings it right */
     if (getenv("OS_HITDUMP"))
         printf("hit t=%d at (%.0f, %.0f) corners out %d%d%d%d  push (%.0f, %.0f)  %.0f km/h\n",
-               g_pat, c->x, c->y, out[0], out[1], out[2], out[3], mx, my, drive_kmh(c));
+               g_pat, c->x, c->y, out[0], out[1], out[2], out[3], mx, my, s1_drive_kmh(c));
     g_wall_hits++;
     if (g_crash.on) return;
     g_snd_wall = snd_play_once(SND_WALL, g_snd_wall);   /* 0x16c90: unless it is still sounding */             /* already in the air: no wall response (0x16cdf) */
@@ -460,11 +460,11 @@ static void player_walls(void)
         float off = d ? fabsf(c->yaw - d->angle) : 0.0f;
         while (off > 3.1415927f) off -= 3.1415927f;
         if (off > 1.5707964f) off = 3.1415927f - off;
-        if (c->speed * (off / 1.5707964f) > c->k_wall && !getenv("OS_NOCRASH")) { crash_start(); return; }
+        if (c->speed * (off / 1.5707964f) > c->k_wall && !getenv("OS_NOCRASH")) { s1_crash_start(); return; }
     }
     {
         const float before = c->speed;
-        drive_hit_wall(c, mx, my, (float)(out[2] - out[0]), wall_angle);
+        s1_drive_hit_wall(c, mx, my, (float)(out[2] - out[0]), wall_angle);
         float lost = (before - c->speed) / 4000.0f;      /* a scrape costs next to nothing, a square hit most of the speed */
         if (lost < 0.0f) lost = 0.0f;
         if (lost > 1.0f) lost = 1.0f;
@@ -472,20 +472,20 @@ static void player_walls(void)
     }
 }
 
-void player_env(const path *r)
+void s1_player_env(const path *r)
 {
-    car_state *c = &g_pc;
+    s1_car_state *c = &g_pc;
     {
-        g_pat = path_track(r, c->x, c->y, g_pat);
+        g_pat = s1_path_track(r, c->x, c->y, g_pat);
     }
-    player_walls();
-    markers_step(c);
+    s1_player_walls();
+    s1_markers_step(c);
 
-    cars_collide();
-    attack_step();
+    s1_cars_collide();
+    s1_attack_step();
 
     /* ground: stand the car on its four wheels, the game's way */
-    if (g_pobj) player_contact();
-    player_sync();
+    if (g_pobj) s1_player_contact();
+    s1_player_sync();
     if (g_pshadow && g_contact.ready && !g_crash.on) g_pshadow->z = g_contact.ground + 4.0f;
 }

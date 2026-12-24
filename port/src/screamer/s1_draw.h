@@ -5,11 +5,11 @@
 #include "common/mesh.h"
 #include "common/view.h"
 
-extern mesh car_mesh[7];
-extern int car_mesh_ok[7];
+extern mesh s1_car_mesh[7];
+extern int s1_car_mesh_ok[7];
 
-void draw_legacy_scene(const camera *cam);
-int car_ground(const mesh *mm, float x, float y, float ref, float yaw, float *z, float *pitch, float *roll);
-void cars_load(const char *gfxdir);
+void s1_draw_legacy_scene(const camera *cam);
+int s1_car_ground(const mesh *mm, float x, float y, float ref, float yaw, float *z, float *pitch, float *roll);
+void s1_cars_load(const char *gfxdir);
 
 #endif

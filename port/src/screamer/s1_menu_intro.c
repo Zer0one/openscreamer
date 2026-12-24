@@ -34,7 +34,7 @@
  *    height says whether it closes in to 1500 units as the trackside camera
  *    does: bit 1 always, bit 2 while the car is going away, bit 4 while it is
  *    coming -- and when that changes at the same post the camera flies
- *    across instead of cutting (see intro_cam_car).  Every 1000 ticks of
+ *    across instead of cutting (see s1_intro_cam_car).  Every 1000 ticks of
  *    1/100 s (0x27e64) another car is lined up, one at a different post
  *    (0x19da3), and it takes over at the followed car's next change of post;
  *  - logos (0x279fc): LOGOL.SPR sprite 0 with the first block of credits,
@@ -51,7 +51,7 @@ static char g_attr[200][40];
 static int  g_nattr;
 struct in g_in;
 
-void intro_init(const char *data, int track)
+void s1_intro_init(const char *data, int track)
 {
     char file[600];
     memset(&g_in, 0, sizeof g_in);
@@ -59,7 +59,7 @@ void intro_init(const char *data, int track)
     /* the picture fades in, and the cars go the moment it is fully there
        (Danik, from the original; the one second is the fade-out's, 0x27d28) */
     g_in.fade = 0.0f;
-    g_race_clock = RACE_HOLD - 0.5f;
+    g_race_clock = S1_RACE_HOLD - 0.5f;
     for (int i = 0; i < 20; i++) g_in.xo[i] = 350;
     g_nattr = text_lines("build/dec/LOCAL/ATTR.TXT", g_attr, 200);
     snprintf(file, sizeof file, "%s/MAP%dCAM.SPL", data, track);
@@ -70,21 +70,21 @@ void intro_init(const char *data, int track)
     g_snd_engine = snd_stop(g_snd_engine);
 }
 
-static int intro_camera_step(camera *cam);
+static int s1_intro_camera_step(camera *cam);
 
-void intro_step(float dt)
+void s1_intro_step(float dt)
 {
     if (g_in.st != 3 && g_in.st != 4 && g_in.line < g_nattr) {
         /* the logo's slide */
-        if (g_in.block < 2) g_in.logo_x = (g_in.logo_x - (float)(g_in.out * -320)) * drive_damp(0x50) + (float)(g_in.out * -320);
-        else if (g_in.block == 0x12 && g_in.out) g_in.logo_x = (g_in.logo_x + 340.0f) * drive_damp(0x50) - 340.0f;
-        else g_in.logo_x = g_in.logo_x * drive_damp(0x5a);
+        if (g_in.block < 2) g_in.logo_x = (g_in.logo_x - (float)(g_in.out * -320)) * s1_drive_damp(0x50) + (float)(g_in.out * -320);
+        else if (g_in.block == 0x12 && g_in.out) g_in.logo_x = (g_in.logo_x + 340.0f) * s1_drive_damp(0x50) - 340.0f;
+        else g_in.logo_x = g_in.logo_x * s1_drive_damp(0x5a);
         /* the block's lines */
         int i = 0, idx = g_in.line;
         float target = (float)(g_in.out * -400);
         do {
             if (i < 20) {
-                if (g_in.xo[i] > -360) g_in.xo[i] = (int)(((float)g_in.xo[i] - target) * drive_damp(0x5a) + target);
+                if (g_in.xo[i] > -360) g_in.xo[i] = (int)(((float)g_in.xo[i] - target) * s1_drive_damp(0x5a) + target);
                 else g_in.t = 4.0f;
             }
             i++; idx++;
@@ -113,14 +113,14 @@ void intro_step(float dt)
        does it once a frame.  Worked out once a PICTURE it saw the same
        distance twice whenever two pictures fell in one step, which reads as
        "coming" and "going" at once and flicked the close-in on and off */
-    g_in.cam_ok = intro_camera_step(&g_in.view);
-    if (g_in.cam_ok) { g_ear_yaw = g_in.view.yaw; sound_world(g_in.view.x, g_in.view.y, 0); }
+    g_in.cam_ok = s1_intro_camera_step(&g_in.view);
+    if (g_in.cam_ok) { g_ear_yaw = g_in.view.yaw; s1_sound_world(g_in.view.x, g_in.view.y, 0); }
     snd_render(dt);
     g_in.change += dt;
     if (g_in.change > 10.0f) { g_in.change = 0.0f; g_in.next_car = 1; }      /* 0x27e64: every 1000 ticks of 1/100 s, another car */
 }
 
-static int intro_post(const opponent *o, float *dist)
+static int s1_intro_post(const s1_opponent *o, float *dist)
 {
     int at = -1;
     float best = 1e30f;
@@ -159,9 +159,9 @@ static struct intro_cam {
     float  prev;
     camera at;                      /* where it belongs */
     float  dx, dy, dz, dyaw, dpitch, droll;      /* what is left of a flight */
-} g_ic[OPP_MAX];
+} g_ic[S1_OPP_MAX];
 
-static void intro_cam_place(struct intro_cam *ic, const opponent *o, int post, float d, int zoom)
+static void s1_intro_cam_place(struct intro_cam *ic, const s1_opponent *o, int post, float d, int zoom)
 {
     const int32_t *n = g_in.cam[0].node[post];
     float x = (float)n[1], y = (float)n[2], z = (float)n[3];
@@ -174,12 +174,12 @@ static void intro_cam_place(struct intro_cam *ic, const opponent *o, int post, f
     ic->at.x = x; ic->at.y = y; ic->at.z = z;
 }
 
-static void intro_cam_car(int k)
+static void s1_intro_cam_car(int k)
 {
     struct intro_cam *ic = &g_ic[k];
-    const opponent *o = &g_opp[k];
+    const s1_opponent *o = &g_opp[k];
     float d;
-    int post = intro_post(o, &d);
+    int post = s1_intro_post(o, &d);
     if (post < 0) return;
     if (post == ic->last) ic->first = 0;
     else { ic->prev = d; ic->last = post; ic->first = 1; }
@@ -188,21 +188,21 @@ static void intro_cam_car(int k)
     if (zoom != ic->zoom && !ic->first) {
         /* close-in has changed at the same post: from where the camera is
            with the old setting, fly to where the new one puts it */
-        intro_cam_place(ic, o, post, d, ic->zoom);
+        s1_intro_cam_place(ic, o, post, d, ic->zoom);
         camera from = ic->at;
-        intro_cam_place(ic, o, post, d, zoom);
+        s1_intro_cam_place(ic, o, post, d, zoom);
         ic->dx = from.x - ic->at.x; ic->dy = from.y - ic->at.y; ic->dz = from.z - ic->at.z;
         ic->dyaw = wrap_pi(from.yaw - ic->at.yaw);
         ic->dpitch = wrap_pi(from.pitch - ic->at.pitch);
         ic->droll = 0.0f;
         ic->fly = 1;
     } else
-        intro_cam_place(ic, o, post, d, zoom);
+        s1_intro_cam_place(ic, o, post, d, zoom);
     ic->zoom = zoom;
     ic->prev = d;
     if (ic->first) ic->fly = 0;                           /* a new post: a cut */
     if (ic->fly) {                                        /* 0x19ef0 */
-        float kp = drive_damp(90), ka = drive_damp(0x19), lim = DRIVE_DT * 200.0f;
+        float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19), lim = S1_DRIVE_DT * 200.0f;
         ic->dx *= kp; ic->dy *= kp; ic->dz *= kp;
         ic->dyaw *= ka; ic->dpitch *= ka;
         if (cosf(ic->dyaw) > 0.99995f && cosf(ic->dpitch) > 0.99995f &&
@@ -210,16 +210,16 @@ static void intro_cam_car(int k)
     }
 }
 
-static int intro_camera_step(camera *cam)
+static int s1_intro_camera_step(camera *cam)
 {
     if (!g_in.have_cam || g_nopp <= 0) return 0;
     if (g_in.car >= g_nopp) g_in.car = 0;
     if (!g_in.cams_ready) {
-        for (int k = 0; k < OPP_MAX; k++) { memset(&g_ic[k], 0, sizeof g_ic[k]); g_ic[k].last = -1; }
+        for (int k = 0; k < S1_OPP_MAX; k++) { memset(&g_ic[k], 0, sizeof g_ic[k]); g_ic[k].last = -1; }
         g_in.pending = g_in.car;
         g_in.cams_ready = 1;
     }
-    for (int k = 0; k < g_nopp && k < OPP_MAX; k++) intro_cam_car(k);
+    for (int k = 0; k < g_nopp && k < S1_OPP_MAX; k++) s1_intro_cam_car(k);
     if (g_in.next_car) {                                  /* 0x19da3: line up the next car that is at another post */
         g_in.next_car = 0;
         for (int tries = 0; tries < g_nopp; tries++) {
@@ -246,7 +246,7 @@ static int intro_camera_step(camera *cam)
     return 1;
 }
 
-void intro_draw(void)
+void s1_intro_draw(void)
 {
     if (g_in.st != 3 && g_in.st != 4 && g_in.line < g_nattr) {
         int spr = g_in.block < 2 ? g_in.block : 2;
