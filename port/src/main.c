@@ -11721,6 +11721,17 @@ void s2m_picture(int x, int y, int w, int h, const uint8_t *px)    /* 0x51b02 */
 void s2m_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette)
 {
     const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
+    if (g_rally_glide_hud) {                         /* (S2_3DFX: its rows brought to 480 as a sprite's) */
+        const int top = rally_glide_hud_y(y), high = rally_glide_hud_y(h);
+        for (int r = 0; r < high; ++r) {
+            const int yy = top + r;
+            if (yy < 0 || yy >= FB_H) continue;
+            const uint8_t *from = px + rally_glide_sprite_row(r, h, high) * w;
+            for (int c = 0; c < w; ++c)
+                if (x + c >= 0 && x + c < sw) fb[yy * FB_W + x + c] = os_pixel565(os_read16(palette + from[c] * 2));
+        }
+        return;
+    }
     for (int r = 0; r < h; ++r) {
         int yy = y + r;
         if (yy < 0 || yy >= sh || yy % g_yd) continue;
@@ -11752,6 +11763,7 @@ static void s2m_clip_on(int text)
     const int *c = g_s2m_clip[text != 0];
     if (s2_screen_hi()) { g_clip[0] = c[0]; g_clip[1] = c[2]; g_clip[2] = c[1] / g_yd + g_oy; g_clip[3] = c[3] / g_yd + g_oy; }
     else { g_clip[0] = c[0] * g_s; g_clip[1] = c[2] * g_s; g_clip[2] = c[1] * SY + g_oy; g_clip[3] = c[3] * SY + g_oy; }
+    if (g_rally_glide_hud) { g_clip[2] = rally_glide_hud_y(c[1]); g_clip[3] = rally_glide_hud_y(c[3]); }
     if (g_clip[0] < 0) g_clip[0] = 0;
     if (g_clip[1] > FB_W) g_clip[1] = FB_W;
     if (g_clip[2] < 0) g_clip[2] = 0;
@@ -11778,12 +11790,18 @@ void s2m_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' numbe
 {
     s2_dark_make();
     x &= ~3; w &= ~3;
-    const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
-    for (int yy = y; yy < y + h && yy < sh; yy++)
+    const int sw = s2_screen_hi() ? ART_W : 320;
+    int sh = s2_screen_hi() ? ART_H : 200, high = y + h;
+    float keep = 0.67f;
+    if (g_rally_glide_hud) {                         /* (S2_3DFX 0xc25ed, as in its race: s2_dark_box) */
+        y = rally_glide_hud_y(y); high = rally_glide_hud_y(high); sh = FB_H;
+        keep = 159.0f / 255.0f;
+    }
+    for (int yy = y; yy < high && yy < sh; yy++)
         for (int xx = x; xx < x + w && xx < sw; xx++) {
             if (yy < 0 || xx < 0 || (yy % g_yd)) continue;
             const int i = yy / g_yd * FB_W + xx;
-            fb[i] = os_pixel_darken(fb[i], 0.67f, g_s2_dark[0]);
+            fb[i] = os_pixel_darken(fb[i], keep, g_s2_dark[0]);
         }
 }
 void s2m_clear(uint8_t idx) { os_pixels_fill(fb, idx, (size_t)FB_W * FB_H); }
@@ -11927,7 +11945,7 @@ void s2m_draw(const s2m_item *it, int n, const s2m_cam *cm, int room)
     }
     /* drawn over the picture as it is: the depth cleared, the colours kept */
     const float keep_cy = g_cy; const int keep_vh = g_vh;
-    g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE ? FB_H : 200 * SY;
+    g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE || os_game() == 2 ? FB_H : 200 * SY;
     g_cy = 0.5f * (float)g_vh;
     for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
     g_lanes = 4; g_tie_rule = 1;
@@ -12080,6 +12098,9 @@ static int s2_menu3d(void)
        they are, and shown in the middle of the screen with black rows above and below (s2m_show;
        tall_follow changes only those) */
     g_s2m_band = g_tall / 2; FB_H -= g_tall; g_tall = 0; LAY_MID();
+    /* S2_3DFX's menu fills 480 rows as its race does: places, sprites, pictures and the rooms are
+       stretched from 400, the letters keep their own height */
+    if (os_renderer() && FB_W == 640 && FB_H == 400) { FB_H = 480; g_rally_glide_hud = 1; g_focal_y *= 1.2f; }
     g_clip[3] = FB_H;
     g_s2m_tex = sys_texture(FB_W, FB_H + 2 * g_s2m_band);
     g_s2m_closed = 0; g_s2m_ticks = 0; g_s2m_nmesh = 0; g_s2m_nmlb = 0;
