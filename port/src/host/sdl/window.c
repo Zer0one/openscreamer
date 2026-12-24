@@ -15,15 +15,11 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "host/sdl/keys.h"
-#include "host/sdl/window.h"
 #include "common/glide/gpu_backend.h"
 #include "common/picture.h"
 #include "common/raster.h"
 
 player_input g_player[OS_PLAYERS];       /* what each player's controls keep from step to step */
-
-/* every event loop gets the game controller's buttons as keys (controls.c), and F5 -- the
-   frames a second, on every screen -- is taken here (poll_event) */
 
 /*
  * The backdrop, as the game draws it (0x83a68; 0x83b44 is the same thing
@@ -204,7 +200,7 @@ void fps_toggle(void)
 
 /* every screen's events: F5 turns the frames a second on and off wherever it is pressed, and
    no screen sees it */
-int poll_event(SDL_Event *e)
+static int poll_event(SDL_Event *e)
 {
     for (;;) {
         if (!controls_poll(e)) return 0;
@@ -242,6 +238,16 @@ void host_post_key(int key)
     memset(&ev, 0, sizeof ev);
     ev.type = SDL_KEYDOWN;
     ev.key.keysym.sym = sdl_key_of(key);
+    SDL_PushEvent(&ev);
+}
+
+void host_post_click(int x, int y)
+{
+    SDL_Event ev;
+    memset(&ev, 0, sizeof ev);
+    ev.type = SDL_MOUSEBUTTONDOWN;
+    ev.button.button = SDL_BUTTON_LEFT;
+    ev.button.x = x; ev.button.y = y;
     SDL_PushEvent(&ev);
 }
 

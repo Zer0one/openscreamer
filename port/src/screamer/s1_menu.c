@@ -3,7 +3,7 @@
  * what they say and do is in launcher/launcher_pages.c.
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -11,9 +11,10 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/art.h"
 #include "common/draw.h"
@@ -264,9 +265,9 @@ int menu_run(int *track, int *car)
         { "UPDOW", 2, 0x20, 1 },     /* 0x1d270 ^= 0x20: upside down */
     };
 #define CHEAT_KEY(k) do { \
-        if ((k) >= SDLK_a && (k) <= SDLK_z) { \
+        if ((k) >= 'a' && (k) <= 'z') { \
             int fits = 0; \
-            if (ntyped < 5) typed[ntyped++] = (char)('A' + ((k) - SDLK_a)); \
+            if (ntyped < 5) typed[ntyped++] = (char)('A' + ((k) - 'a')); \
             typed[ntyped] = 0; \
             for (int c_ = 0; c_ < 9; c_++) { \
                 if (strncmp(cheat[c_].word, typed, (size_t)ntyped)) continue; \
@@ -319,21 +320,11 @@ int menu_run(int *track, int *car)
                         memcpy(fb, frozen, FB_BYTES);
                         write_ppm(name);
                     } else {
-                        SDL_Event e;
-                        memset(&e, 0, sizeof e);
-                        e.type = SDL_KEYDOWN;
-                        e.key.keysym.sym = k == 'U' ? SDLK_UP : k == 'D' ? SDLK_DOWN : k == 'L' ? SDLK_LEFT
-                                         : k == 'R' ? SDLK_RIGHT : k == 'E' ? SDLK_RETURN : k == 'X' ? SDLK_ESCAPE
-                                         : (SDL_Keycode)k;
-                        if(k=='C' && getenv("OS_MENU_CLICK")) {
-                            int x,y;
-                            if(sscanf(getenv("OS_MENU_CLICK"),"%d,%d",&x,&y)==2) {
-                                e.type=SDL_MOUSEBUTTONDOWN;
-                                e.button.button=SDL_BUTTON_LEFT;
-                                e.button.x=x;e.button.y=y;
-                            }
-                        }
-                        SDL_PushEvent(&e);
+                        int x, y;
+                        if (k == 'C' && getenv("OS_MENU_CLICK") && sscanf(getenv("OS_MENU_CLICK"), "%d,%d", &x, &y) == 2)
+                            host_post_click(x, y);
+                        else host_post_key(k == 'U' ? OS_KEY_UP : k == 'D' ? OS_KEY_DOWN : k == 'L' ? OS_KEY_LEFT
+                                         : k == 'R' ? OS_KEY_RIGHT : k == 'E' ? OS_KEY_RETURN : k == 'X' ? OS_KEY_ESCAPE : k);
                     }
                 }
             }
@@ -384,8 +375,8 @@ int menu_run(int *track, int *car)
                 memcpy(frozen, fb, 0);
                 fade = keep;
                 host_present(); res_started();
-                SDL_Event ev;
-                while (SDL_PollEvent(&ev)) if (ev.type == SDL_QUIT) { result = 0; fade = 0.0f; }
+                os_event ev;
+                while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) { result = 0; fade = 0.0f; }
                 if (scr_shown != 0) {            /* the still picture is kept undimmed for the next frame */
                     /* frozen was overwritten by MENU_SHOW with the same undimmed picture: nothing to do */
                 }
@@ -427,19 +418,19 @@ int menu_run(int *track, int *car)
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
             host_present(); res_started();
-            SDL_Event ev;
-            while (SDL_PollEvent(&ev)) {
-                if (ev.type == SDL_QUIT) result = 0;
-                if (ev.type != SDL_KEYDOWN) continue;
-                int key = ev.key.keysym.sym;
-                if (key == SDLK_F12) { write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); }
+            os_event ev;
+            while (host_poll(&ev)) {
+                if (ev.type == OS_EVENT_QUIT) result = 0;
+                if (ev.type != OS_EVENT_KEY_DOWN) continue;
+                int key = ev.key;
+                if (key == OS_KEY_F12) { write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); }
                 if (page == 8) {                 /* 0x283f0, 0x284e0 */
                     CHEAT_KEY(key);
-                    if (key == SDLK_UP && rec_sel > 0)   { rec_sel--; snd_play(4); }
-                    if (key == SDLK_DOWN && rec_sel < 4) { rec_sel++; snd_play(4); }
-                    if (key == SDLK_ESCAPE) { page = 7; snd_play(0); }
+                    if (key == OS_KEY_UP && rec_sel > 0)   { rec_sel--; snd_play(4); }
+                    if (key == OS_KEY_DOWN && rec_sel < 4) { rec_sel++; snd_play(4); }
+                    if (key == OS_KEY_ESCAPE) { page = 7; snd_play(0); }
                     /* 0x291f7: ENTER on a total that kept its replay plays it */
-                    if ((key == SDLK_RETURN || key == SDLK_KP_ENTER) && g_save.t[rec_track].rpl[rec_sel]) {
+                    if ((key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER) && g_save.t[rec_track].rpl[rec_sel]) {
                         replay_name(rplfile, sizeof rplfile, rec_track + 1, g_save.t[rec_track].rpl[rec_sel]);
                         if (replay_head_read(rplfile, &rplhead)) {
                             pick[0] = rplhead.track - 1 + (rplhead.reverse ? 6 : 0); pick[1] = rplhead.car;
@@ -452,21 +443,21 @@ int menu_run(int *track, int *car)
                 /* 0x284c1, 0x283d1: UP / DOWN go from letter to letter; 0x28696,
                    0x2882e: LEFT / RIGHT turn the alphabet.  ONE alphabet position
                    serves all three letters, as in the game */
-                if (key == SDLK_UP && name_pos > 0)   { name_pos--; snd_play(5); }
-                if (key == SDLK_DOWN && name_pos < 2) { name_pos++; snd_play(5); }
-                if ((key == SDLK_LEFT || key == SDLK_RIGHT) && g_mc.f < 0.1f) {      /* 0x28819: one step at a time */
-                    name_letter += key == SDLK_RIGHT ? 1 : -1;
+                if (key == OS_KEY_UP && name_pos > 0)   { name_pos--; snd_play(5); }
+                if (key == OS_KEY_DOWN && name_pos < 2) { name_pos++; snd_play(5); }
+                if ((key == OS_KEY_LEFT || key == OS_KEY_RIGHT) && g_mc.f < 0.1f) {      /* 0x28819: one step at a time */
+                    name_letter += key == OS_KEY_RIGHT ? 1 : -1;
                     if (name_letter < 0) name_letter = 25;
                     if (name_letter > 25) name_letter = 0;
                     g_save.name[name_pos] = (char)('A' + name_letter);
                     float a = (float)name_letter * -0.24166098f;       /* the camera walks round to it */
                     ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)name_letter * 0.24166098f);
                 }
-                if (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) {   /* 0x29005 */
+                if (key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER || key == OS_KEY_SPACE) {   /* 0x29005 */
                     save_write();
                     page = next_page; screen = next_screen; snd_play(0);
                 }
-                if (key == SDLK_ESCAPE) { page = name_from; snd_play(0); }         /* 0x282fa: the page it was called from */
+                if (key == OS_KEY_ESCAPE) { page = name_from; snd_play(0); }         /* 0x282fa: the page it was called from */
             }
             continue;
         }
@@ -484,19 +475,19 @@ int menu_run(int *track, int *car)
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
             MENU_SHOW();
             host_present(); res_started();
-            SDL_Event ev;
-            while (SDL_PollEvent(&ev)) {
-                if (ev.type == SDL_QUIT) result = 0;
-                if (ev.type != SDL_KEYDOWN) continue;
-                switch (ev.key.keysym.sym) {
-                case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: {
+            os_event ev;
+            while (host_poll(&ev)) {
+                if (ev.type == OS_EVENT_QUIT) result = 0;
+                if (ev.type != OS_EVENT_KEY_DOWN) continue;
+                switch (ev.key) {
+                case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE: {
                     int what = champ_enter();
                     if (what == 1) { page = -1; screen = 1; snd_play(0); }          /* 0x291ae: the car, before every race */
                     else if (what == 2) page = 0;
                     break;
                 }
-                case SDLK_ESCAPE: page = 0; break;
-                case SDLK_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
+                case OS_KEY_ESCAPE: page = 0; break;
+                case OS_KEY_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
                 default: break;
                 }
             }
@@ -544,30 +535,29 @@ int menu_run(int *track, int *car)
             MENU_SHOW();
             host_present(); res_started();
             launcher_shown(page, sel[page], n);
-            SDL_Event ev;
-            while (SDL_PollEvent(&ev)) {
-                if (ev.type == SDL_QUIT) result = 0;
-                if(ev.type==SDL_MOUSEBUTTONDOWN && ev.button.button==SDL_BUTTON_LEFT &&
+            os_event ev;
+            while (host_poll(&ev)) {
+                if (ev.type == OS_EVENT_QUIT) result = 0;
+                if(ev.type==OS_EVENT_MOUSE_DOWN && ev.button==1 &&
                    launcher_is_page(page)) {
-                    /* SDL_RenderSetLogicalSize already converts mouse coordinates. */
-                    int row=launcher_mouse_row(page,(float)ev.button.y);
+                    int row=launcher_mouse_row(page,(float)ev.y);
                     if(row<0 || row>=n)continue;
-                    sel[page]=row;ev.type=SDL_KEYDOWN;ev.key.keysym.sym=SDLK_RETURN;
+                    sel[page]=row;ev.type=OS_EVENT_KEY_DOWN;ev.key=OS_KEY_RETURN;
                 }
-                if (ev.type != SDL_KEYDOWN) continue;
+                if (ev.type != OS_EVENT_KEY_DOWN) continue;
                 const menu_item *it = &items[sel[page]];
                 idle = 0.0f;
-                CHEAT_KEY(ev.key.keysym.sym);
-                switch (ev.key.keysym.sym) {
+                CHEAT_KEY(ev.key);
+                switch (ev.key) {
                 /* sounds: 1 from line to line (0x283ca); 0 into a page, 3 into a
                    game (0x28b5f, 0x28ba2); 2 for an option and 0 for ESC are the
                    port's reading of 0x28df0 and 0x280ec */
-                case SDLK_UP:   if (sel[page] > 0) { sel[page]--; snd_play(1); net_msg = 0; } break;         /* 0x2848e: no wrap */
-                case SDLK_DOWN: if (sel[page] < n - 1) { sel[page]++; snd_play(1); net_msg = 0; } break;
-                case SDLK_LEFT:
+                case OS_KEY_UP:   if (sel[page] > 0) { sel[page]--; snd_play(1); net_msg = 0; } break;         /* 0x2848e: no wrap */
+                case OS_KEY_DOWN: if (sel[page] < n - 1) { sel[page]++; snd_play(1); net_msg = 0; } break;
+                case OS_KEY_LEFT:
                     if (it->value && it->works) { *it->value = (*it->value + it->max) % (it->max + 1); snd_play(2); }
                     break;
-                case SDLK_RIGHT: case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
+                case OS_KEY_RIGHT: case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
                     if (page == 0 && it->line == 3) net_msg = 1;     /* NETWORK GAME: "NETWORK NOT FOUND" (0x20984 = 2) */
                     if (!it->works) break;
                     snd_play(it->value ? 2 : (page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || page == 1
@@ -591,14 +581,14 @@ int menu_run(int *track, int *car)
                     else if (page == 2) { mode = it->line == 29 ? MODE_CONES : MODE_SLALOM; page = -2; next_page = -1; next_screen = 0; }
                     else if (page == 3) { mode = MODE_ATTACK; resume = it->line == 25; page = -2; next_page = -1; next_screen = 0; }
                     break;
-                case SDLK_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if (launcher_is_page(page)) { if (!launcher_back(&page)) result = 0; }
+                case OS_KEY_ESCAPE: snd_play(0); if (page == 3) page = 2; else if (page == 7) page = 1; else if (launcher_is_page(page)) { if (!launcher_back(&page)) result = 0; }
                                   else if (page != 0) page = 0;
                                   else { result = 0; os_return_to_launcher(); }
                                   break;
-                case SDLK_F11:
+                case OS_KEY_F11:
                     host_full_screen();
                     break;
-                case SDLK_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
+                case OS_KEY_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
                 default: break;
                 }
             }
@@ -643,38 +633,38 @@ int menu_run(int *track, int *car)
         MENU_SHOW();
         host_present(); res_started();
         turn += 0.012f;
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) result = 0;
-            if (ev.type != SDL_KEYDOWN) continue;
+        os_event ev;
+        while (host_poll(&ev)) {
+            if (ev.type == OS_EVENT_QUIT) result = 0;
+            if (ev.type != OS_EVENT_KEY_DOWN) continue;
             int max = screen == 0 ? g_track_max : g_car_max;
-            int key0 = ev.key.keysym.sym;
+            int key0 = ev.key;
             /* 0x28fd5, 0x28255: leaving the track screen, the new track has been seen */
-            if (screen == 0 && (key0 == SDLK_RETURN || key0 == SDLK_KP_ENTER || key0 == SDLK_SPACE || key0 == SDLK_ESCAPE)
+            if (screen == 0 && (key0 == OS_KEY_RETURN || key0 == OS_KEY_KP_ENTER || key0 == OS_KEY_SPACE || key0 == OS_KEY_ESCAPE)
                 && g_save.seen != g_save.level) { g_save.seen = g_save.level; save_write(); }
             CHEAT_KEY(key0);
-            switch (ev.key.keysym.sym) {
+            switch (ev.key) {
             /* 0x2859e .. 0x287cd: not until the camera is most of the way to the last one */
-            case SDLK_LEFT: case SDLK_RIGHT: {
-                int to = pick[screen] + (ev.key.keysym.sym == SDLK_RIGHT ? 1 : -1);
+            case OS_KEY_LEFT: case OS_KEY_RIGHT: {
+                int to = pick[screen] + (ev.key == OS_KEY_RIGHT ? 1 : -1);
                 if (to < 0 || to > max || g_mc.f >= 0.8f) break;
                 pick[screen] = to; snd_play(6);
                 ms_cam_go((float)to * (screen == 0 ? -40000.0f : -4000.0f), g_mc.p1[1], g_mc.p1[2], 0.0f);
                 break;
             }
-            case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
+            case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
                 snd_play(0);
                 if (screen == 0) screen = 1;
                 else if (mode == 2) { pick[0] = champ_stage_at(g_ch.stage).race; g_ch.car = pick[1]; champ_save(); result = 1; }  /* 0x28f22 */
                 else result = 1;
                 break;
             /* 0x2821e: back from the tracks is the name screen */
-            case SDLK_ESCAPE: if (mode == 2) page = 6; else if (screen == 1) screen = 0;
+            case OS_KEY_ESCAPE: if (mode == 2) page = 6; else if (screen == 1) screen = 0;
                               else { page = -2; next_page = -1; next_screen = 0; } break;
-            case SDLK_F11:
+            case OS_KEY_F11:
                 host_full_screen();
                 break;
-            case SDLK_F12: {
+            case OS_KEY_F12: {
                 static int shots = 0;
                 char name[64];
                 snprintf(name, sizeof name, "menu_%03d.ppm", shots++);

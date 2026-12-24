@@ -47,7 +47,8 @@ int  host_picture_place(int window[2], int picture[4]);
 int  host_poll(os_event *event);
 int  host_poll_all(os_event *event);     /* the same with F5 in it: Rally has a camera on that key */
 int  host_closing(void);                /* the window is being closed (the other events wait for host_poll) */
-void host_post_key(int key);            /* as if the key were pressed: the tests' scripts */
+void host_post_key(int key);            /* as if the key were pressed, the left button clicked: the tests' scripts */
+void host_post_click(int x, int y);
 int  host_key_held(int place);          /* is it down now: a key by where it is, not by what it prints */
 int  host_gui_held(void);               /* the Command or Windows key */
 void host_mouse_capture(int on);        /* the pointer is gone, and only its movements come */

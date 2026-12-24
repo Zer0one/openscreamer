@@ -3,15 +3,16 @@
  * championship's report (OS_S2PLAINMENU=1).
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "common/materials.h"
 #include "common/picture.h"
 #include "common/text.h"
@@ -96,12 +97,12 @@ static int s2_champ_report(s2_champ_t *c, char str[][40], int nstr)
         s2_text_centred(178, t_go, 3, 1, -1);
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return -1; }
         s2_menu_show();
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) return -1;
-            if (ev.type != SDL_KEYDOWN) continue;
-            const SDL_Keycode k = ev.key.keysym.sym;
-            if (k != SDLK_RETURN && k != SDLK_KP_ENTER && k != SDLK_SPACE && k != SDLK_UP) continue;   /* (the accelerator too) */
+        os_event ev;
+        while (host_poll(&ev)) {
+            if (ev.type == OS_EVENT_QUIT) return -1;
+            if (ev.type != OS_EVENT_KEY_DOWN) continue;
+            const int k = ev.key;
+            if (k != OS_KEY_RETURN && k != OS_KEY_KP_ENTER && k != OS_KEY_SPACE && k != OS_KEY_UP) continue;   /* (the accelerator too) */
             if (phase == 0 && c->race < races) return 1;
             if (phase == 1) { c->on = 0; return 0; }
             /* the league is over (0x43914): won if the player is first in the list */
@@ -160,22 +161,22 @@ static int s2_customize(char (*str)[40], int nstr, int team, int car, int which)
         }
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return -1; }
         s2_menu_show();
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) return -1;
-            if (ev.type != SDL_KEYDOWN) continue;
-            const SDL_Keycode k = ev.key.keysym.sym;
-            const int step = k == SDLK_LEFT ? -1 : k == SDLK_RIGHT ? 1 : 0;
-            if (k == SDLK_ESCAPE) return 0;
-            if (k == SDLK_UP && sel > 0) sel--;
-            if (k == SDLK_DOWN && sel < 7) sel++;
+        os_event ev;
+        while (host_poll(&ev)) {
+            if (ev.type == OS_EVENT_QUIT) return -1;
+            if (ev.type != OS_EVENT_KEY_DOWN) continue;
+            const int k = ev.key;
+            const int step = k == OS_KEY_LEFT ? -1 : k == OS_KEY_RIGHT ? 1 : 0;
+            if (k == OS_KEY_ESCAPE) return 0;
+            if (k == OS_KEY_UP && sel > 0) sel--;
+            if (k == OS_KEY_DOWN && sel < 7) sel++;
             if (step && sel < 6) {
                 const int at = item_of[sel], top = sel == 2 ? 2 : 4;
                 six[at] += step;
                 if (six[at] < 0) six[at] = 0;
                 if (six[at] > top) six[at] = top;
             }
-            if ((k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) && sel >= 6) {
+            if ((k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) && sel >= 6) {
                 if (sel == 6) { memcpy(g_s2_setup[team][car][which], six, sizeof six); s2_setups_save(); }
                 return 0;
             }
@@ -290,15 +291,15 @@ int s2_menu(void)
         s2_text_centred(40 + NLINE * 18 + 8, "ENTER   START        ESC   QUIT", 3, 3, -1);
         if (getenv("OS_S2MENU_SHOT")) { write_ppm(getenv("OS_S2MENU_SHOT")); printf("saved %s\n", getenv("OS_S2MENU_SHOT")); return 0; }
         s2_menu_show();
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT) return 0;
-            if (ev.type != SDL_KEYDOWN) continue;
-            const SDL_Keycode k = ev.key.keysym.sym;
-            const int at = show[sel], step = k == SDLK_LEFT ? -1 : k == SDLK_RIGHT ? 1 : 0;
-            if (k == SDLK_ESCAPE) { os_return_to_launcher(); return 0; }
-            if (k == SDLK_UP) sel = (sel + NLINE - 1) % NLINE;
-            if (k == SDLK_DOWN) sel = (sel + 1) % NLINE;
+        os_event ev;
+        while (host_poll(&ev)) {
+            if (ev.type == OS_EVENT_QUIT) return 0;
+            if (ev.type != OS_EVENT_KEY_DOWN) continue;
+            const int k = ev.key;
+            const int at = show[sel], step = k == OS_KEY_LEFT ? -1 : k == OS_KEY_RIGHT ? 1 : 0;
+            if (k == OS_KEY_ESCAPE) { os_return_to_launcher(); return 0; }
+            if (k == OS_KEY_UP) sel = (sel + NLINE - 1) % NLINE;
+            if (k == OS_KEY_DOWN) sel = (sel + 1) % NLINE;
             if (step) {
                 if (at == L_TRACK && g == 3) league = (league + step + open_league + 1) % (open_league + 1);
                 else if (at == L_TRACK) v[at] = (v[at] + step + open_tracks) % open_tracks;
@@ -307,11 +308,11 @@ int s2_menu(void)
                 else if ((at == L_COND && g != 0) || (at == L_SKILL && g >= 2) || (at == L_LAPS && (g == 1 || g == 2)) || (at == L_SETUP && !own_setup)) { }
                 else v[at] = (v[at] + step + most[at]) % most[at];
             }
-            if ((k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) && at == L_SETUP && own_setup && v[L_SETUP]) {
+            if ((k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) && at == L_SETUP && own_setup && v[L_SETUP]) {
                 if (s2_customize(str, nstr, v[L_TEAM], v[L_CAR], v[L_SETUP] - 1) < 0) return 0;
                 continue;
             }
-            if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
+            if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
                 char num[16];
                 snprintf(num, sizeof num, "%d", v[L_SETUP]); setenv("OS_S2SETUPNO", num, 1);
                 if (own_setup && v[L_SETUP]) {

@@ -12,8 +12,8 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/raster.h"
 #include "common/sound.h"

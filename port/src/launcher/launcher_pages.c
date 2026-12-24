@@ -11,8 +11,8 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/glide/gpu_backend.h"
 #include "common/view.h"
@@ -98,7 +98,7 @@ int launcher_mouse_row(int page, float my)
         const ms_letter *letter=&g_ml[k];
         float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:4100.0f)-letter->pos[2];
         if(depth<=0)continue;
-        float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*720.0f;
+        float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*(float)HOST_SCREEN_H;
         float distance=fabsf(my-y);
         if(distance<best){best=distance;row=g_ml[k].line;}
     }

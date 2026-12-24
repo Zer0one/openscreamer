@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "common/picture.h"
 #include "common/text.h"
 #include "screamer2/s2_draw.h"

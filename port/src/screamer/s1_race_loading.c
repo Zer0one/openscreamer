@@ -2,15 +2,16 @@
  * s1_race_loading.c - the loading screen before a race.
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "common/art.h"
 #include "common/picture.h"
 #include "common/text.h"
@@ -64,8 +65,8 @@ int loading_show(int track)
         fps_draw();
         show_picture();
         host_present();
-        SDL_Event ev;
-        while (SDL_PollEvent(&ev)) if (ev.type == SDL_QUIT) return 0;
+        os_event ev;
+        while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) return 0;
         SDL_Delay(5);
     } while ((float)(SDL_GetTicks() - t0) < hold * 1000.0f);
     return 1;

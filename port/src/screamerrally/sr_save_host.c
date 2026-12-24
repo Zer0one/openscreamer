@@ -8,9 +8,9 @@
 
 #include "engine/content_profile.h"
 #include "engine/player_input.h"
-#include "host/port.h"
 #include "host/controls.h"
-#include "host/sdl/window.h"
+#include "host/host.h"
+#include "host/port.h"
 #include "common/sound.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_attack.h"

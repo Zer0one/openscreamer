@@ -3,7 +3,7 @@
  * ask here for pictures, texts, rooms, keys and time.
  */
 
-#include <SDL.h>
+#include <SDL_timer.h>
 #include <ctype.h>
 #include <math.h>
 #include <stdint.h>
@@ -13,9 +13,10 @@
 
 #include "engine/content_profile.h"
 #include "engine/key_state.h"
+#include "engine/keys.h"
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
-#include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
@@ -408,35 +409,36 @@ int s2m_show(void)
         sscanf(getenv("OS_S2MSHOT"), "%d,%255s", &at, name);
         if (++f >= at) { write_ppm_of(name, all, FB_H + 2 * g_s2m_band); g_s2m_closed = 1; }
     }
-    static const struct { SDL_Scancode sdl; uint8_t pc; } map[] = {
-        { SDL_SCANCODE_ESCAPE, 0x01 }, { SDL_SCANCODE_RETURN, 0x1c }, { SDL_SCANCODE_KP_ENTER, 0x1c }, { SDL_SCANCODE_SPACE, 0x39 },
-        { SDL_SCANCODE_BACKSPACE, 0x0e }, { SDL_SCANCODE_TAB, 0x0f }, { SDL_SCANCODE_UP, 0x48 }, { SDL_SCANCODE_DOWN, 0x50 },
-        { SDL_SCANCODE_LEFT, 0x4b }, { SDL_SCANCODE_RIGHT, 0x4d }, { SDL_SCANCODE_LSHIFT, 0x2a }, { SDL_SCANCODE_RSHIFT, 0x36 },
-        { SDL_SCANCODE_LCTRL, 0x1d }, { SDL_SCANCODE_RCTRL, 0x1d }, { SDL_SCANCODE_LALT, 0x38 },
-        { SDL_SCANCODE_F1, 0x3b }, { SDL_SCANCODE_F2, 0x3c }, { SDL_SCANCODE_F3, 0x3d }, { SDL_SCANCODE_F4, 0x3e }, { SDL_SCANCODE_F5, 0x3f },
-        { SDL_SCANCODE_F6, 0x40 }, { SDL_SCANCODE_F7, 0x41 }, { SDL_SCANCODE_F8, 0x42 }, { SDL_SCANCODE_F9, 0x43 }, { SDL_SCANCODE_F10, 0x44 },
-        { SDL_SCANCODE_F11, 0x57 }, { SDL_SCANCODE_F12, 0x58 },
+    static const struct { int place; uint8_t pc; } map[] = {
+        { OS_KEY_ESCAPE, 0x01 }, { OS_KEY_RETURN, 0x1c }, { OS_KEY_KP_ENTER, 0x1c }, { OS_KEY_SPACE, 0x39 },
+        { OS_KEY_BACKSPACE, 0x0e }, { OS_KEY_TAB, 0x0f }, { OS_KEY_UP, 0x48 }, { OS_KEY_DOWN, 0x50 },
+        { OS_KEY_LEFT, 0x4b }, { OS_KEY_RIGHT, 0x4d }, { OS_KEY_LSHIFT, 0x2a }, { OS_KEY_RSHIFT, 0x36 },
+        { OS_KEY_LCTRL, 0x1d }, { OS_KEY_RCTRL, 0x1d }, { OS_KEY_LALT, 0x38 },
+        { OS_KEY_F1, 0x3b }, { OS_KEY_F2, 0x3c }, { OS_KEY_F3, 0x3d }, { OS_KEY_F4, 0x3e }, { OS_KEY_F5, 0x3f },
+        { OS_KEY_F6, 0x40 }, { OS_KEY_F7, 0x41 }, { OS_KEY_F8, 0x42 }, { OS_KEY_F9, 0x43 }, { OS_KEY_F10, 0x44 },
+        { OS_KEY_F11, 0x57 }, { OS_KEY_F12, 0x58 },
     };
     static const char rows[3][11] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
     static const uint8_t row_at[3] = { 0x10, 0x1e, 0x2c };
-    /* Preserve a tap even when SDL queues down and up before this poll. */
+    /* Preserve a tap even when down and up are both waiting at this poll. */
     os_keys_begin(&g_s2m_keys);
-    SDL_Event ev;
-    while (SDL_PollEvent(&ev)) {
-        if (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+    os_event ev;
+    while (host_poll(&ev)) {
+        if (ev.type == OS_EVENT_FOCUS_LOST)
             memset(&g_s2m_keys, 0, sizeof g_s2m_keys);
-        if (ev.type == SDL_QUIT) { g_s2m_closed = 1; g_window_closed = 1; }
+        if (ev.type == OS_EVENT_QUIT) { g_s2m_closed = 1; g_window_closed = 1; }
         /* (the controller's START / BACK come as ENTER and ESC, down and up: controls_poll) */
-        if (ev.type != SDL_KEYDOWN && ev.type != SDL_KEYUP) continue;
-        const int down = ev.type == SDL_KEYDOWN;
-        const SDL_Scancode sc = ev.key.keysym.scancode;
-        if (down && sc == SDL_SCANCODE_F12) { write_ppm("menu_shot.ppm"); printf("saved menu_shot.ppm\n"); }
-        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].sdl == sc) os_keys_event(&g_s2m_keys, map[k].pc, down);
-        if (sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_Z) {
-            const char c = (char)('A' + (sc - SDL_SCANCODE_A));
+        if (ev.type != OS_EVENT_KEY_DOWN && ev.type != OS_EVENT_KEY_UP) continue;
+        const int down = ev.type == OS_EVENT_KEY_DOWN;
+        const int at = ev.place;
+        if (down && at == OS_KEY_F12) { write_ppm("menu_shot.ppm"); printf("saved menu_shot.ppm\n"); }
+        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].place == at) os_keys_event(&g_s2m_keys, map[k].pc, down);
+        if (at >= 'a' && at <= 'z') {
+            const char c = (char)('A' + (at - 'a'));
             for (int r = 0; r < 3; r++) { const char *p = strchr(rows[r], c); if (p) os_keys_event(&g_s2m_keys, row_at[r] + (p - rows[r]), down); }
         }
-        if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_0) os_keys_event(&g_s2m_keys, 2 + (sc - SDL_SCANCODE_1), down);
+        if (at >= '1' && at <= '9') os_keys_event(&g_s2m_keys, 2 + (at - '1'), down);
+        if (at == '0') os_keys_event(&g_s2m_keys, 0x0b, down);
     }
     os_keys_read(&g_s2m_keys, g_s2m_key);
     if (getenv("OS_S2MKEYS")) {                       /* a test: OS_S2MKEYS="frame:key,frame:key..." -- a scancode pressed for a frame */

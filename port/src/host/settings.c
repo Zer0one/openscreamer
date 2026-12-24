@@ -8,9 +8,9 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
-#include "host/port.h"
 #include "host/controls.h"
-#include "host/sdl/window.h"
+#include "host/host.h"
+#include "host/port.h"
 #include "host/settings.h"
 #include "common/glide/gpu_backend.h"
 #include "common/picture.h"
