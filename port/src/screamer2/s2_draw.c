@@ -370,9 +370,61 @@ static int g_s2_mirror_have, g_s2_mirror_w, g_s2_mirror_h;
 static os_pixel g_s2_mirror_px[(FB_MAXW / 2) * 100];
 static int32_t g_s2_mirror_frame[FB_MAXW * FB_MAXH];
 
+/*
+ * TWO PLAYERS: THE PICTURE IN TWO HALVES (0x2b873 with the mode's 0x40; the same routine in the
+ * five programs).  The first player's camera and the world, then the screen moved on by half its
+ * rows and the second's, then two black rows.  A half view is the camera's rows halved less 2
+ * (0x12dff with the camera's flag 0x20: 98 of 200, 198 of 400), the eye's line 0.65 of them cut to
+ * a whole number (63, 128); the engine draws one row more than it is told (DOS: rows 0..98 hold
+ * the scene), as Rally's two views (sr_battle_render_views, the same sums).  From inside a car
+ * (view 2) that camera's car is not drawn.  No mirror, no "1ST" over the leader.
+ * The black rows: 99 and 199 of 200; 198 and 398 of 400 -- the rows after them, 199 and 399, are
+ * the track's background colour there (seen in DOS; the 256-colour program) -- and in the 3Dfx
+ * program 198..202 and 398..400 of its 400 rows.
+ */
+static void s2_render_two(const camera *cam, const sky *sk)
+{
+    os_pixel *surface = fb;
+    const int height = FB_H, rows_was = g_vh;
+    const float eye_was = g_cy;
+    const scene_object *const hid = g_hide;
+    const int logical_half = 100 * g_s, half = height / 2, extent = logical_half - 2, eye = (int)(extent * .65);
+    camera second = *cam;
+    {
+        const s2_camera_state *a = &g_s2_cam2_was, *b = &g_s2_cam2_is;
+        float t = g_s2_show_t;
+        if (a->view != b->view || (b->view == 1 && a->shot != b->shot)) t = 1.0f;
+        const float h = s2_angle_between(a->angle[1], b->angle[1], t);
+        second.x = s2_between((float)a->x, (float)b->x, t); second.y = s2_between((float)a->y, (float)b->y, t);
+        second.z = s2_between((float)a->height, (float)b->height, t);
+        second.yaw = atan2f(-cosf(h), sinf(h));
+        second.pitch = s2_half_turn(s2_angle_between(a->angle[0], b->angle[0], t));
+        second.roll = -s2_half_turn(s2_angle_between(a->angle[2], b->angle[2], t));
+    }
+    FB_H = half;
+    g_vh = (extent + 1) * half / logical_half;
+    g_cy = (float)eye * (float)half / (float)logical_half;
+    for (int p = 0; p < 2; p++) {
+        const int view = p ? g_s2_cam2_is.view : g_s2_cam_is.view, car = g_s2_cam_car[p];
+        fb = surface + (size_t)p * (size_t)half * (size_t)FB_W;
+        g_hide = (view == 2 || view == 6) && car >= 0 && car < S2_CARS ? g_s2_obj[car] : NULL;
+        render_frame(p ? &second : cam, sk);
+    }
+    fb = surface; FB_H = height; g_vh = rows_was; g_cy = eye_was; g_hide = hid;
+    for (int y = 0; y < height; y++) {
+        const int row = y * 200 * g_s / height;
+        const int black = g_s == 1 ? row == 99 || row == 199
+                        : os_renderer() ? (row >= 198 && row <= 202) || row >= 398
+                        : row == 198 || row == 398;
+        if (black) os_pixels_fill(fb + (size_t)y * FB_W, os_highcolor() ? os_pixel565(0) : 0, (size_t)FB_W);
+        else if (g_s == 2 && !os_renderer() && (row == 199 || row == 399)) os_pixels_fill(fb + (size_t)y * FB_W, g_ground_colour >= 0 ? (os_pixel)g_ground_colour : 0, (size_t)FB_W);
+    }
+}
+
 void s2_render(const camera *cam, const sky *sk)
 {
     g_s2_mirror_have = 0;
+    if (g_s2_on && s2_two_players()) { s2_render_two(cam, sk); return; }
     if (g_s2_on && g_s2_mirror_on && g_s2_mir_is_ok) {
         const s2_camera_state m = g_s2_mir_is, *b = &g_s2_mir_is, *a = g_s2_mir_was_ok ? &g_s2_mir_was : b;
         const float t = g_s2_show_t;
