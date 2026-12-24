@@ -1,5 +1,7 @@
 # Screamer Rally: revisione della recomp e roadmap di ripristino
 
+> La roadmap attiva è [ROADMAP.md](../../ROADMAP.md). Questo documento resta come riferimento alla data delle singole voci; F5.12, indicato sotto come riaperto, è stato corretto il 23 dicembre 2026.
+
 ## Consegna corrente del 4 dicembre 2026
 
 **Stima di completamento del port standalone macOS ARM64 di Screamer Rally: circa 80%.** Il perimetro di consegna comprende l’avvio dal launcher e il ritorno, presentazioni e menu, tutte le modalità locali incluso Battle a schermo diviso, la simulazione di gara, risultati, salvataggi e replay, input, audio e grafica. Le quattro edizioni software e la 3Dfx appartengono alla stessa consegna. Sono inclusi Metal e OpenGL dove applicabili e i servizi condivisi effettivamente usati da Rally. Sono esclusi LAN, seriale, gli altri giochi e il core Libretro.

@@ -185,6 +185,32 @@ In the China High Scores replay, DOSBox-X captured both rear wheels, two entrant
 
 Evidence: `tools/verify_rally_smoke.py`, `tools/capture_rally_smoke_views.py`, `tools/verify_rally_smoke_views.py`, and `build/verification/rally-f5/smoke-views/{routines,timed}`.
 
+## Course tracking and overlap separation, 24 December
+
+Seven recorded races, one on each circuit, ran in the original under DOSBox-X and in the port. Six ran in STARTL. China ran earlier in STARTH, START65L, START65H and STRT3FX, with identical traces. Opponents drifted on Arizona from update 1,411 and in the Stadium from update 1,747. The handicap depends on the course distance of all cars, so one drifting car moves the others.
+
+The tracker at STARTL 0x146f8 measures the position against three course segments. For these it rounds only the X difference to a float and keeps Y and Z on the x87 stack. The two later branches, 0x14c47 and 0x14ed8, round all three. At the point shared by two segments this decides the nearer one. Each later step measures only the segment it reaches and compares it with the middle distance found at the start (0x14b52). The first forward step takes the third share from an uninitialised stack word. DOS held zero there, or a leftover far above one. The port uses zero. The next forward step reads the X offset saved at 0x14e38. The port follows these rules, and 10,368 cases with the cursor up to four segments away agree exactly in STARTL.
+
+The overlap test at STARTL 0x1d1bc keeps the enlarged X and Y corner offsets, the edge depth and two of the intersection terms on the x87 stack, and multiplies by one reciprocal (0x1dd0b, 0x1e165). Rounding them earlier changed the last bit after a contact. The separation routine now agrees exactly in 2,000 cases on each of the five executables.
+
+All six cars now have the same position, height, heading, speed, laps, finishing update and race time as DOS in all 39,627 updates of the seven races. Private replay version 12 marks the new arithmetic. Version 11 replays keep the previous one: six recorded before the change still end with their stored state checksum.
+
+Evidence: `tools/verify_rally_tracking.py` and `tools/verify_rally_collision_separate.py`, both without tolerance on these values.
+
+## Wall contacts and damage, 24 December
+
+Fourteen more recorded races, two on each circuit, ran in STARTL and in the port with damage on. They use the four teams, the four regular cars and the three levels, at a higher speed and with less care, so that the cars hit walls and each other. They showed three differences.
+
+- **Computer cars against a wall.** Below 30, a car without controls attached (car word 0xb4 is zero) turns back along the road (STARTL 0x2273d). The port applied the player's rules to it. In Sweden an opponent turned the wrong way at update 575. The other cars followed, and the race ended differently.
+- **Speed limit after a contact.** The limit is the length of the previous corner velocity. STARTL 0x1bd62 rounds the squares of Y and Z to floats, not that of X, and 0x1b917 compares the new length before it is rounded.
+- **Damage from a wall.** STARTL 0x229e5 multiplies the unrounded corner speed by the sine, and the share of the damage uses a stored reciprocal.
+
+After the corrections all 84 cars of the fourteen races have the same position, height, speed, laps, finishing update and race time as DOS in every update. The heading is equal too, except for one car on Arizona: one float step (1.2e-7 radians) at update 3,155, after its finish, with no effect on its position. It was not traced further. Two races of three laps, in the Stadium and in Sweden, are equal in all 20,015 updates. The wall routine, its damage and the speed limit now agree exactly on each of the five executables, in 2,000 and 4,000 cases. Car contacts agreed already; their check no longer allows a tolerance. The older wall check always attached controls to the car, so it could not see the first difference. It now covers computer cars at low speed.
+
+These corrections belong to private replay version 12. The six replays of version 11 still end with their stored state checksum.
+
+Evidence: `tools/verify_rally_walls.py`, `tools/verify_rally_body_limit.py` and `tools/verify_rally_collision_sweep.py`.
+
 ## Race backdrop projection, 1 December
 
 The original STARTL, STARTH, START65L and START65H backdrop walkers are at 0x6fae8, 0x6ff18, 0x6a6f8 and 0x6ab08. They use the signed fixed-point pitch, integer heading, viewport centre and physical scanline scale. Doubling the resolution doubles the artwork and the 20-row offset. The pitch contribution stays in physical rows. The last two-row offset also stays in physical rows. The horizontal copy continues into the next source scanline when it crosses column 511. The two high-colour walkers back up the destination before filling the ground.

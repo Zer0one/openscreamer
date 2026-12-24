@@ -1,5 +1,7 @@
 # Screamer 4x4 ARM64 standalone roadmap
 
+> The active roadmap is [ROADMAP.md](../../ROADMAP.md). This record stays as a reference.
+
 Branch `feature/screamer4x4-rea`. The first playable scope is English GOG 1.2 and European CD 1.0 OpenGL on macOS ARM64, one original single-player event, and eventual launch from the existing app. The original Windows x86 executables and assets are the inputs to reverse engineering. Source available for inspection includes the generated C lift, the fork's host adapters and POD's win32hle. The original developers' C/C++ source is unavailable here.
 
 ## Progress at 2026-11-17

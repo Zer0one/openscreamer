@@ -1,5 +1,7 @@
 # Screamer Rally and Screamer 4x4: integration assessment and roadmap
 
+> The active roadmap is [ROADMAP.md](../../ROADMAP.md). This assessment stays as a reference.
+
 Verified locally on 2026-11-15, for the standalone macOS ARM64 fork. This is an
 integration roadmap, not a claim that either additional game runs in OpenScreamer.
 The initial assessment implemented no new game. The follow-ups below record R0–R4 implementation; no Libretro core has been added; the current R4 record includes the Rally launcher entry.

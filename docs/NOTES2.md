@@ -1008,6 +1008,9 @@ rookie). Track 7's shadow shows as a yellowish patch with the H set — to look 
   measured 0.65–0.675 of the rows; a search over both (difference of the blurred scenery) is
   flat between 109–112 and 0.65–0.67, so the eye line stays the code's 0.65 (`OS_EYE`,
   `OS_FOCAL` to try others).
+  **Settled 2026-12-24:** the lens is 128 as Screamer's, but the engine divides by the depth
+  **+ 128** and cuts at depth 0 (S2_3DFX `0xcbce1`, the word at `0x7b8fc`). 112 was the size that
+  sum gives at the measured distance. `lens_set()` in `main.c`.
 - The engine's camera: `0x7e8b4(camera + 0xa64)` → `0x7f270` makes the matrix from the three
   angles through the sine / cosine table at `0xb7480` (8 bytes an angle of 2048: sine, cosine,
   16 bits) and `0x759b8`. Not carried over; the port's own turn-by-heading-then-tilt agrees
@@ -2711,3 +2714,31 @@ depth rejection for foreign objects and opaque texels. Actual-raster tests
 fail on each preceding implementation and pass after the respective fix.
 Expanded S2/Rally menu/race checks, DOSBox-X scope and installed-build evidence
 are recorded in `docs/assessment/SERIES_65K_WINDOW_SEAMS.md`.
+
+### macOS fork: the race picture beside the original — 2026-12-24
+
+Read in S2_3DFX.EXE and START65H.EXE, checked on the pictures of the four DOS programs (England,
+grid, four views). Screamer 2 and Screamer Rally share these services; the Rally code of the port
+answers both games now.
+
+- **Lens:** depth + 128, near cut at 0 (S2-5y).
+- **Backdrop:** the service at `0x7cc48` is Rally's instruction for instruction in all four
+  programs: `rally_software_backdrop()`, and its Glide view in 3Dfx. A wide picture keeps the
+  port's own way.
+- **3Dfx race screens:** 480 rows, a place's row at `(int)(row * 1.2 + .499)`: sprites `0xc16ce`,
+  texts `0xc1bb3`, dark boxes `0xc25ed` (black over the picture at `0x60` of 255). The letters keep
+  their size. `s2_flat_rows()`.
+- **Texts:** one routine (`0xdd5e0`), the space before every letter but the first. The
+  high-resolution programs double the places and a space of 2, and keep the spaces of 1 and -1.
+- **Needles and dashboard:** Rally's needle at the same place (`0x4f2c8`); the inside dashboard's
+  400 rows are brought to 480.
+- **Order in 3Dfx:** by distance less the model's bias, moving things 300 nearer (`0x83c2b`),
+  equal ones in the order of the list.
+- **Shadow in software:** the texture is stepped evenly along the screen, by the column writers,
+  which keeps the dark middle longer.
+- **Smoke:** the side a puff goes to (`0x204af`) and the sparks (`0x2aeb9`) use the program's
+  clock of hundredths. It never moved in the port's race, so every puff went to one side. It now
+  goes by the race's own frames, so that a replay finds the same. A puff nearer than a car by the
+  order above is drawn over it in software too.
+- **CD player in the pause:** the screen is darkened twice and the pause list is not drawn.
+- **As in the original:** cyan edges on Finland's trees in 3Dfx (the colour key, filtered).
