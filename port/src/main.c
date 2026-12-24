@@ -6199,6 +6199,17 @@ static void swoop_done(void)
         g_swoop.on = 0;
 }
 
+/* the change starts: what is left between the two cameras */
+static void swoop_start(const camera *from, const camera *now)
+{
+    g_swoop.x = from->x - now->x; g_swoop.y = from->y - now->y; g_swoop.z = from->z - now->z;
+    g_swoop.yaw   = wrap_pi(from->yaw - now->yaw);
+    g_swoop.pitch = wrap_pi(from->pitch - now->pitch);
+    g_swoop.roll  = wrap_pi(from->roll - now->roll);
+    g_swoop.on = 1;
+    swoop_done();                      /* nothing to fly across?  then it is over */
+}
+
 /* choose a view: remember where the camera was so it can fly across */
 static void view_change(int to)
 {
@@ -6219,12 +6230,7 @@ static void view_change(int to)
     g_chase.init = 0;
     chase_step();                      /* the new view's camera, settled */
     view_pose(&now);
-    g_swoop.x = from->x - now.x; g_swoop.y = from->y - now.y; g_swoop.z = from->z - now.z;
-    g_swoop.yaw   = wrap_pi(from->yaw - now.yaw);
-    g_swoop.pitch = wrap_pi(from->pitch - now.pitch);
-    g_swoop.roll  = wrap_pi(from->roll - now.roll);
-    g_swoop.on = 1;
-    swoop_done();                      /* nothing to fly across?  then it is over */
+    swoop_start(from, &now);
     if (getenv("OS_SWOOPDBG"))
         printf("swoop: from (%.0f %.0f %.0f) yaw %.2f  to (%.0f %.0f %.0f) yaw %.2f  car (%.0f %.0f %.0f)\n",
                from->x, from->y, from->z, from->yaw, now.x, now.y, now.z, now.yaw,
@@ -6717,6 +6723,7 @@ static void race_restart(const path *r)
     g_clock_on = g_time_out = g_finished = g_race_on = 0;
     g_final_rank = g_game_over = 0;
     g_contact.ready = 0;
+    g_swoop.on = 0;
     if (getenv("OS_LAPS") && atoi(getenv("OS_LAPS")) > 0) g_total_laps = atoi(getenv("OS_LAPS"));
     if (g_mode != 1) g_total_laps = 1;
     attack_restart();
@@ -8418,7 +8425,7 @@ static void hud_draw(int instruments)
     LAY_TOP();
     if (g_have_implet) pkc_draw(g_implet);
     LAY_BOT();
-    if (instruments && g_views[g_view].cockpit) {
+    if (instruments == 1 && g_views[g_view].cockpit) {
         cockpit_draw();
         if (g_have_dash) {
             dash_needle(g_dash[2], g_dash[3], g_dash[0], g_needle_speed, 255);
@@ -13489,7 +13496,7 @@ static int session(int argc, char **argv)
                     g_rpl_view = (g_rpl_view + 2) % (PLAYER_VIEWS + 1) - 1;
                     if (g_rpl_view >= 0) view_change(g_rpl_view);
                 }
-                else if (mode == DRIVE) {
+                else if (mode == DRIVE && !g_swoop.on) {              /* 0x19b5f: no other view until this one is reached */
                     int to = (g_view + 1) % PLAYER_VIEWS;
                     if (to == 1 && (g_cheat & 0x20)) to = 2;         /* 0x19b9e: no cockpit upside down */
                     view_change(to);
@@ -13498,7 +13505,7 @@ static int session(int argc, char **argv)
                 break;
             case SDLK_F5: fps_toggle(); break;
             case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4:
-                if (mode == DRIVE) view_change((ev.key.keysym.sym - SDLK_F1) % PLAYER_VIEWS);
+                if (mode == DRIVE && !g_swoop.on) view_change((ev.key.keysym.sym - SDLK_F1) % PLAYER_VIEWS);
                 if (g_s2_on) s2_view(g_s2_views[g_s2_view = (int)(ev.key.keysym.sym - SDLK_F1)]);
                 break;
             case SDLK_k:
@@ -13781,9 +13788,20 @@ static int session(int argc, char **argv)
             }
             chase_camera(&cam);
             if (g_intro && g_in.cam_ok) { cam = g_in.view; g_hide = g_pobj; g_vh = FB_H; }
-            /* the race is over: the game's trackside camera, the car in view */
-            if ((g_finished || g_game_over || (g_replay && g_rpl_view < 0)) && !getenv("OS_NOTRACKSIDE")
-                && trackside_camera(&cam)) {
+            /* the race is over: the game's trackside camera, the car in view.  The camera flies there
+               from the view in use, as for any other change (0x19c04); a replay cuts to it (0x19cbe) */
+            static int beside;
+            camera side;
+            if (!((g_finished || g_game_over || (g_replay && g_rpl_view < 0)) && !getenv("OS_NOTRACKSIDE")
+                && trackside_camera(&side))) beside = 0;
+            else {
+                if (!beside && !g_replay) { camera from; view_pose(&from); swoop_start(&from, &side); }
+                beside = 1;
+                cam = side;
+                if (g_swoop.on && !g_replay) {
+                    cam.x += g_swoop.x; cam.y += g_swoop.y; cam.z += g_swoop.z;
+                    cam.yaw += g_swoop.yaw; cam.pitch += g_swoop.pitch; cam.roll += g_swoop.roll;
+                }
                 g_hide = NULL;
                 g_vh = FB_H;                    /* row 3 is a full-height view */
                 g_cy = 0.65f * FB_H;
@@ -13904,7 +13922,9 @@ static int session(int argc, char **argv)
             }
         }
         else if (mode == DRIVE && !overhead && !getenv("OS_NOHUD"))
-            hud_draw(!g_swoop.on && !(g_finished || g_game_over));
+            /* 0x19c23, 0x1a11c: the instruments of the outside views stay on while the camera flies,
+               the dashboard waits until it is there; the trackside view has neither */
+            hud_draw(g_swoop.on ? 2 : !(g_finished || g_game_over));
         else if (mode == RIDE && g_s2_on && (s2_mode & 0x80))
             { s2_flat_rows(s2_attract_draw, paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
         else if (mode == RIDE && g_s2_on && !overhead && !getenv("OS_NOHUD"))
