@@ -16,7 +16,7 @@ int main(void)
         memset(pixels,indices[k],sizeof pixels);m.palette[indices[k]]=0xf800;
         os_pixels_fill(fb,os_pixel565(0x001f),320*200);
         memset(zb,0,320*200*sizeof *zb);memset(idb,0xff,320*200*sizeof *idb);
-        raster_job(&j,ROWS_ALL,1);
+        raster_job(&j,ROWS_ALL);
         unsigned at=321;
         if(fb[at]!=os_pixel565(expected[k])) {
             fprintf(stderr,"routine 256 index %u: got %05x expected %05x\n",
@@ -39,7 +39,7 @@ int main(void)
         os_pixels_fill(fb, os_pixel565(0x001f), 320 * 200);
         memset(zb, 0, 320 * 200 * sizeof *zb);
         memset(idb, 0xff, 320 * 200 * sizeof *idb);
-        raster_job(&j, ROWS_ALL, 1);
+        raster_job(&j, ROWS_ALL);
         if (fb[321] != os_pixel565(want)) {
             fprintf(stderr, "depth palette, index %u: got %05x expected %05x\n",
                     idx, (unsigned)fb[321], (unsigned)os_pixel565(want));
@@ -58,7 +58,7 @@ int main(void)
         g_obj_painter[0].layered=cases[k].layered;
         os_pixels_fill(fb,os_pixel565(0x001f),320*200);
         for(int i=0;i<320*200;i++){zb[i]=1;idb[i]=(int16_t)cases[k].owner;}
-        raster_job(&j,ROWS_ALL,1);
+        raster_job(&j,ROWS_ALL);
         if(fb[321]!=os_pixel565(cases[k].colour) || zb[321]!=1 || idb[321]!=cases[k].owner) {
             fprintf(stderr,"glass ownership case %u: got %05x expected %05x\n",
                 k,(unsigned)fb[321],(unsigned)os_pixel565(cases[k].colour));return 3;
