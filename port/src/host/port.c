@@ -69,6 +69,7 @@ typedef struct {
     int    packed;                      /* the data directory is a copy of the GAME, with its DATA and GFX folders */
     int    game;                        /* 1 = Screamer, 2 = Screamer 2 */
     int colors, renderer, backend, backend_cli, backend_selected;               /* persistent selection; no frontend types */
+    os_options options;                 /* the root of the options' table (engine/options.h) */
     int    both;                        /* both games were found and none was asked for */
     char   found[4][800];
     char   other[800];                  /* (then the other game's folder: os_select_game) */
@@ -296,9 +297,9 @@ static FILE *packed_open(const char *rel)
             free(buf);
             return NULL;
         }
-        if (getenv("OS_PACKDUMP")) {             /* testing: write what was read out of the container */
+        if (os_option("OS_PACKDUMP")) {             /* testing: write what was read out of the container */
             char dn[900], fn[1000];
-            snprintf(dn, sizeof dn, "%s/%s", getenv("OS_PACKDUMP"), cname);
+            snprintf(dn, sizeof dn, "%s/%s", os_option("OS_PACKDUMP"), cname);
             mkdir(dn, 0755);
             snprintf(fn, sizeof fn, "%s/%s", dn, nm);
             FILE *o = fopen(fn, "wb");
@@ -642,6 +643,30 @@ static int which_game(const char *dir)
     return 0;
 }
 
+/* The options of the run, from the environment as the program finds it: every variable that
+   begins with OS_ or OPENSCREAMER_.  From here on the environment is not asked for them. */
+#ifdef _WIN32
+#define os_environ _environ
+#else
+extern char **environ;
+#define os_environ environ
+#endif
+static void options_from_environment(void)
+{
+    os_options_begin(&K->options);
+    for (char **e = os_environ; e && *e; e++) {
+        const char *eq = strchr(*e, '=');
+        char name[128];
+        if (!eq || (strncmp(*e, "OS_", 3) && strncmp(*e, "OPENSCREAMER_", 13)) || (size_t)(eq - *e) >= sizeof name) continue;
+        memcpy(name, *e, (size_t)(eq - *e));
+        name[eq - *e] = 0;
+        os_option_set(name, eq + 1);
+    }
+}
+
+/* an option, asked now: of the table, or of the environment by a part that runs without os_init */
+const char *os_option_now(const char *name) { return K ? os_option(name) : getenv(name); }
+
 void os_init(int argc, char **argv)
 {
 #ifdef _WIN32
@@ -657,8 +682,9 @@ void os_init(int argc, char **argv)
         }
     K = calloc(1, sizeof *K);
     if (!K) exit(1);
-    const char *data = getenv("OPENSCREAMER_DATA"), *home = getenv("OPENSCREAMER_HOME");
-    int game = getenv("OPENSCREAMER_GAME") ? atoi(getenv("OPENSCREAMER_GAME")) : 0;    /* 0: whichever is found */
+    options_from_environment();
+    const char *data = os_option("OPENSCREAMER_DATA"), *home = os_option("OPENSCREAMER_HOME");
+    int game = os_option("OPENSCREAMER_GAME") ? atoi(os_option("OPENSCREAMER_GAME")) : 0;    /* 0: whichever is found */
     K->backend = os_gpu_backend_available(OS_BACKEND_METAL) ? OS_BACKEND_METAL : OS_BACKEND_DEFAULT;
     K->argv[K->argc++] = argv[0];
     for (int i = 1; i < argc && K->argc < 15; i++) {
@@ -683,7 +709,7 @@ void os_init(int argc, char **argv)
             if (K->renderer) K->colors = 1;
         }
         else if (!strcmp(argv[i], "-game") && i + 1 < argc) game = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "-res") && i + 1 < argc) { i++; if (!strcmp(argv[i], "high") || !strcmp(argv[i], "low")) setenv("OS_RES", argv[i], 1); }
+        else if (!strcmp(argv[i], "-res") && i + 1 < argc) { i++; if (!strcmp(argv[i], "high") || !strcmp(argv[i], "low")) os_option_set("OS_RES", argv[i]); }
         else K->argv[K->argc++] = argv[i];
     }
     char exe[PATH_MAX] = "";
@@ -1067,7 +1093,7 @@ void os_state_restore(void)
 #endif
 }
 
-/* ---- the environment, remembered (port.h) ---- */
+/* ---- the options, remembered by the place that asks (port.h) ---- */
 
 #define ENV_SLOTS 1024
 static struct { const char *name; const char *value; unsigned age; } env_slot[ENV_SLOTS];
@@ -1080,22 +1106,26 @@ const char *os_getenv(const char *name)
         if (env_slot[at].name == name && env_slot[at].age == env_age) return env_slot[at].value;
         if (env_slot[at].name == name || !env_slot[at].name || env_slot[at].age != env_age) {
             env_slot[at].name = name;
-            env_slot[at].value = getenv(name);
+            env_slot[at].value = os_option_now(name);
             env_slot[at].age = env_age;
             return env_slot[at].value;
         }
     }
-    return getenv(name);
+    return os_option_now(name);
 }
 
 int os_setenv(const char *name, const char *value, int overwrite)
 {
     env_age++;
-    return setenv(name, value, overwrite);
+    if (!K) return setenv(name, value, overwrite);
+    if (overwrite || !os_option(name)) os_option_set(name, value);
+    return 0;
 }
 
 int os_unsetenv(const char *name)
 {
     env_age++;
-    return unsetenv(name);
+    if (!K) return unsetenv(name);
+    os_option_set(name, NULL);
+    return 0;
 }

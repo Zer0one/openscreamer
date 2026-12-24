@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "engine/content_profile.h"
+#include "engine/options.h"
 
 /*
  * PATHS.  The code names its files as it always has -- "build/dec/..." for
@@ -79,13 +80,19 @@ void os_slot_set(int id, void *p);
 
 
 /*
- * The environment is asked a thousand times a picture (every OS_... switch,
- * where it is used), and each asking is a search through all of it: on a slow
- * processor that is a millisecond.  An answer is remembered per place that
- * asks -- by the address of the name it asks with, so only for names written
- * into the program -- until something is set or unset.
+ * THE OPTIONS.  The code asks for its switches with getenv and sets what one part tells the
+ * next with setenv, as it always has; here those become the program's own table of options
+ * (engine/options.h), filled once from the environment at the start (os_init).  Nothing the
+ * program sets reaches the process around it, and what is not an option of the program (HOME,
+ * SDL's own variables) is not in the table.  A part of the program linked into a check that
+ * never starts it (no os_init) has no table: there the three are the environment's, as before.
+ *
+ * The table is asked a thousand times a picture (every OS_... switch, where it is used).  An
+ * answer is remembered per place that asks -- by the address of the name it asks with, so
+ * only for names written into the program -- until something is set or unset.
  */
 const char *os_getenv(const char *name);
+const char *os_option_now(const char *name);           /* (a name not written into the program) */
 int  os_setenv(const char *name, const char *value, int overwrite);
 int  os_unsetenv(const char *name);
 
@@ -97,7 +104,7 @@ int  os_unsetenv(const char *name);
 #endif
 
 #ifndef OS_PORT_IMPL
-#define getenv(n)        ((char *)(__builtin_constant_p(n) ? os_getenv(n) : (getenv)(n)))
+#define getenv(n)        ((char *)(__builtin_constant_p(n) ? os_getenv(n) : os_option_now(n)))
 #define setenv(n, v, o)  os_setenv(n, v, o)
 #define unsetenv(n)      os_unsetenv(n)
 #define fopen(p, m)    os_fopen(p, m)

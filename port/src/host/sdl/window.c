@@ -75,7 +75,7 @@ int host_memory_mb(void)
 /* SDL's "dummy" screen */
 int host_no_screen_asked(void)
 {
-    const char *driver = getenv("SDL_VIDEODRIVER");
+    const char *driver = (getenv)("SDL_VIDEODRIVER");     /* (SDL's own variable, not an option of the program) */
     return driver && !strcmp(driver, "dummy");
 }
 

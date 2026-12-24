@@ -93,6 +93,7 @@ set(OS_SOURCES
   src/common/fmchip.c
   src/common/nuked/opl3.c
   src/host/port.c
+  src/engine/options.c
   src/host/sdl/controls.c
   src/host/sdl/keys.c
   src/screamer2/s2_sim.c
@@ -255,7 +256,7 @@ set_source_files_properties(src/screamerrally/sr_sim_car.c src/screamerrally/sr_
 option(OS_PLATFORM_TESTS "Build Darwin platform regression checks" OFF)
 if(OS_PLATFORM_TESTS AND APPLE)
   enable_testing()
-  add_executable(os_macos_platform_test tests/macos_platform.c src/common/glide/render_3dfx_stub.c)
+  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/common/glide/render_3dfx_stub.c)
   target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)
   add_dependencies(os_macos_platform_test os_version)

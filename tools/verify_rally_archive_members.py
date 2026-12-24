@@ -130,7 +130,7 @@ int main(int argc,char **argv){
     }
     return ferror(stdout);
 }'''
-    subprocess.run(['cc','-O2','-Wl,-dead_strip','-Iport/src','-Ibuild/macos-arm64','-x','c','-','-o',exe],
+    subprocess.run(['cc','-O2','-Wl,-dead_strip','-Iport/src','-Ibuild/macos-arm64','-x','c','-','port/src/engine/options.c','-o',exe],
                    input=c,text=True,check=True)
     return exe
 
