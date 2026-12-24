@@ -10637,7 +10637,7 @@ static int menu_run(int *track, int *car)
     save_load();
     /* OS_UNLOCK=1: everything open, for testing (not saved) */
     int unlock = getenv("OS_UNLOCK") != NULL;
-    int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, rec_track = 0, rec_sel = 0;
+    int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, name_from = 0, rec_track = 0, rec_sel = 0;
     /* the options: as the settings file has them, or as the race just left hands them back */
     g_opt_detail = g_cfg.detail;
 #ifdef MISTER_HYBRID
@@ -10912,7 +10912,7 @@ static int menu_run(int *track, int *car)
                     save_write();
                     page = next_page; screen = next_screen; snd_play(0);
                 }
-                if (key == SDLK_ESCAPE) { page = 0; snd_play(0); }
+                if (key == SDLK_ESCAPE) { page = name_from; snd_play(0); }         /* 0x282fa: the page it was called from */
             }
             continue;
         }
@@ -10939,7 +10939,7 @@ static int menu_run(int *track, int *car)
                 switch (ev.key.keysym.sym) {
                 case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: {
                     int what = champ_enter();
-                    if (what == 1) { pick[0] = champ_stage_at(g_ch.stage).race; pick[1] = g_ch.car; result = 1; }
+                    if (what == 1) { page = -1; screen = 1; snd_play(0); }          /* 0x291ae: the car, before every race */
                     else if (what == 2) page = 0;
                     break;
                 }
@@ -11089,11 +11089,11 @@ static int menu_run(int *track, int *car)
                     else if (page == 7) { rec_track = it->line - 31; rec_sel = 0; page = 8; }   /* 0x2c844 */
                     /* every game starts with ENTER YOUR NAME, which then goes on
                        to the screen put aside at 0x1d234 (0x28b80 .. 0x28cba) */
-                    else if (page == 0 && it->line == 0) { mode = 1; page = -2; next_page = -1; next_screen = 0; }
+                    else if ((name_from = page) == 0 && it->line == 0) { mode = 1; page = -2; next_page = -1; next_screen = 0; }
                     else if (page == 0 && it->line == 1) page = 5;
                     else if (page == 0 && it->line == 2) page = 2;
-                    else if (page == 5 && it->line == 24) {            /* NEW: choose the car first (0x28c6b) */
-                        champ_new(); mode = 2; page = -2; next_page = -1; next_screen = 1;
+                    else if (page == 5 && it->line == 24) {            /* NEW (0x28c6b): the name, the welcome, the car */
+                        champ_new(); mode = 2; page = -2; next_page = 6;
                     } else if (page == 5) {                            /* RESUME: the screen before the last race (0x28c9e) */
                         champ_load(); g_ch.stage = g_ch.prev; mode = 2; page = -2; next_page = 6;
                     }
@@ -11179,11 +11179,11 @@ static int menu_run(int *track, int *car)
             case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
                 snd_play(0);
                 if (screen == 0) screen = 1;
-                else if (mode == 2) { g_ch.car = pick[1]; champ_save(); page = 6; }
+                else if (mode == 2) { pick[0] = champ_stage_at(g_ch.stage).race; g_ch.car = pick[1]; champ_save(); result = 1; }  /* 0x28f22 */
                 else result = 1;
                 break;
             /* 0x2821e: back from the tracks is the name screen */
-            case SDLK_ESCAPE: if (mode == 2) { page = 0; screen = 0; } else if (screen == 1) screen = 0;
+            case SDLK_ESCAPE: if (mode == 2) page = 6; else if (screen == 1) screen = 0;
                               else { page = -2; next_page = -1; next_screen = 0; } break;
             case SDLK_F11:
                 SDL_SetWindowFullscreen(win, (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP)

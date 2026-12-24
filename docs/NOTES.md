@@ -1715,7 +1715,8 @@ current stage `0x203d8`, the one to return to `0x203dc`. It is perfectly regular
 the first three (bullet league: win), not run out of time, and after race 6 have 42 /
 46 / 50 / 54; `0x29acc` also fails you as soon as the target is out of reach with wins
 in what is left. RESUME (`0x28c9e`) goes back to the text screen before the race that
-was lost; NEW (`0x28c6b`) = car selection, then stage 0. A race left with ESC records
+was lost; NEW (`0x28c6b`) = the name, stage 0, then the car, which is asked before EVERY race
+(corrected on 2026-12-24, §33). A race left with ESC records
 nothing. Texts = the `#`-separated blocks of `CHAMP.TXT` (0–3 column heads, 4 QUALIFY,
 5 TOTAL SCORE, 6–9 league names, 10–13 welcome, 14–16 congratulations, 17 prepare,
 18 champion, 19 loser); screen layout numbers are in `champ_draw()`.
