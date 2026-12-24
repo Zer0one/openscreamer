@@ -30,6 +30,7 @@
 #include "engine/render_format.h"
 #include "host/port.h"
 #include "host/sdl/controls.h"
+#include "host/sdl/frame.h"
 #include "host/sdl/window.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
@@ -713,15 +714,9 @@ static int session(int argc, char **argv)
     float overhead_height = 12000.0f;
     path_at(r, t, cam_height, &cam);
 
-    Uint64 last = SDL_GetPerformanceCounter();
-    const double tick = 1.0 / (double)SDL_GetPerformanceFrequency();
+    frame_clock();
     while (running) {
-        /* (the frame's time from the fine clock: in whole milliseconds a 180 Hz screen's
-           frames are 5 and 6 by turns) */
-        const Uint64 frame_began = SDL_GetPerformanceCounter();
-        float dt = (float)((double)(frame_began - last) * tick);
-        last = frame_began;
-        if (dt > 0.1f) dt = 0.1f;
+        float dt = frame_time();
 
         int new_mode = -1, jump = 0, hop = 0;
         /*
@@ -752,11 +747,7 @@ static int session(int argc, char **argv)
             if (vc_now++ == vc_frame) view_change(vc_view);
         }
         if (ddemo) dt = 1.0f / 50.0f;
-        /* OS_BENCH=1: time stands still -- the same picture (the grid) over and
-           over, for measuring how long a picture takes */
-        { static int bench = -1, pictures; if (bench < 0) bench = getenv("OS_BENCH") ? atoi(getenv("OS_BENCH")) : 0;
-          if (bench && ++pictures >= bench) { dt = 0.0f; g_fade_in = 1.0f; }      /* (OS_BENCH=n: from the n-th picture on, */
-          else if (bench) dt = 1.0f / 60.0f; }                                       /*  each before it 1/60 s: the same place every time) */
+        dt = frame_bench(dt, &g_fade_in);
         if (demo) {
             dt = 1.0f / 60.0f;
             if (demo_frame == 0) new_mode = WALK;
@@ -939,8 +930,7 @@ static int session(int argc, char **argv)
                 break;
             case SDLK_F11: {
                 if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in Screamer 2's replay the game's: the next car, 0x2d7c0) */
-                Uint32 fs = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
-                SDL_SetWindowFullscreen(win, fs ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+                frame_full_screen(win);
                 break;
             }
             case SDLK_F12: {
@@ -1278,8 +1268,7 @@ static int session(int argc, char **argv)
         }
 
         {
-            static int tick = 0;
-            if ((tick++ % 6) == 0) {
+            if (frame_title_turn()) {
                 int at = (mode == RIDE) ? (int)t : path_nearest(r, cam.x, cam.y);
                 char title[160];
                 if (g_s2_on && !g_dev)
@@ -1356,12 +1345,7 @@ static int session(int argc, char **argv)
         }
         if (g_cd.on) cd_draw(dt);
         if (getenv("OS_CYCLETEST")) { static int frames; if (++frames > 90) running = 0; }
-        if (!g_intro && !g_cd.on && g_fade_in < 1.0f) {
-            g_fade_in += dt * 2.0f;
-            if (g_fade_in > 1.0f) g_fade_in = 1.0f;
-            g_show_fade = g_fade_in;                     /* (the palette's, as the picture is shown) */
-            volumes_apply(g_fade_in);
-        }
+        if (!g_intro && !g_cd.on) frame_fade_in(&g_fade_in, dt);
         if (g_s2_on) rumble_show(!s2_replaying() && !(s2_mode & 0x80) && !g_s2_feel_finished && !g_s2_pz.on);   /* (Screamer 2's: s2_rumble_step) */
         else rumble_show(!g_replay && !g_intro && !g_finished && !g_game_over && !g_dialog && !g_cd.on);
         fps_draw();
@@ -1407,44 +1391,8 @@ static int session(int argc, char **argv)
                        cam.z - feet);
             if (demo_frame++ >= demo) { write_ppm("demo.ppm"); break; }
         }
-        if (getenv("OS_SHOTAT")) {           /* a test: OS_SHOTAT=<picture>,<file>: that picture as shown, HUD and all, and the end */
-            static int n_;
-            int at_ = 0; char f_[256] = "shot.ppm";
-            sscanf(getenv("OS_SHOTAT"), "%d,%255s", &at_, f_);
-            if (++n_ >= at_) { write_ppm(f_); g_window_closed = 1; running = 0; }
-        }
-        if (getenv("OS_SHOTEVERY")) {        /* a test: OS_SHOTEVERY=<n>,<prefix>: every n-th picture as <prefix>_NNNNN.ppm, going on */
-            static int n_;
-            int every_ = 0; char p_[200] = "shot", f_[256];
-            sscanf(getenv("OS_SHOTEVERY"), "%d,%199s", &every_, p_);
-            if (every_ > 0 && ++n_ % every_ == 0) { snprintf(f_, sizeof f_, "%s_%05d.ppm", p_, n_); write_ppm(f_); }
-        }
-        show_picture(tex);
-        const double worked = (double)(SDL_GetPerformanceCounter() - frame_began) * tick;
-        SDL_RenderClear(ren);
-        SDL_RenderCopy(ren, tex, NULL, NULL);
-        SDL_RenderPresent(ren); res_started();
-        /* no vsync (software renderer, some drivers)?  do not spin flat out.  (This was "under
-           4 ms: wait 8", made with 60 Hz screens in mind: on a 180 Hz one a frame is 5.6 ms
-           and any that came back a little early was made to miss the next one or two -- the
-           rate swung between 180 and 90 with nothing going on.) */
-        const double whole = (double)(SDL_GetPerformanceCounter() - frame_began) * tick;
-        if (whole < 0.002) SDL_Delay(2);
-        {   /* OS_FRAMELOG=1: once a second, how many frames, and how long the port's own work
-               on one took (mean and longest), without the wait for the screen */
-            static int on = -1, n, slow; static double sum, worst, since;
-            if (on < 0) on = getenv("OS_FRAMELOG") != NULL;
-            if (on) {
-                n++; sum += worked; if (worked > worst) worst = worked;
-                if (whole < 0.002) slow++;
-                since += (double)(SDL_GetPerformanceCounter() - frame_began) * tick;
-                if (since >= 1.0) {
-                    printf("frames %d in %.2f s; the port's work on one: mean %.2f ms, longest %.2f ms; %d came back in under 2 ms\n", n, since, sum / n * 1000.0, worst * 1000.0, slow);
-                    fflush(stdout);
-                    n = slow = 0; sum = worst = since = 0.0;
-                }
-            }
-        }
+        if (frame_shots()) running = 0;
+        frame_show(tex, ren);
     }
 
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
@@ -1456,20 +1404,7 @@ static int session(int argc, char **argv)
     }
     if (records_ok) records_enter(track);        /* 0x2a1a8, 0x28f42 */
     if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO") && !shot) {      /* 0x21d8c */
-        Uint32 t0 = SDL_GetTicks();
-        {
-            for (;;) {
-                float f = 1.0f - (float)(SDL_GetTicks() - t0) / 500.0f;
-                if (f <= 0.0f) break;
-                g_show_fade = f;                         /* (the palette's: the picture stands as it is) */
-                volumes_apply(f);
-                show_picture(tex);
-                SDL_RenderClear(ren);
-                SDL_RenderCopy(ren, tex, NULL, NULL);
-                SDL_RenderPresent(ren);
-                SDL_PumpEvents();
-            }
-        }
+        frame_fade_out(tex, ren);
     }
     SDL_SetRelativeMouseMode(SDL_FALSE);
     /* (the window stays for the next part) */
