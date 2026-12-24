@@ -39,6 +39,7 @@ def input_build(build,tmp):
                 SDL_PushEvent(&event);
             }'''
     tree.replace(anchor,replacement)
+    tree.prepend(replacement,'#include <SDL.h>\n')
     return tree.link(build)
 
 

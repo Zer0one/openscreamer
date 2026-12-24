@@ -13,7 +13,7 @@ file_groups={
     'codec and FM device implementation':('common/third_party/dr_mp3.h','common/third_party/dr_wav.h','common/third_party/stb_vorbis.c','common/nuked/opl3.c','common/fmchip.c'),
     'standalone filesystem, content or configuration':('host/port.c','engine/content_profile.h'),
     'audio event, mixing and transport contract':('common/sound.c','common/cdaudio.c','common/music.c'),
-    'input sampling and player bindings':('host/sdl/controls.c',),
+    'input sampling and player bindings':('host/sdl/controls.c','host/sdl/keys.c'),
     'render backend and GPU state contract':('common/glide/glide_metal.m','common/glide/glide_opengl.c','common/glide/render_3dfx.c','common/glide/glide_gpu.c'),
     'geometry, transform and resource contract':('common/scene.c','common/scene.h','common/unr.c','common/mesh.c','common/mesh.h'),
     'pixel and reflection contract':('engine/render_format.h','common/reflection_uv.h','common/series/shadow.h'),
@@ -23,9 +23,9 @@ file_groups={
 main_groups={
     'track materials and scene resources':'rally_load_visibility car_ground fade_for lane_work lanes_done layer_wanted mesh_rebase mlb_add mlb_load mlb_read over_ground pal_darker pal_load pal_near path_at path_build path_drape place s2_track_data sky_load sky_ready surface_pick surface_z track_under under_index',
     'reflection, camera and geometry contract':'place_scene_shadow rally_block_view_axes rally_reflection_slide rally_reject_near_face rally_turn_index rally_view_bottom car_reflection_slide draw_object draw_poly draw_poly_view emit_face rally_draw_polygon rally_project_cached rally_project_vertex reflection_profile s2_env_slide shadow_new tilt to_view view_direction view_setup',
-    'scene, depth and raster composition':'rally_draw_order glide_order tri_helper_run draw_legacy_scene glide_prepare_target rally_draw_world rally_raster_columns depth_keep frame_clear glide_close glide_fail glide_flush high_blend565 high_fade iceil ifloor material_blends mix pkc_draw pkc_load raster_flush raster_job raster_list raster_tri render_frame render_scene s2_blend_make s2_blend_rows s2_dark_make sky_paint tri_helper_get video_y_scale',
+    'scene, depth and raster composition':'rally_draw_order glide_order tri_helper_run draw_legacy_scene glide_prepare_target rally_draw_world rally_raster_columns depth_keep frame_clear glide_close glide_fail glide_flush high_blend565 high_fade iceil ifloor material_blends mix pkc_draw pkc_load raster_begin raster_flush raster_job raster_list raster_tri render_frame render_scene s2_blend_make s2_blend_rows s2_dark_make sky_paint tri_helper_get video_y_scale',
     'overlay, page and font services':'champ_darken dash_line hud_load hud_load_format hud_put hud_sprite_draw hud_sprite_px hud_text hud_text_centred s2_angle_between s2_between s2_dark_box s2_half_turn s2_pause_line s2_sprite_centred s2_text s2_text_centred s2_text_wide s2m_draw s2m_materials s2m_mesh s2m_scene_load s2m_turn text_lines',
-    'host presentation and diagnostics':'cfg_save draw_guides rd32 res_name res_started show_color show_palette show_pixel show_pixels sys_texture sys_window write_ppm_of',
+    'host presentation and diagnostics':'cfg_save draw_guides rd32 res_name res_started show_color show_palette show_pixel show_pixels host_full_screen host_picture host_picture_place host_picture_put host_present host_title host_window write_ppm_of',
 }
 def audit():
     units=read('native-call-index-current')['units']

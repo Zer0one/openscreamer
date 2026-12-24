@@ -69,8 +69,8 @@ def original(name):
 
 def instrument(build,root):
     tree=SourceTree(root)
-    marker='        g_rally_memory_profile=os_rally_memory_profile('
-    tree.replace(marker,'        if(getenv("RALLY_TEST_POOL"))memory_bytes=strtoull(getenv("RALLY_TEST_POOL"),NULL,10);\n'+marker)
+    marker='    g_rally_memory_profile=os_rally_memory_profile('
+    tree.replace(marker,'    if(getenv("RALLY_TEST_POOL"))memory_bytes=strtoull(getenv("RALLY_TEST_POOL"),NULL,10);\n'+marker)
     marker='    mlb_load(paths.materials);'
     tree.replace(marker,marker+'\n    printf("MEMORY %d %s\\n",g_rally_memory_profile,paths.materials);')
     # Simulate one missing archive member at the file adapter only. This

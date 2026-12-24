@@ -14,7 +14,7 @@ from source_tree import SourceTree
 
 def instrument(build,root):
     tree=SourceTree(root)
-    marker='        if(argc<2 && !getenv("OS_NOMENU")'
+    marker='    if(argc<2 && !getenv("OS_NOMENU")'
     dump='''
         FILE *test_tables=os_fopen(getenv("RALLY_TEST_TABLES"),"wb");
         if(!test_tables)abort();
