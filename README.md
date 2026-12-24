@@ -99,9 +99,9 @@ Libretro boundaries. No Libretro core is included.
 `openscreamer --help` lists the options, the keys and the game controller's buttons.
 Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).
 
-The picture's size is chosen in each game's settings: RESOLUTION in *Screamer*'s OPTIONS and in
-*Screamer 2*'s GAME SETTINGS (320 x 200 or 640 x 400, both shown 4:3); `-res low|high` sets it for
-one run.
+The picture's size is SCREEN in the launcher's OPTIONS (320 x 200 or 640 x 400, both shown 4:3;
+3Dfx races 640 x 480). It also applies to a game or a race started from the command line;
+`-res low|high` sets it for one run.
 
 ## What is in here
 

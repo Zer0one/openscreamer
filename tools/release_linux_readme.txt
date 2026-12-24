@@ -71,9 +71,10 @@ KEYS
 
   Screamer 2: R (or M) the mirror; ESC pauses, with the CD player.
 
-  OPTIONS in Screamer's menu has the picture's size (320x200 or 640x400),
-  the detail, difficulty, laps, speech and music; GAME SETTINGS in Screamer
-  2's options room has its own (RESOLUTION, above DETAIL LEVEL).
+  The page that chooses the game has OPTIONS: SCREEN is the picture's size
+  (320x200 or 640x400) for every game; -res low|high sets it for one run.
+  OPTIONS in Screamer's menu has the detail, difficulty, laps, speech and
+  music; Screamer 2 has its own GAME SETTINGS.
 
 FILES IT KEEPS
   ~/.config/openscreamer/   settings, best times, championship, replays,

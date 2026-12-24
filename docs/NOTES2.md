@@ -2623,6 +2623,10 @@ labels and figures at the same places; Screamer 1's high resolution (two tracks,
 unchanged; low resolution unchanged (the quick check and the 13 menu pages). `-res low|high`
 chooses it for one run; the one kept is still Screamer's OPTIONS (`openscreamer.cfg`).
 
+**(The line below was taken out again on 2026-12-24: the launcher's SCREEN is the one setting, NOTES
+27; the page has the game's nine lines, and `s2m_res_change`, `OS_S2MGOTO` and `OS_S2MKEYSAFTER` are
+gone.)**
+
 **A RESOLUTION line in the game's settings (2026-10-16, Danik: "add a switch for resolution in
 game settings, above 'detail level'").** The port's own, on the options page (`0x420c0`): its
 rows are now 0 TRANSMISSION, 1 RESOLUTION (`:320X200` / `:640X400`, the words written into the

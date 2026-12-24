@@ -626,12 +626,18 @@ static void res_started(void)
     cfg_save();
 }
 
+/* the size of the picture that is kept: the launcher's SCREEN (launcher.cfg), so that a race begun
+   from the command line has it too; without that file the older resolution= of openscreamer.cfg */
+static int  launcher_res(void);
+static void launcher_res_low(void);
+
 /* high cannot be started: back to low, and the program again from the top */
 static void res_fail(const char *why)
 {
     fprintf(stderr, "high resolution: %s -- going back to low\n", why);
     g_cfg.res = 0; g_cfg.starting = 0;
     cfg_save();
+    launcher_res_low();
     setenv("OS_RES", "low", 1);
     if (g_argv && g_next_part) {             /* the same part again, in low (its arguments copied first: they may be the
                                                 very buffers os_next writes the next part's into) */
@@ -665,7 +671,7 @@ static void res_init(void)
 #endif
     if (getenv("OS_TALL")) g_tall = atoi(getenv("OS_TALL")) ? TALL_ROWS : 0;
     if (getenv("OS_WIDE")) wide = atoi(getenv("OS_WIDE")) != 0;
-    int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : g_cfg.res;
+    int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : launcher_res();
 #ifdef MISTER_HYBRID
     hi = 0;                                  /* MISTER: there is no high resolution -- the machine cannot fill it */
 #endif
@@ -9767,7 +9773,7 @@ static void menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
 typedef struct { int line, works, *value, max; } menu_item;
-static int g_opt_detail = 2, g_opt_res = 0, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
+static int g_opt_detail = 2, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
 /* THE PORT'S OWN: with both games found and no -game, the menu starts on a page of two lines that
    chooses the game -- SCREAMER goes on to its intro and menu, SCREAMER 2 to its own (os_select_game);
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
@@ -9816,6 +9822,24 @@ static void launcher_settings_save(void)
  if(fclose(f))failed=1;
  if(!failed && rename(temporary,path))perror("launcher preferences");
 }
+static int launcher_file(void)
+{
+ char path[1024];struct stat st;
+ snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
+ return !stat(path,&st);
+}
+static int launcher_res(void)
+{
+#ifndef MISTER_HYBRID
+ if(launcher_file()){launcher_settings_load();return g_launch.res;}
+#endif
+ return g_cfg.res;
+}
+static void launcher_res_low(void)
+{
+ if(!launcher_file())return;
+ launcher_settings_load();g_launch.res=0;launcher_settings_save();
+}
 /* Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
  * has its own columns at the right, so that the words at the left stay where they are. */
 #define LAUNCH_VALUE_AT 7
@@ -9859,18 +9883,16 @@ static const menu_item g_page_attack[] = {       /* the game's page 3: NEW / RES
     { 24, 1, NULL, 0 }, { 25, 1, NULL, 0 },
 };
 static menu_item g_page_options[] = {            /* the difficulty's highest value is 0x2081c */
-    /* the game's first line is its DETAIL option (how far it draws: see
-       g_far_z); the port adds a fourth value, ULTRA, and a line of its own,
-       the RESOLUTION (texts 60..65 are the port's: see menu_texts) */
+    /* the first line is the game's DETAIL option (how far it draws: see g_far_z); the port adds a
+       fourth value, ULTRA (texts 62..65 are the port's: see menu_texts).  The picture's size is
+       the launcher's SCREEN */
 #ifdef MISTER_HYBRID
-    { 62, 1, &g_opt_detail, 2 },                 /* MISTER: the game's three levels only, and the picture's size is the core's own option */
+    { 62, 1, &g_opt_detail, 2 },                 /* MISTER: the game's three levels only */
+#else
+    { 62, 1, &g_opt_detail, 3 },
+#endif
 #define OPT_DIFF 1
 #define OPT_LINES 6
-#else
-    { 62, 1, &g_opt_detail, 3 }, { 60, 1, &g_opt_res, 1 },
-#define OPT_DIFF 2
-#define OPT_LINES 7
-#endif
     { 8, 1, &g_opt_diff, 2 }, { 13, 1, &g_opt_laps, 3 },
     { 17, 1, &g_opt_speech, 1 }, { 19, 1, &g_opt_music, 1 }, { 21, 1, NULL, 0 },
 };
@@ -10253,11 +10275,8 @@ static void ms_page_build(const menu_item *items, int n, int sel, int fly)      
         const char *text = g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)];
         int len = (int)strlen(text);
         int x = 0x1200 - (((len - 1) * -0x280 + 0x2400) >> 1), y = row * -0x180 + 0x820;
-        /* the game's pages have six lines at most (rows 2..12); the port's
-           OPTIONS page has seven, which are set a little closer to fill the
-           same height */
+        /* the game's pages have six lines at most (rows 2..12) */
         if(items==g_page_game && n>6)y=600-i*520;
-        else if (n > 6) y = (int)((2.0f + (float)i * 10.0f / (float)(n - 1)) * -384.0f) + 0x820;
         for (int k = 0; k < len && at < MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;
@@ -10534,8 +10553,6 @@ static int menu_run(int *track, int *car)
     n = text_lines("build/dec/LOCAL/TRACKDAT.TXT", lines, 96);
     for (int i = 0; i < 12 && i * 4 < n; i++) snprintf(g_menu_track[i], sizeof g_menu_track[i], "%.23s", lines[i * 4]);
     text_lines("build/dec/LOCAL/MENU.TXT", g_menu_text, 60);
-    strcpy(g_menu_text[60], "LOW RESOLUTION");
-    strcpy(g_menu_text[61], "HIGH RESOLUTION");
     for (int k = 0; k < 3; k++) strcpy(g_menu_text[62 + k], g_menu_text[5 + k]);     /* LOW / MID / HI DETAIL */
     strcpy(g_menu_text[65], "ULTRA DETAIL");
     for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
@@ -10608,13 +10625,11 @@ static int menu_run(int *track, int *car)
     int unlock = getenv("OS_UNLOCK") != NULL;
     int name_pos = 0, name_letter = g_save.name[0] - 'A', next_page = -1, next_screen = 0, rec_track = 0, rec_sel = 0;
     /* the options: as the settings file has them, or as the race just left hands them back */
-    g_opt_res = (g_s == 2);
     g_opt_detail = g_cfg.detail;
 #ifdef MISTER_HYBRID
     if (g_opt_detail > 2) g_opt_detail = 2;  /* MISTER: no ULTRA */
 #endif
     g_opt_diff = g_cfg.diff; g_opt_laps = g_cfg.laps;
-    if (getenv("OS_MENU_GOTO")) { page = atoi(getenv("OS_MENU_GOTO")); unsetenv("OS_MENU_GOTO"); }
     if (getenv("OS_DIFF")) { g_opt_diff = atoi(getenv("OS_DIFF")); if (g_opt_diff > 3) g_opt_diff = 3; }
     if (getenv("OS_LAPS")) {
         int l = atoi(getenv("OS_LAPS"));
@@ -10748,18 +10763,6 @@ static int menu_run(int *track, int *car)
                     }
                 }
             }
-        }
-        /* the resolution line was changed: it is saved, and the menu comes back in it */
-        if (!shotfile[0] && g_opt_res != (g_s == 2)) {
-            g_cfg.res = g_opt_res; g_cfg.detail = g_opt_detail; g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps;
-            g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music; g_cfg.starting = 0;
-            cfg_save();
-            unsetenv("OS_RES");
-            unsetenv("OS_MENU_KEYS");
-            setenv("OS_MENU_GOTO", "1", 1);
-            setenv("OS_INTRO_DONE", "1", 1);
-            snd_close();
-            os_go(1, NULL, NULL);                /* the menu again, in the new size */
         }
         float dt = 0.04f;
         int steps = 1;
@@ -12148,18 +12151,7 @@ static int s2_menu3d(void)
     memset(g_s2m_base, 0xff, sizeof g_s2m_base);
     s2m_clip_start();
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
-    const int r = s2_menu_run();
-    const int res = s2_menu_res_change();
-    if (res) {                               /* the options page's RESOLUTION line: kept, and the menu again in it, on that page */
-        g_cfg.res = res == 2; g_cfg.starting = 0;
-        cfg_save();
-        setenv("OS_RES", res == 2 ? "high" : "low", 1);
-        setenv("OS_S2MGOTO", "options", 1);
-        unsetenv("OS_S2MKEYS");
-        if (getenv("OS_S2MKEYSAFTER")) { setenv("OS_S2MKEYS", getenv("OS_S2MKEYSAFTER"), 1); unsetenv("OS_S2MKEYSAFTER"); }   /* (a test: the keys after the change) */
-        os_go(1, NULL, NULL);
-    }
-    return r;
+    return s2_menu_run();
 }
 
 /*

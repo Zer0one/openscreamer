@@ -156,7 +156,6 @@ typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
     int lift;                    /* Rally: counted this much higher in the depth test (a garage shadow) */
 } s2m_item;   /* an object of the engine's list (lib: its materials) */
 typedef struct { int x, y, z, a[3]; } s2m_cam;                                      /* its camera record */
-int  s2_menu_res_change(void);                           /* the options page asked for the other resolution: 1 low, 2 high */
 int  s2_menu_run(void);                                  /* the menu's loop (0x38540): 0 when the program is to end */
 void s2m_base(const uint8_t *six);
 void s2m_palette(const uint8_t *six);

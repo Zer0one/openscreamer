@@ -1985,8 +1985,10 @@ more scenery** (track 1: 798 K / 131 K against 662 K / 106 K). `CARS.DTR`'s `COC
 sections: needle length and pivots are the SAME numbers as `COCKnnL` (320×200 units),
 only the gear-lamp positions are doubled (pixels). STARTL.EXE itself only ever asks for
 the L files (`push 0x4c`); the H layout numbers would be in STARTH.EXE, not read.
-**Port:** OPTIONS has a line of its own, LOW RESOLUTION / HIGH RESOLUTION, under the
-game's DETAIL line (section 30). `FB_W` / `FB_H` are variables (320×200 or 640×400,
+**Port:** the size is the launcher's SCREEN, kept in `launcher.cfg` (`launcher_res`): it counts for
+a race started from the command line too, and a missing file means the older `resolution=` of
+`openscreamer.cfg`. The line of its own that OPTIONS had (LOW / HIGH RESOLUTION) was taken out on
+2026-12-24, so the page has the game's six lines at the game's places. `FB_W` / `FB_H` are variables (320×200 or 640×400,
 both shown 4:3), `g_s` = 1 or 2; the lens is `128 × g_s`; everything flat keeps its
 320×200 positions and is multiplied by `g_s` inside `hud_text`, `hud_sprite_draw`,
 `dash_needle`, the radar, `champ_darken` (`hud_sprite_px` for the lamps, whose H
@@ -2108,8 +2110,8 @@ wrong, and only text.
   scenery (`0x15374`: `0 < detail`).  Pieces are still only kept within 52000 units.
   Port: `g_far_z`, `g_detail`; a fourth level **ULTRA** (the port's own: no far plane,
   pieces to a fixed 140000 units -- no key, no setting); `detail=low|mid|hi|ultra` in the
-  settings file, default HI as the game's; `OS_DETAIL=0..3`.  The OPTIONS page has seven
-  lines now (the game's six rows squeezed to fit) and 96 letter cubes (the game: 80).
+  settings file, default HI as the game's; `OS_DETAIL=0..3`.  The page has the game's six
+  lines, and 96 letter cubes for the launcher's pages (the game: 80).
 - **What is under a point** (`track_under()`): the game stops at the FIRST face it finds
   -- nine cells in the order of the table at `0x1cec` (own, +x, −x, +z, −z, corners),
   run-0 records in stored order, the piece's FIRST block only, its bounding circle
