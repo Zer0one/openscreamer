@@ -89,8 +89,18 @@ typedef struct {
     int   ghost;                             /* time attack: the ghost is shown (0x11f0a4) */
     const char *split_now, *split_best;      /* a free run: five texts of 11 bytes each -- this lap's times at A..E, and against the best lap's */
     int   team[4]; float ahead[4];           /* every car: its team, and how far the player is ahead of it / 200000, -1 .. 1 */
+    int   car[4];                            /* ... and which car it is (its record's first word) */
+    float *wrong_time;                       /* two players: seconds this car has gone the wrong way (car +0x20c), the screen's to count */
+    int   place_text;                        /* two players: the car's place, for the end's "1ST POSITION" */
 } s2_hud_state;
 void s2_hud(s2_hud_state *h);
+/* TWO PLAYERS ON ONE MACHINE (the mode's 0x40: the first two cars, no others) */
+int  s2_two_players(void);                   /* this race is one */
+void s2_hud_of(int player, s2_hud_state *h); /* what the race screen shows in a player's half (0x457d6's loop, 0x46aca, 0x4707c) */
+void s2_view_of(int player, int view);       /* a player's view key (0x132b4) */
+int  s2_camera_of(int player, s2_camera_state *c);   /* a player's camera; returns the car it follows */
+void s2_controls_player(int player, float throttle, float brake, float steer, int gear_up, int gear_down);
+void s2_robot_second(int on);                /* a test: the game's driver for the second player's car */
 void s2_put(int i, int x, int y, float heading);
 void s2_throw(int i, int height, float speed, float step);
 void s2_dump(const char *path);

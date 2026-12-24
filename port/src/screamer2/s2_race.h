@@ -7,6 +7,8 @@
 
 extern s2_car_state g_s2_was[S2_CARS], g_s2_is[S2_CARS];
 extern s2_camera_state g_s2_cam_was, g_s2_cam_is;
+extern s2_camera_state g_s2_cam2_was, g_s2_cam2_is;   /* two players: the second's camera after the game's last two frames */
+extern int g_s2_cam_car[2];                           /* ... and the car each of the two cameras follows */
 extern int g_s2_feel_finished;
 extern float g_s2_end_t;
 extern int g_s2_end_sel;

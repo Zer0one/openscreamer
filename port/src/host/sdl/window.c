@@ -212,12 +212,16 @@ int host_picture_place(int window[2], int picture[4])
 
 int g_window_closed;
 
+static int g_f5_game;
+void host_f5_game(int on) { g_f5_game = on; }
+
 /* every screen's events: F5 turns the frames a second on and off wherever it is pressed, and
-   no screen sees it */
+   no screen sees it -- but a race that has the key for its own (host_f5_game) */
 static int poll_event(SDL_Event *e)
 {
     for (;;) {
         if (!controls_poll(e)) return 0;
+        if (g_f5_game) return 1;
         if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_F5) { if (!e->key.repeat) fps_toggle(); continue; }
         if (e->type == SDL_KEYUP && e->key.keysym.sym == SDLK_F5) continue;
         return 1;

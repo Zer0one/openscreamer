@@ -30,6 +30,7 @@ void s2_race_order_from_options(s2_race_order *order)
     if (getenv("OS_S2SEED")) { order->seed_given = 1; order->seed = (unsigned)strtoul(getenv("OS_S2SEED"), NULL, 10); }
     order->ghost = getenv("OS_S2GHOST") ? atoi(getenv("OS_S2GHOST")) != 0 : 1;
     order->players = 1;
+    if (order->mode & 0x40) order->players = 2;          /* (a test: two players with no menu -- the second's car is the next team's) */
     me->team = getenv("OS_TEAM") ? atoi(getenv("OS_TEAM")) : 0;
     me->car = getenv("OS_CAR") ? atoi(getenv("OS_CAR")) : 1;                    /* (every team's choice starts as car 1: 0x32d53) */
     me->automatic = !getenv("OS_S2AUTO") || atoi(getenv("OS_S2AUTO"));
@@ -37,6 +38,11 @@ void s2_race_order_from_options(s2_race_order *order)
     me->setup = getenv("OS_S2SETUPNO") ? atoi(getenv("OS_S2SETUPNO")) : 0;
     if (setup && sscanf(setup, "%d,%d,%d,%d,%d,%d", &me->setup_values[0], &me->setup_values[1], &me->setup_values[2],
                         &me->setup_values[3], &me->setup_values[4], &me->setup_values[5]) == 6) me->setup_given = 1;
+    if (order->players == 2) {
+        order->player[1] = *me;
+        order->player[1].team = (me->team + 1) & 3;
+        order->player[1].setup = 0; order->player[1].setup_given = 0;
+    }
 }
 
 static s2_race_order *kept(void)

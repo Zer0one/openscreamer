@@ -84,6 +84,9 @@ _Noreturn void os_fail(const char *text);
 
 /* the frames a second, at the top left of whatever is on the screen */
 void fps_toggle(void);
+/* F5 is the game's own key while `on` (Screamer 2's two players: the second's first view),
+   the frames a second's otherwise */
+void host_f5_game(int on);
 void fps_draw(void);
 
 #endif

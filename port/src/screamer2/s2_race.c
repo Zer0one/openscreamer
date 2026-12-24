@@ -75,6 +75,7 @@ void s2_race_begin(int track, const char *gfxdir)
     s2_ghost_on = order->ghost;
     if (s2_mode == 4) n = 2;
     if (s2_mode == 8) n = 1;
+    if (s2_mode & 0x40) n = 2;                           /* (two players: their two cars and no others, 0x339e7 case 3) */
     /* the player's team, and the others the next teams round (0x339e7); in the championship's
        fourth league every other car is its team's fifth */
     int team[S2_CARS];
@@ -89,6 +90,10 @@ void s2_race_begin(int track, const char *gfxdir)
             ok = ok && order->entrant[t].team >= 0 && order->entrant[t].team < 4 && order->entrant[t].car >= 0 && order->entrant[t].car < 5;
         if (ok) { n = order->entrants; for (int t = 0; t < n; t++) { team[t] = order->entrant[t].team; model[t] = order->entrant[t].car; } }
     }
+    if ((s2_mode & 0x40) && order->players == 2 && order->player[1].team >= 0 && order->player[1].team < 4) {
+        team[1] = order->player[1].team; model[1] = (order->player[1].car % 5 + 5) % 5;
+    }
+    controls_players(s2_mode & 0x40 ? 2 : 1);            /* (before the race's set-up asks for the second's controller) */
     s2_attack_plan(track, team, model);
     for (int t = 0; t < n && g_ncar < MAX_CARS; t++) {
         char file[600];
@@ -198,6 +203,7 @@ void s2_race_begin(int track, const char *gfxdir)
     if (!s2_race_start(track, g_s2_cond, n, team, model)) { fprintf(stderr, "screamer 2: the race did not start\n"); return; }
     g_s2_on = n;
     if (getenv("OS_S2MIRROR")) g_s2_mirror_on = atoi(getenv("OS_S2MIRROR")) != 0;
+    if (s2_two_players()) g_s2_mirror_on = 0;            /* (two players: the key still turns the game's word, and nothing is drawn -- 0x2b873) */
     s2_mirror_set(g_s2_mirror_on);
     g_s2_mirror_frame_ok = -1;
     g_s2_mir_was_ok = g_s2_mir_is_ok = 0;
@@ -237,6 +243,8 @@ float s2_every(void) { return 1.0f / s2_hz(); }         /* seconds between two f
 
 s2_car_state    g_s2_was[S2_CARS], g_s2_is[S2_CARS];
 s2_camera_state g_s2_cam_was, g_s2_cam_is;
+s2_camera_state g_s2_cam2_was, g_s2_cam2_is;          /* two players: the second's camera */
+int g_s2_cam_car[2];                                  /* ... and the car each of the two follows */
 
 void s2_race_read(void)
 {
@@ -256,6 +264,11 @@ void s2_race_read(void)
         for (int i = 0; i < na; i++) if (an[i].id >= 0 && an[i].id < 40) { g_s2_anim_is[an[i].id].on = 1; g_s2_anim_is[an[i].id].s = an[i]; }
     }
     g_s2_cam_was = g_s2_cam_is; s2_camera(&g_s2_cam_is);
+    if (s2_two_players()) {
+        s2_camera_state first;
+        g_s2_cam_car[0] = s2_camera_of(0, &first);
+        g_s2_cam2_was = g_s2_cam2_is; g_s2_cam_car[1] = s2_camera_of(1, &g_s2_cam2_is);
+    }
     g_s2_mir_was = g_s2_mir_is; g_s2_mir_was_ok = g_s2_mir_is_ok;
     g_s2_mir_is_ok = s2_mirror(&g_s2_mir_is);
 }
@@ -268,7 +281,8 @@ void s2_race_step(void)
     if (s2_mode & 0x80) s2_attract_step();               /* (the attract race: the game drives every car) */
     if (getenv("OS_S2ROBOT")) {                          /* a test: the game's driver has the player's car for so many frames */
         static int f, said;
-        s2_robot(f++ < atoi(getenv("OS_S2ROBOT")));
+        s2_robot(f < atoi(getenv("OS_S2ROBOT")));
+        s2_robot_second(f++ < atoi(getenv("OS_S2ROBOT")));
         if (!said && s2_laps_done(0) > 0) { said = 1; printf("s2: the player's car has done a lap at frame %d\n", f); }
     }
     s2_frame_times(s2_every());                          /* (the race's clock goes by the time itself, the routines by the eased step) */
@@ -397,7 +411,7 @@ static int s2_race_key(viewer *v, int k)
         if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE || k == OS_KEY_ESCAPE) { if (!g_s2_att.end) g_s2_att.end = 1; return 0; }
         if (k != OS_KEY_F12 && k != OS_KEY_F11 && k != OS_KEY_F5) return 0;      /* (the port's own: a picture, full screen, FPS) */
     }
-    if (g_s2_on && g_s2_end_t >= 4.0f) {        /* the race over: the choices */
+    if (g_s2_on && g_s2_end_t >= 4.0f && !s2_two_players()) {        /* the race over: the choices */
         const int replay = s2_replay_offered(), last = (s2_mode == 2 ? 0 : 1) + replay;
         if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
         if (k == OS_KEY_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; return 0; }
@@ -412,6 +426,25 @@ static int s2_race_key(viewer *v, int k)
             if (pick == 0 || (pick == 1 && s2_mode != 2)) s2_race_again();     /* (a league's race: CONTINUE, to the report) */
             return 1;
         }
+    }
+    /* TWO PLAYERS, both cars home (0x4707c): RACE AGAIN on the left, EXIT on the right -- the
+       same race once more, or back to the menu (its teams' page for two: 0x38540's case 3) */
+    if (g_s2_on && s2_two_players() && g_s2_end_t > 0.0f) {
+        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
+        if (k == OS_KEY_RIGHT && g_s2_end_sel < 1) { g_s2_end_sel++; return 0; }
+        if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
+            if (g_s2_end_sel == 0) s2_race_again();
+            return 1;
+        }
+    }
+    /* ... and their view keys (0x132b4): the first player's F1, F3 and F4 -- his camera in the
+       car, close behind and far behind -- the second's F5, F7 and F8; F2 and F6, the dashboard's,
+       do nothing in a half view.  (F5 is the pictures a second's key in every other race.) */
+    if (g_s2_on && s2_two_players() && !g_s2_pz.on) {
+        static const struct { int key, player, view; } keys[6] = {
+            { OS_KEY_F1, 0, 2 }, { OS_KEY_F3, 0, 4 }, { OS_KEY_F4, 0, 3 }, { OS_KEY_F5, 1, 2 }, { OS_KEY_F7, 1, 4 }, { OS_KEY_F8, 1, 3 } };
+        for (int i = 0; i < 6; i++) if (k == keys[i].key) { s2_view_of(keys[i].player, keys[i].view); return 0; }
+        if (k == OS_KEY_F2 || k == OS_KEY_F6 || k == 'c') return 0;
     }
     if (viewer_key_hidden(k)) return 0;
     switch (k) {
@@ -501,6 +534,7 @@ int s2_race(int argc, char **argv)
         {
             const int s2_driving = g_s2_on && !(s2_mode & 0x80) && !g_s2_pz.on && !s2_replaying() && !g_s2_end_t;
             controls_menu_mode(!s2_driving);
+            host_f5_game(s2_driving && s2_two_players());        /* (0x132b4: the second player's first view) */
             /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
                out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
             if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving ? 0 : OS_KEY_ESCAPE);
@@ -518,8 +552,10 @@ int s2_race(int argc, char **argv)
         if (v.mode == VIEWER_RIDE && g_s2_on) {
             /* the game's own race, 50 steps a second; the keys are the port's
                six controls; the view is the game's (F1-F4, C) */
-            controls_state ct;
+            controls_state ct, ct2;
+            const int two = s2_two_players();
             controls_read(0, &g_player[0], &ct);
+            if (two) controls_read(1, &g_player[1], &ct2);
             owed += v.paused || g_s2_pz.on ? 0.0f : dt;
             if (owed > 0.25f) owed = 0.25f;
             while (owed >= s2_every()) {
@@ -535,6 +571,7 @@ int s2_race(int argc, char **argv)
                 /* (a mirrored picture: the wheel reversed, here where the player's controls go in, so
                    that the race and what a replay keeps of it are as with any other driving) */
                 s2_controls_pad(ct.throttle, ct.brake, g_s2_turns & 0x10 ? -ct.steer : ct.steer, ct.up_held, ct.down_held);
+                if (two) s2_controls_player(1, ct2.throttle, ct2.brake, g_s2_turns & 0x10 ? -ct2.steer : ct2.steer, ct2.up_held, ct2.down_held);
                 s2_race_step();
                 owed -= s2_every();
             }
@@ -587,6 +624,7 @@ int s2_race(int argc, char **argv)
         frame_show();
     }
 
+    host_f5_game(0);
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
     if (g_s2_on && s2_race_order_now()->own_menu && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
     if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */

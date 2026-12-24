@@ -12,9 +12,9 @@
  * set-ups -- the race takes whole from the menu's kept block, as before (s2_sim.c,
  * s2_menu_race_record).  The port's plain menu (s2_menu_plain.c) says its lines.
  *
- * TWO PLAYERS.  The game's race for two on one screen (mode 0x40: two cars and no others) is
- * not run yet; the order has both players' places, and the game's menu fills the second from
- * its record's second entry when the mode says so.
+ * TWO PLAYERS.  The game's race for two on one screen (mode 0x40: two cars and no others): the
+ * order has both players' places, and the game's menu fills the second from its record's second
+ * entry when the mode says so.  The race reads both (s2_race.c, s2_sim.c).
  *
  * WHERE IT IS.  The menu's order is kept between the parts (os_slot 11).  It is in force while
  * `from_menu` is set: from the menu's leaving for the race until the race is left for the

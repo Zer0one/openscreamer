@@ -859,6 +859,8 @@ static void s2_gen_tables(void) { }
 #define ENTRY(i) (0x130c58u + (uint32_t)(i) * 0x2cu)        /* a car of the race record */
 #define KEYS(i)  (0x127708u + (uint32_t)(i) * 0xc0u)        /* a player's controls */
 #define CAMERA   U32(0x1192f4)                               /* the player's view: its camera record */
+#define CAMERA_OF(p) U32(0x1192f4u + 4u * (uint32_t)(p))     /* ... and the second player's (0x1192f8), two players on one machine */
+#define S2_TWO   ((U32(0x130d10) & 0x40) != 0)               /* the mode's bit for it: two cars, the first two players' */
 
 /*
  * THE TRACK'S ANIMATIONS (0x30ec2 loads the paths, 0x31060 sets the rows up, 0x2cee4 runs
@@ -1567,7 +1569,7 @@ static void s2_ease_tables(void)
 }
 
 /* the player's car has done its laps (car +0x4c bit 0: 0x2d7c0 then takes ESC as nothing) */
-int s2_player_done(void) { return U8(CAR(s2_me) + 0x4c) & 1; }
+int s2_player_done(void) { return S2_TWO ? U8(CAR(0) + 0x4c) & U8(CAR(1) + 0x4c) & 1 : U8(CAR(s2_me) + 0x4c) & 1; }   /* (two players: both, 0x2d7c0) */
 /* the effects while the race's pause screen is up (0x49f8e): eased to nothing at 32767 a second,
    and back at once to the effects' volume (0x130d58) as it is left */
 void s2_sound_pause(float dt, int on)
@@ -1675,6 +1677,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         I32(ENTRY(i)) = team[i]; I32(ENTRY(i) + 4) = model[i];
         I32(0x124574u + 4u * (uint32_t)i) = s2_dash_of(i);         /* (how far down view 6's scene goes: 0x13cbd) */
         I32(ENTRY(i) + 0x0c) = i == s2_me && s2_race_order_now()->player[0].automatic;   /* (the game's menu: AUTOMATIC / MANUAL) */
+        if ((s2_mode & 0x40) && i == 1) I32(ENTRY(i) + 0x0c) = s2_race_order_now()->player[1].automatic;   /* (two players: 0x339e7 case 3) */
         for (uint32_t k = 0; k < 6; k++) I32(ENTRY(i) + 0x14 + 4 * k) = settings[k];
     }
     /* the player's own set-up (0x339e7 cases 0, 2, 4: the car screen's Custom 1-4, 0x1324e8;
@@ -1720,6 +1723,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         }
         if (strlen(s2_race_order_now()->player[0].name) == 3) memcpy(s2_name, s2_race_order_now()->player[0].name, 4);   /* (the game's menu: the name entered) */
         for (int i = 0; i < ncars; i++) memcpy(MP(ENTRY(i) + 8), i == s2_me ? s2_name : "CPU", 4);   /* (0x339e7: the others "CPU", 0x110fd2) */
+        if (S2_TWO && ncars > 1 && strlen(s2_race_order_now()->player[1].name) == 3) memcpy(MP(ENTRY(1) + 8), s2_race_order_now()->player[1].name, 4);   /* (the second player's letters, 0x1289f8) */
         I32(0x133054) = 0;
     }
     /* the five places' texts and times (0x2e1f3; the menu's 0x3f7a3 has no best lap yet) */
@@ -1788,6 +1792,17 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         U32(m + 0xadc) = CAR(s2_me); I32(m + 0xae0) = 1; I32(m + 0xae4) = 5;
     }
     I32(0x11f0c8) = I32(0x11f0d0) = s2_me;                  /* the car that is the player's */
+    /* TWO PLAYERS (0x2e1f3 with the mode's 0x40): the second camera (0x1192f8, made by 0x12bd8
+       with +0x40 = 1) follows the second car; both have the flags 0x29 -- 0x20 a half view, its
+       rows half less 2 (0x12dff) -- and there is no dashboard view: a 6 kept by the options is 2 */
+    if (S2_TWO) {
+        const uint32_t c = CAMERA_OF(1);
+        if (I32(0x130d68) == 6) I32(0x130d68) = 2;
+        I32(c + 0x2c) = I32(c + 0x20) = I32(c + 0x28) = I32(c + 0x24) = -1;
+        I32(c + 0x40) = 1;
+        I32(CAMERA + 0xae0) = 0x29;
+        U32(c + 0xadc) = CAR(1); I32(c + 0xae0) = 0x29;
+    }
     /* the player's controls (0x127708): six entries of 0x1c bytes as CONFIG/CONTROLS.CFG has
        them for the keyboard (0x323be reads them; DEFCTRL.CFG is the same) -- in use, device 0,
        kind 1 = a key, 0, 1 for the first two and 0 for the rest, 1, the key's scan code --
@@ -1803,6 +1818,17 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     {
         int sw[6];
         if (controls_pad(0, sw)) I32(KEYS(s2_me) + 2 * 0x1c + 8) = 0;
+    }
+    /* the second player's (0x1277c8: CONTROLS.CFG's second six, as shipped W X A D 2 1), the car
+       0x2f519 gives them to being the second (the mode's 0x40) */
+    if (S2_TWO) {
+        int sw[6];
+        for (uint32_t k = 0; k < 6; k++) {
+            static const int scan[6] = { 0x11, 0x2d, 0x1e, 0x20, 0x03, 0x02 };
+            const int entry[7] = { 1, 0, 1, 0, k < 2, 1, scan[k] };
+            for (uint32_t j = 0; j < 7; j++) I32(KEYS(1) + k * 0x1c + j * 4) = entry[j];
+        }
+        if (controls_pad(1, sw)) I32(KEYS(1) + 2 * 0x1c + 8) = 0;
     }
     F32(0x133350) = F32(0x133354) = 0.02f;
     {
@@ -1862,6 +1888,10 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         if (f && fread(&n, 4, 1, f) == 1 && n > 0 && n <= 80 && fread(MP(CAMERA + 0x60), 0x20, (size_t)n, f) == (size_t)n)
             I32(CAMERA + 0xa60) = n;
         if (f) fclose(f);
+        if (S2_TWO) {                                   /* (0x2e1f3 reads them into the second camera too) */
+            memcpy(MP(CAMERA_OF(1) + 0x60), MP(CAMERA + 0x60), 0x20 * 80);
+            I32(CAMERA_OF(1) + 0xa60) = I32(CAMERA + 0xa60);
+        }
     }
     /* the view a race starts in is the options' (0x128a68 -> 0x130d68; 0x2e1f3 takes 2, 3,
        4 or 6 and makes anything else 2), and the options start with 2 (0x32d53); a replay
@@ -1869,6 +1899,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     {
         const int v = I32(0x130d68);
         s2_view((U32(0x130d10) & 0x180) ? 1 : v == 3 || v == 4 || v == 6 ? v : 2);   /* (and the attract race's: view 1) */
+        if (S2_TWO) s2_view_of(1, v == 3 || v == 4 ? v : 2);   /* (the second player's starts in the same) */
     }
     return 1;
 }
@@ -1887,14 +1918,41 @@ void s2_view(int view)
     I32(CAMERA + 0x24) = -1; I32(CAMERA + 0x44) = 0;
 }
 
-void s2_camera(s2_camera_state *c)
+/* TWO PLAYERS: a player's view key (0x132b4 -- the first player's F1, F3, F4 and the second's
+   F5, F7, F8: views 2, 4, 3).  None of them once the first player's car has been taken over by
+   the game (car +0x4c bit 2: the routine's own test, of car 0x11f0d0 for both cameras), nor for
+   a camera with the flag 2; the dashboard view not at all in a half view (the flag 0x20). */
+void s2_view_of(int player, int view)
 {
-    c->x = I32(CAMERA + 0x48); c->height = I32(CAMERA + 0x4c); c->y = I32(CAMERA + 0x50);
-    for (uint32_t k = 0; k < 3; k++) c->angle[k] = F32(CAMERA + 0x54 + 4 * k);
-    c->view = I32(CAMERA + 0xae4);
-    c->shot = I32(CAMERA + 0x24);
-    c->rows = I32(CAMERA + 0x1c);
+    const uint32_t c = CAMERA_OF(player);
+    if (player < 0 || player > 1 || !c) return;
+    if (getenv("OS_S2VIEWLOG")) printf("view: player %d asks %d: camera 0x%x was %d flags 0x%x game 0x%x car flags 0x%x\n", player, view, c, I32(c + 0x2c), U32(c + 0xae0), U32(0x11f0a8), U8(CAR(I32(0x11f0d0)) + 0x4c));   /* a test */
+    if (I32(c + 0x2c) != -1) {
+        if ((U8(c + 0xae0) & 2) || (U32(0x11f0a8) & 0x10)) return;
+        if (U8(CAR(I32(0x11f0d0)) + 0x4c) & 2) return;
+    }
+    if (view == 6 && (U8(c + 0xae0) & 0x20)) return;
+    FUN_00012d31((int)c, view);
+    I32(c + 0x24) = -1; I32(c + 0x44) = 0;
+}
+int s2_two_players(void) { return S2_TWO; }
+
+static void s2_camera_read(uint32_t cam, s2_camera_state *c)
+{
+    c->x = I32(cam + 0x48); c->height = I32(cam + 0x4c); c->y = I32(cam + 0x50);
+    for (uint32_t k = 0; k < 3; k++) c->angle[k] = F32(cam + 0x54 + 4 * k);
+    c->view = I32(cam + 0xae4);
+    c->shot = I32(cam + 0x24);
+    c->rows = I32(cam + 0x1c);
     c->fade_near = -I32(0x11373c); c->fade_far = -I32(0x113738);
+}
+void s2_camera(s2_camera_state *c) { s2_camera_read(CAMERA, c); }
+/* a player's camera, two players: the first's or the second's, and the car it follows */
+int s2_camera_of(int player, s2_camera_state *c)
+{
+    const uint32_t cam = CAMERA_OF(player);
+    s2_camera_read(cam, c);
+    return (int)((U32(cam + 0xadc) - 0x119300u) / 0xcc0u);
 }
 
 int s2_level = 1;                           /* (an arcade race of the original's with its options as they start: 1) */
@@ -1932,6 +1990,44 @@ void s2_hud(s2_hud_state *h)
     h->revs = F32(me + 0x60) != 0.0f ? F32(me + 0xc78) / F32(me + 0x60) : 0.0f;
     for (int i = 0; i < h->ncars && i < 4; i++) {
         float d = (F32(me + 0x4bc) - F32(CAR(i) + 0x4bc)) / 200000.0f;
+        h->car[i] = I32(CAR(i));
+        h->team[i] = I32(ENTRY(I32(CAR(i))));
+        h->ahead[i] = d > 1.0f ? 1.0f : d < -1.0f ? -1.0f : d;
+    }
+}
+
+/* TWO PLAYERS: a player's half of the race screen (0x457d6's loop over the two cars, the
+   instruments 0x46aca, the end 0x4707c) -- his car's place, lap, gear, speed and revs, whether
+   it has finished and its time, the bend's arrow of his own list (0x133088 + 4 p while
+   0x133090 + 4 p runs: 0x45450), the gap's message (0x132f98) and the other car against his
+   for the bar (0x4564f: the car whose number is not his) */
+void s2_hud_of(int player, s2_hud_state *h)
+{
+    const uint32_t p = player == 1, me = CAR(p);
+    memset(h, 0, sizeof *h);
+    h->ncars = I32(0x130c48);
+    h->position = I32(me + 0xc30);
+    h->place_text = h->position;
+    h->laps = I32(0x130d48);
+    h->lap = I32(me + 0x4ac) + 1 < h->laps ? I32(me + 0x4ac) + 1 : h->laps;
+    h->gear = I32(me + 0xc7c);
+    h->finished = U8(me + 0x4c) & 1;
+    h->wrong_way = F32(me + 0x1f0) == -1.0f;
+    h->wrong_time = (float *)MP(me + 0x20c);
+    h->clock = F32(0x13335c);
+    h->total = F32(me + 0xc38);
+    h->message = (const char *)MP(0x132f98); h->message_left = (float *)MP(0x133078);
+    h->best_lap_left = (float *)MP(0x13307c);
+    h->view = I32(CAMERA_OF(p) + 0xae4);
+    h->human_view = I32(CAMERA + 0xae4);                 /* (the first player's: the wrong way's text goes by it for both, 0x457d6) */
+    h->mode = U32(0x130d10);
+    h->leader = -1;
+    h->bend = F32(0x133090 + 4 * p) > 0.0f && !(U8(me + 0x4c) & 1) && !(U32(0x130d10) & 0x180) ? I32(0x133088 + 4 * p) + 0x1b : -1;
+    h->speed = F32(me + 0x500);
+    h->revs = F32(me + 0x60) != 0.0f ? F32(me + 0xc78) / F32(me + 0x60) : 0.0f;
+    for (int i = 0; i < h->ncars && i < 4; i++) {
+        float d = (F32(me + 0x4bc) - F32(CAR(i) + 0x4bc)) / 200000.0f;
+        h->car[i] = I32(CAR(i));
         h->team[i] = I32(ENTRY(I32(CAR(i))));
         h->ahead[i] = d > 1.0f ? 1.0f : d < -1.0f ? -1.0f : d;
     }
@@ -1955,18 +2051,24 @@ void s2_controls(int accelerate, int brake, int left, int right, int gear_up, in
    game's curve; keys (1) left and right held or not */
 void s2_controls_pad(float throttle, float brake, float steer, int gear_up, int gear_down)
 {
-    const int axis = I32(KEYS(s2_me) + 2 * 0x1c + 8) == 0;
-    I32(KEYS(s2_me) + 0xa8) = throttle <= 0.0f ? 0 : throttle >= 1.0f ? 1023 : (int)(throttle * 1023.0f + 0.5f);
-    I32(KEYS(s2_me) + 0xac) = brake <= 0.0f ? 0 : brake >= 1.0f ? 1023 : (int)(brake * 1023.0f + 0.5f);
+    s2_controls_player(0, throttle, brake, steer, gear_up, gear_down);
+}
+/* ... and of either player, two players (the second's record is the second car's) */
+void s2_controls_player(int player, float throttle, float brake, float steer, int gear_up, int gear_down)
+{
+    const int car = player == 1 && S2_TWO ? 1 : s2_me;
+    const int axis = I32(KEYS(car) + 2 * 0x1c + 8) == 0;
+    I32(KEYS(car) + 0xa8) = throttle <= 0.0f ? 0 : throttle >= 1.0f ? 1023 : (int)(throttle * 1023.0f + 0.5f);
+    I32(KEYS(car) + 0xac) = brake <= 0.0f ? 0 : brake >= 1.0f ? 1023 : (int)(brake * 1023.0f + 0.5f);
     if (axis) {
-        I32(KEYS(s2_me) + 0xb0) = steer <= -1.0f ? 1023 : steer >= 1.0f ? -1023 : (int)(-steer * 1023.0f);
-        I32(KEYS(s2_me) + 0xb4) = 0;
+        I32(KEYS(car) + 0xb0) = steer <= -1.0f ? 1023 : steer >= 1.0f ? -1023 : (int)(-steer * 1023.0f);
+        I32(KEYS(car) + 0xb4) = 0;
     } else {
-        I32(KEYS(s2_me) + 0xb0) = steer > 0.3f ? 1023 : 0;
-        I32(KEYS(s2_me) + 0xb4) = steer < -0.3f ? 1023 : 0;
+        I32(KEYS(car) + 0xb0) = steer > 0.3f ? 1023 : 0;
+        I32(KEYS(car) + 0xb4) = steer < -0.3f ? 1023 : 0;
     }
-    I32(KEYS(s2_me) + 0xb8) = gear_up ? 1023 : 0;
-    I32(KEYS(s2_me) + 0xbc) = gear_down ? 1023 : 0;
+    I32(KEYS(car) + 0xb8) = gear_up ? 1023 : 0;
+    I32(KEYS(car) + 0xbc) = gear_down ? 1023 : 0;
 }
 
 /* a test: car i put at (x, y), height 0, facing `heading`, as 0x2f519 leaves one on the grid */
@@ -1987,6 +2089,15 @@ void s2_robot(int on)
     if (U8(CAR(s2_me) + 0x4c) & 2) on = 0;
     if (on && U32(CAR(s2_me) + 0xb4)) { kept = U32(CAR(s2_me) + 0xb4); U32(CAR(s2_me) + 0xb4) = 0; }
     else if (!on && kept) { U32(CAR(s2_me) + 0xb4) = kept; kept = 0; }
+}
+/* ... and the second player's, two players */
+void s2_robot_second(int on)
+{
+    static uint32_t kept;
+    if (!S2_TWO) return;
+    if (U8(CAR(1) + 0x4c) & 2) on = 0;
+    if (on && U32(CAR(1) + 0xb4)) { kept = U32(CAR(1) + 0xb4); U32(CAR(1) + 0xb4) = 0; }
+    else if (!on && kept) { U32(CAR(1) + 0xb4) = kept; kept = 0; }
 }
 /* the smoke: every puff that is on -- which of the two (1 asmoke, 2 a2smoke: by the road's
    kind), where the engine has it (the object's place, 0x2073c) and how far through, 0 .. 65535 */
@@ -2056,7 +2167,7 @@ void s2_mirror_set(int on) { I32(0x11f0c4) = on != 0; }
 int s2_mirror(s2_camera_state *c)
 {
     const uint32_t m = U32(0x1192fc);
-    if (!I32(0x11f0c4) || !m || I32(CAMERA + 0xae4) == 1) return 0;
+    if (!I32(0x11f0c4) || !m || I32(CAMERA + 0xae4) == 1 || S2_TWO) return 0;   /* (two players: none, 0x2b873) */
     c->x = I32(m + 0x48); c->height = I32(m + 0x4c); c->y = I32(m + 0x50);
     for (uint32_t k = 0; k < 3; k++) c->angle[k] = F32(m + 0x54 + 4 * k);
     c->view = 5; c->shot = -1; c->rows = I32(m + 0x1c);
@@ -2117,18 +2228,26 @@ void s2_clock_set(float clock) { F32(0x13335c) = clock; }
  */
 static void s2_bend(void)
 {
-    const uint32_t me = CAR(I32(0x11f0d0)), list = U32(0x12734c);
-    if (!list || (U32(0x130d10) & 0x1c0) || (U8(me + 0x4c) & 1) || I32(CAMERA + 0xae4) == 1) return;
-    const uint32_t node = U32(list) + (uint32_t)I32(0x133080) * 0x38;
-    const double dy = (double)(I32(me + 0x4e0) - I32(node + 8)) * 0.01, dx = (double)(I32(me + 0x4d8) - I32(node + 4)) * 0.01;
-    if (sqrt(dy * dy + dx * dx) < 80.0) {
-        F32(0x133090) = 1.0f;
-        I32(0x133088) = I32(node + 0xc);
-        if (getenv("OS_S2BENDLOG")) printf("bend: node %d of %d, arrow %d, clock %.1f\n", I32(0x133080), I32(list + 0x1c), I32(node + 0xc), (double)F32(0x13335c));   /* a test */
-        if (++I32(0x133080) >= I32(list + 0x1c)) I32(0x133080) = 0;
+    const uint32_t list = U32(0x12734c);
+    const int two = S2_TWO;
+    if (!list || (U32(0x130d10) & 0x180)) return;
+    /* (two players: each his own next node, arrow and time -- 0x133080, 0x133088, 0x133090 by
+       four bytes a player, 0x45450's argument -- whatever his view; the race screen draws the
+       second's a hundred rows down) */
+    for (uint32_t p = 0; p < (two ? 2u : 1u); p++) {
+        const uint32_t me = two ? CAR(p) : CAR(I32(0x11f0d0));
+        if ((U8(me + 0x4c) & 1) || (!two && I32(CAMERA + 0xae4) == 1)) continue;
+        const uint32_t node = U32(list) + (uint32_t)I32(0x133080 + 4 * p) * 0x38;
+        const double dy = (double)(I32(me + 0x4e0) - I32(node + 8)) * 0.01, dx = (double)(I32(me + 0x4d8) - I32(node + 4)) * 0.01;
+        if (sqrt(dy * dy + dx * dx) < 80.0) {
+            F32(0x133090 + 4 * p) = 1.0f;
+            I32(0x133088 + 4 * p) = I32(node + 0xc);
+            if (getenv("OS_S2BENDLOG")) printf("bend: node %d of %d, arrow %d, clock %.1f\n", I32(0x133080 + 4 * p), I32(list + 0x1c), I32(node + 0xc), (double)F32(0x13335c));   /* a test */
+            if (++I32(0x133080 + 4 * p) >= I32(list + 0x1c)) I32(0x133080 + 4 * p) = 0;
+        }
+        F32(0x133090 + 4 * p) = F32(0x133090 + 4 * p) - F32(0x133354);
+        if (F32(0x133090 + 4 * p) <= 0.0f) F32(0x133090 + 4 * p) = 0.0f;
     }
-    F32(0x133090) = F32(0x133090) - F32(0x133354);
-    if (F32(0x133090) <= 0.0f) F32(0x133090) = 0.0f;
 }
 
 void s2_frame(float step)
@@ -2153,6 +2272,8 @@ void s2_frame(float step)
         if (fabs((double)(I32(CAR(i) + 0x4dc) - I32(me + 0x4dc))) + fabs((double)(I32(CAR(i) + 0x4d8) - I32(me + 0x4d8))) < 20000.0) FUN_0002a639((int)CAR(i));
     }
     FUN_00012dff((int)CAMERA, 1);                         /* (0x2b873: before each picture) */
+    if (S2_TWO) FUN_00012dff((int)CAMERA_OF(1), 1);        /* (two players: the second's, and no mirror -- 0x2b873) */
+    else
     if (I32(0x11f0c4)) { I32(U32(0x1192fc) + 0xae4) = 5; FUN_00012dff((int)U32(0x1192fc), 1); }   /* (and the mirror's) */
     s2_bend();
     if (U32(0x130d10) & 8) {
