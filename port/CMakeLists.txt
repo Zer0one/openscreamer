@@ -38,6 +38,10 @@ set(OS_SOURCES
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c
   src/screamer2/s2_test.c
+  src/screamer2/s2_hud.c
+  src/screamer2/s2_hud_cockpit.c
+  src/screamer2/s2_hud_attract.c
+  src/screamer2/s2_pause.c
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
