@@ -24,6 +24,12 @@ def background(track,scale):
     return bytearray(b''.join(pal[k] for k in data[536:]))
 
 
+def stretched(picture):
+    """Rows chosen by the STRT3FX sprite writer for 400 lines on 480."""
+    step=(399<<16)//480
+    return bytearray(b''.join(picture[1920*((y+1)*step>>16):][:1920] for y in range(480)))
+
+
 def verify(binary,data,out):
     oracle=json.loads(Path('build/verification/rally-f2/loading-original.json').read_text())
     result={}
@@ -73,12 +79,16 @@ def verify(binary,data,out):
                     assert path.exists() and (home/'race.ppm').exists(),(unique,log[-1200:])
                     lines=oracle[name][f'{track}/{category}/1']
                     frame=path.read_bytes().split(b'\n',3)
-                    assert frame[1]==f'{320*scale} {200*scale}'.encode()
+                    glide=colour=='3dfx'
+                    rows=480 if glide else 200*scale
+                    assert frame[1]==f'{320*scale} {rows}'.encode()
                     expected=background(track,scale)
+                    if glide:expected=stretched(expected)
                     # GRAF2 supplies an RGB565 backdrop and font palette on the
-                    # macOS menu surface. Run the matching DOS software 565 blitter
-                    # at the coordinates submitted by this particular DOS edition.
-                    pixels=reference('START65L' if scale==1 else 'START65H',scale,True,False,False,loading=lines)
+                    # macOS menu surface. Run the matching DOS 565 blitter at the
+                    # coordinates submitted by this particular DOS edition.
+                    writer='rally-3dfx' if glide else 'START65L' if scale==1 else 'START65H'
+                    pixels=reference(writer,scale,True,glide,False,loading=lines)
                     for pos,col in pixels:
                         expected[3*pos:3*pos+3]=bytes(col)
                     if frame[3]!=expected:

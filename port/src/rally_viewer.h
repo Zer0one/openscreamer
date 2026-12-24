@@ -60,7 +60,10 @@ static int rally_race_loading(int track,int category,SDL_Renderer *renderer,cons
  rally_text_line texts[22];
  snprintf(path,sizeof path,"build/dec/GRAF2/LOAD_%d%c.BKK",track,g_s==2?'H':'L');
  int height=FB_H;
- FB_H=200*g_s;
+ /* STRT3FX stretches the picture over the 480 lines of the Voodoo buffer and
+  * moves the four texts with it, but writes their letters at their own size. */
+ const int glide=os_renderer() && FB_W==640;
+ FB_H=glide?480:200*g_s;
  int ok=rally_read_backdrop(path);
  if(ok && (unsigned)category<3){
   g_fnt_file="build/dec/GRAF2/MENUL.FNT";
@@ -82,7 +85,7 @@ static int rally_race_loading(int track,int category,SDL_Renderer *renderer,cons
     int font=(i&1)?1:2;
     int width=s2_text_wide(lines[i],font,2);
     int x=((320-width/g_s)>>1)*g_s;
-    s2_text(x,y[i]*g_s,lines[i],font,1,2);
+    s2_text(x,glide?rally_glide_hud_y(y[i]*g_s):y[i]*g_s,lines[i],font,1,2);
    }
    g_hud_native=native;g_rally_race_text=rally_text;
    g_oy=offset;memcpy(g_clip,clip,sizeof clip);
