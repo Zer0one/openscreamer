@@ -206,16 +206,27 @@ void s1_rumble_step(float dt)
     g_rumble_high = high > 1.0f ? 1.0f : high;
 }
 
-void s1_crash_start(void)
+/*
+ * THE CRASH (0x18518, states 2 and 1).  The wall routine only says that one is due
+ * (0x19468: nothing while the car is in another state): the car keeps its knock and drives one
+ * more frame, without the pedal but with the wheel, and the crash begins where that frame's
+ * states are looked at, after the skid.  Its first step is taken there and then.
+ */
+void s1_crash_hit(void)
 {
-    if (g_crash.on || getenv("OS_NOCRASH")) return;
+    if (g_crash.on || g_pc.launch || getenv("OS_NOCRASH")) return;
     memset(&g_crash, 0, sizeof g_crash);
-    g_crash.on = 1;
+    g_crash.on = S1_CRASH_DUE;
+}
+
+static void s1_crash_begin(void)
+{
+    g_crash.on = S1_CRASH_ON;
     g_crash.view = g_view;
     g_crash.vy = 3000.0f;
     g_crash.pitch_rate = g_crash.roll_rate = 12.0f;
     rumble_kick(1.0f, 1.0f, 0.4f);
-    g_pc.speed *= 0.6f;
+    g_pc.speed = (float)(g_pc.speed * 0.6);
     const scene_dir *d = nearest_dir(g_pc.x, g_pc.y);
     if (d) g_pc.yaw = d->angle;
     g_pc.drift = 0.0f; g_pc.spin = 0;
@@ -225,20 +236,22 @@ void s1_crash_start(void)
     printf("crash at %.0f km/h, total time %.2f\n", s1_drive_kmh(&g_pc) / 0.6f, g_total_time);
 }
 
+/* the height is in whole units, like the car's place */
 void s1_crash_step(float dt)
 {
     if (!g_crash.on) return;
-    g_crash.height += g_crash.vy * dt;
-    g_crash.vy -= dt * 6000.0f;
+    if (g_crash.on == S1_CRASH_DUE) s1_crash_begin();
+    g_crash.height = (float)(int)((double)g_crash.vy * dt + g_crash.height);
+    g_crash.vy = (float)(g_crash.vy - (double)dt * 6000.0);
     g_crash.pitch_rate *= s1_drive_damp(97);
-    g_crash.pitch += g_crash.pitch_rate * dt;
+    g_crash.pitch = (float)((double)g_crash.pitch_rate * dt + g_crash.pitch);
     g_crash.roll_rate *= s1_drive_damp(97);
-    g_crash.roll += g_crash.roll_rate * dt;
+    g_crash.roll = (float)((double)g_crash.roll_rate * dt + g_crash.roll);
     if (g_crash.height > 0.0f) return;
     g_crash.bounces++;
     rumble_kick(1.0f / (float)g_crash.bounces, 0.6f / (float)g_crash.bounces, 0.15f);
     g_crash.height = 0.0f;
-    g_crash.vy = -g_crash.vy * 0.4f;
+    g_crash.vy = (float)-(g_crash.vy * 0.4);
     g_crash.pitch = g_crash.roll = 0.0f;
     g_crash.roll_rate = (g_crash.bounces & 1) ? -0.6f : 0.6f;
     g_crash.pitch_rate = -1.0f;
@@ -451,17 +464,16 @@ static void s1_player_walls(void)
         printf("hit t=%d at (%.0f, %.0f) corners out %d%d%d%d  push (%.0f, %.0f)  %.0f km/h\n",
                g_pat, c->x, c->y, out[0], out[1], out[2], out[3], mx, my, s1_drive_kmh(c));
     g_wall_hits++;
-    if (g_crash.on) return;
-    g_snd_wall = snd_play_once(SND_WALL, g_snd_wall);   /* 0x16c90: unless it is still sounding */             /* already in the air: no wall response (0x16cdf) */
+    if (g_crash.on || c->launch) return;                /* 0x16cdf: in the air, or its wheels spinning off the line: no response */
+    int crash = 0;
     {
         /* 0x16c90: a crash, or only a knock? */
         const scene_dir *d = nearest_dir(c->x, c->y);
-        float off = d ? (float)fabs((double)c->yaw - d->angle) : 0.0f;
-        while (off > 3.1415927f) off = (float)((double)off - 3.1415927f);
-        if (off > 1.5707964f) off = (float)((double)3.1415927f - off);
-        off = (float)((double)off / 1.5707964f);
-        if ((double)c->speed * off > c->k_wall && !getenv("OS_NOCRASH")) { s1_crash_start(); return; }
+        /* never in a tunnel, or wherever the lap marker's kind is not 0 (0x16d7e) */
+        const int kind = g_nmark ? g_mark[g_mark_at].kind : 0;
+        if (d && kind == 0 && s1_drive_wall_crash(c, d->angle)) { s1_crash_hit(); crash = g_crash.on != 0; }
     }
+    if (!crash) g_snd_wall = snd_play_once(SND_WALL, g_snd_wall);   /* unless it is still sounding */
     {
         const float before = c->speed;
         s1_drive_hit_wall(c, mx, my, (float)(out[2] - out[0]), wall_angle);

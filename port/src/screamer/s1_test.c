@@ -96,7 +96,7 @@ void s1_test_crash(void)
 {
     if (getenv("OS_CRASHAT")) {     /* seconds into the race: crash on purpose */
         static int done = 0;
-        if (!done && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { done = 1; s1_crash_start(); }
+        if (!done && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { done = 1; s1_crash_hit(); }
     }
 }
 

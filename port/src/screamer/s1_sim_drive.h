@@ -47,7 +47,7 @@ typedef struct {
     float rpm;            /* +0x7a8 */
     int   gear;           /* +0x7ac  0 = neutral */
     int   launch;         /* states 5 and 6 at +0x148: 1 = wheels spinning off the line (2 inside the step that ends it) */
-    int   crashed;        /* state 1 at +0x148: thrown up by a wall: set by the caller */
+    int   crashed;        /* state 1 or 2 at +0x148: thrown up by a wall, or about to be: set by the caller */
     int   time_out;       /* the clock has run out (flag 0x40 at 0x18e19): set by the caller */
     int   waiting;        /* the lights are not green yet (flag 1 at 0x18e18 clear): set by the caller */
 
@@ -100,6 +100,7 @@ int   s1_cars_dtr_load(s1_car_spec *out, int max, const char *path);
 /* a corner's or a wheel's place, and the push off a wall, in whole units */
 void  s1_drive_corner(const s1_car_state *c, float x, float z, float angle, float at[2]);
 void  s1_drive_wall_push(float from_x, float from_y, float wall_angle, float across, float push[2]);
+int   s1_drive_wall_crash(const s1_car_state *c, float road_angle);
 void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, float axle_rear);
 void  s1_drive_step(s1_car_state *c, const s1_drive_input *in);
 /* the car ran into something whose face lies `angle` radians off its heading */

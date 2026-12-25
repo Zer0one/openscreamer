@@ -927,8 +927,15 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   - skid `0x17d04`: not run in states 1, 5 and 6; with the wheels locked the body goes towards seven
     times the part of the top speed on the side it was turning to (the port eased it to nothing);
   - wall `0x16c90` and spin `0x188a8`: the port's rules were right, the sums were in floats.
-  Now 0 of 500,000 runs of each routine are apart (0 of 1,812 for the wall). Left out: the frame a crash
-  starts, which the port begins one frame sooner (`0x18518` finds state 2 in the next one).
+  Now 0 of 500,000 runs of each routine are apart (0 of 1,812 for the wall).
+  The frame a crash starts is in (200,000 runs, 123 crashes: state 2, its steering, the start, the flight and the bounces).
+  **Real races the same way**: 48 races of the port on the six circuits, eight cars, keys / stick / trigger, the robot
+  driving and every few seconds something wild (flat out into a bend, full wheel, brake and wheel together, part of the
+  brake in a turn), six of the races with the time running out. Every step was written down and taken again by the program from
+  the same car: 432,048 steps, none apart in any field, among them 9,930 with the wheels locked (up to 312 km/h), 721
+  in a spin (197), 479 sliding (267), 5,684 in a crash, 34,321 with the time out; 1,238 wall hits, 238 above 150 km/h
+  and 25 above 250, none apart, the 65 crashes among them the program's too. Not in this: the car's height and
+  tilt, what the ground under it is, and the contact between cars.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;
@@ -1434,12 +1441,18 @@ for lap-marker kind 0 / 1 / 2 — sky in the open, the lights in a tunnel.
 
 **The crash (`0x16c90` decides, `0x18518` states 2 → 1; `port_crash.png`).** A wall hit
 is a crash when `speed × (angle off the road's heading / 90°) > maxspd × 0.3` (and the
-surface kind is 0). Once: speed × 0.6, heading = the road's, thrown up at 3000 units/s,
+surface kind is 0: never in track 1's tunnel; `0x19468` only marks it, state 2, and not while the wheels
+spin off the line). The knock of the wall is taken all the same (`0x16da3`: speed, shove, the nose along the
+wall; only its sound is not started). The car drives one more frame in state 2, pedal off, wheel still
+working; after its skid `0x18518` finds the 2, begins the crash and takes its first step at once. (Until 25
+December 2026 the port began it in the wall's own frame, without the knock, and in the tunnel too.) Once:
+speed × 0.6, heading = the road's, thrown up at 3000 units/s, the height in whole units,
 turning 12 rad/s in pitch and in roll, and the game cuts to **view-table row 5** (so
 that is what the low chase is for) remembering the view it left. Every frame: gravity
 6000, both rates × `damp[97]`; on each landing a smoke puff, the fall × −0.4, the car
 set level and given −1 / ±0.6 rad/s; the fourth landing ends it and the view returns.
-Throttle, skid model and wall response are off meanwhile; the shadow stays flat.
+Throttle, skid model, wall response and the contacts with cars and props (`0x15b0c`; these last three also in
+states 5 and 6) are off meanwhile; the shadow stays flat.
 State 5 is the wheelspin off the line, state 6 ends it. `OS_CRASHAT=<seconds>` crashes
 on purpose; `OS_NOCRASH=1`, `OS_NOLEAN=1` switch these off.
 

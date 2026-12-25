@@ -17,13 +17,14 @@ extern int g_pat;
 extern int g_wall_hits;
 extern car_pose g_ppose;
 extern scene_object *g_pshadow;
+enum { S1_CRASH_ON = 1, S1_CRASH_DUE };          /* the program's states 1 and 2 (+0x148) */
 extern struct crash { int on, bounces, view; float vy, height, pitch, roll, pitch_rate, roll_rate; } g_crash;
 
 void s1_guides_build(const path *r);
 void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm, float dt);
 void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt);
 void s1_rumble_step(float dt);
-void s1_crash_start(void);
+void s1_crash_hit(void);
 void s1_crash_step(float dt);
 void s1_player_sync(void);
 void s1_player_reset(const path *r, int sample);

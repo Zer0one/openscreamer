@@ -334,8 +334,8 @@ static void s1_steering(s1_car_state *c, const s1_drive_input *in)
         if (fabsf(c->steer) > c->steer_max) c->steer = c->steer < 0.0f ? -c->steer_max : c->steer_max;
     }
     /* 0x16535: with a front corner in the wall the wheel does not turn towards that side, and not
-       at all in a crash */
-    if ((c->steer > 0.0f && c->corner_out[0]) || (c->steer < 0.0f && c->corner_out[1]) || c->crashed) c->steer = 0.0f;
+       at all in a crash (state 1; the frame before it, state 2, still steers) */
+    if ((c->steer > 0.0f && c->corner_out[0]) || (c->steer < 0.0f && c->corner_out[1]) || c->crashed == 1) c->steer = 0.0f;
 
     if (c->steer != 0.0f) {
         /* the car turns about a point one wheelbase / tan(lock) to its side, level with the rear
@@ -481,6 +481,16 @@ static void s1_integrate(s1_car_state *c)
 /* 0x16c90: glancing a wall scrubs speed by how squarely it was hit.
    `side` is (front-right corner out) - (front-left corner out): the game turns
    the nose with exactly that, so a hit with the tail alone does not steer. */
+/* 0x16d0b: a crash when the speed, by how far the car is turned from the road (a quarter turn = 1), is too much */
+int s1_drive_wall_crash(const s1_car_state *c, float road_angle)
+{
+    float off = (float)fabs((double)c->yaw - road_angle);
+    while (off > S1_HALF) off = (float)((double)off - S1_HALF);
+    if (off > S1_QUARTER) off = (float)((double)S1_HALF - off);
+    off = (float)((double)off / S1_QUARTER);
+    return (double)c->speed * off > c->k_wall;
+}
+
 void s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
                     float wall_angle)
 {

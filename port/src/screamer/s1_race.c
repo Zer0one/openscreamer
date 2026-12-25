@@ -362,16 +362,15 @@ static void s1_race_drive(float dt, int autopilot)
         }
         if (g_finished || g_game_over) { in.throttle = 0.0f; in.brake = 0.4f; }
         s1_test_crash();                 /* (OS_CRASHAT) */
-        if (g_crash.on) { in.throttle = 0.0f; in.steer = 0.0f; }
+        g_pc.analog = in_analog;
+        g_pc.crashed = g_crash.on;
+        g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
+        s1_drive_step(&g_pc, &in);
         {
             int was = g_crash.bounces;
             s1_crash_step(S1_DRIVE_DT);
             if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
         }
-        g_pc.analog = in_analog;
-        g_pc.crashed = g_crash.on;
-        g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
-        s1_drive_step(&g_pc, &in);
         s1_opponents_step(r);
         s1_props_step();
         s1_anims_step();

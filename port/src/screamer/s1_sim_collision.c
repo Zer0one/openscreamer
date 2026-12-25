@@ -128,8 +128,9 @@ void s1_cars_collide(void)
         float ocx[2], ocy[2], orad;
         s1_car_circles(o->obj->m, o->x, o->y, o->yaw, ocx, ocy, &orad);
 
-        /* the player and this opponent (0x12378: only within 1500 of each other) */
-        if (fabsf(c->x - o->x) < 1500.0f && fabsf(c->y - o->y) < 1500.0f &&
+        /* the player and this opponent (0x12378: only within 1500 of each other; 0x1740d: and not
+           while the player is in a crash or its wheels spin off the line) */
+        if (!g_crash.on && !c->launch && fabsf(c->x - o->x) < 1500.0f && fabsf(c->y - o->y) < 1500.0f &&
             fabsf(c->z - o->z) < 600.0f) {
             for (int a = 0; a < 2; a++)
                 for (int b = 0; b < 2; b++) {

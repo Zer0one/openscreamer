@@ -173,7 +173,8 @@ void s1_props_step(void)
     if (g_pobj && g_pobj->m) s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, cx, cy, &rad);
     for (int i = 0; i < g_nprop; i++) {
         prop *q = &g_prop[i];
-        if (!q->flying && g_pobj && fabsf(c->x - q->x) < 1500.0f &&
+        if (!q->flying && g_pobj && !g_crash.on && !c->launch && /* (0x15b0c: nothing is touched in a crash or off the line) */
+            fabsf(c->x - q->x) < 1500.0f &&
             fabsf(c->y - q->y) < 1500.0f && fabsf(c->z - q->z) < 1500.0f)
             for (int k = 0; k < 2 && !q->flying; k++) {
                 float dx = cx[k] - q->x, dy = cy[k] - q->y;
