@@ -278,6 +278,32 @@ static int s1_race_key(viewer *v, int k)
     return 0;
 }
 
+/* one 1/50 s step of the race, once it is known what the player holds */
+static void s1_race_step(const path *r, const s1_drive_input *in)
+{
+    s1_drive_step(&g_pc, in);
+    {
+        int was = g_crash.bounces;
+        s1_crash_step(S1_DRIVE_DT);
+        if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
+    }
+    s1_opponents_step(r);
+    s1_props_step();
+    s1_anims_step();
+    s1_player_env(r);
+    s1_chase_step();
+    s1_swoop_step();
+    s1_dash_step();
+    s1_smoke_step(S1_DRIVE_DT);
+    s1_sound_step();
+    s1_rumble_step(S1_DRIVE_DT);
+    if (g_pobj && g_pobj->m && !getenv("OS_NOLEAN"))
+        s1_suspension_step(&g_ppose, &g_pc, g_pobj->m, S1_DRIVE_DT);
+    s1_test_lean();                  /* (OS_LEANDUMP) */
+    s1_wheels_step(&g_ppose, g_pc.speed,
+                g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
+}
+
 /* the race for the time that went by: what the player holds, then its steps */
 static void s1_race_drive(float dt, int autopilot)
 {
@@ -365,27 +391,7 @@ static void s1_race_drive(float dt, int autopilot)
         g_pc.analog = in_analog;
         g_pc.crashed = g_crash.on;
         g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
-        s1_drive_step(&g_pc, &in);
-        {
-            int was = g_crash.bounces;
-            s1_crash_step(S1_DRIVE_DT);
-            if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
-        }
-        s1_opponents_step(r);
-        s1_props_step();
-        s1_anims_step();
-        s1_player_env(r);
-        s1_chase_step();
-        s1_swoop_step();
-        s1_dash_step();
-        s1_smoke_step(S1_DRIVE_DT);
-        s1_sound_step();
-        s1_rumble_step(S1_DRIVE_DT);
-        if (g_pobj && g_pobj->m && !getenv("OS_NOLEAN"))
-            s1_suspension_step(&g_ppose, &g_pc, g_pobj->m, S1_DRIVE_DT);
-        s1_test_lean();                  /* (OS_LEANDUMP) */
-        s1_wheels_step(&g_ppose, g_pc.speed,
-                    g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
+        s1_race_step(r, &in);
     }
 }
 

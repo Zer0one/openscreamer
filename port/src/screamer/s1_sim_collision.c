@@ -195,86 +195,83 @@ void s1_cars_collide(void)
 }
 
 /*
- * THE FOUR WHEELS ON THE GROUND (0x11a30 finds the heights, 0x16698 makes the
- * car's height and tilt of them).  Wheels are front-left, rear-left,
- * front-right, rear-right.
+ * THE FOUR WHEELS ON THE GROUND.  Wheels are front-left, rear-left,
+ * front-right, rear-right; every place and height is a whole number.
  *
+ * 0x11a30, once a frame when the walls have had their say and before what
+ * they do to the car's motion:
  *  - where a wheel is: its place in the model, drawn in by |cos roll|
  *    sideways and |cos pitch| lengthways, turned by the car's heading plus
  *    the angle its body is skidding at (+0x128);
- *  - its height: that of the DRIVABLE surface under it (a record-run-0 piece;
- *    0x11c00).  A wheel over nothing drivable keeps the height it had;
- *  - a wheel on a GRASS piece (name's fourth letter 'e') is rough: its height
- *    is jolted by up to 15 units, up or down, from the wheel's own x + z --
- *    so the car shudders as it moves -- and a FRONT wheel on grass raises the
+ *  - its height: that of the first DRIVABLE surface found under it (a
+ *    record-run-0 piece; 0x11c00).  A wheel over nothing drivable keeps the
+ *    height it had, and what it stood on;
+ *  - a FRONT wheel on a GRASS piece (name's fourth letter 'e') raises the
  *    flag that makes hard braking spin the car and tugs at the steering
  *    (s1_sim_drive.c);
- *  - the car's height is the plain average of the four (jolts and all), with
- *    no smoothing; nose-up is atan((front right - rear right) / wheelbase)
- *    and lean atan((front left - front right) / track) -- one side and one
- *    axle only, as the game has it;
- *  - the shadow's height is the average without the jolts (+0x4ec).
- *
- * One thing kept from the port: of several drivable surfaces over a spot (a
- * road passing under another) the wheel takes the one nearest its own height;
- * the game takes the first its piece list gives, an order the port does not
- * keep.
+ *  - the same again turned by the heading alone.
  */
-
-void s1_player_contact(void)
+void s1_player_wheels(void)
 {
     s1_car_state *c = &g_pc;
     const mesh *mm = g_pobj->m;
-    float tr = mm->track_half > 0.0f ? mm->track_half : 226.0f;
-    float af = mm->axle_front, ar = mm->axle_rear;
+    const float tr = mm->track_half > 0.0f ? mm->track_half : 226.0f, af = mm->axle_front, ar = mm->axle_rear;
     const float lx[4] = { tr, tr, -tr, -tr }, lz[4] = { -af, ar, -af, ar };
-    float a = (float)((double)c->yaw + c->drift);
-    float jolted[4];
-    if (!g_contact.ready)
-        for (int n = 0; n < 4; n++) g_contact.h[n] = c->z;
     c->rough = 0;
     for (int n = 0; n < 4; n++) {
-        float at[2];
-        s1_drive_corner(c, lx[n], lz[n], a, at);
-        float wx = at[0], wy = at[1];
-        float h;
-        int rough = 0;
-        if (track_under(wx, wy, 1, &h)) {         /* over nothing, a wheel keeps its height */
-            g_contact.h[n] = h;
-            rough = (g_scene->obj[g_under_obj].m->surface == 'e');
-            c->grass[n] = rough;                  /* the wheel's own flag (+0x2c): kept while it is over nothing */
-            if (rough && !(n & 1)) c->rough = 1;
+        float at[2], h;
+        s1_drive_corner(c, lx[n], lz[n], (float)((double)c->yaw + c->drift), at);
+        g_contact.at[n][0] = (int)at[0]; g_contact.at[n][1] = (int)at[1];
+        if (!g_contact.ready) g_contact.h[n] = g_contact.hc[n] = (int)c->z;
+        if (track_under(at[0], at[1], 1, &h)) {
+            g_contact.h[n] = (int)h;
+            c->grass[n] = g_scene->obj[g_under_obj].m->surface == 'e';     /* the wheel's own flag (+0x2c) */
+            if (c->grass[n] && !(n & 1)) c->rough = 1;
         }
-        jolted[n] = g_contact.h[n];
-        if (c->grass[n]) {
-            int spot = (int)wx + (int)wy;
-            jolted[n] += (float)((spot & 2) ? -(spot & 0xf) : (spot & 0xf));
-        }
-    }
-    /* the same again turned by the heading alone, and with no grass jolts:
-       these are what the chase camera follows (+0x4d4, +0x4dc), so the picture
-       neither swings with a skid nor shakes on the grass */
-    {
-        for (int n = 0; n < 4; n++) {
-            float at[2], h;
-            s1_drive_corner(c, lx[n], lz[n], c->yaw, at);
-            if (!g_contact.ready) g_contact.hc[n] = c->z;
-            if (track_under(at[0], at[1], 1, &h))
-                g_contact.hc[n] = h;
-        }
-        g_contact.cam_pitch = atanf((g_contact.hc[2] - g_contact.hc[3]) / (af + ar));
-        g_contact.cam_roll  = atanf((g_contact.hc[2] - g_contact.hc[0]) / (2.0f * tr));
+        s1_drive_corner(c, lx[n], lz[n], c->yaw, at);
+        if (track_under(at[0], at[1], 1, &h)) g_contact.hc[n] = (int)h;
     }
     g_contact.ready = 1;
-    g_contact.ground = 0.25f * (g_contact.h[0] + g_contact.h[1] + g_contact.h[2] + g_contact.h[3]);
-    c->z = 0.25f * (jolted[0] + jolted[1] + jolted[2] + jolted[3]);
-    c->pitch = atanf((jolted[2] - jolted[3]) / (af + ar));
-    c->roll  = atanf((jolted[2] - jolted[0]) / (2.0f * tr));   /* the port's lean is + to the right */
+}
+
+/* the angle whose tangent is a difference of two heights over a length of the car */
+static float s1_slope(int up, float along) { return (float)atan((double)(float)up / along); }
+
+/*
+ * 0x16698, after the walls: the car's height and tilt of its wheels.
+ *  - a wheel on grass is jolted by up to 15 units, up or down, from its own
+ *    x + z -- so the car shudders as it moves;
+ *  - the car's height is the average of the four (jolts and all), cut to a
+ *    whole number, with no smoothing; nose-up is atan((front right - rear
+ *    right) / wheelbase) and lean atan((front left - front right) / track)
+ *    -- one side and one axle only, as the game has it;
+ *  - the shadow's height is the average without the jolts (+0x4ec);
+ *  - the chase camera follows the heights without the skid and the jolts
+ *    (+0x4d4, +0x4dc), so the picture neither swings with a skid nor shakes
+ *    on the grass.
+ */
+void s1_player_height(void)
+{
+    s1_car_state *c = &g_pc;
+    const mesh *mm = g_pobj->m;
+    const float track = 2.0f * (mm->track_half > 0.0f ? mm->track_half : 226.0f), base = mm->axle_front + mm->axle_rear;
+    const int *h = g_contact.h, *hc = g_contact.hc;
+    int up[4];
+    for (int n = 0; n < 4; n++) {
+        const int spot = g_contact.at[n][0] + g_contact.at[n][1];
+        up[n] = h[n] + (c->grass[n] ? spot & 2 ? -(spot & 15) : spot & 15 : 0);
+    }
+    g_contact.ground = (float)((h[0] + h[1] + h[2] + h[3]) / 4);
+    c->z = (float)((up[0] + up[1] + up[2] + up[3]) / 4);
+    c->pitch = s1_slope(up[2] - up[3], base);
+    c->roll  = s1_slope(up[2] - up[0], track);                 /* the port's lean is + to the right */
+    g_contact.cam_pitch = s1_slope(hc[2] - hc[3], base);
+    g_contact.cam_roll  = s1_slope(hc[2] - hc[0], track);
     if (getenv("OS_GROUNDDUMP")) {
         static int n = 0;
         if (n++ % 5 == 0)
-            printf("  ground at %.0f, %.0f  %3.0f km/h  wheels %6.0f %6.0f %6.0f %6.0f  car %7.1f  nose %+5.1f  lean %+5.1f deg%s\n",
-                   c->x, c->y, s1_drive_kmh(c), g_contact.h[0], g_contact.h[1], g_contact.h[2], g_contact.h[3], c->z,
+            printf("  ground at %.0f, %.0f  %3.0f km/h  wheels %6d %6d %6d %6d  car %6.0f  nose %+5.1f  lean %+5.1f deg%s\n",
+                   c->x, c->y, s1_drive_kmh(c), h[0], h[1], h[2], h[3], c->z,
                    c->pitch * 57.3f, c->roll * 57.3f, c->rough ? "  GRASS under a front wheel" : "");
     }
 }

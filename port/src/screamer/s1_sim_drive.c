@@ -16,7 +16,7 @@
  * decompiler output was complete (build/decomp/player_update.c keeps it).
  * The collision (which corner is off the track, which wall is nearest) is in
  * main.c, player_walls(), also from the game; so are the four-wheel ground
- * contact (s1_player_contact), the suspension (s1_suspension_step), the crash and
+ * contact (s1_player_wheels), the suspension (s1_suspension_step), the crash and
  * the smoke.
  *
  * THE DAMPING TABLE.  The game smooths values with
@@ -75,7 +75,7 @@ static double s1_sqrt0(double x) { return x < 0.0 ? 0.0 : sqrt(x); }   /* 0x22bc
 #define S1_QUARTER  ((double)1.5707964f)
 
 /* 0x16f24 brings the angles into one turn at the start of a frame, once: the ground's tilt too,
-   which the port keeps as it was worked out */
+   which the port keeps as it was worked out (its lean is + to the right, the program's to the left) */
 static double s1_tilt(float a) { return a < 0.0f ? (double)(float)(a + S1_TURN) : (double)a; }
 
 /* The car's place on the ground is in whole units: the program cuts it after every sum (0x4d7b4) */
@@ -290,7 +290,7 @@ static void s1_turn_place(double out[2], const double in[2], float angle)
    the tail), drawn in by the lean, turned by `angle` (the heading, and the skid for a wheel) */
 void s1_drive_corner(const s1_car_state *c, float x, float z, float angle, float at[2])
 {
-    const float cr = (float)fabs(cos(s1_tilt(c->roll))), cp = (float)fabs(cos(s1_tilt(c->pitch)));
+    const float cr = (float)fabs(cos(s1_tilt(-c->roll))), cp = (float)fabs(cos(s1_tilt(c->pitch)));
     const double in[2] = { S1_WHOLE((double)x * cr), S1_WHOLE((double)z * cp) };
     double out[2];
     s1_turn_place(out, in, -angle);
@@ -411,7 +411,7 @@ static void s1_skid(s1_car_state *c)
             s1_approach(&c->slip, (float)((c->turn < 0.0f ? -1.0 : 1.0) * part * dt * 7.0), 7);
             c->yaw = (float)(c->slip * 0.2 + c->yaw);
         }
-        s1_approach_angle(&c->drift, (float)(s1_sqrt0(fabs(cos(s1_tilt(c->roll))) * 2.0) * c->slip), 0x5a);
+        s1_approach_angle(&c->drift, (float)(s1_sqrt0(fabs(cos(s1_tilt(-c->roll))) * 2.0) * c->slip), 0x5a);
     }
     s1_approach(&c->slide, c->slide_want, 0x50);
     if (c->slide < 10.0f) c->slide = 0.0f;
@@ -440,7 +440,7 @@ static void s1_skid(s1_car_state *c)
 
 static void s1_integrate(s1_car_state *c)
 {
-    const double dt = S1_DRIVE_DT, roll = s1_tilt(c->roll);
+    const double dt = S1_DRIVE_DT, roll = s1_tilt(-c->roll);
 
     if (c->yaw < 0.0f)    c->yaw = (float)(c->yaw + S1_TURN);
     if (c->yaw > S1_TURN) c->yaw = (float)(c->yaw - S1_TURN);

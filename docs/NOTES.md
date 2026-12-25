@@ -934,8 +934,14 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   brake in a turn), six of the races with the time running out. Every step was written down and taken again by the program from
   the same car: 432,048 steps, none apart in any field, among them 9,930 with the wheels locked (up to 312 km/h), 721
   in a spin (197), 479 sliding (267), 5,684 in a crash, 34,321 with the time out; 1,238 wall hits, 238 above 150 km/h
-  and 25 above 250, none apart, the 65 crashes among them the program's too. Not in this: the car's height and
-  tilt, what the ground under it is, and the contact between cars.
+  and 25 above 250, none apart, the 65 crashes among them the program's too. The car's height and tilt, the ground under it
+  and the other cars came after, the other way round:
+- **the program's races beside the port's** (25 December 2026): the memory of STARTL on the grids of tracks 1, 2
+  and 3 was written down in DOSBox-X, and from it the program's own race frame (`0x2002c`) was run under unicorn
+  with a robot at the wheel: 4000 frames of 0.02 s six times over, nine opponents on the track, half of the
+  races with the player put behind or before one of them every few seconds. The state before every frame was
+  recorded; the port takes each one, does one step with the same controls and is compared with the next, 23,994
+  steps in all. What the comparison found is told where each rule is (below, and sections 10, 11 and 15).
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;
@@ -952,13 +958,22 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   is turned along the wall.
 - speedometer: `km/h = speed * 340 / 21000`.
 
-**Ground contact is the game's (2026-10-08; `player_contact()`):** `0x11a30` puts each
+**Ground contact is the game's (2026-10-08; `s1_player_wheels()`, `s1_player_height()`):** `0x11a30` puts each
 wheel (front-left, rear-left, front-right, rear-right) at its model position × |cos
 roll| / |cos pitch|, turned by heading + body slip, and takes the height of the DRIVABLE
 surface there (run-0 piece; a wheel over nothing keeps its height). `0x16698`: car
 height = plain average of the four, pitch = `atan((FR − RR)/wheelbase)`, roll =
 `−atan((FL − FR)/track)`, no smoothing; shadow height = the average without the grass
 jolts (+0x4ec).
+**Since 25 December 2026 all of it is in the program's whole numbers**: the wheel's place, the point in the piece's
+frame, the products along a face's edges, the height (the division is cut), the averages. A face holds a point on one side only,
+the one it faces: the port took both. The pieces are turned by the heading stored with them, as
+they are drawn, and no longer to the nearest 5 degrees (section 16). And the frame's order is the program's: markers, walls, wheels, what
+the wall does to the car's motion, height and tilt, then the other cars; the port looked for the wheels last.
+Beside the program's races (above): a wheel's height was another number in 13 % of the cases, by a unit or two as a rule and by up
+to 361 at a seam, the car's height in 33 % of the steps, by up to 90. Now the 95,784 wheels, their second heights, the car's
+height, both tilts and the shadow's height are the program's, but for one step: there a wall pushes the car to the side the port
+measures (`walls_prepare()`), and the program to the other.
 **GRASS.** A piece's "surface code" (`0x8020`, block `+0x6b`) is just the FOURTH LETTER
 OF ITS NAME; `e` (erba) = rough. A wheel on grass has its height jolted by `±((x + z) &
 15)`; a FRONT wheel on grass sets player `+0x2f0`, which (a) makes braking past the
@@ -966,7 +981,7 @@ lock limit SPIN the car instead of locking (`0x16259`) and (b) tugs the steering
 `sqrt(1 − speed/maxspd) × ((x + z) & 63) × 0.0008` either way (`0x16458`).
 `OS_GROUNDDUMP=1` prints the wheels; `OS_OLDGROUND=1` is the old stand-in.
 **The surface search is the game's own since 2026-10-11** (`track_under()`, section 30):
-first answer wins, in the game's cell, piece and face order. Not ported at all: suspension bob (`0x168a4`), crash/roll-over states
+first answer wins, in the game's cell, piece and face order. Not ported at all then: suspension bob (`0x168a4`), crash/roll-over states
 (`0x18518`), smoke, turning wheels, opponents (`0x1cd34`..). The old doubt about the
 sideways slide's sign is settled -- the game is lop-sided there, see section 30.
 
@@ -1510,7 +1525,8 @@ it in the data object and found zeros). So by its code the original has the same
 25-unit steps; whether they show there is for Danik to say. `scene.c` snaps a heading to
 the nearest multiple of 5° when it is within 2.5 units of one; `OS_NOSNAP=1` turns that
 off. Races drawn as DOS draws them use `T` as stored: Rally's, Screamer 2's in software (NOTES2 S2-13)
-and, since 2026-12-25, Screamer's (section 34), so the steps the original has are there. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
+and, since 2026-12-25, Screamer's (section 34) with the ground its cars stand on (section 8), so the steps the original has are there.
+What is left turned to the nearest 5° is Screamer 2 in 3Dfx. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
 
 ### 17. SOUND (2026-10-08; `port/src/sound.c`, `sound_*` in main.c, `build/decomp/sound.c`)
 
@@ -2199,8 +2215,8 @@ wrong, and only text.
   run-0 records in stored order, the piece's FIRST block only, its bounding circle
   (header +0 radius, int16 centre at +4 / +8, not turned with the piece), three tries
   (as is, +10, +20 in the piece's frame), faces in the order of the list at header
-  **+0x28** (NOT storage order: `mesh.coll[]`), height = corner − (dx·Nx + dz·Nz)/Ny in
-  whole numbers.  A wheel over nothing keeps its height.  `OS_STACKED=1` looks for
+  **+0x28** (NOT storage order: `mesh.coll[]`), height = corner − (dx·Nx + dz·Nz)/Ny, all in
+  whole numbers since 2026-12-25, and a face from the side it faces only (section 8).  A wheel over nothing keeps its height.  `OS_STACKED=1` looks for
   drivable faces one over another: none on any track (largest difference 32 units), so
   "first" and "nearest in height" never disagree by more than a seam.
   `mesh.c` reads a block's faces through the header's EIGHT row offsets (+0x28..+0x44, one

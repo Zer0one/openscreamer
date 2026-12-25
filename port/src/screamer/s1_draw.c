@@ -66,7 +66,7 @@ int  s1_car_mesh_ok[7];
 /*
  * Stand a car on the track: the height and tilt that put its four wheels on
  * the surface, using the port's own surface lookup.  NOT what runs in a
- * race -- that is s1_player_contact() and the opponents' one-point rule, both
+ * race -- that is s1_player_wheels() and the opponents' one-point rule, both
  * the game's.  This only sets the player's car down before the first step
  * (race set-up, BACKSPACE) and is the independent measure OS_TILTCHECK
  * compares the opponents' tilt with.

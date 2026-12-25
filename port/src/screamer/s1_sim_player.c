@@ -408,11 +408,15 @@ void s1_player_car(const path *r, int which)
  * So you can drive anywhere the track pieces go -- verges included -- and
  * what stops you is the wall, at the angle the wall really has.
  */
+static struct { int hit, side; float x, y, angle; } g_push;       /* +0x40..+0x50: this frame's push off a wall */
+
+/* 0x11e74, 0x11f98, 0x16b88: the corners, and the car put back on the track */
 static void s1_player_walls(void)
 {
     s1_car_state *c = &g_pc;
     int out[4], any = 0;
     float px[4], py[4], wall_angle = 0.0f;
+    g_push.hit = 0;
     for (int k = 0; k < 4; k++) {
         float at[2];
         s1_drive_corner(c, -g_corner[k][0], -g_corner[k][1], c->yaw, at);
@@ -464,6 +468,15 @@ static void s1_player_walls(void)
         printf("hit t=%d at (%.0f, %.0f) corners out %d%d%d%d  push (%.0f, %.0f)  %.0f km/h\n",
                g_pat, c->x, c->y, out[0], out[1], out[2], out[3], mx, my, s1_drive_kmh(c));
     g_wall_hits++;
+    g_push.hit = 1; g_push.x = mx; g_push.y = my; g_push.angle = wall_angle;
+    g_push.side = out[2] - out[0];
+}
+
+/* 0x16c90: what the wall does to the car's motion */
+static void s1_player_wall_hit(void)
+{
+    s1_car_state *c = &g_pc;
+    if (!g_push.hit) return;
     if (g_crash.on || c->launch) return;                /* 0x16cdf: in the air, or its wheels spinning off the line: no response */
     int crash = 0;
     {
@@ -476,7 +489,7 @@ static void s1_player_walls(void)
     if (!crash) g_snd_wall = snd_play_once(SND_WALL, g_snd_wall);   /* unless it is still sounding */
     {
         const float before = c->speed;
-        s1_drive_hit_wall(c, mx, my, (float)(out[2] - out[0]), wall_angle);
+        s1_drive_hit_wall(c, g_push.x, g_push.y, (float)g_push.side, g_push.angle);
         float lost = (before - c->speed) / 4000.0f;      /* a scrape costs next to nothing, a square hit most of the speed */
         if (lost < 0.0f) lost = 0.0f;
         if (lost > 1.0f) lost = 1.0f;
@@ -490,14 +503,15 @@ void s1_player_env(const path *r)
     {
         g_pat = s1_path_track(r, c->x, c->y, g_pat);
     }
-    s1_player_walls();
+    /* 0x15aa8: the lap's markers, the walls, the four wheels on the ground; 0x15af8: the other
+       cars, which move it once it stands */
     s1_markers_step(c);
-
+    s1_player_walls();
+    if (g_pobj) s1_player_wheels();
+    s1_player_wall_hit();
+    if (g_pobj) s1_player_height();
     s1_cars_collide();
     s1_attack_step();
-
-    /* ground: stand the car on its four wheels, the game's way */
-    if (g_pobj) s1_player_contact();
     s1_player_sync();
     if (g_pshadow && g_contact.ready && !g_crash.on) g_pshadow->z = g_contact.ground + 4.0f;
 }

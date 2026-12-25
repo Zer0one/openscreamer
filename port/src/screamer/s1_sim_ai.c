@@ -136,6 +136,7 @@ void s1_opp_place(s1_opponent *o, int k)
         if (track_under(o->x, o->y, 1, &z)) {
             o->z = z;
             slope_tilt(o->yaw, &o->pitch, &o->roll);
+            o->roll = -o->roll;                 /* (+ is the right side up) */
             if (getenv("OS_TILTCHECK")) {       /* against the four-wheel measure, which is independent */
                 static float worst_roll, worst_pitch, steepest;
                 static int n;

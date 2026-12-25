@@ -10,7 +10,7 @@
  * The player's car.  s1_sim_drive.c is the game's own model of how it moves; what
  * follows is the part that ties it to the track, from the game as well:
  *
- *   ground      s1_player_contact(): the four wheels on the drivable surface
+ *   ground      s1_player_wheels(): the four wheels on the drivable surface
  *               (0x11a30, 0x16698), found by track_under();
  *   walls       player_walls(): the body's four corners against the track's
  *               own wall segments (0x11e74, 0x11f98, 0x16b88, 0x16c90);
@@ -47,7 +47,9 @@ extern int g_cheat;
 extern float g_total_time, g_timer, g_bonus_time;
 extern int g_clock_on, g_time_out, g_finished, g_race_on;
 extern int g_final_rank, g_game_over;
-extern struct contact { int ready; float h[4], ground; float hc[4], cam_pitch, cam_roll; } g_contact;
+/* the four wheels (0x11a30): place and height of the ground there, and the same without the skid; made into the car's
+   height and tilt (0x16698) */
+extern struct contact { int ready; int at[4][2], h[4], hc[4]; float ground, cam_pitch, cam_roll; } g_contact;
 extern int g_total_laps;
 extern int g_mode, g_perfect, g_attack_won;
 extern float g_carnage_time;

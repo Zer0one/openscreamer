@@ -137,7 +137,6 @@ void s1_props_init(const path *r, const char *data, const char *gfxdir, int trac
             if (track_under(q->x0, q->y0, 1, &g)) {
                 last = g; have = 1;
                 slope_tilt(q->yaw0, &q->pitch0, &q->roll0);
-                q->roll0 = -q->roll0;           /* (tilt[] is the game's +0x0c..+0x14, an actor's angles) */
             }
             q->z0 = have ? last : r->p[path_nearest(r, q->x0, q->y0)][2];
         }

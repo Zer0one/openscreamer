@@ -4,6 +4,7 @@
  */
 
 #include "common/maths.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -194,22 +195,21 @@ int piece_covers(const scene_object *so, float x, float y)
  *     it is, then 10 and 20 units along both axes, so a seam between pieces
  *     does not count as a gap;
  *   - the faces of the piece's first block in the order of ITS list, quads
- *     and triangles alike (the sloping kerb is track too).
+ *     and triangles alike (the sloping kerb is track too), each from the side
+ *     it faces and no other: the point must be in the box round its corners
+ *     and on the right side of every edge.
  *
  * want_height == 0 is "am I on the track at all" (0x1c09c): any face will do.
  * Otherwise (0x1bfc4) the face must not be vertical, and the height is the
- * face's plane through one of its corners, worked out in whole numbers with
- * the face's stored normal:  corner height - (dx * Nx + dz * Nz) / Ny.
+ * face's plane through one of its corners, worked out with the face's stored
+ * normal:  corner height - (dx * Nx + dz * Nz) / Ny.
  *
- * Until 2026-10-11 the port took, of every drivable face over the point, the
- * one nearest the car's present height.  The game does no such thing.
+ * All of it is in whole numbers: the point, its place in the piece's frame
+ * (cut towards nothing), the products and the height.  The piece's heading is
+ * the one stored with it, in 2048 parts of a turn.
  */
 int g_under_obj;        /* the piece found */
-/* a point that falls between two faces is tried again a little further on: three times,
-   10 apart, in Screamer (0x11ccc); five times, 4 apart, in Screamer 2 (0x28db7) */
-static int   g_under_tries = 3;
-static float g_under_step = 10.0f;
-static float g_under_n[3];     /* its face's normal in world axes (x, y, up), as stored: not unit, either sign */
+static int g_under_n[3];       /* its face's normal in world axes (x, y, up), as stored: not unit, either sign */
 
 /* the drivable pieces of each cell, in stored order, found once (the search used to go
    through every piece of the track nine times) */
@@ -219,32 +219,51 @@ static float *under_cos, *under_sin;
 void under_index(void)
 {
     static const scene *known;
-    int *const cell_first = under_first;
-    int *cell_obj = under_obj;
-    float *obj_cos = under_cos, *obj_sin = under_sin;
-    if (known != g_scene) {
-        known = g_scene;
-        cell_obj = malloc(sizeof(int) * (size_t)(g_scene->count + 1));
-        obj_cos = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
-        obj_sin = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
-        memset(under_first, 0, sizeof under_first);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int o = 0; o < g_scene->count; o++) {
-                const scene_object *so = &g_scene->obj[o];
-                if (so->layer != 0 || !so->m) continue;
-                int kx = ((int)so->x + 0x100000) >> 13, ky = ((int)so->y + 0x100000) >> 13;
-                if (kx < 0 || kx > 255 || ky < 0 || ky > 255) continue;
-                /* SCREAMER 2: the cell whose list the piece is IN, as the game walks them (0x28ce6) */
-                if (os_game() == 2) { kx = so->cell & 255; ky = so->cell >> 8; }
-                if (!pass) cell_first[ky * 256 + kx + 1]++;
-                else cell_obj[cell_first[ky * 256 + kx]++] = o;
-            }
-            if (!pass) for (int k = 0; k < 256 * 256; k++) cell_first[k + 1] += cell_first[k];
-            else { for (int k = 256 * 256; k > 0; k--) cell_first[k] = cell_first[k - 1]; cell_first[0] = 0; }
+    if (known == g_scene) return;
+    known = g_scene;
+    under_obj = malloc(sizeof(int) * (size_t)(g_scene->count + 1));
+    under_cos = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
+    under_sin = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
+    memset(under_first, 0, sizeof under_first);
+    for (int pass = 0; pass < 2; pass++) {
+        for (int o = 0; o < g_scene->count; o++) {
+            const scene_object *so = &g_scene->obj[o];
+            if (so->layer != 0 || !so->m) continue;
+            /* the cell whose list the piece is IN, as the games walk them (0x11c00; 0x28ce6 in SCREAMER 2) */
+            if (!pass) under_first[so->cell + 1]++;
+            else under_obj[under_first[so->cell]++] = o;
         }
-        for (int o = 0; o < g_scene->count; o++) { obj_cos[o] = cosf(g_scene->obj[o].yaw); obj_sin[o] = sinf(g_scene->obj[o].yaw); }
+        if (!pass) for (int k = 0; k < 256 * 256; k++) under_first[k + 1] += under_first[k];
+        else { for (int k = 256 * 256; k > 0; k--) under_first[k] = under_first[k - 1]; under_first[0] = 0; }
     }
-    under_obj = cell_obj; under_cos = obj_cos; under_sin = obj_sin;
+    for (int o = 0; o < g_scene->count; o++) {
+        const float turn = (float)((double)(float)g_scene->obj[o].t * 0.0009765625 * (double)3.1415927f);
+        under_cos[o] = cosf(turn); under_sin[o] = sinf(turn);
+    }
+}
+
+/* 0x1c12c, 0x1c37a: is the point over this face?  (products as the processor keeps them, 32 bits) */
+static int32_t by32(int a, int b) { return (int32_t)((uint32_t)a * (uint32_t)b); }
+
+static int face_over(const mesh *mm, int f, int x, int z)
+{
+    const int nc = mm->ncorner[f];
+    int px[4], pz[4], low[2], high[2];
+    for (int k = 0; k < nc; k++) {
+        const int vi = mm->idx[f][k];
+        if (vi < 0) return 0;
+        px[k] = (int)mm->vert[vi].x; pz[k] = (int)mm->vert[vi].z;
+        if (!k || px[k] < low[0]) low[0] = px[k];
+        if (!k || px[k] > high[0]) high[0] = px[k];
+        if (!k || pz[k] < low[1]) low[1] = pz[k];
+        if (!k || pz[k] > high[1]) high[1] = pz[k];
+    }
+    if (x < low[0] || x > high[0] || z < low[1] || z > high[1]) return 0;
+    for (int k = 0; k < nc; k++) {
+        const int n = (k + 1) % nc;
+        if ((int32_t)((uint32_t)by32(px[k] - px[n], z - pz[k]) + (uint32_t)by32(pz[n] - pz[k], x - px[k])) < 0) return 0;
+    }
+    return 1;
 }
 
 int track_under(float x, float y, int want_height, float *out)
@@ -252,46 +271,35 @@ int track_under(float x, float y, int want_height, float *out)
     static const int cell[9][2] = { {0,0}, {1,0}, {-1,0}, {0,1}, {0,-1}, {1,1}, {-1,-1}, {1,-1}, {-1,1} };
     if (!g_scene) return 0;
     under_index();
-    const int *const cell_first = under_first, *const cell_obj = under_obj;
-    const float *const obj_cos = under_cos, *const obj_sin = under_sin;
-    int cx = ((int)x + 0x100000) >> 13, cy = ((int)y + 0x100000) >> 13;
+    const int px = (int)x, py = (int)y, cx = (px + 0x100000) >> 13, cy = (py + 0x100000) >> 13;
     for (int ci = 0; ci < 9; ci++) {
-        int kx = cx + cell[ci][0], ky = cy + cell[ci][1];
+        const int kx = cx + cell[ci][0], ky = cy + cell[ci][1];
         if (kx < 0 || kx > 255 || ky < 0 || ky > 255) continue;
-        for (int at = cell_first[ky * 256 + kx]; at < cell_first[ky * 256 + kx + 1]; at++) {
-            int o = cell_obj[at];
+        for (int at = under_first[ky * 256 + kx]; at < under_first[ky * 256 + kx + 1]; at++) {
+            const int o = under_obj[at];
             const scene_object *so = &g_scene->obj[o];
             const mesh *mm = so->m;
-            float dx = x - so->x, dy = y - so->y;
-            float bx = dx - mm->bound_cx, by = dy - mm->bound_cz;
-            if (bx * bx + by * by > mm->bound_r * mm->bound_r) continue;
-            float c = obj_cos[o], sn = obj_sin[o];
-            float lx = dx * c + dy * sn, lz = -dx * sn + dy * c;        /* into the piece's frame */
-            for (int tries = 0; tries < g_under_tries; tries++, lx += g_under_step, lz += g_under_step)
+            const int dx = px - (int)so->x, dy = py - (int)so->y, r = (int)mm->bound_r;
+            const int bx = dx - (int)mm->bound_cx, by = dy - (int)mm->bound_cz;
+            if ((int64_t)bx * bx + (int64_t)by * by > (int64_t)r * r) continue;
+            const double c = under_cos[o], sn = under_sin[o];
+            int lx = (int)(dx * c + dy * sn), lz = (int)(dy * c - dx * sn);        /* into the piece's frame */
+            for (int tries = 0; tries < 3; tries++, lx += 10, lz += 10)
                 for (int k = 0; k < mm->ncoll; k++) {
-                    int f = mm->coll[k];
-                    if (f < 0) continue;
-                    int nc = mm->ncorner[f], pos = 0, neg = 0, ok = 1;
-                    for (int j = 0; j < nc; j++) {
-                        int va = mm->idx[f][j], vb = mm->idx[f][(j + 1) % nc];
-                        if (va < 0 || vb < 0) { ok = 0; break; }
-                        const vec3 *a = &mm->vert[va], *b = &mm->vert[vb];
-                        float cr = (b->x - a->x) * (lz - a->z) - (b->z - a->z) * (lx - a->x);
-                        if (cr > 0) pos++; else if (cr < 0) neg++;
-                    }
-                    if (!ok || (pos && neg)) continue;
-                    g_under_obj = o;
-                    if (!want_height) return 1;
-                    int nx = (int)lroundf(mm->normal[f].x * 16384.0f);
-                    int ny = (int)lroundf(mm->normal[f].y * 16384.0f);
-                    int nz = (int)lroundf(mm->normal[f].z * 16384.0f);
+                    const int f = mm->coll[k];
+                    if (f < 0 || !face_over(mm, f, lx, lz)) continue;
+                    if (!want_height) { g_under_obj = o; return 1; }
+                    const int nx = (int)lroundf(mm->normal[f].x * 16384.0f);
+                    const int ny = (int)lroundf(mm->normal[f].y * 16384.0f);
+                    const int nz = (int)lroundf(mm->normal[f].z * 16384.0f);
                     if (ny == 0) continue;
                     const vec3 *v0 = &mm->vert[mm->idx[f][0]];
-                    int num = ((int)lx - (int)v0->x) * nx + ((int)lz - (int)v0->z) * nz;
-                    *out = so->z + v0->y + (float)(-num / ny);
-                    g_under_n[0] = (float)nx * c - (float)nz * sn;
-                    g_under_n[1] = (float)nx * sn + (float)nz * c;
-                    g_under_n[2] = (float)ny;
+                    const int32_t fall = (int32_t)((uint32_t)by32(lx - (int)v0->x, nx) + (uint32_t)by32(lz - (int)v0->z, nz));
+                    g_under_obj = o;
+                    *out = (float)((int)so->z + (int)v0->y + -fall / ny);
+                    g_under_n[0] = (int)(nx * c - nz * sn);
+                    g_under_n[1] = (int)(nz * c + nx * sn);
+                    g_under_n[2] = ny;
                     return 1;
                 }
         }
@@ -309,23 +317,18 @@ int on_track(float x, float y)
  * The tilt that lays a thing heading `yaw` flat on the face track_under() has
  * just found -- how the game stands an opponent (0x1cb9c) and a prop
  * (0x15240, 0x20880) on a slope: the face's stored normal is turned into the
- * thing's own frame and each of its two level parts, x pi / 46080 of the
- * normal's 16384 units, is an angle (1.117 x the slope).
+ * thing's own frame (whole numbers again) and each of its two level parts,
+ * x pi / 46080 of the normal's 16384 units, is an angle (1.117 x the slope).
  *
- * The port's lean is + when the RIGHT side is higher.  (-fy, fx) is the left,
- * and a road rising to the right has its normal leaning left; with the sign
- * the other way round the opponents leaned AGAINST every banked bend, at
- * twice the banking (Danik's screenshot: on two wheels at 45 degrees).
+ * pitch and roll are the game's own: an actor's first and third angles.
  */
 void slope_tilt(float yaw, float *pitch, float *roll)
 {
-    float nx = g_under_n[0], ny = g_under_n[1], nz = g_under_n[2];
-    float len = sqrtf(nx * nx + ny * ny + nz * nz);
-    if (nz < 0.0f) len = -len;
-    if (len != 0.0f) { nx /= len; ny /= len; }
-    float fx = sinf(yaw), fy = -cosf(yaw);
-    *pitch = -1.117f * (nx * fx + ny * fy);
-    *roll  = 1.117f * (nx * -fy + ny * fx);
+    const float turn = (float)((double)yaw - (double)1.5707964f);
+    const double c = cosf(turn), sn = sinf(turn);
+    const int along = (int)(g_under_n[0] * c + g_under_n[1] * sn), across = (int)(g_under_n[1] * c - g_under_n[0] * sn);
+    *pitch = (float)(along * (double)3.1415927f / 46080.0);
+    *roll  = (float)(across * (double)3.1415927f / 46080.0);
 }
 
 /*

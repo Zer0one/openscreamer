@@ -115,11 +115,10 @@ static int read_mmp(scene *sc, const char *path, int rally)
                  * join Danik pointed at the sideways miss goes from 25 to 0.1.
                  * OS_NOSNAP=1 gives the headings as stored, and so do the
                  * races drawn as DOS draws them: Rally's, and Screamer 2's in
-                 * software (NOTES2 S2-13).  Screamer's are drawn so too
-                 * (s1_draw_world.c takes `t`), but the ground its cars stand
-                 * on stays turned as here (NOTES 34).
+                 * software (NOTES2 S2-13), and Screamer's, whose ground is the
+                 * stored one too (track.c, NOTES 8).
                  */
-                if (os_game() != OS_GAME_RALLY && !(os_game() == OS_GAME_SCREAMER2 && !os_renderer()) && !getenv("OS_NOSNAP")) {
+                if (os_game() != OS_GAME_RALLY && os_game() != OS_GAME_SCREAMER && !(os_game() == OS_GAME_SCREAMER2 && !os_renderer()) && !getenv("OS_NOSNAP")) {
                     const float step = 2048.0f / 72.0f;
                     float snapped = floorf((float)so->t / step + 0.5f) * step;
                     if (fabsf(snapped - (float)so->t) <= 2.5f)
