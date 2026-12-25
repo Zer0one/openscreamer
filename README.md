@@ -85,7 +85,8 @@ into its cores and info folders yourself.
   frontend's System directory. The program's launcher is not in the core yet.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory.
-- **Core Options.** *Resolution (Restart)*: 320x200 or 640x400, both 4:3. *Screamer 2/Screamer
+- **Core Options.** *Resolution (Restart)*: Auto (320x200 in Screamer and Screamer 2, 640x400 in
+  Screamer Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer 2/Screamer
   Rally: Colors (Restart)*: 256 or 65K. *Screamer/Screamer 2: Mirrored Picture* and *Upside-Down
   Picture*, from the next race. *Gamepad Rumble*. A choice the game's files cannot give is said in
   a notice and the game starts with what it has; Screamer Rally has no turned picture.

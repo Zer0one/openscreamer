@@ -2,7 +2,8 @@
  * options.c - the Libretro core: the Core Options, from the frontend's values to what the
  * program is told.  The definitions (keys, labels, help) are in libretro_core_options.h.
  *
- *   Resolution (Restart)           the program's -res at the start
+ *   Resolution (Restart)           the program's -res at the start; Auto is the size the program
+ *                                  starts a game in when nothing is chosen
  *   ...: Colors (Restart)          the program's -colors at the start
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
@@ -38,7 +39,10 @@ static int is(core *c, const char *key, const char *value)
 
 void core_options_read(core *c)
 {
-    c->chosen.high     = is(c, "openscreamer_resolution", "640x400");
+    /* Auto, and a value this core does not know: as the program with a window starts a game with
+       no settings file -- Screamer Rally in 640x400 (res_init), the other two in 320x200 */
+    c->chosen.high     = is(c, "openscreamer_resolution", "640x400")
+                      || (!is(c, "openscreamer_resolution", "320x200") && c->game == OS_GAME_RALLY);
     c->chosen.colors65 = is(c, "openscreamer_colors", "65k");
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");

@@ -52,15 +52,16 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",
-      "The picture's size, as the original games have it: 320x200 or 640x400, both shown 4:3. 640x400 needs the game's high-resolution files. Applies on Restart.",
+      "The picture's size, as the original games have it: 320x200 or 640x400, both shown 4:3. Auto: 320x200 in Screamer and Screamer 2, 640x400 in Screamer Rally. 640x400 needs the game's high-resolution files. Applies on Restart.",
       NULL,
       "video",
       {
+         { "auto",    "Auto" },
          { "320x200", NULL },
          { "640x400", NULL },
          { NULL, NULL },
       },
-      "320x200"
+      "auto"
    },
    {
       "openscreamer_colors",

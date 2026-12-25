@@ -807,7 +807,8 @@ the option the build is the program's, unchanged.
 - **Core Options** (`options.c`). The launcher's SCREEN, COLORS, MIRROR and UPDOWN lines, and the
   motors. Resolution and colours are a start's, as in the program, and wait for a restart: the games
   read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,
-  over a race. The picture's turns are read by the next race. What a game's files cannot give is
+  over a race. Resolution's default, Auto, is the program's own for a game without a settings file:
+  640x400 in Screamer Rally, 320x200 in the other two. The picture's turns are read by the next race. What a game's files cannot give is
   said in a notice at the start, and the game runs with what it has; nothing changes in silence.
 - **Reset** is the game closed and opened again with the same content and the options as they are
   now; closing and opening again leaves the process as it was (memory level after a few cycles).

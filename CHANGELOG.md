@@ -13,9 +13,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   start the core without content.
 - Settings, records, ghosts and replays are kept per game in `openscreamer/` of the Save directory;
   the game's folder is only read.
-- Core Options: Resolution (Restart), Screamer 2/Screamer Rally: Colors (Restart),
-  Screamer/Screamer 2: Mirrored Picture and Upside-Down Picture, Gamepad Rumble. A choice the game's
-  files cannot give is said in a notice.
+- Core Options: Resolution (Restart), whose default Auto is each game's own size (320x200, and
+  640x400 in Screamer Rally); Screamer 2/Screamer Rally: Colors (Restart); Screamer/Screamer 2:
+  Mirrored Picture and Upside-Down Picture; Gamepad Rumble. A choice the game's files cannot give
+  is said in a notice.
 - RetroPad for two players with every button described, analogue steering and triggers, rumble;
   the games' keyboard keys, with RetroArch's Game Focus.
 - Reset starts the game again with the options as they are now.
