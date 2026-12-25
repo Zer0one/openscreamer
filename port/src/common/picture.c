@@ -17,8 +17,10 @@
 int FB_W = 320, FB_H = 200;
 int g_s = 1;                /* 1 low, 2 high */
 /*
- * A WIDE PICTURE (640x200 and 640x240, sizes of the archived MiSTer host;
- * OS_WIDE=1): twice the columns, the same rows.  The artwork is the game's
+ * A WIDE PICTURE (640x200 and 640x240, sizes of the archived MiSTer host,
+ * which no host sets any more: the test switch OS_WIDE went on 25 December
+ * 2026 with the sizes the originals lack, and g_yd is always 1): twice the
+ * columns, the same rows.  The artwork is the game's
  * high set (g_s = 2, as for 640x400) and everything flat is still worked
  * out in that set's own pixels; g_yd = 2 says that the screen has only every
  * second ROW of it, and the few routines that put a pixel down (hud_put,
@@ -28,7 +30,9 @@ int g_s = 1;                /* 1 low, 2 high */
  */
 int g_yd = 1;
 /*
- * A TALLER PICTURE (320x240, a size of the archived MiSTer host; OS_TALL=1).
+ * A TALLER PICTURE (320x240, a size of the archived MiSTer host, which no
+ * host sets any more: the test switch OS_TALL went with OS_WIDE, and g_tall
+ * is always 0).
  * The game's artwork is all made for 200 rows and none of it is stretched:
  * g_tall is the extra rows (0 or 40) and g_oy how far down the flat thing
  * being drawn is put -- the middle for whole-screen pictures and menus (the

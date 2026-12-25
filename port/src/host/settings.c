@@ -146,9 +146,6 @@ void res_init(void)
         for (int k = 0; k < 6; k++) key[k] = g_cfg_key[k];
         controls_init(key);
     }
-    int wide = 0;
-    if (getenv("OS_TALL")) g_tall = atoi(getenv("OS_TALL")) ? TALL_ROWS : 0;
-    if (getenv("OS_WIDE")) wide = atoi(getenv("OS_WIDE")) != 0;
     int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : launcher_res();
     /* 3Dfx has one size.  S2_3DFX and STRT3FX open the card at 640 x 480 and nothing else, for
        their menus and for their races (grSstWinOpen, 0x56aa3 and 0x55077), and neither has a
@@ -159,23 +156,6 @@ void res_init(void)
         setenv("OS_RES", "high", 1);         /* (for the parts that follow, which are told nothing more) */
         hi = 1;
     }
-    if (hi) { g_tall = 0; wide = 0; }
-    if (wide) {
-        /* (the high set's flat artwork must be there) */
-        static const char *need[] = {
-            "build/dec/GAME/GAMEH.FNT", "build/dec/GAME/GAMEH.SPR", "build/dec/GAME/IMPLET_H.PKC",
-            "build/dec/GRAF/MENUH.FNT", "build/dec/GRAF/MENUH.SPR", "build/dec/GRAF/MENU1H.PCX",
-        };
-        static const char *need2[] = {                   /* (Screamer 2's: STARTH's) */
-            "build/dec/GAME1/GAMEH.FNT", "build/dec/GAME1/GAMEH.SPR", "build/dec/GAME1/MIRROR_H.PKC",
-            "build/dec/GRAF1/MENUH.FNT", "build/dec/GRAF1/MENUH.SPR",
-        };
-        const char **list = os_game() == 2 ? need2 : need;
-        const size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
-        for (size_t i = 0; i < nlist; i++)
-            if (!os_exists(list[i])) { fprintf(stderr, "a wide picture needs %s: not there\n", list[i]); wide = 0; break; }
-    }
-    if (wide) { g_s = 2; g_yd = 2; FB_W = 640; FB_H = 200; }
     if (hi && g_cfg.starting && !getenv("OS_RES") && !os_renderer())
         res_fail("the last start in it did not get as far as a picture");
     if (hi) {

@@ -198,7 +198,7 @@ overwrite records, ghosts and the name. `openscreamer --help` lists options, key
 
 **Design:** 320×200 software framebuffer of palette numbers, 8 bits a pixel as the game's
 own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `show_palette`)
-(HIGH = 640×400, the game's two sets, both shown 4:3; `OS_TALL` / `OS_WIDE` are the MiSTer's sizes); SDL2, linked **dynamically**
+(HIGH = 640×400, the game's two sets, both shown 4:3; the MiSTer's sizes and their test switches `OS_TALL` / `OS_WIDE` are not in this fork); SDL2, linked **dynamically**
 (the state restore between parts puts the program's `.data` / `.bss` back — a static SDL
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
 painter's sort (but the three games' software races: by the engine's own sums, NOTES 34, NOTES2 S2-13, S2-14); fixed 50 Hz physics; triangles filled by two threads.

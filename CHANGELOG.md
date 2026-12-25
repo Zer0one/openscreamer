@@ -16,6 +16,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   SCREEN row shows 640X480 and is not a choice while RENDER is 3DFX, and a setting or `-res low`
   that asks for 320 x 200 starts at 640 x 480 with a line in the log. In software the sizes stay
   the originals' two, 320 x 200 and 640 x 400.
+- The test switches `OS_TALL` and `OS_WIDE` (320 x 240, 640 x 200, 640 x 240: sizes no original
+  has) are gone.
 
 ### Libretro core (in development, not in a release)
 
