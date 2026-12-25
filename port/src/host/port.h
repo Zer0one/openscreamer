@@ -6,6 +6,7 @@
 #ifndef OS_PORT_H
 #define OS_PORT_H
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "engine/content_profile.h"
@@ -85,6 +86,11 @@ int  os_look(const char *dir, int whole, os_found *found);     /* the game, as i
 int  os_console(void);                  /* what is printed can be read: a terminal, a file or a pipe */
 #endif
 int  os_dev(void);                      /* -d: the developer's keys are on */
+/* Which copy of the game is in hand: a sum over the containers every form of it has, DATA's and
+   GFX's, as they were read through at the start.  0: files unpacked for the tools, not summed.
+   A kept state (engine/state.h) is only loaded into the copy it was made with. */
+void os_writes_held(int on);     /* (a saved state is being loaded: os_fopen refuses to write) */
+uint64_t os_content_identity(void);
 int  os_game(void);                     /* OS_GAME_* content identity, separate from launcher variant */
 int os_highcolor(void);
 int os_renderer(void);
@@ -101,6 +107,10 @@ int  os_argc(void);
 char **os_argv(void);
 int  os_state_save(void);               /* 0: no memory for it (the player was told) */
 void os_state_restore(void);
+void os_image_changes(void);             /* a check: marks what changed in the sections since the picture before */
+void os_image_changes_write(const char *file);
+void os_image_fill(const char *file);       /* a check: the places a file names, filled with a pattern */
+void os_image_dump(const char *file);   /* a check: everything the program can write, into a file (tools/state_image.py) */
 void os_next(int argc, const char *a1, const char *a2);   /* arguments of the part to run next */
 int  os_has_next(void);
 void os_return_to_launcher(void);        /* schedule the chooser when leaving a game launched from it (engine/flow.c) */

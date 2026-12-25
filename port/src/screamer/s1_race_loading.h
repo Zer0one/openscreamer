@@ -7,4 +7,7 @@
 int s1_loading_begin(int track, int cheat);
 os_step_next s1_loading_step(int *goes_on);
 
+struct os_state;
+void s1_loading_state_list(struct os_state *io);   /* the loading picture's part of Screamer's state (engine/state.h) */
+
 #endif

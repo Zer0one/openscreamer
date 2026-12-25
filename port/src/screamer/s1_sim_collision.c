@@ -18,6 +18,7 @@
 #include "screamer/s1_sim_collision.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 /*
  * CAR AGAINST CAR, from the game (0x12378 / 0x173f8 / 0x17818 for the player,
@@ -85,6 +86,7 @@ static int s1_side(float x, float y, float yaw, float to_x, float to_y)
 
 static float   g_player_circle[2][2];              /* +0x52c, +0x538 */
 static int     g_player_radius;                    /* +0x544 */
+static float   g_crash_last = -1.0f;               /* when the CRASH sample was last started */
 
 /*
  * The player touches an opponent (0x17818).  `d` lies from the
@@ -105,11 +107,10 @@ static void s1_player_hits(s1_opponent *o, s1_apart d, int reach)
     /* 0x17818 opens with the CRASH sample, started afresh on every frame of
        contact; the port steps 50 times a second, so at the game's 30 */
     {
-        static float last = -1.0f;
-        if (g_race_clock < last || g_race_clock - last >= 1.0f / 30.0f) {
+        if (g_race_clock < g_crash_last || g_race_clock - g_crash_last >= 1.0f / 30.0f) {
             snd_play(SND_CRASH);
             rumble_kick(0.55f, 0.35f, 0.1f);
-            last = g_race_clock;
+            g_crash_last = g_race_clock;
         }
     }
     if (!d.far) d.far = 1;
@@ -292,4 +293,10 @@ void s1_player_height(void)
                    c->x, c->y, s1_drive_kmh(c), h[0], h[1], h[2], h[3], c->z,
                    c->pitch * 57.3f, c->roll * 57.3f, c->rough ? "  GRASS under a front wheel" : "");
     }
+}
+
+/* THE COLLISIONS' STATE (engine/state.h) */
+void s1_collision_state_list(os_state *io)
+{
+    os_state_var(io, g_player_circle); os_state_var(io, g_player_radius); os_state_var(io, g_crash_last);
 }

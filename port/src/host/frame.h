@@ -13,4 +13,7 @@ void  frame_shown(void);            /* ... and was shown */
 void  frame_fade_out_begin(void);
 int   frame_fade_out_turn(void);
 
+struct os_state;
+void frame_state_list(struct os_state *io);       /* a turn's part of a game's state (engine/state.h) */
+
 #endif

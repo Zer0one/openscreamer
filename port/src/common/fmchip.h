@@ -15,5 +15,8 @@ void fmchip_write(int reg, int value);
 /* one output frame at 22050 Hz of what the chip plays, on a 16-bit scale
    (one note at full level swings +-4085) */
 float fmchip_frame(void);
+/* the chip as it stands, in a game's state (engine/state.h) */
+struct os_state;
+void fmchip_state_list(struct os_state *io);
 
 #endif

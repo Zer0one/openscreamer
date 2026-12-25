@@ -1,0 +1,75 @@
+# The variables of the program that are NOT a game's state although two runs that stand at the
+# same place may differ in them.  tools/state_check.py lets the run and the process that loaded
+# its state differ in these and in nothing else; a variable that is state and in no module's
+# list is printed by name.  One a line:  <kind> <name>   # why
+#
+#   drawn   what a picture or a call's sound is made with and does not outlive it.  Filled with
+#           a pattern when a state is loaded: nothing may depend on what it held
+#   cache   work kept for the next time, with its own check of when it is stale, and a check
+#           that still holds after a state is loaded: it compares what the work was made from
+#           (an angle, the palette's sum), or a mark that no state sets.  Left alone
+#   host    the host's or the C library's own, or an address of such memory: where the system put
+#           it in this run.  Left alone
+#
+# A name is as `nm` prints it (a variable inside a function: function.variable); "-> name" is
+# the block the variable points at.
+
+host    K                       # the port's kept record
+host    g_table                 # the options' root
+host    g_content               # the engines' lists of files
+host    g_core                  # the Libretro adapter's record
+host    g_argv                  # the program's arguments
+host    g_stated                # the flow whose state is in hand
+host    env_slot                # values of options, as they were given out
+host    env_age                 # ... and how often one was set since
+host    option_cats_us          # the Core Options' tables, with the addresses of their texts
+host    option_defs_us
+host    g_flow                  # the flow's record, kept: where it is in this run
+host    g_next_part             # ... and where its turn is on the stack
+host    g_session               # the session's record
+host    g_fixed                 # the fixed clock's record
+host    g_helper                # the filler's second thread
+
+cache   pkc_draw.known          # where each picture has pixels: by the picture's place and g_pkc_loads
+cache   -> pkc_draw.known
+cache   g_pkc_loads             # how often the pictures were read: only ever goes up, a state does not set it
+cache   tilt.of_pitch           # an object's sines and cosines, by its two angles
+cache   tilt.of_roll
+cache   tilt.cp
+cache   tilt.sp
+cache   tilt.cr
+cache   tilt.sr
+cache   pal_darker.t            # the palette's darker twin, by the palette's sum and the share
+cache   pal_darker.sum_was
+cache   pal_darker.share_was
+
+drawn   os_path.buf             # the name of the file being opened
+drawn   os_path.at
+drawn   res_name.buf            # ... and of its twin in the other size
+drawn   res_name.at
+drawn   snd_frames.half         # the sound of one call, before it is brought to the device's rate
+drawn   retro_run.frames        # ... and as the core hands it to the frontend
+drawn   -> zb                   # the depth of the picture being made
+drawn   -> idb                  # ... and which object each pixel is of
+drawn   g_tri                   # the triangles of the picture being made
+drawn   soft_faces              # ... and the faces of those drawn by columns
+drawn   draw_object.seen        # an object's corners, worked out once an object and a picture
+drawn   draw_object.seen_at
+drawn   draw_object.seen_out
+drawn   draw_object.seen_prj
+drawn   draw_object.stamp
+drawn   draw_object.q_seen
+drawn   draw_object.q_seen_at
+drawn   draw_object.q_stamp
+drawn   draw_object.q_out
+drawn   draw_object.q_prj
+drawn   draw_object.q_ref
+drawn   draw_object.q_ref_at
+drawn   draw_object.q_m
+drawn   draw_object.q_eye
+drawn   s1_draw_block.seen
+drawn   s1_draw_block.on_screen
+drawn   s1_draw_block.seen_at
+drawn   s1_draw_block.stamp
+drawn   s1_draw_block.out_of
+drawn   s1_draw_world.entries   # the picture's objects in the order they are drawn

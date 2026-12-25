@@ -20,6 +20,7 @@
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 /* after each physics step: walls, then keep the car on the ground */
 /*
@@ -216,4 +217,18 @@ void s1_attack_finish(void)
     s1_attack_save(rec);
     g_have_ghost = 1;
     g_attack_flip = 1;
+}
+
+/* THE TIME ATTACK'S STATE (engine/state.h): the two recordings (all of both, so that a state's
+   size does not change; nothing but zeros in the other kinds of race) and where the ghost is */
+void s1_attack_state_list(os_state *io)
+{
+    for (int i = 0; i < 2; i++) {
+        os_state_block(io, g_run[i].f, GHOST_MAX * sizeof(ghost_frame));
+        os_state_block(io, g_run[i].pose, GHOST_MAX * sizeof(car_pose));
+        os_state_var(io, g_run[i].n); os_state_var(io, g_run[i].car); os_state_var(io, g_run[i].total);
+    }
+    os_state_var(io, g_run_now); os_state_var(io, g_have_ghost); os_state_var(io, g_attack_flip); os_state_var(io, g_ghost_at);
+    car_pose_state_list(io, &g_ghost_pose);
+    os_state_var(io, g_attack_track);
 }

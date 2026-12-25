@@ -51,7 +51,7 @@ typedef struct block { struct block *prev, *next; size_t size; uint64_t magic; }
 #define PACKS 6          /* containers kept in memory at once */
 
 /* everything that must outlive os_state_restore() lives in this one block */
-typedef struct kept { struct kept *next; void *memory; } kept;     /* what os_keep_calloc gave */
+typedef struct kept { struct kept *next; void *memory; size_t size; } kept;     /* what os_keep_calloc gave */
 
 typedef struct {
     char   data[768], home[768];
@@ -70,6 +70,10 @@ typedef struct {
     size_t *bss_at; uintptr_t *bss_val; size_t bss_n;   /* the few non-zero words of the rest */
 #endif
     unsigned once[4];
+    uint64_t content;                   /* os_content_identity */
+    int writes_held;            /* a saved state is being loaded: no file is opened for writing */
+    unsigned parts;                     /* how often the program's data was put back: which part of the run this is */
+    struct { unsigned char *was[3], *mark[3]; unsigned part; int on; } changes;     /* os_image_changes */
     void  *slot[16];
     /* the game's own containers, read as they are (see packed_open) */
     int    packed;                      /* the data directory is a copy of the GAME, with its DATA and GFX folders */
@@ -347,7 +351,20 @@ static FILE *packed_open(const char *rel)
  * list gives -- so a copy cut short or damaged is caught here, not half way
  * through a race.
  */
-static int pack_whole(const char *path, int *files)
+/* A sum over a file's bytes, taken on with the sum so far: what a game's identity is made of
+   (os_content_identity).  Whole words of 8, the last one filled with zeros. */
+static uint64_t bytes_sum(uint64_t h, const unsigned char *b, size_t n)
+{
+    for (size_t i = 0; i < n; i += 8) {
+        uint64_t w = 0;
+        memcpy(&w, b + i, n - i < 8 ? n - i : 8);
+        h = (h ^ w) * 0x9e3779b97f4a7c15ull;
+        h ^= h >> 29;
+    }
+    return h;
+}
+
+static int pack_whole(const char *path, int *files, uint64_t *sum)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -373,6 +390,7 @@ static int pack_whole(const char *path, int *files)
         } else if (stored != real) ok = 0;
         (*files)++;
     }
+    if (ok && sum) *sum = bytes_sum(*sum ^ (uint64_t)len, b, (size_t)len);
     free(out);
     free(b);
     return ok;
@@ -410,7 +428,7 @@ static const int whole[] = { 1, 1, 0, 0, 1 };
 
 /* What a look at a game's files found: how many cannot be used and which (a line each, as the
    player is told them), whether the high-resolution ones are all there, and what was counted. */
-typedef struct { char bad[2400]; int nbad, hi, packs, files; } content_state;
+typedef struct { char bad[2400]; int nbad, hi, packs, files; uint64_t sum; } content_state;
 
 /* One pass over the lists of a game in the folder `k` names: the lists as they are (`second` 0),
    or, for the 65K-colour form, every name of the four lists after `data` that ends in 1 with a 2
@@ -435,7 +453,8 @@ static void content_scan(const keep *k, const os_content *content, int second, i
             if (k->packed) {
                 snprintf(file, sizeof file, "%s.DAT", list[i]);
                 ok = ci_find(dir, file, path, sizeof path);
-                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files)) { ok = 0; what = "damaged"; }
+                /* (the identity: the containers every form of the game has, DATA's and GFX's, in the lists' order) */
+                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files, set < 2 ? &s->sum : NULL)) { ok = 0; what = "damaged"; }
             } else {                                /* files unpacked by tools/extract.sh: the folder must be there */
                 snprintf(path, sizeof path, "%s/%s", k->data, list[i]);
                 ok = is_dir(path);
@@ -458,7 +477,7 @@ static void content_scan(const keep *k, const os_content *content, int second, i
             if (k->packed) {
                 snprintf(file, sizeof file, "%s.DAT", name2);
                 ok = ci_find(dir, file, path, sizeof path);
-                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files);
+                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files, NULL);
             } else {
                 snprintf(path, sizeof path, "%s/%s", k->data, name2); ok = is_dir(path);
             }
@@ -494,6 +513,7 @@ static int game_check(void)
         host_error(text, window);
         return 0;
     }
+    K->content = K->packed ? s.sum : 0;
     if (K->packed) printf("OK (%d containers, %d files", s.packs, s.files);
     else           printf("OK (unpacked files");
     printf("%s)\n", s.hi ? "" : "; no high-resolution files: low resolution only");
@@ -914,6 +934,8 @@ void  os_next_done(void) { K->has_next = 0; }
 void *os_slot(int id) { return K->slot[id & 15]; }
 void  os_slot_set(int id, void *p) { K->slot[id & 15] = p; }
 
+uint64_t os_content_identity(void) { return K ? K->content : 0; }
+
 int os_once(int id)
 {
     unsigned bit = 1u << (id & 31), *w = &K->once[(id >> 5) & 3];
@@ -973,18 +995,27 @@ FILE *os_config_open(const char *name) { return open_game_subfile("CONFIG",name)
 FILE *os_visibility_table_open(void) { return open_game_subfile("TABS","VIS.TAB"); }
 FILE *os_replay_open(const char *name) { return open_game_subfile("REPLAYS",name); }
 
+/* While a saved state is loaded the part it stands in is begun again, and nothing of that may
+   reach the files the player's game keeps: a file opened for writing is refused, as if the folder
+   could not be written (engine/flow.c holds this over the begin). */
+void os_writes_held(int on) { if (K) K->writes_held = on; }
+
 FILE *os_fopen(const char *path, const char *mode)
 {
     char selected[1024];
+    if (K && K->writes_held && mode && mode[0] != 'r') return NULL;
     if (path && mode && mode[0] == 'r') path = os_graphics_path(path, selected, sizeof selected);
     if (K && K->packed && path && mode && mode[0] == 'r' && !strncmp(path, "build/dec/", 10))
         return packed_open(path + 10);
     return fopen(os_path(path), mode);
 }
 
+/* (cleared: what a part does not fill of a block is nothing, in every run alike -- two runs at
+   the same place of the game then hold the same memory, which is how a state is proved whole:
+   tools/state_check.py) */
 void *os_malloc(size_t n)
 {
-    block *b = malloc(sizeof *b + n);
+    block *b = calloc(1, sizeof *b + n);
     if (!b) return NULL;
     b->size = n; b->magic = MAGIC; b->prev = NULL;
     b->next = K ? K->blocks : NULL;
@@ -1001,7 +1032,7 @@ void *os_keep_calloc(size_t n, size_t each)
     if (!p || !K) return p;
     kept *note = malloc(sizeof *note);
     if (!note) { free(p); return NULL; }
-    note->memory = p; note->next = K->kept; K->kept = note;
+    note->memory = p; note->size = n * each; note->next = K->kept; K->kept = note;
     return p;
 }
 
@@ -1019,9 +1050,7 @@ void os_keep_free(void *p)
 
 void *os_calloc(size_t n, size_t each)
 {
-    void *p = os_malloc(n * each);
-    if (p) memset(p, 0, n * each);
-    return p;
+    return os_malloc(n * each);
 }
 
 static void unlink_block(block *b)
@@ -1072,6 +1101,18 @@ static void state_copy(void *to, const void *from, size_t bytes)
 #define state_copy memcpy
 #endif
 
+static void state_copy_out(FILE *f, const unsigned char *at, size_t len)
+{
+    enum { PIECE = 1 << 16 };
+    unsigned char *piece = malloc(PIECE);
+    for (size_t done = 0; piece && done < len; done += PIECE) {
+        const size_t n = len - done < PIECE ? len - done : PIECE;
+        state_copy(piece, at + done, n);            /* (under the address checker a section is not read whole by fwrite) */
+        fwrite(piece, 1, n, f);
+    }
+    free(piece);
+}
+
 int os_state_save(void)
 {
     keep *k = K;
@@ -1121,9 +1162,194 @@ int os_state_save(void)
     return 1;
 }
 
+/*
+ * A check's tool: everything the program can write, as it stands, into a file -- the image's
+ * writable sections, every block a part allocated (os_malloc, oldest first) and every block that
+ * is kept (os_keep_calloc) -- each with the address it is at, so that a reader (tools/
+ * state_image.py) can name the variables two such files differ in and tell an address from a
+ * number.  It is how a kept state is shown to be whole: two runs that should stand at the same
+ * place are held against each other byte by byte.
+ */
+void os_image_dump(const char *file)
+{
+    keep *k = K;
+    FILE *f = k && file ? fopen(file, "wb") : NULL;
+    if (!f) return;
+    struct { uint64_t kind, at, len; char name[16]; } one;
+    uint64_t count = 0;
+    size_t blocks = 0, kept_n = 0;
+    for (block *b = k->blocks; b; b = b->next) blocks++;
+    for (kept *n = k->kept; n; n = n->next) kept_n++;
+    const uint64_t part = k->parts;
+    fwrite("OSIMAGE2", 1, 8, f);
+    fwrite(&part, sizeof part, 1, f);
+#ifdef __APPLE__
+    count = 4 + blocks + kept_n;
+    fwrite(&count, sizeof count, 1, f);
+    {   /* the program's image up to the end of its sections, with no bytes: an address in it (a
+           text, a routine, a table that is never written) is told from a number by it */
+        uint64_t end = (uint64_t)(uintptr_t)&__dso_handle;
+        for (int i = 0; i < 3; i++) if ((uint64_t)(uintptr_t)k->sections[i].at + k->sections[i].len > end) end = (uint64_t)(uintptr_t)k->sections[i].at + k->sections[i].len;
+        memset(&one, 0, sizeof one);
+        one.kind = 3; one.at = (uint64_t)(uintptr_t)&__dso_handle; one.len = end - one.at;
+        snprintf(one.name, sizeof one.name, "image");
+        fwrite(&one, sizeof one, 1, f);
+    }
+    static const char *const names[] = { "__data", "__bss", "__common" };
+    for (int i = 0; i < 3; i++) {
+        memset(&one, 0, sizeof one);
+        one.at = (uint64_t)(uintptr_t)k->sections[i].at; one.len = k->sections[i].len;
+        snprintf(one.name, sizeof one.name, "%s", names[i]);
+        fwrite(&one, sizeof one, 1, f);
+    }
+#else
+    count = 2 + blocks + kept_n;
+    fwrite(&count, sizeof count, 1, f);
+    memset(&one, 0, sizeof one);
+    one.at = (uint64_t)(uintptr_t)__data_start; one.len = (uint64_t)(_edata - __data_start); snprintf(one.name, sizeof one.name, ".data");
+    fwrite(&one, sizeof one, 1, f);
+    one.at = (uint64_t)(uintptr_t)__bss_start; one.len = (uint64_t)(_end - __bss_start); snprintf(one.name, sizeof one.name, ".bss");
+    fwrite(&one, sizeof one, 1, f);
+#endif
+    block **list = malloc((blocks ? blocks : 1) * sizeof *list);
+    size_t n = blocks;
+    for (block *b = k->blocks; b && list; b = b->next) list[--n] = b;      /* (the list has the newest first) */
+    for (size_t i = 0; list && i < blocks; i++) {
+        memset(&one, 0, sizeof one);
+        one.kind = 1; one.at = (uint64_t)(uintptr_t)(list[i] + 1); one.len = list[i]->size;
+        fwrite(&one, sizeof one, 1, f);
+    }
+    kept **keeps = malloc((kept_n ? kept_n : 1) * sizeof *keeps);
+    n = kept_n;
+    for (kept *note = k->kept; note && keeps; note = note->next) keeps[--n] = note;
+    for (size_t i = 0; keeps && i < kept_n; i++) {
+        memset(&one, 0, sizeof one);
+        one.kind = 2; one.at = (uint64_t)(uintptr_t)keeps[i]->memory; one.len = keeps[i]->size;
+        fwrite(&one, sizeof one, 1, f);
+    }
+#ifdef __APPLE__
+    for (int i = 0; i < 3; i++) if (k->sections[i].len) state_copy_out(f, k->sections[i].at, k->sections[i].len);
+#else
+    fwrite(__data_start, 1, (size_t)(_edata - __data_start), f);
+    fwrite(__bss_start, 1, (size_t)(_end - __bss_start), f);
+#endif
+    for (size_t i = 0; list && i < blocks; i++) fwrite(list[i] + 1, 1, list[i]->size, f);
+    for (size_t i = 0; keeps && i < kept_n; i++) fwrite(keeps[i]->memory, 1, keeps[i]->size, f);
+    free(list);
+    free(keeps);
+    fclose(f);
+}
+
+/* the image's writable sections, as os_image_dump names them; returns how many */
+typedef struct { unsigned char *at; size_t len; const char *name; } image_range;
+static int image_ranges(keep *k, image_range r[3])
+{
+#ifdef __APPLE__
+    static const char *const names[] = { "__data", "__bss", "__common" };
+    for (int i = 0; i < 3; i++) { r[i].at = k->sections[i].at; r[i].len = k->sections[i].len; r[i].name = names[i]; }
+    return 3;
+#else
+    (void)k;
+    r[0].at = (unsigned char *)__data_start; r[0].len = (size_t)(_edata - __data_start); r[0].name = ".data";
+    r[1].at = (unsigned char *)__bss_start;  r[1].len = (size_t)(_end - __bss_start);    r[1].name = ".bss";
+    return 2;
+#endif
+}
+
+/*
+ * A check's tool beside os_image_dump: which bytes of the sections change from one picture to
+ * the next, over a whole run.  Called once a picture, it holds the sections against the copy it
+ * made the picture before and marks every byte that differs; a part's first picture only makes
+ * the copy, so what a part's begin writes is not marked.  os_image_changes_write puts the marks
+ * into a file of os_image_dump's form (the marks in place of the bytes: 1 changed), which
+ * tools/state_image.py reads with `changed`.  Its memory is the system's, not a part's.
+ */
+#define g_changes (K->changes)        /* (kept: the program's own variables are put back between the parts) */
+
+void os_image_changes(void)
+{
+    keep *k = K;
+    image_range r[3];
+    if (!k) return;
+    const int n = image_ranges(k, r);
+    const int first = !g_changes.on || g_changes.part != k->parts;
+    for (int i = 0; i < n; i++) {
+        if (!r[i].len) continue;
+        if (!g_changes.was[i]) { g_changes.was[i] = malloc(r[i].len); g_changes.mark[i] = calloc(1, r[i].len); }
+        unsigned char *was = g_changes.was[i], *mark = g_changes.mark[i];
+        if (!was || !mark) return;
+        if (!first) {
+            const unsigned char *now = r[i].at;
+            size_t at = 0;
+            for (; at + 8 <= r[i].len; at += 8) {
+                uint64_t a, b;
+                memcpy(&a, now + at, 8); memcpy(&b, was + at, 8);
+                if (a != b) for (int j = 0; j < 8; j++) if (now[at + j] != was[at + j]) mark[at + j] = 1;
+            }
+            for (; at < r[i].len; at++) if (now[at] != was[at]) mark[at] = 1;
+        }
+        state_copy(was, r[i].at, r[i].len);
+    }
+    g_changes.on = 1; g_changes.part = k->parts;
+}
+
+void os_image_changes_write(const char *file)
+{
+    keep *k = K;
+    image_range r[3];
+    FILE *f = k && file && g_changes.on ? fopen(file, "wb") : NULL;
+    if (!f) return;
+    const int n = image_ranges(k, r);
+    struct { uint64_t kind, at, len; char name[16]; } one;
+    const uint64_t part = 0, count = (uint64_t)n;
+    fwrite("OSIMAGE2", 1, 8, f);
+    fwrite(&part, sizeof part, 1, f);
+    fwrite(&count, sizeof count, 1, f);
+    for (int i = 0; i < n; i++) {
+        memset(&one, 0, sizeof one);
+        one.at = (uint64_t)(uintptr_t)r[i].at; one.len = r[i].len;
+        snprintf(one.name, sizeof one.name, "%s", r[i].name);
+        fwrite(&one, sizeof one, 1, f);
+    }
+    for (int i = 0; i < n; i++) if (r[i].len) fwrite(g_changes.mark[i], 1, r[i].len, f);
+    fclose(f);
+}
+
+/*
+ * A check's tool, the third: places filled with a pattern.  The file names them a line each, as
+ * tools/state_check.py writes them from the list of what a picture is drawn with and thrown
+ * away:  "S <section> <offset> <bytes>"  a variable;  "P <section> <offset>"  the block a
+ * variable points at.  After a state is loaded nothing may depend on what these held.
+ */
+void os_image_fill(const char *file)
+{
+    keep *k = K;
+    FILE *f = k && file ? fopen(file, "r") : NULL;
+    if (!f) return;
+    image_range r[3];
+    const int n = image_ranges(k, r);
+    char kind, section[32];
+    unsigned long long at, bytes;
+    while (fscanf(f, " %c %31s %llu", &kind, section, &at) == 3) {
+        bytes = 0;
+        if (kind == 'S' && fscanf(f, "%llu", &bytes) != 1) break;
+        for (int i = 0; i < n; i++) {
+            if (strcmp(section, r[i].name)) continue;
+            if (kind == 'S' && at + bytes <= r[i].len) memset(r[i].at + at, 0xa5, (size_t)bytes);
+            if (kind == 'P' && at + sizeof(void *) <= r[i].len) {
+                void *p;
+                memcpy(&p, r[i].at + at, sizeof p);
+                for (block *b = k->blocks; b; b = b->next) if ((void *)(b + 1) == p) memset(p, 0xa5, b->size);
+            }
+        }
+    }
+    fclose(f);
+}
+
 void os_state_restore(void)
 {
     keep *k = K;
+    k->parts++;
     while (k->blocks) {                                  /* everything a part allocated */
         block *b = k->blocks;
         k->blocks = b->next;
@@ -1198,6 +1424,7 @@ void os_end(void)
         free(note);
     }
     for (int i = 0; i < PACKS; i++) free(k->pack[i].bytes);
+    for (int i = 0; i < 3; i++) { free(k->changes.was[i]); free(k->changes.mark[i]); }
 #ifdef __APPLE__
     for (size_t i = 0; i < 3; ++i) if (k->sections[i].copy) munmap(k->sections[i].copy, k->sections[i].len);
 #else

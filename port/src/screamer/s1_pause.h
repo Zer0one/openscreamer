@@ -11,4 +11,7 @@ void s1_cd_key(int key);
 void s1_cd_draw(float dt);
 void s1_dialog_draw(int tick);
 
+struct os_state;
+void s1_pause_state_list(struct os_state *io);   /* the pause's and the CD player's part of Screamer's state (engine/state.h) */
+
 #endif

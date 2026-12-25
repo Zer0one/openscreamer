@@ -28,6 +28,7 @@
 #include "screamerrally/sr_draw_transform.h"
 #include "screamerrally/sr_draw_visibility.h"
 #include "screamerrally/sr_sim_drive.h"
+#include "engine/state.h"
 
 int   g_layer    = 3;      /* 0 / 1 = only that record run, 3 = both, 2 = none */
 
@@ -223,6 +224,11 @@ void place(const scene_object *so, float c, float s, const vec3 *l,
     out[2] = so->z + t.y;
 }
 
+/* the faces the column writers are given: jobs can be read by the row worker until raster_flush
+   returns, so they stand here, one after another and round again */
+static rally_soft_face soft_faces[2048];
+static size_t soft_next;
+
 /*
  * A face whose corners are in view space AND on the screen already (prj: x, y
  * and 1/depth, worked out once a corner however many faces share it).  One
@@ -307,10 +313,8 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
         ((material_blends(m->type) || (m->type == 128 && os_game() == OS_GAME_SCREAMER)) && g_rally_paint_world)) && !os_renderer() &&
         nc <= SR_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
-        static rally_soft_face faces[2048];
-        static size_t next;
-        if (next == sizeof faces / sizeof faces[0]) { raster_flush(); next = 0; }
-        rally_soft_face *face = &faces[next++];
+        if (soft_next == sizeof soft_faces / sizeof soft_faces[0]) { raster_flush(); soft_next = 0; }
+        rally_soft_face *face = &soft_faces[soft_next++];
         face->count = nc;
         face->min_x = (int)lrintf(x0);
         face->max_x = (int)lrintf(x1);
@@ -1168,4 +1172,15 @@ void car_reflection_slide(reflection_slide *slide, const scene_object *object,
     slide->have = 1;
     pose->env_u = (float)((int)lrintf(slide->sum[0]) & 255);
     pose->env_scroll = (float)((int)lrintf(slide->sum[1]) & 255);
+}
+
+/* THE MOVING OBJECTS' STATE (engine/state.h): the cars, props and moving scenery of a race, as
+   the last step left them, and which of them the camera is inside of. */
+void draw_state_list(os_state *io)
+{
+    os_state_var(io, g_ncar);
+    for (int i = 0; i < MAX_CARS; i++) scene_object_state_list(io, &g_car[i]);
+    os_state_row(io, &g_hide, g_car, sizeof g_car[0], MAX_CARS);
+    os_state_var(io, g_layer); os_state_var(io, g_show_edges); os_state_var(io, g_guide_n);
+    os_state_var(io, soft_next);        /* (not what the faces are: where the next picture's first one goes) */
 }

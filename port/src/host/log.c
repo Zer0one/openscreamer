@@ -13,6 +13,7 @@ enum { BLOCK = 1024, BLOCKS = 11 };          /* the sound is hashed as a device 
 
 typedef struct {
     FILE    *file;
+    int      second;                /* the log of the second of two cores in one process */
     int      pictures, width, height;
     uint64_t picture_hash;
     int16_t  block[BLOCK * 2];
@@ -39,18 +40,38 @@ static uint64_t hash_bytes(const void *p, size_t n, uint64_t h)
     return lane[0];
 }
 
+/* A frontend may load a core twice into one process (RetroArch's run-ahead on a second
+   instance).  The two share no variable, only the process's environment: the first to open a
+   log says so there, and the other writes <file>.2 instead of the same file from its start. */
+static void held_say(const char *path)
+{
+#ifdef _WIN32
+    _putenv_s("OS_HOSTLOG_HELD", path);
+#else
+    (setenv)("OS_HOSTLOG_HELD", path, 1);
+#endif
+}
+
 void host_log_open(const char *path)
 {
+    char other[1024];
     if (g_log || !path) return;
+    const char *held = (getenv)("OS_HOSTLOG_HELD");
+    const int second = held && held[0] && !strcmp(held, path);
+    if (second) { snprintf(other, sizeof other, "%s.2", path); path = other; }
     FILE *f = (fopen)(path, "w");
     if (!f) { fprintf(stderr, "OS_HOSTLOG: cannot write %s\n", path); return; }
     g_log = os_keep_calloc(1, sizeof *g_log);
-    if (g_log) g_log->file = f;
+    if (!g_log) { fclose(f); return; }
+    g_log->file = f;
+    g_log->second = second;
+    if (!second) held_say(path);
 }
 
 void host_log_close(void)
 {
     if (!g_log) return;
+    if (!g_log->second) held_say("");
     fclose(g_log->file);
     os_keep_free(g_log);
     g_log = NULL;

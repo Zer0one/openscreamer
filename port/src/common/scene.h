@@ -193,4 +193,8 @@ int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cel
 void scene_release_rally(scene *sc);
 int scene_load_rally(scene *sc, const char *gfxdir, const char *stem);
 
+struct os_state;
+void scene_object_state_list(struct os_state *io, scene_object *o);
+void car_pose_state_list(struct os_state *io, car_pose *p);   /* an object's place and look: not what it is made of (engine/state.h) */
+
 #endif /* SCREAMER_SCENE_H */

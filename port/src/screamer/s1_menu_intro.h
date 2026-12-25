@@ -18,4 +18,7 @@ void s1_intro_init(const char *data, int track);
 void s1_intro_step(float dt);
 void s1_intro_draw(void);
 
+struct os_state;
+void s1_intro_state_list(struct os_state *io);   /* the intro's part of Screamer's state (engine/state.h) */
+
 #endif

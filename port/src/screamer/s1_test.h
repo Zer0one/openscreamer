@@ -16,4 +16,7 @@ int  s1_test_cycle(void);
 int  s1_test_log(int ddemo);
 void s1_test_report(const char *ppm, const camera *cam);
 
+struct os_state;
+void s1_test_state_list(struct os_state *io);   /* the test switches' part of Screamer's state (engine/state.h) */
+
 #endif

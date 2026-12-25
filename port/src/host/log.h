@@ -5,6 +5,9 @@
  *
  *   picture <number> <clock, ms> <width>x<height> <hash of the picture as handed over>
  *   sound <number> <clock, ms> <hash>      each 11264 frames (a quarter of a second at 44100)
+ *
+ * A core loaded twice into one process (a frontend's run-ahead on a second instance) writes two
+ * logs: the second one <file>.2.
  */
 #ifndef OPENSCREAMER_HOST_LOG_H
 #define OPENSCREAMER_HOST_LOG_H

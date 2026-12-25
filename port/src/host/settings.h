@@ -16,4 +16,7 @@ void res_init(void);
 void part_begin(int argc, char **argv);   /* what every part of every game begins with */
 void volumes_apply(float fade);
 
+struct os_state;
+void settings_state_list(struct os_state *io);   /* the settings' part of a game's state (engine/state.h) */
+
 #endif

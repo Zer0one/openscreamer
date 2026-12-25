@@ -23,4 +23,7 @@ void walls_prepare(void);
 const scene_wall *nearest_wall(float x, float y);
 const scene_dir *nearest_dir(float x, float y);
 
+struct os_state;
+void track_state_list(struct os_state *io);   /* the track's part of a game's state (engine/state.h) */
+
 #endif

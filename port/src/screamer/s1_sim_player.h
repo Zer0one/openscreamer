@@ -32,4 +32,7 @@ void s1_player_reset(const path *r, int sample);
 void s1_player_car(const path *r, int which);
 void s1_player_env(const path *r);
 
+struct os_state;
+void s1_player_state_list(struct os_state *io);   /* the player's car's part of Screamer's state (engine/state.h) */
+
 #endif

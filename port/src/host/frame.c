@@ -17,6 +17,7 @@
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/picture.h"
+#include "engine/state.h"
 
 static uint64_t g_frame_last, g_frame_began;
 static double g_frame_tick;
@@ -63,10 +64,11 @@ void frame_fade_in(float *fade, float dt)
 }
 
 /* the window's title is written again every sixth picture */
+static int g_title_tick;
+
 int frame_title_turn(void)
 {
-    static int tick = 0;
-    return (tick++ % 6) == 0;
+    return (g_title_tick++ % 6) == 0;
 }
 
 /* the tests that keep pictures as they are shown; 1: the run ends with this one */
@@ -184,13 +186,27 @@ static void tiny_number(int value, int line)
                 }
 }
 
+static uint32_t g_fps_since;
+static int g_fps_frames;
+
 void fps_draw(void)
 {
-    static uint32_t since;
-    static int frames;
+#define since g_fps_since
+#define frames g_fps_frames
     if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
     uint32_t now = (uint32_t)host_ms();
     frames++;
     if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }
     if (g_fps_on) tiny_number(g_fps_shown, 0);
+#undef since
+#undef frames
+}
+
+/* THE TURN'S STATE (engine/state.h): the clock's readings a picture's time is taken from, the
+   fade a race is left with, and the count of pictures a second. */
+void frame_state_list(os_state *io)
+{
+    os_state_var(io, g_frame_last); os_state_var(io, g_frame_began); os_state_var(io, g_frame_worked);
+    os_state_var(io, g_title_tick); os_state_var(io, g_fade_out_from);
+    os_state_var(io, g_fps_on); os_state_var(io, g_fps_shown); os_state_var(io, g_fps_since); os_state_var(io, g_fps_frames);
 }

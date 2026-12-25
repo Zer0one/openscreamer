@@ -95,4 +95,7 @@ void mesh_rebase(mesh *m, int base);
 int mlb_read(const char *path, int base, uint8_t **storage);
 void pal_load(const char *path);
 
+struct os_state;
+void materials_state_list(struct os_state *io);   /* the materials' part of a game's state (engine/state.h) */
+
 #endif

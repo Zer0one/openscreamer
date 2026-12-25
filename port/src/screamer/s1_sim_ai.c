@@ -26,6 +26,7 @@
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 gspline g_opp_spl[S1_OPP_MAX + 1];
 int     g_nopp_spl;
@@ -56,6 +57,7 @@ int      g_nopp;
 int      g_player_rank = 1;                /* player +0x688 */
 int      g_player_spl;                  /* which spline's start node is the player's place */
 int      g_attack_slot;
+static int g_opp_crashed;               /* OS_OPPCRASH has crashed its car */
 int      g_car_contact, g_lapped_one;   /* this frame: touching a car / a lap up on one */
 float    g_hitcar;                      /* player +0x7c4: contact, eased */
 
@@ -470,10 +472,9 @@ void s1_opponents_step(void)
             || g_laps - o->mk_laps > 1)
             g_lapped_one = 1;
         if (getenv("OS_OPPCRASH")) {        /* "car,seconds,kind": crash an opponent on purpose (1 tumble, 4 spin) */
-            static int done = 0;
             int who = 0, kind = 1; float when = 0.0f;
             sscanf(getenv("OS_OPPCRASH"), "%d,%f,%d", &who, &when, &kind);
-            if (!done && who == k && g_race_clock >= when) { done = 1; o->crash = kind == 4 ? S1_OPP_SPIN_DUE : S1_OPP_TUMBLE_DUE; }
+            if (!g_opp_crashed && who == k && g_race_clock >= when) { g_opp_crashed = 1; o->crash = kind == 4 ? S1_OPP_SPIN_DUE : S1_OPP_TUMBLE_DUE; }
         }
         s1_opp_place(o);
         o->full = s1_opp_full(o);                               /* 0x1c750 */
@@ -528,4 +529,18 @@ void s1_opponents_show(void)
         shadow->z = o->shadow + 6.0f;                           /* (4 over the road, as every car's: shadows.c) */
         if (o->crash) { shadow->pitch = pitch; shadow->roll = roll; }
     }
+}
+
+/* THE OPPONENTS' STATE (engine/state.h): each one's record but for the object it is drawn as,
+   its wheels, the running order and this step's contacts */
+void s1_opponents_state_list(os_state *io)
+{
+    for (int k = 0; k < S1_OPP_MAX; k++) {
+        os_state_bytes(io, &g_opp[k], offsetof(s1_opponent, obj));
+        car_pose_state_list(io, &g_opp_pose[k]);
+    }
+    os_state_var(io, g_opp_livery);
+    os_state_var(io, g_nopp); os_state_var(io, g_player_rank); os_state_var(io, g_player_spl); os_state_var(io, g_attack_slot);
+    os_state_var(io, g_car_contact); os_state_var(io, g_lapped_one); os_state_var(io, g_hitcar);
+    os_state_var(io, g_opp_crashed);
 }

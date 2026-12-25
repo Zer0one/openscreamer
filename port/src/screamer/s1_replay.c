@@ -12,6 +12,7 @@
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_replay.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 int    g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
 float  g_end_clock, g_rpl_stray;
@@ -56,4 +57,19 @@ int s1_replay_read(const char *file)
     fclose(f);
     if (ok) g_rpl_n = h.steps;
     return ok;
+}
+
+/* THE REPLAY'S STATE (engine/state.h): the race's controls as recorded so far (all of the
+   record, so that a state's size does not change with the race's length), and where a replay
+   is in them. */
+void s1_replay_state_list(os_state *io)
+{
+    int32_t have = g_rec != NULL;
+    os_state_var(io, g_replay); os_state_var(io, g_replay_seen); os_state_var(io, g_dialog);
+    os_state_var(io, g_rpl_n); os_state_var(io, g_rpl_at);
+    os_state_var(io, g_end_clock); os_state_var(io, g_rpl_stray); os_state_var(io, g_reset_key); os_state_var(io, g_rpl_file);
+    os_state_number(io, &have);
+    if (os_state_reading(io) && have && !g_rec) g_rec = calloc(S1_REPLAY_MAX, sizeof *g_rec);
+    if (os_state_reading(io) && !have && g_rec) memset(g_rec, 0, S1_REPLAY_MAX * sizeof *g_rec);
+    os_state_block(io, have ? g_rec : NULL, S1_REPLAY_MAX * sizeof *g_rec);
 }

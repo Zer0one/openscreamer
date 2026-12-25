@@ -29,4 +29,7 @@ void s1_save_write(void);
 void s1_replay_name(char *file, size_t n, int track, int number);
 void s1_records_enter(int track);
 
+struct os_state;
+void s1_save_state_list(struct os_state *io);   /* the records' part of Screamer's state (engine/state.h) */
+
 #endif

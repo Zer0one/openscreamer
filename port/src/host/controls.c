@@ -37,6 +37,7 @@
 #include "host/input.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "engine/state.h"
 
 static void pad_find(void);
 
@@ -684,9 +685,12 @@ void controls_key_label(int place, char label[8])
    had the arrows stuck down -- the gearbox went back to AUTOMATIC as the stick came back to the
    middle, and the menus took keys nobody pressed (Danik, 2026-10-17). */
 
+static int g_down_key[OS_PAD_INPUTS];       /* the key each button went down as */
+static int g_stick_held[2];                 /* the arrow the stick holds, across and up-down */
+
 int controls_pad_button(int pad, int input, int down)
 {
-    static int down_key[OS_PAD_INPUTS];
+#define down_key g_down_key
     if (input <= OS_PAD_NONE || pad_on_axis(input) || input >= OS_PAD_INPUTS) return 0;
     if (g_capture) { if (down && !g_captured) g_captured = input; return 0; }
     if (pad_player(pad) > 0) return 0;           /* (the first player's works the menus) */
@@ -694,12 +698,13 @@ int controls_pad_button(int pad, int input, int down)
     const int key = down ? button_key(input) : down_key[input];
     down_key[input] = down ? key : 0;
     return key;
+#undef down_key
 }
 
 /* the stick pushed over counts as an arrow held, in menus */
 void controls_pad_axis(int pad, int axis, int value, int *up, int *down)
 {
-    static int held[2];
+#define held g_stick_held
     *up = *down = 0;
     if (g_capture) { capture_axis(pad, axis, value); return; }
     if (pad_player(pad) > 0 || (axis != OS_AXIS_LX && axis != OS_AXIS_LY)) return;
@@ -709,4 +714,14 @@ void controls_pad_axis(int pad, int axis, int value, int *up, int *down)
     *up = held[axis];
     *down = held[axis] = !g_menu || g_rally_menu_bindings || !now ? 0
         : axis == OS_AXIS_LX ? (now > 0 ? OS_KEY_RIGHT : OS_KEY_LEFT) : (now > 0 ? OS_KEY_DOWN : OS_KEY_UP);
+#undef held
+}
+
+/* THE CONTROLS' STATE (engine/state.h): whether a menu or a race reads them, the keys the
+   controller's buttons and stick are held as, and each player's controls from step to step. */
+void controls_rules_state_list(os_state *io)
+{
+    os_state_var(io, g_menu); os_state_var(io, g_start_key); os_state_var(io, g_back_key);
+    os_state_var(io, g_stick_was); os_state_var(io, g_down_key); os_state_var(io, g_stick_held);
+    os_state_var(io, g_player);
 }

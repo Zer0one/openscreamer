@@ -92,4 +92,7 @@ void s1_race_order_done(const s1_race_result *result);
 /* the menu's order is no longer in force: the game is stopped */
 void s1_race_order_end(void);
 
+struct os_state;
+void s1_race_order_state_list(struct os_state *io);   /* the order's part of Screamer's state (engine/state.h) */
+
 #endif

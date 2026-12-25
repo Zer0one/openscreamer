@@ -25,6 +25,9 @@
 #define COL_SKY_FALLBACK 0xFF161320u
 #define COL_GROUND       0xFF23282Eu
 #define COL_FOG          0xFF2A2434u
+struct os_state;
+void picture_state_list(struct os_state *io);     /* the picture's part of a game's state (engine/state.h) */
+void picture_stands(void);          /* the picture about to be shown is shown again, or drawn over: it is state (picture.c) */
 #define FB_BYTES ((size_t)(FB_W * FB_H) * sizeof *fb)
 #define show_picture() show_pixels(fb, FB_H)
 #define write_ppm(path) write_ppm_of((path), fb, FB_H)

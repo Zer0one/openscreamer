@@ -15,6 +15,7 @@
 #include "host/log.h"
 #include "host/port.h"
 #include "host/sdl/keys.h"
+#include "engine/state.h"
 #include "common/glide/gpu_backend.h"
 #include "common/picture.h"
 #include "common/raster.h"
@@ -308,3 +309,6 @@ void host_mouse_capture(int on)
 {
     SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
 }
+
+/* the program with a window counts nothing a game's going on depends on */
+void host_state_list(os_state *io) { (void)io; }

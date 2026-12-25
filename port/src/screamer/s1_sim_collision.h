@@ -13,4 +13,7 @@ void s1_opponent_overtakes(s1_opponent *o);
 void s1_player_wheels(void);
 void s1_player_height(void);
 
+struct os_state;
+void s1_collision_state_list(struct os_state *io);   /* the collisions' part of Screamer's state (engine/state.h) */
+
 #endif

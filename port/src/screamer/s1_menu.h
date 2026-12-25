@@ -39,4 +39,7 @@ int s1_menu_script(const os_pixel *shown);
    the speech, the music and the typed words as it left them, once it has been there */
 void s1_menu_settings(s1_race_order *order);
 
+struct os_state;
+void s1_menu_state_list(struct os_state *io);   /* the menu's part of Screamer's state (engine/state.h) */
+
 #endif

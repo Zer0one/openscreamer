@@ -14,6 +14,7 @@
 #ifndef OPENSCREAMER_HOST_SESSION_H
 #define OPENSCREAMER_HOST_SESSION_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 /* A LOOK AT A FOLDER, without a start (host/port.h, os_look): which of the three games it holds and
@@ -35,6 +36,12 @@ int  session_start(void);
    engine says another one's turn has come -- the launcher a game, a game the launcher -- it is
    stopped and the other one started.  0: the game is over, and stopped; session_code has why. */
 int  session_frame(uint32_t elapsed_us);
+/* The game in hand as it stands, in a block, and back (engine/state.h).  The size is the same
+   for every state of a game while it is in hand; 0: this game keeps none, or the clock is the
+   computer's.  session_load 0: refused, and nothing was touched (os_state_refused says why). */
+size_t session_save_size(void);
+int  session_save(void *block, size_t size);
+int  session_load(const void *block, size_t size);
 int  session_code(void);                /* 0, or what went wrong, as a program ends: also after session_close */
 
 /* the engine in hand from its beginning again.  0: it could not be started */

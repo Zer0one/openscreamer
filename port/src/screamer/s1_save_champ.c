@@ -9,6 +9,7 @@
 #include "common/text.h"
 #include "screamer/s1_save.h"
 #include "screamer/s1_save_champ.h"
+#include "engine/state.h"
 
 s1_champ_state g_ch;
 char g_champ_text[96][40];
@@ -123,4 +124,10 @@ void s1_champ_texts(void)
     g_champ_block[0] = 0;
     for (int i = 0; i < n && g_champ_blocks < 30; i++)
         if (g_champ_text[i][0] == '#') g_champ_block[++g_champ_blocks] = i + 1;
+}
+
+/* THE CHAMPIONSHIP'S STATE (engine/state.h): its file as the game holds it in memory. */
+void s1_champ_state_list(os_state *io)
+{
+    os_state_var(io, g_ch);
 }

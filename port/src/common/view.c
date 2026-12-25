@@ -8,6 +8,7 @@
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/view.h"
+#include "engine/state.h"
 
 /*
  * 320x200 is 1.6:1 but was always displayed at 4:3, so its pixels are 1.2x
@@ -71,4 +72,16 @@ float wrap_pi(float a)
     while (a >  (float)M_PI) a -= 2.0f * (float)M_PI;
     while (a < -(float)M_PI) a += 2.0f * (float)M_PI;
     return a;
+}
+
+/* THE VIEW'S STATE (engine/state.h): the lens, how far is drawn, and the camera of the picture
+   that was made last -- sounds and screens are placed by it until the next. */
+void view_state_list(os_state *io)
+{
+    os_state_var(io, g_cy); os_state_var(io, g_vh); os_state_var(io, g_drawdist); os_state_var(io, g_far_z);
+    os_state_var(io, g_detail); os_state_var(io, g_focal_x); os_state_var(io, g_focal_y);
+    os_state_var(io, g_lens_back); os_state_var(io, g_near_z);
+    os_state_var(io, g_vc); os_state_var(io, g_vs); os_state_var(io, g_vcp); os_state_var(io, g_vsp);
+    os_state_var(io, g_vcr); os_state_var(io, g_vsr);
+    os_state_var(io, g_cam);
 }

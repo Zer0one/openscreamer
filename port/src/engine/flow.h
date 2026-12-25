@@ -59,6 +59,43 @@ void     os_flow_frame(os_flow *flow, os_frame_out *out);
    memory stays (os_slot, the options). */
 void     os_flow_stop(os_flow *flow);
 
+/*
+ * A FLOW'S STATE (engine/state.h, docs/ENGINE_ARCHITECTURE.md 3.9).  An engine whose parts all go
+ * by steps tells the flow what its state is, and answers the contract's save_size, save and
+ * load with the three routines below.
+ *
+ *   pieces   every module's list; the first is the flow's own, OS_FLOW_PIECE
+ *   inputs   what a part is begun with beside its arguments and marks: the record the engine
+ *            keeps between its parts.  The same lists are among `pieces` too.
+ *   marks    the options that are the flow's and not the host's (OS_INTRO_DONE ...), NULL-ended
+ *
+ * The flow keeps what each part was begun with.  A state is loaded into the part in hand when
+ * that was begun with the same; else the part in hand is stopped and the state's part is begun
+ * as it was -- its files read as a start reads them -- before the lists are read.  Options that
+ * are the host's are not in a state: the part is begun again under those of the moment.
+ * With a loop in hand (os_flow_loop) there is no state: the size is told, save and load say no.
+ */
+#include "engine/state.h"
+
+typedef struct {
+    const os_state_piece *pieces;
+    const os_state_piece *inputs;
+    const char *const    *marks;
+    uint32_t            (*edition)(void);
+} os_flow_states;
+
+void os_flow_state(os_state *io);       /* the flow's own list */
+#define OS_FLOW_PIECE { "flow", os_flow_state }
+
+void   os_flow_states_set(os_flow *flow, const os_flow_states *states);     /* after os_flow_start */
+size_t os_flow_save_size(os_flow *flow);
+int    os_flow_save(os_flow *flow, void *block, size_t size);
+/* 0: refused (os_state_refused says why) and nothing was touched -- or, said by a notice of its
+   own, the state's part could not be begun again from the files as they are now */
+int    os_flow_load(os_flow *flow, const void *block, size_t size);
+/* 1 while a state's part is being begun again: a begin does not write the game's files then */
+int    os_flow_loading(void);
+
 /* how much stack the loops have used at most, in bytes */
 size_t   os_flow_stack_used(const os_flow *flow);
 

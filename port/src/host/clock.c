@@ -13,6 +13,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "engine/state.h"
 #include "host/clock.h"
 #include "host/port.h"
 #include "host/sound.h"
@@ -110,6 +111,14 @@ void host_wait(unsigned ms)
 {
     if (!g_fixed) host_real_wait(ms);
     else fixed_on((uint64_t)ms * 1000);
+}
+
+/* the fixed clock's time is a game's state (engine/state.h); the computer's clock is nobody's */
+void host_clock_state_list(os_state *io)
+{
+    fixed_clock none = { 0, 0, 0, 0, 0, 0 }, *c = g_fixed ? g_fixed : &none;
+    os_state_var(io, c->us);
+    os_state_var(io, c->asked);
 }
 
 uint32_t host_chance(void)

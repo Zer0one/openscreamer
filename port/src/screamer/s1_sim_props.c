@@ -27,6 +27,7 @@
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sim_props.h"
+#include "engine/state.h"
 
 /*
  * THE KNOCK-OVER PROPS (0x15178 sets them out, 0x124c0 is the car hitting
@@ -68,6 +69,7 @@ static int   g_nprop;
 static mesh  g_prop_mesh[PROP_KINDS];
 static int   g_prop_mesh_ok[PROP_KINDS];
 static int   g_props_hit;
+static int   g_prop_kicked;             /* OS_PROPKICK has thrown its prop */
 
 int s1_props_total(void) { return g_nprop; }
 int s1_props_hit(void)   { return g_props_hit; }
@@ -189,11 +191,10 @@ void s1_props_step(void)
             }
         /* OS_PROPKICK=prop,speed: throw one as if hit at that speed, and print its flight */
         if (getenv("OS_PROPKICK") && g_race_clock > 0.2f) {
-            static int done = 0;
             int which = 0; float sp = 0.0f;
             sscanf(getenv("OS_PROPKICK"), "%d,%f", &which, &sp);
-            if (!done && which == i) {
-                done = 1;
+            if (!g_prop_kicked && which == i) {
+                g_prop_kicked = 1;
                 q->dx = sinf(q->yaw); q->dy = -cosf(q->yaw);
                 q->vz = sp * 0.02f; q->v = sp * 1.4f; q->flying = 1;
             }
@@ -321,4 +322,14 @@ void s1_anims_step(void)
             printf("  moving %d  %.1fs  at %.0f, %.0f, %.0f  heading %.2f\n", k, g_race_clock,
                    a->obj->x, a->obj->y, a->obj->z, a->obj->yaw);
     }
+}
+
+/* THE PROPS' AND THE MOVING SCENERY'S STATE (engine/state.h): where each one is and how it
+   flies or drives; what they are drawn as and the curves they follow are the set-up's. */
+void s1_props_state_list(os_state *io)
+{
+    for (int i = 0; i < PROPS_MAX; i++) os_state_bytes(io, &g_prop[i], offsetof(prop, obj));
+    os_state_var(io, g_nprop); os_state_var(io, g_props_hit); os_state_var(io, g_prop_kicked);
+    for (int i = 0; i < S1_ANIMS_MAX; i++) os_state_bytes(io, &g_anim[i], offsetof(s1_anim, sp));
+    os_state_var(io, g_nanim);
 }

@@ -25,6 +25,7 @@
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 /*
  * The radar (0x23a68; the lines are 0x1057c): a 72 x 72 window at (4, 124),
@@ -187,4 +188,10 @@ void s1_hud_draw(int instruments)
     } else if (g_game_over) {
         hud_text_centred(0x5a, g_text[22], 0, 2);
     }
+}
+
+/* THE RACE SCREEN'S STATE (engine/state.h): the radar's zoom and the needles, which ease */
+void s1_hud_state_list(os_state *io)
+{
+    os_state_var(io, g_radar_zoom); os_state_var(io, g_needle_speed); os_state_var(io, g_needle_rpm);
 }

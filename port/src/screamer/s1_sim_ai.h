@@ -102,4 +102,7 @@ void s1_opponents_step(void);
 void s1_opponents_contact(void);
 void s1_opponents_show(void);
 
+struct os_state;
+void s1_opponents_state_list(struct os_state *io);   /* the opponents' part of Screamer's state (engine/state.h) */
+
 #endif

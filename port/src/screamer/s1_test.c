@@ -35,22 +35,29 @@
 #include "screamer/s1_sim_markers.h"
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_test.h"
+#include "engine/state.h"
+
+/* what the switches count from one picture to the next: a part of the game's state when they
+   are used (s1_test_state_list) */
+static struct {
+    int view_set, vc_now, ram_done, crashed, lean_n, shot_n, cycle_frames, df, worst_set;
+    float worst;
+} T;
 
 /* OS_VIEW=<n> with the robot: the view it starts in; OS_VIEWCHANGE="frame,view": change view
    at that frame, to test the fly-across */
 void s1_test_views(int ddemo)
 {
     {
-        static int view_set = 0;                 /* once, not every frame */
-        if (ddemo && getenv("OS_VIEW") && !view_set) {
+        if (ddemo && getenv("OS_VIEW") && !T.view_set) {         /* once, not every frame */
             g_view = atoi(getenv("OS_VIEW")) % S1_PLAYER_VIEWS;
-            view_set = 1;
+            T.view_set = 1;
         }
     }
     if (ddemo && getenv("OS_VIEWCHANGE")) {
-        static int vc_frame = -1, vc_view = 0, vc_now = 0;
-        if (vc_frame < 0) sscanf(getenv("OS_VIEWCHANGE"), "%d,%d", &vc_frame, &vc_view);
-        if (vc_now++ == vc_frame) s1_view_change(vc_view);
+        int vc_frame = -1, vc_view = 0;
+        sscanf(getenv("OS_VIEWCHANGE"), "%d,%d", &vc_frame, &vc_view);
+        if (T.vc_now++ == vc_frame) s1_view_change(vc_view);
     }
 }
 
@@ -78,16 +85,12 @@ void s1_test_driver(const path *r, s1_drive_input *in)
        into the wall on purpose -- then hand back to the robot.
        The wall test: how deep does the car get, does it come out. */
     if (getenv("OS_RAM")) {
-        static int ram_left = -1, ram_start = 0;
-        static float ram_steer = 0;
-        if (ram_left < 0) {
-            int fr = 0;
-            sscanf(getenv("OS_RAM"), "%d,%d,%f", &ram_start, &fr, &ram_steer);
-            ram_left = fr;
-        }
-        if (ram_left > 0 && g_pat >= ram_start) {
+        int ram_start = 0, fr = 0;
+        float ram_steer = 0;
+        sscanf(getenv("OS_RAM"), "%d,%d,%f", &ram_start, &fr, &ram_steer);
+        if (T.ram_done < fr && g_pat >= ram_start) {
             in->steer = ram_steer; in->throttle = 1.0f; in->brake = 0.0f;
-            ram_left--;
+            T.ram_done++;
         }
     }
 }
@@ -95,16 +98,14 @@ void s1_test_driver(const path *r, s1_drive_input *in)
 void s1_test_crash(void)
 {
     if (getenv("OS_CRASHAT")) {     /* seconds into the race: crash on purpose */
-        static int done = 0;
-        if (!done && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { done = 1; s1_crash_hit(); }
+        if (!T.crashed && g_race_clock >= (float)atof(getenv("OS_CRASHAT"))) { T.crashed = 1; s1_crash_hit(); }
     }
 }
 
 void s1_test_lean(void)
 {
     if (getenv("OS_LEANDUMP") && fabsf(g_ppose.body_pitch) + fabsf(g_ppose.body_roll) > 0.0f) {
-        static int n = 0;
-        if (n++ % 10 == 0)
+        if (T.lean_n++ % 10 == 0)
             printf("  body  %.1fs  %3.0f km/h  pitch %+5.1f deg  roll %+5.1f deg  drop %+3.0f\n",
                    g_race_clock, s1_drive_kmh(&g_pc), g_ppose.body_pitch * 57.3f,
                    g_ppose.body_roll * 57.3f, g_ppose.body_drop);
@@ -115,12 +116,11 @@ void s1_test_lean(void)
 int s1_test_intro(void)
 {
     if (getenv("OS_INTRO_TEST")) {       /* a picture every 2.5 s, eight of them, then stop */
-        static int shot_n;
-        if (g_in.clock >= 1.5f + 2.5f * (float)shot_n) {
+        if (g_in.clock >= 1.5f + 2.5f * (float)T.shot_n) {
             char name[64];
-            snprintf(name, sizeof name, "intro_%d.ppm", shot_n++);
+            snprintf(name, sizeof name, "intro_%d.ppm", T.shot_n++);
             write_ppm(name);
-            if (shot_n >= 8) return 1;
+            if (T.shot_n >= 8) return 1;
         }
     }
     return 0;
@@ -136,22 +136,21 @@ void s1_test_cd(void)
 /* 1: the race is left by itself */
 int s1_test_cycle(void)
 {
-    if (getenv("OS_CYCLETEST")) { static int frames; if (++frames > 90) return 1; }
+    if (getenv("OS_CYCLETEST")) { if (++T.cycle_frames > 90) return 1; }
     return 0;
 }
 
 /* the robot's log; 1: its frames are done */
 int s1_test_log(int ddemo)
 {
-    static int df = 0;
-    if (df % 50 == 0 || df == ddemo)
+    if (T.df % 50 == 0 || T.df == ddemo)
         printf("drive %5.1fs  t=%4d  %3.0f km/h  gear %d  %4.0f rpm  steer %+5.1f deg"
-               "  z %6.0f  pitch %+4.1f  hits %d%s\n", df / 50.0f, g_pat,
+               "  z %6.0f  pitch %+4.1f  hits %d%s\n", T.df / 50.0f, g_pat,
                s1_drive_kmh(&g_pc), g_pc.gear, g_pc.rpm, g_pc.steer * 57.3f, g_pc.z,
                g_pc.pitch * 57.3f, g_wall_hits,
                g_pc.spin ? " SPIN" : g_pc.slide > 0 ? " skid" : "");
-    if (getenv("OS_OPPDUMP") && df % 250 == 0) {
-        printf("  %5.1fs  player POS %d  ", df / 50.0f, g_player_rank);
+    if (getenv("OS_OPPDUMP") && T.df % 250 == 0) {
+        printf("  %5.1fs  player POS %d  ", T.df / 50.0f, g_player_rank);
         for (int k = 0; k < g_nopp; k++)
             printf(" [%d: P%d lap %d at %.2f %3.0fkm/h]", k, g_opp[k].rank, g_opp[k].mk_laps,
                    g_opp[k].progress, g_opp[k].speed * 340.0f / 21000.0f);
@@ -159,20 +158,19 @@ int s1_test_log(int ddemo)
     }
     {
         /* how far inside the nearest wall the car's middle is */
-        static float worst = 1e9f;
         const scene_wall *w = nearest_wall(g_pc.x, g_pc.y);
         if (w) {
             float nx = cosf(w->angle), ny = -sinf(w->angle);
             float depth = ((g_pc.x - w->x) * nx + (g_pc.y - w->y) * ny)
                           * g_wall_in[w - g_scene->wall];
-            if (depth < worst) worst = depth;
-            if (df % 50 == 0 || df == ddemo)
+            if (!T.worst_set || depth < T.worst) { T.worst = depth; T.worst_set = 1; }
+            if (T.df % 50 == 0 || T.df == ddemo)
                 printf("        marker %d  slip %.2f   car is %.0f inside the nearest "
                        "wall (least so far %.0f)\n", g_mark_at, g_pc.surface,
-                       depth, worst);
+                       depth, T.worst);
         }
     }
-    if (df++ >= ddemo) { write_ppm("demo.ppm"); return 1; }
+    if (T.df++ >= ddemo) { write_ppm("demo.ppm"); return 1; }
     return 0;
 }
 
@@ -180,4 +178,10 @@ int s1_test_log(int ddemo)
 void s1_test_report(const char *ppm, const camera *cam)
 {
     draw_report(ppm, cam, NULL, NULL);
+}
+
+/* THE TEST SWITCHES' STATE (engine/state.h) */
+void s1_test_state_list(os_state *io)
+{
+    os_state_var(io, T);
 }

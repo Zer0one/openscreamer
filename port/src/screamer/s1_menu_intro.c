@@ -22,6 +22,7 @@
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
 /*
  * THE INTRO (0x276a0; build/decomp/menu_scene.c, demo_camera.c).
@@ -262,4 +263,10 @@ void s1_intro_draw(void)
         } while (idx < g_nattr && g_attr[idx][0] != '#');
     }
     if (g_in.fade < 1.0f) g_show_fade = g_in.fade;           /* (the palette's, as the picture is shown) */
+}
+
+/* THE INTRO'S STATE (engine/state.h): where the credits and the logos are, and the cameras */
+void s1_intro_state_list(os_state *io)
+{
+    os_state_var(io, g_in); os_state_var(io, g_ic);
 }

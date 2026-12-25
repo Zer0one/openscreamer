@@ -18,6 +18,7 @@
 #include "common/scene.h"
 #include "common/track.h"
 #include "common/view.h"
+#include "engine/state.h"
 
 /*
  * The height of the track surface under a world point.  Two ways to choose
@@ -382,4 +383,11 @@ const scene_dir *nearest_dir(float x, float y)
         if (d < bd) { bd = d; best = w; }
     }
     return best;
+}
+
+/* THE TRACK'S STATE (engine/state.h): what the last questions about the ground found. */
+void track_state_list(os_state *io)
+{
+    os_state_var(io, g_pick_mat); os_state_var(io, g_pick_obj);
+    os_state_var(io, g_under_obj); os_state_var(io, g_under_n);
 }

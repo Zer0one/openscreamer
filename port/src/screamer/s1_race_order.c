@@ -11,6 +11,7 @@
 #include "host/port.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_order.h"
+#include "engine/state.h"
 
 /* The order the part in hand runs by, taken once: the program's variables are put back
    between the parts, so each part takes its own. */
@@ -88,4 +89,11 @@ void s1_race_order_end(void)
 {
     s1_kept *k = os_slot(4);
     if (k) k->order.from_menu = k->order.replay = k->back = 0;
+}
+
+/* THE ORDER'S STATE (engine/state.h): the part's own copy of the order it runs by. */
+void s1_race_order_state_list(os_state *io)
+{
+    os_state_var(io, g_order);
+    os_state_var(io, g_order_taken);
 }

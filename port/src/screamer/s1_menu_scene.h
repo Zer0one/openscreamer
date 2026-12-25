@@ -64,4 +64,7 @@ void s1_ms_letters_draw(const camera *cam);
 void s1_ms_logos(float dt);
 void s1_ms_enter(int scr, int pick_car, int pick_track, int letter);
 
+struct os_state;
+void s1_ms_state_list(struct os_state *io);   /* the menu's room in Screamer's state (engine/state.h) */
+
 #endif

@@ -17,6 +17,7 @@
 #include "common/text.h"
 #include "screamer/s1_menu.h"
 #include "screamer/s1_race_loading.h"
+#include "engine/state.h"
 
 /*
  * THE LOADING SCREEN (0x2a264, the one routine every race is started through:
@@ -56,10 +57,17 @@ int s1_loading_begin(int track, int cheat)
     hud_text_centred(0x50, g_menu_text[47], 3, 0);
     if (getenv("OS_LOAD_SHOT")) { write_ppm(getenv("OS_LOAD_SHOT")); printf("saved %s\n", getenv("OS_LOAD_SHOT")); }
     if (!shown) return 0;
+    picture_stands();           /* (drawn once, shown for as long as it holds) */
     load.hold = getenv("OS_LOADHOLD") ? (float)atof(getenv("OS_LOADHOLD")) : 1.0f;
     load.from = (uint32_t)host_ms();
     load.shown = 0;
     return 1;
+}
+
+/* THE LOADING PICTURE'S STATE (engine/state.h): how long it has stood */
+void s1_loading_state_list(os_state *io)
+{
+    os_state_var(io, load);
 }
 
 os_step_next s1_loading_step(int *goes_on)

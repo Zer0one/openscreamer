@@ -47,4 +47,7 @@ void draw_object(const scene_object *so, int id, int pass, const camera *cam);
 void draw_guides(void);
 void car_reflection_slide(reflection_slide *slide, const scene_object *object, car_pose *pose, const camera *cam, float rate);
 
+struct os_state;
+void draw_state_list(struct os_state *io);   /* the moving objects' part of a game's state (engine/state.h) */
+
 #endif

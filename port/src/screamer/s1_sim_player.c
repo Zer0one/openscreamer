@@ -30,6 +30,7 @@
 #include "screamer/s1_sim_markers.h"
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
 s1_car_state     g_pc;
 /* the chase camera's own eased heading / pitch / lean / height (see s1_chase_step) */
@@ -517,4 +518,17 @@ void s1_player_env(const path *r)
     s1_attack_step();
     s1_player_sync();
     if (g_pshadow && g_contact.ready && !g_crash.on) g_pshadow->z = g_contact.ground + 4.0f;
+}
+
+/* THE PLAYER'S CAR'S STATE (engine/state.h): the car's record, its wheels and suspension, the
+   camera behind it, a crash in hand.  Which car it is and its drawn object are the set-up's. */
+void s1_player_state_list(os_state *io)
+{
+    os_state_var(io, g_pc); os_state_var(io, g_chase);
+    os_state_var(io, g_spec_now); os_state_var(io, g_pat); os_state_var(io, g_wall_hits);
+    os_state_var(io, g_corner);
+    car_pose_state_list(io, &g_ppose);
+    os_state_var(io, g_susp); os_state_var(io, g_susp_prev_speed);
+    os_state_var(io, g_crash); os_state_var(io, g_push);
+    os_state_var(io, g_art_model); os_state_var(io, g_art_livery);
 }

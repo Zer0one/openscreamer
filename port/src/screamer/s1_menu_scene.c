@@ -21,6 +21,7 @@
 #include "launcher/launcher_controls.h"
 #include "launcher/launcher_pages.h"
 #include "launcher/launcher_settings.h"
+#include "engine/state.h"
 
 s1_ms_cam    g_mc;
 s1_ms_letter g_ml[S1_MS_LETTERS];
@@ -321,4 +322,14 @@ void s1_ms_enter(int scr, int pick_car, int pick_track, int letter)
         g_mc.speed = 8.0f; g_mc.pow4 = 0;
         s1_ms_ring_build();
     }
+}
+
+/* THE ROOM'S STATE (engine/state.h): its camera, the letters as they stand and turn, and the
+   turns of the cars and the tracks.  The models are the game's files. */
+void s1_ms_state_list(os_state *io)
+{
+    os_state_var(io, g_mc); os_state_var(io, g_ml);
+    os_state_var(io, g_ms_part); os_state_var(io, g_ms_style); os_state_var(io, g_ms_shown);
+    os_state_var(io, g_ms_leaving); os_state_var(io, g_ms_ready);
+    os_state_var(io, g_ms_wave); os_state_var(io, g_ms_logo); os_state_var(io, g_ms_turn_car); os_state_var(io, g_ms_turn_map);
 }

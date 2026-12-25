@@ -42,4 +42,7 @@ void s1_view_pose(camera *cam);
 void s1_trackside_init(const char *data, int track);
 int s1_trackside_camera(camera *cam);
 
+struct os_state;
+void s1_camera_state_list(struct os_state *io);   /* the race cameras' part of Screamer's state (engine/state.h) */
+
 #endif

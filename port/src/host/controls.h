@@ -62,4 +62,7 @@ int  controls_devices(control_device *d);
 void controls_capture(int on);
 int  controls_captured(void);
 
+struct os_state;
+void controls_rules_state_list(struct os_state *io);   /* the controls' part of a game's state (engine/state.h) */
+
 #endif

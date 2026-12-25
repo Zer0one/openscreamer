@@ -42,4 +42,7 @@ int s1_champ_total(void);
 int s1_champ_enter(void);
 void s1_champ_texts(void);
 
+struct os_state;
+void s1_champ_state_list(struct os_state *io);   /* the championship's part of Screamer's state (engine/state.h) */
+
 #endif

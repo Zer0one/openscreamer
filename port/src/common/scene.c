@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host/port.h"
+#include "engine/state.h"
 
 /* -------------------------------------------------------------- MMP placement */
 
@@ -284,4 +285,19 @@ int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cel
     if (!count || count > 65536 || first >= sc->rally_map_size || count > (sc->rally_map_size-first)/4) return 0;
     *cells = sc->rally_map+first;
     return (int)count;
+}
+
+/* THE STATE OF AN OBJECT THAT MOVES AND OF A CAR'S POSE (engine/state.h): where it is, how it is
+   turned and which frame it shows.  What it is made of, whose pose it has and whose shadow it is
+   are addresses the part's set-up gives again. */
+void scene_object_state_list(os_state *io, scene_object *o)
+{
+    os_state_var(io, o->zbias); os_state_var(io, o->over); os_state_var(io, o->sprite);
+    os_state_bytes(io, &o->x, sizeof *o - offsetof(scene_object, x));
+}
+
+void car_pose_state_list(os_state *io, car_pose *p)
+{
+    os_state_bytes(io, p, offsetof(car_pose, wheel_anchor));
+    os_state_var(io, p->role);
 }

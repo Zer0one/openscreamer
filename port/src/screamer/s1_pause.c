@@ -19,6 +19,7 @@
 #include "screamer/s1_menu_records.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race_order.h"
+#include "engine/state.h"
 
 int   g_dialog_sel, g_rpl_view = -1;
 
@@ -47,6 +48,7 @@ int   g_dialog_sel, g_rpl_view = -1;
  * volumes both act on it.  Eject does nothing.  A press of - / + is one
  * stroke of the bar (the game's is 48000 a second of key).
  */
+static uint32_t born;           /* when the CD player was first shown: its cursor blinks from then */
 struct cd g_cd;
 int     g_song_now;
 
@@ -92,7 +94,6 @@ void s1_cd_draw(float dt)
     static const char *name[3] = { "CD", "FX", "MU" };
     static const int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
     static const int bar_colour[4] = { 22, 214, 208, 208 };
-    static uint32_t born;
     if (!born) born = (uint32_t)host_ms();
     /* the race's sound dies away (0xd11: 16384 a second of 0x6000) and the music stops */
     if (g_cd.fade > 0.0f) {
@@ -134,4 +135,11 @@ void s1_dialog_draw(int tick)
     hud_text_centred(0x34, g_text[19], 0, 2);
     hud_text_centred(0x5c, g_text[20], 0, (g_dialog_sel == 0 && blink) ? 2 : 0xe);
     hud_text_centred(0x7a, g_text[21], 0, (g_dialog_sel == 1 && blink) ? 2 : 0xe);
+}
+
+/* THE PAUSE'S AND THE CD PLAYER'S STATE (engine/state.h) */
+void s1_pause_state_list(os_state *io)
+{
+    os_state_var(io, g_dialog_sel); os_state_var(io, g_rpl_view);
+    os_state_var(io, g_cd); os_state_var(io, g_song_now); os_state_var(io, born);
 }

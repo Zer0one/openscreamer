@@ -58,6 +58,7 @@
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sim_props.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
 int    g_laps;
 float  g_progress;      /* player +0x680: how far round the race it is, see s1_marker_progress() */
@@ -166,6 +167,8 @@ void s1_race_restart(const path *r)
  * race with nobody in it.  Without the cars (OS_NOCARS, or no scene) it is the look round the
  * track (common/viewer.c), which is also what the developer's switch adds to a race.
  */
+
+static int beside;              /* the trackside camera had the last picture (s1_race_camera) */
 
 /* what the flow keeps from one picture to the next */
 static struct {
@@ -391,7 +394,6 @@ static void s1_race_camera(viewer *v)
     if (g_intro && g_in.cam_ok) { v->cam = g_in.view; g_hide = g_pobj; g_vh = FB_H; }
     /* the race is over: the game's trackside camera, the car in view.  The camera flies there
        from the view in use, as for any other change (0x19c04); a replay cuts to it (0x19cbe) */
-    static int beside;
     camera side;
     if (!((g_finished || g_game_over || (g_replay && g_rpl_view < 0)) && !getenv("OS_NOTRACKSIDE")
         && s1_trackside_camera(&side))) beside = 0;
@@ -508,6 +510,7 @@ static int s1_race_turn(void)
     if (ddemo && s1_test_log(ddemo)) return 0;
     if (viewer_walk_test_done(v)) return 0;
     if (frame_shots()) run.running = 0;
+    if (!run.running) picture_stands();      /* (the race's last picture: the half second of S1_RACE_FADE darkens it) */
     frame_picture();
     return 1;
 }
@@ -648,4 +651,23 @@ int s1_race(int argc, char **argv)
     frame_clock();
     os_flow_steps(s1_race_flow, &run);       /* a picture a call from here on */
     return 0;
+}
+
+/* THE RACE'S STATE (engine/state.h): the laps and clocks, how it stands, and what the flow keeps
+   from one picture to the next.  The path, the order and the backdrop are the set-up's. */
+void s1_race_state_list(os_state *io)
+{
+    os_state_var(io, g_laps); os_state_var(io, g_progress);
+    os_state_var(io, g_lap_time); os_state_var(io, g_last_lap); os_state_var(io, g_best_lap);
+    os_state_var(io, g_reverse); os_state_var(io, g_fade_in); os_state_var(io, g_intro); os_state_var(io, g_cheat);
+    os_state_var(io, g_total_time); os_state_var(io, g_timer); os_state_var(io, g_bonus_time);
+    os_state_var(io, g_clock_on); os_state_var(io, g_time_out); os_state_var(io, g_finished); os_state_var(io, g_race_on);
+    os_state_var(io, g_final_rank); os_state_var(io, g_game_over);
+    os_state_var(io, g_contact);
+    os_state_var(io, g_total_laps); os_state_var(io, g_mode); os_state_var(io, g_perfect); os_state_var(io, g_attack_won);
+    os_state_var(io, g_carnage_time); os_state_var(io, g_race_clock);
+    os_state_var(io, run.track); os_state_var(io, run.records_ok); os_state_var(io, run.running);
+    os_state_var(io, run.phys_acc); os_state_var(io, run.shift_key); os_state_var(io, run.stage);
+    os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
+    os_state_var(io, beside);
 }

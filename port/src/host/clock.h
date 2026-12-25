@@ -49,4 +49,9 @@ uint64_t host_real_fine(void);
 uint64_t host_real_fine_rate(void);
 void     host_real_wait(unsigned ms);
 
+/* The fixed clock's time, as a piece of a game's state (engine/state.h).  A state is kept and
+   loaded where the clock is the fixed one: host_clock_is_fixed. */
+struct os_state;
+void host_clock_state_list(struct os_state *io);
+
 #endif

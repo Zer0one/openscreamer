@@ -10,7 +10,7 @@
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu, the intro or the race in hand
  *   sound   the mixer's frames (common/sound.c): the effects, the voice, the music chip
- *   save    not yet (stage A6)
+ *   save    the flow's, from the lists of Screamer's modules (below)
  *   stop    the flow's: sound closed, the program's memory and variables put back.  So
  *           nothing here asks to be called at the program's end (atexit)
  *
@@ -29,11 +29,38 @@
 #include "engine/content_profile.h"
 #include "engine/engine.h"
 #include "engine/flow.h"
+#include "host/clock.h"
+#include "host/controls.h"
+#include "host/frame.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "common/draw.h"
+#include "common/picture.h"
+#include "common/materials.h"
+#include "common/rumble.h"
 #include "common/sound.h"
+#include "common/track.h"
+#include "common/view.h"
 #include "screamer/s1_engine.h"
+#include "screamer/s1_draw_smoke.h"
+#include "screamer/s1_draw_world.h"
+#include "screamer/s1_hud.h"
 #include "screamer/s1_menu.h"
+#include "screamer/s1_menu_intro.h"
+#include "screamer/s1_pause.h"
+#include "screamer/s1_race_attack.h"
+#include "screamer/s1_race_camera.h"
+#include "screamer/s1_replay.h"
+#include "screamer/s1_sim_ai.h"
+#include "screamer/s1_sim_collision.h"
+#include "screamer/s1_sim_markers.h"
+#include "screamer/s1_sim_player.h"
+#include "screamer/s1_sim_props.h"
+#include "screamer/s1_sound.h"
+#include "screamer/s1_test.h"
+#include "screamer/s1_menu_scene.h"
+#include "screamer/s1_save_champ.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_loading.h"
 #include "screamer/s1_race_order.h"
@@ -47,11 +74,6 @@ static int part(int argc, char **argv)
     return s1_part(argc, argv);
 }
 
-static os_instance *start(const os_start *how)
-{
-    return (os_instance *)os_flow_start(part, 1u << OS_GAME_SCREAMER, how);
-}
-
 static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
 {
     (void)in;                               /* (the loops ask the clock themselves and always draw: engine.h) */
@@ -63,6 +85,79 @@ static void sound(os_instance *game, int16_t *frames, int count)
     (void)game;
     snd_frames(frames, count);
 }
+
+/*
+ * THE STATE (engine/state.h, docs/ENGINE_ARCHITECTURE.md 3.9): the flow's own piece, what
+ * Screamer keeps between its parts, the clock, the host's count, and then every module's list.
+ * A part is begun with its arguments, the marks below and the kept record.
+ */
+static void kept_state(os_state *io)
+{
+    os_state_bytes(io, s1_kept_get(), sizeof (s1_kept));
+}
+
+static void menu_part_state(os_state *io);
+
+/* what a part's set-up reads: with these as they were, the part begins again as it began */
+static const os_state_piece state_inputs[] = { { "s1 kept", kept_state }, { "settings", settings_state_list }, { NULL, NULL } };
+static const os_state_piece state_pieces[] = {
+    OS_FLOW_PIECE,
+    { "s1 kept", kept_state },
+    { "clock", host_clock_state_list },
+    { "host", host_state_list },
+    { "controls", controls_rules_state_list },
+    { "settings", settings_state_list },
+    { "frame", frame_state_list },
+    { "picture", picture_state_list },
+    { "view", view_state_list },
+    { "materials", materials_state_list },
+    { "track", track_state_list },
+    { "rumble", rumble_state_list },
+    { "sound", snd_state_list },
+    { "music", music_state_list },
+    { "s1 records", s1_save_state_list },
+    { "s1 championship", s1_champ_state_list },
+    { "s1 order", s1_race_order_state_list },
+    { "s1 menu part", menu_part_state },
+    { "s1 loading", s1_loading_state_list },
+    { "objects", draw_state_list },
+    { "s1 race", s1_race_state_list },
+    { "s1 cameras", s1_camera_state_list },
+    { "s1 player", s1_player_state_list },
+    { "s1 opponents", s1_opponents_state_list },
+    { "s1 collisions", s1_collision_state_list },
+    { "s1 markers", s1_markers_state_list },
+    { "s1 props", s1_props_state_list },
+    { "s1 smoke", s1_smoke_state_list },
+    { "s1 sounds", s1_sound_state_list },
+    { "s1 race screen", s1_hud_state_list },
+    { "s1 pause", s1_pause_state_list },
+    { "s1 replay", s1_replay_state_list },
+    { "s1 time attack", s1_attack_state_list },
+    { "s1 intro", s1_intro_state_list },
+    { "s1 race picture", s1_world_state_list },
+    { "s1 tests", s1_test_state_list },
+    { "s1 menu", s1_menu_state_list },
+    { "s1 menu room", s1_ms_state_list },
+    { NULL, NULL }
+};
+/* the options the parts themselves set for each other (the rest of the table is the host's) */
+static const char *const state_marks[] = { "OS_INTRO_DONE", "OS_FROM_RACE", "OS_INTRO", "OS_GAME_CHOSEN", "OS_FPS", NULL };
+
+static uint32_t state_edition(void) { return (uint32_t)g_s; }       /* 1: 320 x 200, 2: 640 x 400 */
+
+static const os_flow_states states = { state_pieces, state_inputs, state_marks, state_edition };
+
+static os_instance *start(const os_start *how)
+{
+    os_flow *flow = os_flow_start(part, 1u << OS_GAME_SCREAMER, how);
+    if (flow) os_flow_states_set(flow, &states);
+    return (os_instance *)flow;
+}
+
+static size_t save_size(os_instance *game) { return os_flow_save_size((os_flow *)game); }
+static int save(os_instance *game, void *block, size_t size) { return os_flow_save((os_flow *)game, block, size); }
+static int load(os_instance *game, const void *block, size_t size) { return os_flow_load((os_flow *)game, block, size); }
 
 static void stop(os_instance *game)
 {
@@ -82,7 +177,7 @@ const os_engine s1_engine = {
     OS_GAME_SCREAMER, "Screamer",
     &content,
     start, frame, sound,
-    NULL, NULL, NULL,
+    save_size, save, load,
     stop
 };
 
@@ -91,6 +186,11 @@ static struct {
     int loading;
     s1_race_order order;                    /* what the menu, or the intro before it, asks of the race */
 } menu_part;
+
+static void menu_part_state(os_state *io)
+{
+    os_state_var(io, menu_part);
+}
 
 /* the race is the next part: its track on the command line, its order kept (s1_race_order.h) */
 static void race_next(void)

@@ -26,6 +26,7 @@
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "engine/content_profile.h"
 #include "engine/coroutine.h"
@@ -38,6 +39,15 @@
 #include "launcher/launcher_engine.h"
 
 enum { FLOW_STACK = 8 << 20 };
+
+/* what a part was begun with: its arguments and the flow's marks; the engine's record beside
+   them is a block of its own (os_flow.begun_inputs) */
+enum { BEGUN_MARKS = 8, BEGUN_NOTHING = -1 };
+typedef struct {
+    int32_t argc;                           /* BEGUN_NOTHING: a state from before the first part (os_flow_save) */
+    char    arg[2][256];
+    struct { int32_t there; char value[60]; } mark[BEGUN_MARKS];
+} begun;
 
 struct os_flow {
     os_part  *part;
@@ -61,6 +71,12 @@ struct os_flow {
     char    **loop_argv;
     int       loop_left;                /* it was left by os_go or os_fail, not by its end */
     size_t    stack_used;               /* the most a loop has used */
+    /* its state (flow.h) */
+    const os_flow_states *states;
+    begun     begun;                    /* the part in hand */
+    unsigned char *begun_inputs;        /* a block of states->inputs, as the part in hand found them */
+    size_t    inputs_size;
+    int       loading;                  /* a state's part is being begun again */
     jmp_buf   back, loop_back;          /* where os_go and os_fail jump to: the turn, the loop's entry */
 };
 
@@ -138,6 +154,8 @@ void os_flow_steps(os_step *step, void *state)
     }
 }
 
+static void begun_take(os_flow *flow, int argc, char **argv);
+
 /* what runs on a loop's coroutine */
 static void loop_entry(void *with)
 {
@@ -197,6 +215,7 @@ static void turn(os_flow *flow)
             char **av = flow->began ? os_argv() : flow->argv;
             flow->began = 1;
             os_next_done();
+            begun_take(flow, ac, av);
             flow->code = flow->part(ac, av);
             if (flow->loop || flow->step) { flow->inside = 0; return; }             /* it goes on, by steps or as a loop */
         }
@@ -212,6 +231,204 @@ left:
     if (!(flow->games & 1u << os_flow_due())) { flow->other = os_flow_due(); flow->over = 1; return; }   /* another engine's: the host stops this one */
     snd_close();
     os_state_restore();
+}
+
+/* ---- the flow's state ---- */
+
+static os_flow *g_stated;               /* the flow whose state is being sized, written or read */
+
+static void marks_take(const os_flow *flow, begun *b)
+{
+    const char *const *names = flow->states->marks;
+    for (int i = 0; i < BEGUN_MARKS; i++) b->mark[i].there = 0, memset(b->mark[i].value, 0, sizeof b->mark[i].value);
+    for (int i = 0; names && names[i] && i < BEGUN_MARKS; i++) {
+        const char *value = os_option(names[i]);
+        b->mark[i].there = value != NULL;
+        if (value) snprintf(b->mark[i].value, sizeof b->mark[i].value, "%s", value);
+    }
+}
+
+static void marks_give(const os_flow *flow, const begun *b)
+{
+    const char *const *names = flow->states->marks;
+    for (int i = 0; names && names[i] && i < BEGUN_MARKS; i++)
+        if (b->mark[i].there) setenv(names[i], b->mark[i].value, 1);       /* (as the parts set them: the answers the
+                                                                              code remembers are asked for again) */
+        else unsetenv(names[i]);
+}
+
+static os_state_whose inputs_whose(void)
+{
+    const os_state_whose whose = { 0, 0, 0 };       /* (a block inside a block: the outer one says whose) */
+    return whose;
+}
+
+/* a part is about to begin: what it is begun with is kept */
+static void begun_take(os_flow *flow, int argc, char **argv)
+{
+    if (!flow->states) return;
+    begun *b = &flow->begun;
+    memset(b, 0, sizeof *b);
+    b->argc = argc;
+    for (int i = 0; i < 2 && i + 1 < argc; i++) snprintf(b->arg[i], sizeof b->arg[i], "%s", argv[i + 1]);
+    marks_take(flow, b);
+    const os_state_whose whose = inputs_whose();
+    if (flow->begun_inputs) os_state_write(flow->states->inputs, &whose, flow->begun_inputs, flow->inputs_size);
+}
+
+void os_flow_states_set(os_flow *flow, const os_flow_states *states)
+{
+    flow->states = states;
+    flow->inputs_size = os_state_size(states->inputs);
+    flow->begun_inputs = os_keep_calloc(1, flow->inputs_size);
+}
+
+int os_flow_loading(void) { return g_flow && g_flow->loading; }
+
+/*
+ * The flow's own list: what the part in hand was begun with (so that it can be begun again),
+ * then the marks as they stand and the part that was named to follow, if one was.  The size is
+ * the same wherever the flow stands.
+ */
+void os_flow_state(os_state *io)
+{
+    os_flow *flow = g_stated;
+    begun b;
+    struct { int32_t there, argc; char arg[2][256]; } next;
+    memset(&b, 0, sizeof b);
+    memset(&next, 0, sizeof next);
+    if (os_state_writing(io)) {
+        marks_take(flow, &b);
+        next.there = os_has_next();
+        if (next.there) {
+            char **av = os_argv();
+            next.argc = os_argc();
+            for (int i = 0; i < 2 && i + 1 < next.argc; i++) snprintf(next.arg[i], sizeof next.arg[i], "%s", av[i + 1]);
+        }
+    }
+    os_state_pass(io, flow ? &flow->begun : NULL, sizeof flow->begun);          /* (read before the lists: os_flow_load) */
+    os_state_pass(io, flow ? flow->begun_inputs : NULL, flow ? flow->inputs_size : 0);
+    os_state_var(io, b.mark);
+    os_state_var(io, next);
+    if (os_state_reading(io)) {
+        marks_give(flow, &b);
+        if (next.there) os_next(next.argc, next.argc > 1 ? next.arg[0] : NULL, next.argc > 2 ? next.arg[1] : NULL);
+        else os_next_done();
+    }
+}
+
+static os_state_whose whose_of(const os_flow *flow)
+{
+    os_state_whose whose;
+    whose.game = (uint32_t)os_game();
+    whose.edition = flow->states->edition ? flow->states->edition() : 0;
+    whose.content = os_content_identity();
+    return whose;
+}
+
+size_t os_flow_save_size(os_flow *flow)
+{
+    if (!flow->states) return 0;
+    g_stated = flow;
+    return os_state_size(flow->states->pieces);
+}
+
+int os_flow_save(os_flow *flow, void *block, size_t size)
+{
+    if (!flow->states || flow->loop || flow->over) return 0;
+    if (!flow->step) {
+        if (flow->began) return 0;          /* no part in hand that goes by steps */
+        /* Nothing is begun yet (a frontend's rewind asks for its first state before the first
+           picture): the state says so, with the marks and the engine's record as they stand.
+           Loading it is the flow before its first part again. */
+        begun *b = &flow->begun;
+        const os_state_whose inner = inputs_whose();
+        memset(b, 0, sizeof *b);
+        b->argc = BEGUN_NOTHING;
+        marks_take(flow, b);
+        if (!os_state_write(flow->states->inputs, &inner, flow->begun_inputs, flow->inputs_size)) return 0;
+    }
+    os_state_whose whose = whose_of(flow);
+    if (!flow->step) whose.edition = OS_STATE_NO_EDITION;       /* (colours and size are the first part's to choose) */
+    g_stated = flow;
+    return os_state_write(flow->states->pieces, &whose, block, size);
+}
+
+int os_flow_load(os_flow *flow, const void *block, size_t size)
+{
+    if (!flow->states || flow->loop || flow->over) return 0;
+    os_state_whose whose = whose_of(flow);
+    int nothing = 0;                        /* the state is from before the first part */
+    g_stated = flow;
+    if (!os_state_fits(flow->states->pieces, &whose, block, size)) {
+        os_state_whose none = whose;
+        none.edition = OS_STATE_NO_EDITION;
+        if (!os_state_fits(flow->states->pieces, &none, block, size)) return 0;
+        nothing = 1;
+    }
+    /* what the state's part was begun with: the first bytes of the first piece, the flow's */
+    const unsigned char *at = (const unsigned char *)block + os_state_head_size();
+    begun was;
+    memcpy(&was, at, sizeof was);
+    at += sizeof was;
+    if (nothing != (was.argc == BEGUN_NOTHING)) {       /* (the head and the flow's piece must say the same) */
+        whose.edition = nothing ? whose.edition : OS_STATE_NO_EDITION;
+        os_state_fits(flow->states->pieces, &whose, block, size);       /* (for what it says of the refusal) */
+        return 0;
+    }
+    if (nothing) whose.edition = OS_STATE_NO_EDITION;
+    const int same = flow->step && !memcmp(&was, &flow->begun, sizeof was)
+                  && !memcmp(at, flow->begun_inputs, flow->inputs_size);
+    if (was.argc == BEGUN_NOTHING) {
+        /* a state from before the first part: the part in hand is over, as between two parts, and
+           the next turn begins the flow's first part as the start did; the lists are not read */
+        const os_state_whose inner = inputs_whose();
+        if (!os_state_fits(flow->states->inputs, &inner, at, flow->inputs_size)) return 0;     /* (before anything is touched) */
+        if (flow->began) {
+            part_gone(flow);
+            glide_close();
+            snd_close();
+            os_state_restore();
+        }
+        marks_give(flow, &was);
+        if (!os_state_read(flow->states->inputs, &inner, at, flow->inputs_size)) return 0;
+        /* the lists as they stood then: the clock, the random numbers and whatever else outlives
+           a part are the start's again (what is the part's own was put back just above) */
+        g_stated = flow;
+        if (!os_state_read(flow->states->pieces, &whose, block, size)) return 0;
+        os_next_done();
+        flow->began = 0;
+        flow->shown = 0;
+        flow->code = 0;
+        return 1;
+    }
+    if (!same) {
+        /* the part in hand is over, as between two parts; then the state's part, begun as it was */
+        const os_state_whose inner = inputs_whose();
+        if (!os_state_fits(flow->states->inputs, &inner, at, flow->inputs_size)) return 0;     /* (before anything is touched) */
+        if (flow->began) {
+            part_gone(flow);
+            glide_close();
+            snd_close();
+            os_state_restore();
+        }
+        marks_give(flow, &was);
+        if (!os_state_read(flow->states->inputs, &inner, at, flow->inputs_size)) return 0;
+        os_next(was.argc > 0 ? was.argc : 1, was.argc > 1 ? was.arg[0] : NULL, was.argc > 2 ? was.arg[1] : NULL);
+        flow->began = 1;
+        flow->loading = 1;
+        os_writes_held(1);
+        turn(flow);
+        os_writes_held(0);
+        flow->loading = 0;
+        flow->shown = 0;
+        if (!flow->step || flow->over) {
+            host_error("openscreamer: the saved state's part of the game could not be begun again\n", NULL);
+            return 0;
+        }
+    }
+    g_stated = flow;
+    return os_state_read(flow->states->pieces, &whose, block, size);
 }
 
 os_flow *os_flow_start(os_part *part, unsigned games, const os_start *how)
@@ -246,6 +463,8 @@ void os_flow_stop(os_flow *flow)
     if (getenv("OS_FLOWLOG")) { printf("flow: %zu bytes of stack used\n", os_flow_stack_used(flow)); fflush(stdout); }
     const int other = flow->other;
     part_gone(flow);                         /* (a part left in the middle is not unwound: what it held goes below) */
+    os_keep_free(flow->begun_inputs);
+    if (g_stated == flow) g_stated = NULL;
     os_keep_free(flow);
     g_flow = NULL;
     if (other < 0) res_started();            /* an orderly end: the mark of a start in high resolution does not stay

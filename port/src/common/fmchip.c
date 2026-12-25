@@ -10,9 +10,11 @@
  * register's number, read the status port six times, wrote the value and
  * read the port 28 times more.
  */
+#include <stddef.h>
 #include <stdint.h>
 #include "common/fmchip.h"
 #include "common/nuked/opl3.h"
+#include "engine/state.h"
 
 static opl3_chip g_chip;
 static int       g_ready;
@@ -36,4 +38,27 @@ float fmchip_frame(void)
     OPL3_GenerateResampled(&g_chip, a);
     OPL3_GenerateResampled(&g_chip, b);
     return (float)(a[0] + b[0]) * 0.5f;
+}
+
+/*
+ * THE CHIP'S STATE (engine/state.h).  The model's record names its own channels, operators and
+ * two of its fields by their addresses: those go into a state as distances inside the record.
+ */
+void fmchip_state_list(os_state *io)
+{
+    size_t at[18 * 8 + 36 * 4];
+    size_t n = 0;
+    for (int c = 0; c < 18; c++) {
+        const size_t o = offsetof(opl3_chip, channel) + (size_t)c * sizeof (opl3_channel);
+        at[n++] = o + offsetof(opl3_channel, slotz[0]); at[n++] = o + offsetof(opl3_channel, slotz[1]);
+        at[n++] = o + offsetof(opl3_channel, pair);     at[n++] = o + offsetof(opl3_channel, chip);
+        for (int k = 0; k < 4; k++) at[n++] = o + offsetof(opl3_channel, out[k]);
+    }
+    for (int s = 0; s < 36; s++) {
+        const size_t o = offsetof(opl3_chip, slot) + (size_t)s * sizeof (opl3_slot);
+        at[n++] = o + offsetof(opl3_slot, channel); at[n++] = o + offsetof(opl3_slot, chip);
+        at[n++] = o + offsetof(opl3_slot, mod);     at[n++] = o + offsetof(opl3_slot, trem);
+    }
+    os_state_var(io, g_ready);
+    os_state_self(io, &g_chip, sizeof g_chip, at, n);
 }

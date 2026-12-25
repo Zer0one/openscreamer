@@ -34,4 +34,7 @@ void s1_props_step(void);
 void s1_anims_init(const char *data, const char *gfxdir, int track);
 void s1_anims_step(void);
 
+struct os_state;
+void s1_props_state_list(struct os_state *io);   /* the props' and moving scenery's part of Screamer's state (engine/state.h) */
+
 #endif

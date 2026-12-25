@@ -61,4 +61,7 @@ void view_direction(float dx, float dy, float dz, vtx *o);
 void to_view(const float w[3], vtx *o);
 float wrap_pi(float a);
 
+struct os_state;
+void view_state_list(struct os_state *io);   /* the view's part of a game's state (engine/state.h) */
+
 #endif

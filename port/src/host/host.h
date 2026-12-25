@@ -91,4 +91,10 @@ void fps_toggle(void);
 void host_f5_game(int on);
 void fps_draw(void);
 
+/* What the host itself counts from one picture to the next and a game's going on depends on
+   (how much sound it has asked for), as a piece of the game's state (engine/state.h).  A host
+   with nothing of the kind lists nothing. */
+struct os_state;
+void host_state_list(struct os_state *io);
+
 #endif

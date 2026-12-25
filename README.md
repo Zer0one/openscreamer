@@ -60,8 +60,8 @@ in development and not released.
 `openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
 ([how it is made](docs/ENGINE_ARCHITECTURE.md#38-the-libretro-host),
 [what was measured](docs/assessment/LIBRETRO_READINESS.md#9-the-core-for-the-three-games-stage-c1-25-december-2026)).
-It is in development: software renderers only, no save states yet, not in a release, and tried
-only with scripted input on macOS ARM64.
+It is in development: software renderers only, save states in Screamer alone so far, not in a
+release, and tried only with scripted input on macOS ARM64.
 
 ```sh
 cmake -S port -B build/core -DOS_LIBRETRO=ON
@@ -110,6 +110,21 @@ into its cores and info folders yourself.
   (Scroll Lock by default) to give the keyboard to the game alone; the core registers a keyboard
   callback, so *Auto Enable 'Game Focus' Mode: Detect* turns it on by itself. F5, F11 and F12 are
   left to the frontend.
+- **Save states, rewind, run-ahead** (Screamer; Screamer 2 and Screamer Rally do not have them
+  yet and say so to the frontend). A state can be made anywhere: intro, menus, a race, the pause,
+  the results, a replay. It holds the whole game as it stands, with the keys that are held; it
+  is 12.5 MB. RetroArch's rewind goes back up to 50 seconds of a race with its own buffer size
+  (20 MB), but starts its history over from time to time, because that buffer holds less than
+  two states: with Rewind Buffer Size at 30 MB or more (Settings, Frame Throttle, Rewind) it
+  went back a minute and a half. A state of another game, of other files of the game, of the other picture size or of another
+  version of the core is refused with a notice and the game goes on. Until the first release a
+  new version of the core does not read older states.
+  The game's own files -- records, name, championship, settings, kept replays -- are not in a
+  state and loading one writes none of them; they change when the game itself saves, and the
+  game reads them again at every menu and race. So a record made after a state stays when that
+  state is loaded, and going back with rewind does not take a save back. A championship in hand
+  is the exception: it goes on from the state's stage, and its next save replaces a later one.
+  Keep a copy of the Save directory's `openscreamer` folder if in doubt.
 - The picture is 59.9988 a second with the sound of each picture; fast forward, reset and closing
   the content are the frontend's.
 

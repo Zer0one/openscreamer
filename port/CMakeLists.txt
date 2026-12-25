@@ -182,6 +182,17 @@ if(OS_LIBRETRO)
   # the core's info file is written beside it with the version, at every build (os_version below)
   set(OS_INFO -DINFO_IN=${CMAKE_CURRENT_SOURCE_DIR}/src/host/libretro/openscreamer_libretro.info.in
               -DINFO_OUT=${CMAKE_CURRENT_BINARY_DIR}/openscreamer_libretro.info)
+  # `ctest` here: the save states' proof on the player's own games (tools/state_check.py --short):
+  # states made across a round of Screamer, each loaded in another process, which must go on as
+  # the run that made it; a variable that is state and in no module's list is named.  Skipped
+  # where the games are not found ($OPENSCREAMER_GAMES, build/games).
+  enable_testing()
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND)
+    add_test(NAME states COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/state_check.py --short --skip
+             --core $<TARGET_FILE:openscreamer> --work ${CMAKE_CURRENT_BINARY_DIR}/state_check)
+    set_tests_properties(states PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+  endif()
 else()
   add_executable(openscreamer ${OS_SOURCES})
 endif()
@@ -316,7 +327,7 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_state_test tests/state.c src/engine/state.c)
   target_include_directories(os_state_test PRIVATE src)
   add_test(NAME state COMMAND os_state_test)
-  add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/coroutine.c)
+  add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/coroutine.c src/engine/state.c)
   target_include_directories(os_flow_test PRIVATE src)
   add_test(NAME flow COMMAND os_flow_test)
   add_executable(os_player_input_test tests/player_input.c)

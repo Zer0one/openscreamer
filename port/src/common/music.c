@@ -83,6 +83,7 @@
 #include <string.h>
 #include "host/port.h"
 #include "common/fmchip.h"
+#include "engine/state.h"
 
 #define RATE      22050.0f
 #define MAXTRACK  32
@@ -348,6 +349,8 @@ typedef struct {
 static int      g_banks, g_driver;
 static uint8_t *g_song;
 static long     g_song_len;
+static char     g_song_dir[64];                     /* where the song in hand came from, and its number: */
+static int      g_song_number;                      /* what a state names it by */
 static track    g_track[MAXTRACK];
 static int      g_ntrack, g_playing;
 static float    g_tick_rate = 120.0f, g_tick_acc;
@@ -467,10 +470,10 @@ void music_master(float m)
 }
 
 /* `dir` holds MELODIC.BNK, DRUM.BNK and the songs; number = the n of MUSICn.HMP */
-int music_play(const char *dir, int number)
+/* the instruments and the driver, once */
+static int driver_ready(const char *dir)
 {
     char file[700];
-    music_stop();
     if (!g_banks) {
         snprintf(file, sizeof file, "%s/MELODIC.BNK", dir);
         int a = d_load_bank(file, d_melodic, NULL);
@@ -484,6 +487,13 @@ int music_play(const char *dir, int number)
         memset(g_chan_volume, 0x7f, sizeof g_chan_volume);
         g_driver = 1;
     }
+    return 1;
+}
+
+/* a song's file into memory, and where its tracks begin and end */
+static int song_load(const char *dir, int number)
+{
+    char file[700];
     snprintf(file, sizeof file, "%s/MUSIC%d.HMP", dir, number);
     FILE *f = fopen(file, "rb");
     if (!f) { fprintf(stderr, "music: no %s\n", file); return 0; }
@@ -499,6 +509,8 @@ int music_play(const char *dir, int number)
     fclose(f);
     free(g_song);
     g_song = d; g_song_len = n;
+    snprintf(g_song_dir, sizeof g_song_dir, "%s", dir);
+    g_song_number = number;
 
     int tracks = d[0x30] | d[0x31] << 8;
     int rate = d[0x38] | d[0x39] << 8;
@@ -514,6 +526,13 @@ int music_play(const char *dir, int number)
         t->chan = d[o + 8];
         o += len;
     }
+    return 1;
+}
+
+int music_play(const char *dir, int number)
+{
+    music_stop();
+    if (!driver_ready(dir) || !song_load(dir, number)) return 0;
     song_rewind();
     g_tick_acc = 0.0f;
     g_rounds = 0;
@@ -532,4 +551,43 @@ void music_frame(float *left, float *right)
     }
     /* the chip rings on after a song is stopped, as it did */
     *left = *right = fmchip_frame() * 2.6f * g_volume;
+}
+
+/*
+ * THE PLAYER'S STATE (engine/state.h): the driver's voices and channels, the song in hand by
+ * the name it was loaded by, where each of its tracks stands, and the chip.  The instruments
+ * and the song are the game's files: a state that has a song this part has not loaded has it
+ * loaded here.
+ */
+void music_state_list(os_state *io)
+{
+    int32_t driver = g_driver, number = g_song ? g_song_number : 0;
+    char dir[sizeof g_song_dir];
+    snprintf(dir, sizeof dir, "%s", g_song_dir);
+    os_state_number(io, &driver);
+    os_state_number(io, &number);
+    os_state_text(io, dir, sizeof dir);
+    if (os_state_reading(io)) {
+        if (driver && !g_driver) driver_ready(dir);
+        g_driver = driver && g_driver;
+        if (number && (!g_song || number != g_song_number || strcmp(dir, g_song_dir))) song_load(dir, number);
+        if (!number) g_ntrack = 0;
+    }
+    os_state_var(io, d_program); os_state_var(io, d_bend); os_state_var(io, d_bent); os_state_var(io, d_range); os_state_var(io, d_volume);
+    os_state_var(io, d_voice_chan); os_state_var(io, d_voice_vel); os_state_var(io, d_voice_note);
+    os_state_var(io, d_level); os_state_var(io, d_release); os_state_var(io, d_a0); os_state_var(io, d_b0);
+    os_state_var(io, d_dropped);
+    for (int i = 0; i < MAXTRACK; i++) {
+        track *t = &g_track[i];
+        os_state_place(io, &t->p, g_song, (size_t)g_song_len);
+        os_state_var(io, t->wait);
+        os_state_var(io, t->done);
+    }
+    os_state_var(io, g_playing);
+    os_state_var(io, g_tick_acc);
+    os_state_var(io, g_master);
+    os_state_var(io, g_chan_volume);
+    os_state_var(io, g_rounds);
+    if (os_state_reading(io) && !g_song) g_playing = 0;
+    fmchip_state_list(io);
 }

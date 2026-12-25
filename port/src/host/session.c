@@ -37,6 +37,9 @@ typedef struct {
     os_instance     *game;              /* NULL: none is started */
     int              code;
     int              every, times, shown;       /* OS_RESTART */
+    int              frames;                    /* calls of session_frame so far */
+    const char      *image;                     /* OS_IMAGE */
+    const char      *changes;                   /* OS_IMAGE_CHANGES */
 } session;
 static session *g_session;
 static int g_code;                      /* the session's, once it is closed */
@@ -81,6 +84,8 @@ int session_open(int argc, char **argv)
     g_session = os_keep_calloc(1, sizeof *g_session);
     host_sound_from(session_sound);
     if (!g_session || !os_state_save()) { session_let_go(); g_code = 1; return 0; }
+    g_session->image = (getenv)("OS_IMAGE");
+    g_session->changes = (getenv)("OS_IMAGE_CHANGES");
     if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &g_session->every, &g_session->times);
     return 1;
 }
@@ -122,6 +127,15 @@ int session_frame(uint32_t elapsed_us)
     os_frame_out out;
     s->engine->frame(s->game, &in, &out);
     if (out.picture) host_show();
+    s->frames++;
+    if (s->changes) os_image_changes();                 /* OS_IMAGE_CHANGES=<file>: a check */
+    for (const char *at = s->image; at && *at; ) {     /* OS_IMAGE="<frame>:<file>,...": a check (os_image_dump) */
+        char file[600] = "";
+        int frame = -1, n = 0;
+        if (sscanf(at, "%d:%599[^,]%n", &frame, file, &n) < 2) break;
+        if (frame == s->frames) os_image_dump(file);
+        at += n; at += *at == ',';
+    }
     if (out.next == OS_FRAME_ON) {
         if (s->times <= 0 || s->every <= 0 || ++s->shown < s->every) return 1;
         s->times--; s->shown = 0;
@@ -133,12 +147,35 @@ int session_frame(uint32_t elapsed_us)
     return out.next == OS_FRAME_GAME && start(out.game);
 }
 
+/* THE STATE of the game in hand (engine/state.h).  Only on the fixed clock: the computer's time
+   is nobody's to keep. */
+size_t session_save_size(void)
+{
+    session *s = g_session;
+    return s && s->game && s->engine->save_size && host_clock_is_fixed() ? s->engine->save_size(s->game) : 0;
+}
+
+int session_save(void *block, size_t size)
+{
+    session *s = g_session;
+    return s && s->game && s->engine->save && host_clock_is_fixed() && s->engine->save(s->game, block, size);
+}
+
+int session_load(const void *block, size_t size)
+{
+    session *s = g_session;
+    if (!s || !s->game || !s->engine->load || !host_clock_is_fixed() || !s->engine->load(s->game, block, size)) return 0;
+    if ((getenv)("OS_STATE_FILL")) os_image_fill((getenv)("OS_STATE_FILL"));       /* a check (tools/state_check.py) */
+    return 1;
+}
+
 int session_code(void) { return g_session ? g_session->code : g_code; }
 
 void session_close(void)
 {
     session *s = g_session;
     if (!s) return;
+    if (s->changes) os_image_changes_write(s->changes);
     if (s->game) s->engine->stop(s->game);
     s->game = NULL;
     raster_end();

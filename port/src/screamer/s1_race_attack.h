@@ -7,4 +7,7 @@ void s1_attack_restart(void);
 void s1_attack_step(void);
 void s1_attack_finish(void);
 
+struct os_state;
+void s1_attack_state_list(struct os_state *io);   /* the time attack's part of Screamer's state (engine/state.h) */
+
 #endif

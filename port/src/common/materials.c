@@ -19,6 +19,7 @@
 #ifdef OS_NATIVE_GLIDE
 #include "screamer2/s2_draw_glide.h"
 #endif
+#include "engine/state.h"
 
 int material_blends(int type)
 {
@@ -212,4 +213,15 @@ void pal_load(const char *path)
                      | ((uint32_t)(b[3*i + 1] * 4) << 8)
                      |  (uint32_t)(b[3*i + 2] * 4);
     fclose(f);
+}
+
+/* THE MATERIALS' STATE (engine/state.h): the clocks the textures and the reflections turn by,
+   and what the picture made last left for the objects drawn after it.  The materials themselves
+   are the game's files. */
+void materials_state_list(os_state *io)
+{
+    os_state_var(io, g_obj_zbias); os_state_var(io, g_obj_over); os_state_var(io, g_obj_ground_vy);
+    os_state_var(io, g_obj_eye_h); os_state_var(io, g_eye_h); os_state_var(io, g_flat_colour);
+    os_state_var(io, g_env_phase); os_state_var(io, g_env_mat); os_state_var(io, g_tex_phase);
+    os_state_var(io, g_anim_clock); os_state_var(io, g_anim_time);
 }

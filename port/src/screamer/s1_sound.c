@@ -24,6 +24,7 @@
 #include "screamer/s1_sim_player.h"
 #include "screamer/s1_sim_props.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
 int g_snd_engine = -1, g_snd_skid = -1, g_snd_wall = -1;
 
@@ -173,9 +174,10 @@ static void s1_comment_step(void)                                  /* 0x24820 */
  * shipped: 1, 2, 5, 3, 4, 6, 7, 1.  The same number is the MUSICn.HMP file
  * and, plus one, the CD track.
  */
+static int table[8] = { 1, 2, 5, 3, 4, 6, 7, 1 }, loaded;
+
 int s1_song_for(int slot)
 {
-    static int table[8] = { 1, 2, 5, 3, 4, 6, 7, 1 }, loaded;
     if (!loaded) {
         loaded = 1;
         FILE *f = fopen("build/dec/GEN/MENU.DTR", "r");
@@ -284,6 +286,7 @@ static float s1_sound_pan(float x, float y)
  * frames = a stronger shift).
  */
 static int   g_ear_cut;                /* the listener has just jumped: no shift this step */
+static int   ear_ok;                   /* the listener has been somewhere yet */
 static float g_doppler = 50.0f / 30.0f;
 
 static int s1_sound_from(int handle, float *last, int sample, float x, float y, float pitch_scale)
@@ -368,7 +371,6 @@ void s1_sound_world(float lx, float ly, int over)
 {
     /* a camera that moved further in one step than any car can go has cut
        to another place (the game has a flag for it; the port sees the jump) */
-    static int ear_ok;
     if (getenv("OS_DOPPLER_FPS") && atof(getenv("OS_DOPPLER_FPS")) > 1.0) g_doppler = 50.0f / (float)atof(getenv("OS_DOPPLER_FPS"));
     g_ear_cut = !ear_ok || hypotf(lx - g_ear[0], ly - g_ear[1]) > 1000.0f;
     g_ear[0] = lx; g_ear[1] = ly; ear_ok = 1;
@@ -430,4 +432,18 @@ void s1_sound_world(float lx, float ly, int over)
                                       + 9.0f * (g_opp_dist[k] - dist[k]) * g_doppler));
         g_opp_dist[k] = dist[k];
     }
+}
+
+/* THE RACE SOUNDS' STATE (engine/state.h): which voices the engines, the skid and the scenery
+   have, the commentary waiting and said, and where it is all heard from */
+void s1_sound_state_list(os_state *io)
+{
+    os_state_var(io, g_snd_engine); os_state_var(io, g_snd_skid); os_state_var(io, g_snd_wall);
+    os_state_var(io, g_ev_sample); os_state_var(io, g_ev_turn); os_state_var(io, g_ev_timer);
+    os_state_var(io, g_queue); os_state_var(io, g_nqueue); os_state_var(io, g_voice_handle); os_state_var(io, g_voice_clock);
+    os_state_var(io, g_snd_stage); os_state_var(io, g_snd_over); os_state_var(io, g_had_lead); os_state_var(io, g_snd_track0);
+    os_state_var(io, g_anim_snd); os_state_var(io, g_opp_snd); os_state_var(io, g_anim_dist); os_state_var(io, g_opp_dist);
+    os_state_var(io, g_ear); os_state_var(io, g_ear_yaw); os_state_var(io, g_ear_cut); os_state_var(io, ear_ok);
+    os_state_var(io, g_doppler);
+    os_state_var(io, table); os_state_var(io, loaded);
 }

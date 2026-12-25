@@ -18,6 +18,7 @@
 #include "screamer/s1_race_camera.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 /*
  * The views the player can choose, in the order of the game's own table at
@@ -227,4 +228,10 @@ int s1_trackside_camera(camera *cam)
     if (move > 0.0f) { x += dx / best * move; y += dy / best * move; z += dz / best * move; }
     cam->x = x; cam->y = y; cam->z = z;
     return 1;
+}
+
+/* THE CAMERAS' STATE (engine/state.h): the view chosen and what is left of a flight to it */
+void s1_camera_state_list(os_state *io)
+{
+    os_state_var(io, g_view); os_state_var(io, g_camera_hi); os_state_var(io, g_swoop);
 }

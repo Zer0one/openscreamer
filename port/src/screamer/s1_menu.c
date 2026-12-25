@@ -38,6 +38,7 @@
 #include "screamer/s1_save_champ.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
 #define MENU_CARS 16
 typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
@@ -149,15 +150,18 @@ void s1_menu_settings(s1_race_order *order)
 /* OS_MENU_KEYS="DEUS..." presses keys by itself, one every 1.2 s, for testing: U D L R,
    E enter, X escape, C a click at OS_MENU_CLICK, S save the picture last shown, a-z typed.
    Once a picture; 1: the script has come to its end, and the menu is to be left */
+static uint32_t script_t;               /* when the script last pressed a key */
+static int script_on, script_at, script_shots;          /* it has begun; its next letter, -1 past the end; pictures saved */
+
 int s1_menu_script(const os_pixel *shown)
 {
-    static const char *script; static uint32_t script_t; static int script_on, script_shots;
-    if (!script_on) { script_on = 1; script = getenv("OS_MENU_KEYS"); script_t = (uint32_t)host_ms(); }
-    if (!script || (uint32_t)host_ms() - script_t <= 1200) return 0;
+    const char *script = getenv("OS_MENU_KEYS");
+    if (!script_on) { script_on = 1; script_at = 0; script_t = (uint32_t)host_ms(); }
+    if (!script || script_at < 0 || (uint32_t)host_ms() - script_t <= 1200) return 0;
     script_t = (uint32_t)host_ms();
-    char k = *script;
-    if (!k) { script = NULL; return 1; }
-    script++;
+    char k = script_at < (int)strlen(script) ? script[script_at] : 0;
+    if (!k) { script_at = -1; return 1; }
+    script_at++;
     if (k == 'S') {
         char name[64];
         snprintf(name, sizeof name, "menu_script_%d.ppm", script_shots++);
@@ -239,6 +243,9 @@ typedef struct {
 } s1_menu_state;
 
 static s1_menu_state g_menu;
+
+/* the port's two answers to a record's replay that cannot be played */
+static const char *const menu_rpl_said[3] = { NULL, "REPLAY OF AN OLDER VERSION", "REPLAY NOT FOUND" };
 
 /* a picture was handed over from one of the five places that show one */
 enum { S1_MENU_AFTER_LEAVING = 1, S1_MENU_AFTER_NAME, S1_MENU_AFTER_CHAMP, S1_MENU_AFTER_PAGE, S1_MENU_AFTER_PICK };
@@ -394,6 +401,25 @@ int s1_menu_begin(s1_race_order *order)
     return 1;
 }
 
+/* a page's lines */
+static void menu_page_items(s1_menu_state *m)
+{
+    m->items = m->page == 0 ? g_page_main : m->page == 1 ? g_page_options
+                           : m->page == 2 ? g_page_special : m->page == 7 ? g_page_records : g_page_attack;
+    m->n = m->page == 0 ? 5 : m->page == 1 ? OPT_LINES : m->page == 2 ? 3 : m->page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+}
+
+/* the picture behind a championship stage (its number), or behind a track's records (100 + the
+   track); m->champ_pic says which one is in memory */
+static void menu_champ_picture(s1_menu_state *m, int which)
+{
+    char file[64];
+    if (which >= 100) snprintf(file, sizeof file, "build/dec/GRAF/LOAD%dL.PCX", which - 100 + 1);
+    else snprintf(file, sizeof file, "build/dec/GRAF/CHAMP%dL.PCX", which);
+    pcx_load(file, m->bg_champ, m->pal_champ);
+    m->champ_pic = which;
+}
+
 /* a turn of the menu up to its picture: which of the five places it is (S1_MENU_AFTER_), or 0
    when the menu is left (also a test's one picture into a file) */
 static int s1_menu_turn(s1_menu_state *m)
@@ -477,12 +503,7 @@ static int s1_menu_turn(s1_menu_state *m)
             s1_name_draw(NULL, m->name_pos);
         }
         else {
-            if (m->champ_pic != 100 + m->rec_track) {
-                char file[64];
-                snprintf(file, sizeof file, "build/dec/GRAF/LOAD%dL.PCX", m->rec_track + 1);
-                pcx_load(file, m->bg_champ, m->pal_champ);
-                m->champ_pic = 100 + m->rec_track;
-            }
+            if (m->champ_pic != 100 + m->rec_track) menu_champ_picture(m, 100 + m->rec_track);
             memcpy(g_pal, m->pal_champ, sizeof g_pal);
             s1_records_draw(m->bg_champ, m->rec_track, m->rec_sel);
             /* the port's words, said as the game says NETWORK NOT FOUND */
@@ -495,12 +516,7 @@ static int s1_menu_turn(s1_menu_state *m)
     }
     if (m->page == 6) {                         /* a championship stage */
         s1_champ_stage st = s1_champ_stage_at(g_ch.stage);
-        if (m->champ_pic != st.pic) {
-            char file[64];
-            snprintf(file, sizeof file, "build/dec/GRAF/CHAMP%dL.PCX", st.pic);
-            pcx_load(file, m->bg_champ, m->pal_champ);
-            m->champ_pic = st.pic;
-        }
+        if (m->champ_pic != st.pic) menu_champ_picture(m, st.pic);
         memcpy(g_pal, m->pal_champ, sizeof g_pal);
         s1_champ_draw(m->bg_champ, m->shotfile[0] ? 0 : m->tick * 2);
         m->loaded_screen = -1;
@@ -509,9 +525,7 @@ static int s1_menu_turn(s1_menu_state *m)
         return S1_MENU_AFTER_CHAMP;
     }
     if (m->page >= 0) {
-        m->items = m->page == 0 ? g_page_main : m->page == 1 ? g_page_options
-                               : m->page == 2 ? g_page_special : m->page == 7 ? g_page_records : g_page_attack;
-        m->n = m->page == 0 ? 5 : m->page == 1 ? OPT_LINES : m->page == 2 ? 3 : m->page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+        menu_page_items(m);
         memcpy(g_pal, m->pal_main, sizeof g_pal);
         {
             /* a page, or a line of it, that is not what the cubes spell: they
@@ -619,7 +633,7 @@ static void s1_menu_keys_name(s1_menu_state *m)
                     m->pick[0] = m->rplhead.track - 1 + (m->rplhead.reverse ? 6 : 0); m->pick[1] = m->rplhead.car;
                     m->mode = 1; m->result = 1; snd_play(3);
                 } else {
-                    m->rpl_msg = kept_replay == S1_REPLAY_OLD ? "REPLAY OF AN OLDER VERSION" : "REPLAY NOT FOUND";
+                    m->rpl_msg = menu_rpl_said[kept_replay == S1_REPLAY_OLD ? 1 : 2];
                     m->rplfile[0] = 0;
                 }
             }
@@ -839,4 +853,40 @@ os_step_next s1_menu_step(int *result)
     s1_menu_end(m);
     *result = m->result;
     return OS_STEP_OVER;
+}
+
+/*
+ * THE MENU'S STATE (engine/state.h): where it stands -- screen, page, lines, picks, the name,
+ * the words typed, its fades and clocks --, the options' five lines, and the picture it showed
+ * last, which a screen going dark shows again.  The pictures and texts it began with are the
+ * game's files; the one that changes with the stage or the track is loaded here when the state
+ * has another.
+ */
+void s1_menu_state_list(os_state *io)
+{
+    s1_menu_state *m = &g_menu;
+    static const s1_menu_item *const pages[5] = { g_page_main, g_page_options, g_page_special, g_page_records, g_page_attack };
+    int32_t said = m->rpl_msg == menu_rpl_said[1] ? 1 : m->rpl_msg == menu_rpl_said[2] ? 2 : 0;
+    int32_t lines = -1;                         /* which page's lines are in hand: none before the first page */
+    for (int i = 0; i < 5; i++) if (m->items == pages[i]) lines = i;
+    const int pic_was = m->champ_pic;
+    os_state_var(io, m->after);
+    os_state_var(io, m->frozen);
+    os_state_var(io, m->rplhead);
+    os_state_var(io, m->page_sig);
+    os_state_var(io, m->typed);
+    os_state_var(io, m->rplfile);
+    os_state_bytes(io, m->pick, offsetof(s1_menu_state, idle) + sizeof m->idle - offsetof(s1_menu_state, pick));
+    os_state_number(io, &said);
+    os_state_number(io, &lines);
+    os_state_var(io, g_track_max); os_state_var(io, g_car_max); os_state_var(io, g_menu_tick);
+    os_state_var(io, g_opt_detail); os_state_var(io, g_opt_diff); os_state_var(io, g_opt_laps);
+    os_state_var(io, g_opt_speech); os_state_var(io, g_opt_music);
+    os_state_var(io, g_page_options[OPT_DIFF].max);
+    os_state_var(io, script_t); os_state_var(io, script_on); os_state_var(io, script_at); os_state_var(io, script_shots);
+    if (os_state_reading(io)) {
+        m->rpl_msg = menu_rpl_said[said >= 0 && said < 3 ? said : 0];
+        m->items = lines >= 0 && lines < 5 ? pages[lines] : NULL;
+        if (m->champ_pic >= 0 && m->champ_pic != pic_was && m->order) menu_champ_picture(m, m->champ_pic);
+    }
 }

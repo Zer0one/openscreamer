@@ -28,6 +28,7 @@
 #include <string.h>
 #include "host/port.h"
 #include "host/sound.h"
+#include "engine/state.h"
 
 #define RATE_SAMPLE 11025
 #define RATE_OUT    22050
@@ -173,10 +174,19 @@ static void lowpass_set(float hz)
 
 /* the mix at RATE_OUT; with `cd` the CD's song too (the test's WAV file: the device's path adds
    it at twice the rate, snd_frames) */
+static float g_mix_holdl, g_mix_holdr;          /* the effects' value, held for two output frames */
+static int   g_mix_phase;
+static float g_mix_zl[2], g_mix_zr[2];          /* the output filter's memory, per side */
+static int16_t g_out_last[2];                   /* the device's stream: the frame before, and whether */
+static int   g_out_kept;                        /* the second frame of a pair is waiting */
+
 static void mix(int16_t *out, int frames, int cd)
 {
-    static float holdl, holdr;
-    static int   phase;
+#define holdl g_mix_holdl
+#define holdr g_mix_holdr
+#define phase g_mix_phase
+#define zl g_mix_zl
+#define zr g_mix_zr
     for (int i = 0; i < frames; i++) {
         if (!(phase++ & 1)) {
             float accl = 0.0f, accr = 0.0f;
@@ -213,7 +223,6 @@ static void mix(int16_t *out, int frames, int cd)
             holdl = (g_rally_sb16 ? rally_sb16_output(dma_left) : accl) * g_sfx_gain;
             holdr = (g_rally_sb16 ? rally_sb16_output(dma_right) : accr) * g_sfx_gain;
         }
-        static float zl[2], zr[2];                  /* the output filter's memory, per side */
         float accl = g_lp_b0 * holdl + zl[0], accr = g_lp_b0 * holdr + zr[0];
         zl[0] = g_lp_b1 * holdl - g_lp_a1 * accl + zl[1]; zl[1] = g_lp_b2 * holdl - g_lp_a2 * accl;
         zr[0] = g_lp_b1 * holdr - g_lp_a1 * accr + zr[1]; zr[1] = g_lp_b2 * holdr - g_lp_a2 * accr;
@@ -228,6 +237,11 @@ static void mix(int16_t *out, int frames, int cd)
         out[2 * i] = (int16_t)accl;
         out[2 * i + 1] = (int16_t)accr;
     }
+#undef holdl
+#undef holdr
+#undef phase
+#undef zl
+#undef zr
 }
 
 /* The device plays 44100 Hz.  SDL's own way of making that out of 22050 took
@@ -248,8 +262,9 @@ static void device_frame(int16_t *out, float l, float r)
 
 void snd_frames(int16_t *out, int frames)
 {
-    static int16_t half[4096 * 2], last[2];
-    static int   kept;                          /* the second frame of a pair is waiting */
+    static int16_t half[4096 * 2];
+#define last g_out_last
+#define kept g_out_kept
     while (frames > 0) {
         if (kept) {
             device_frame(out, (float)last[0], (float)last[1]);
@@ -268,6 +283,47 @@ void snd_frames(int16_t *out, int frames)
             device_frame(out, (float)l, (float)r);
             out += 2; frames--;
         }
+    }
+#undef last
+#undef kept
+}
+
+/*
+ * THE MIXER'S STATE (engine/state.h): the voices -- each one's sample as its number in the list
+ * the part loaded --, the handles' count, the loudness the game set, and what the mix and the
+ * device's stream carry from one frame to the next.  The samples are the game's files, loaded
+ * again by the part; the CD's song is not in a state (cdaudio.c: a file being played).
+ */
+void snd_state_list(os_state *io)
+{
+    int32_t open = g_open;
+    for (int v = 0; v < VOICES; v++) {
+        voice *vo = &g_voice[v];
+        os_state_row(io, &vo->s, g_sample, sizeof g_sample[0], SND_MAX);
+        os_state_var(io, vo->pos);
+        os_state_var(io, vo->step);
+        os_state_var(io, vo->loops_left);
+        os_state_var(io, vo->gain);
+        os_state_var(io, vo->pan);
+        os_state_var(io, vo->sb16);
+        os_state_var(io, vo->stop_pending);
+        os_state_var(io, vo->serial);
+        if (os_state_reading(io) && vo->s && (vo->s >= g_sample + g_nsample || !vo->s->data)) vo->s = NULL;
+    }
+    os_state_var(io, g_serial);
+    os_state_var(io, g_sfx_gain);
+    os_state_var(io, g_rally_master);
+    os_state_var(io, g_mix_holdl);
+    os_state_var(io, g_mix_holdr);
+    os_state_var(io, g_mix_phase);
+    os_state_var(io, g_mix_zl);
+    os_state_var(io, g_mix_zr);
+    os_state_var(io, g_out_last);
+    os_state_var(io, g_out_kept);
+    os_state_number(io, &open);                 /* the device, begun or ended as the state has it */
+    if (os_state_reading(io) && !g_wav && !!open != !!g_open) {
+        if (open) g_open = host_sound_begin();
+        else { host_sound_end(); g_open = 0; }
     }
 }
 

@@ -20,4 +20,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - RetroPad for two players with every button described, analogue steering and triggers, rumble;
   the games' keyboard keys, with RetroArch's Game Focus.
 - Reset starts the game again with the options as they are now.
+- Screamer: save states, rewind and run-ahead, anywhere in the game. A state from another game,
+  other game files, the other picture size or another version of the core is refused with a
+  notice. The game's records, championship and settings stay files of the Save directory, outside
+  a state: loading a state writes none of them, and rewind does not take a save back. A state
+  is 12.5 MB; for rewind, set RetroArch's Rewind Buffer Size to 30 MB or more.
+  Screamer 2 and Screamer Rally have no states yet.
 - `openscreamer_libretro.info` is written beside the built core.

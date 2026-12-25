@@ -17,6 +17,7 @@
 #include "screamer/s1_race.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_player.h"
+#include "engine/state.h"
 
 /*
  * TYRE SMOKE (0x19818 starts a puff, 0x19970 moves them; build/decomp/smoke.c).
@@ -118,4 +119,11 @@ void s1_smoke_dump(void)
                    i, g_puff[i].on, g_puff[i].phase, g_puff[i].obj->x, g_puff[i].obj->y,
                    g_puff[i].obj->z, g_pc.x, g_pc.y, g_pc.z, g_puff[i].obj->phase, hit ? "" : "(none) ", road);
         }
+}
+
+/* THE SMOKE'S STATE (engine/state.h) */
+void s1_smoke_state_list(os_state *io)
+{
+    for (int i = 0; i < PUFFS; i++) os_state_bytes(io, &g_puff[i], offsetof(puff, obj));
+    os_state_var(io, g_skidding); os_state_var(io, g_crash_puff); os_state_var(io, g_puff_timer);
 }

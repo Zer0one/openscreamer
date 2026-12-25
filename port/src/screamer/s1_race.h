@@ -59,4 +59,7 @@ void s1_track_data_load(const char *file);
 void s1_race_restart(const path *r);
 int s1_race(int argc, char **argv);
 
+struct os_state;
+void s1_race_state_list(struct os_state *io);   /* the race's part of Screamer's state (engine/state.h) */
+
 #endif

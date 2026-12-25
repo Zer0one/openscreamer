@@ -51,6 +51,7 @@
 #include "host/host.h"
 #include "host/log.h"
 #include "engine/content_profile.h"
+#include "engine/state.h"
 #include "host/port.h"
 #include "host/session.h"
 #include "host/sound.h"
@@ -410,11 +411,58 @@ void retro_run(void)
     core_rumble();
 }
 
-/* ---- not at stage C1: save states are C2's ---- */
+/*
+ * SAVE STATES (engine/state.h): the game in hand as it stands, one size for all its states --
+ * what rewind and running ahead need.  A state that is refused leaves the game as it is and is
+ * told with a notice.
+ */
 
-size_t retro_serialize_size(void)                         { return 0; }
-bool   retro_serialize(void *data, size_t size)           { (void)data; (void)size; return false; }
-bool   retro_unserialize(const void *data, size_t size)   { (void)data; (void)size; return false; }
+/* the adapter's own piece of a state: what it counts from call to call and the game's going on
+   depends on, the events the game has not asked for yet, and the keys and buttons as the game
+   knows them. */
+void host_state_list(os_state *io)
+{
+    core *c = core_get();
+    os_state_var(io, c->runs);
+    os_state_var(io, c->ahead_us);
+    os_state_var(io, c->sound_done);
+    os_state_var(io, c->queue);
+    os_state_var(io, c->first);
+    os_state_var(io, c->count);
+    os_state_var(io, c->held);                  /* (what the game knows as held: what the frontend holds */
+    os_state_var(io, c->f5_game);               /*  differently now comes as a key up or down at the next call) */
+    os_state_var(io, c->pads);
+    os_state_var(io, c->button);
+    os_state_var(io, c->quiet);
+    os_state_var(io, c->axis);
+    os_state_var(io, c->shake);
+    os_state_var(io, c->shaken);
+    if (os_state_reading(io)) g_plain = c->runs;
+}
+
+size_t retro_serialize_size(void)
+{
+    return core_get()->on ? session_save_size() : 0;
+}
+
+bool retro_serialize(void *data, size_t size)
+{
+    core *c = core_get();
+    const size_t need = c->on ? session_save_size() : 0;
+    if (!need || size < need) return false;
+    if (!session_save(data, need)) return false;
+    if (size > need) memset((char *)data + need, 0, size - need);
+    return true;
+}
+
+bool retro_unserialize(const void *data, size_t size)
+{
+    core *c = core_get();
+    if (!c->on) return false;
+    if (session_load(data, size)) return true;
+    if (os_state_refused()[0]) core_notice(RETRO_LOG_WARN, "%s", os_state_refused());
+    return false;
+}
 void   retro_cheat_reset(void)                            { }
 void   retro_cheat_set(unsigned index, bool enabled, const char *code) { (void)index; (void)enabled; (void)code; }
 unsigned retro_get_region(void)                           { return RETRO_REGION_NTSC; }

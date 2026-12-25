@@ -9,6 +9,7 @@
 #include "host/port.h"
 #include "screamer/s1_replay.h"
 #include "screamer/s1_save.h"
+#include "engine/state.h"
 
 struct save g_save;
 float g_record_lap, g_record_shown;      /* 0x1d268 and the text at 0x1f88 */
@@ -99,4 +100,15 @@ void s1_records_enter(int track)
         }
     }
     s1_save_write();
+}
+
+/* THE RECORDS' STATE (engine/state.h): the file as the game holds it in memory -- the name, what
+   is open, the tables -- and a finished race's times that wait to be entered.  A state that is
+   loaded puts these back as they were; the file itself changes when the game next writes it. */
+void s1_save_state_list(os_state *io)
+{
+    os_state_var(io, g_save);
+    os_state_var(io, g_record_lap); os_state_var(io, g_record_shown);
+    os_state_var(io, g_res_lap); os_state_var(io, g_res_total);
+    os_state_var(io, g_res_pending); os_state_var(io, g_res_laps);
 }

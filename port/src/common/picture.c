@@ -11,6 +11,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "common/picture.h"
+#include "engine/state.h"
 #include "common/raster.h"
 
 int FB_W = 320, FB_H = 200;
@@ -66,6 +67,21 @@ uint32_t g_pal[256];   /* MAPn.COL, scaled to 8 bits */
  * palette's nearest (pal_near).
  */
 const uint32_t *g_show_src = g_pal;
+
+/*
+ * WHAT OF THE PICTURE IS A GAME'S STATE.  A part draws its whole picture anew for each one it
+ * shows, and then the picture shown is nothing the next one comes from: fb goes into a state
+ * as zeros, and a frontend that keeps a state a picture (rewind) keeps nothing of it.  A part
+ * that shows its last picture again, or draws on over it -- the loading picture that stands a
+ * second, the half second in which a race's last picture goes dark -- says so before that
+ * picture is shown: picture_stands(), which holds until the part ends (the restore between two
+ * parts puts it back).  From then on fb is in the state.
+ * The check that nobody forgot to say so: with OS_PICTURE_FORGET=1 a picture that does not
+ * stand is spoilt as soon as it was shown, and a part that reads it shows other pictures than
+ * without the switch.  tools/state_check.py runs every case so, with the normal tests.
+ */
+static int g_stands;
+void picture_stands(void) { g_stands = 1; }
 float    g_show_fade = 1.0f;                /* to black: 1 = none */
 uint32_t g_show_to;                         /* towards this colour ... */
 float    g_show_to_k;                       /* ... so much of the way: 0 = none */
@@ -159,6 +175,8 @@ void show_pixels(const os_pixel *pixels, int rows)
 {
     host_picture_put(pixels, FB_W, rows, show_palette());
     g_show_fade = 1.0f; g_show_to_k = 0.0f;
+    if (!g_stands && pixels == fb && (getenv)("OS_PICTURE_FORGET"))      /* a check (tools/state_check.py) */
+        for (int i = 0; i < FB_W * FB_H; i++) fb[i] = 0x5a;
 }
 
 /* a whole-screen picture (200 rows) put in the middle of the screen */
@@ -237,4 +255,28 @@ void write_ppm_of(const char *path, const os_pixel *pixels, int rows)
         fwrite(rgb, 1, 3, f);
     }
     fclose(f);
+}
+
+/*
+ * THE PICTURE'S STATE (engine/state.h): the picture as it stands -- a still one is shown again
+ * for many pictures (a loading screen, a menu going dark) --, its palette and the fades asked
+ * for.  Not the depths and the owners beside it: they are made again with every picture.
+ */
+void picture_state_list(os_state *io)
+{
+    /* (the room of the largest picture always: a state's size is asked before the first part has
+       chosen the picture's, and must not change after) */
+    const size_t pixels = fb ? (size_t)(FB_W * FB_H) : 0, most = (size_t)FB_MAXW * FB_MAXH;
+    os_state_var(io, g_stands);
+    os_state_planes(io, g_stands ? fb : NULL, pixels, sizeof *fb);
+    if (os_state_reading(io) && !g_stands && fb) memset(fb, 0, pixels * sizeof *fb);
+    os_state_pass(io, NULL, (most - pixels) * sizeof *fb);
+    os_state_var(io, g_pal);
+    os_state_var(io, g_show_fade);
+    os_state_var(io, g_show_to);
+    os_state_var(io, g_show_to_k);
+    os_state_var(io, g_clip);
+    os_state_var(io, g_hud_top);
+    os_state_var(io, g_hud_bot);
+    os_state_var(io, g_mirror_pass);
 }

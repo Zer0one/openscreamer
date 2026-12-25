@@ -13,4 +13,7 @@ void s1_sound_restart(void);
 void s1_sound_step(void);
 void s1_sound_world(float lx, float ly, int over);
 
+struct os_state;
+void s1_sound_state_list(struct os_state *io);   /* the race sounds' part of Screamer's state (engine/state.h) */
+
 #endif

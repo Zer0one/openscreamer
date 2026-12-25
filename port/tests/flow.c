@@ -37,7 +37,12 @@ void os_select_renderer(int renderer, int highcolor) { (void)renderer; (void)hig
 const char *os_getenv(const char *name) { return strcmp(name, "OS_GAME_CHOSEN") ? NULL : "1"; }
 const char *os_option_now(const char *name) { return os_getenv(name); }
 int  os_unsetenv(const char *name) { (void)name; return 0; }
+int  os_setenv(const char *name, const char *value, int overwrite) { (void)name; (void)value; (void)overwrite; return 0; }
 void res_started(void) { }
+const char *os_option(const char *name) { return os_getenv(name); }
+void os_option_set(const char *name, const char *value) { (void)name; (void)value; }
+uint64_t os_content_identity(void) { return 0; }
+void os_writes_held(int on) { (void)on; }
 void glide_close(void) { }
 void snd_close(void) { g_closed++; }
 void host_show(void) { assert(!"a picture shown past the host's loop"); }

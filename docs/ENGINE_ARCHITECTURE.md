@@ -173,7 +173,7 @@ does; the exact types are designed in stage A4.
 | **Inputs** | For each player, what is held (`player_sample`, already there); for menus, keys as the host's neutral codes and typed letters. | `controls_read`, `SDLK_` names |
 | **Frame** | One picture's worth of the game. The host says how much time has passed, in whole units of one clock; the engine runs as many of its *own* fixed steps as its original would (Screamer 1/50 s, Rally 1/100 s, Screamer 2 its frame step) and draws into the picture the host supplies — or draws nothing when asked to run ahead. Returns where the game is (menu, loading, race, pause, replay, results) and whether it wants to end or hand over to another engine. | The body of the three loops |
 | **Sound** | Mixes exactly the samples that belong to the frame just run. | `snd_render`, today only for captures; otherwise an SDL thread pulls |
-| **Save and load** | Writes the instance to a block and reads it back; may answer "not here" (Screamer 2's own menu). Versioned; another version or content is refused. | Absent; replays restart a race from its controls |
+| **Save and load** | Writes the instance to a block and reads it back; may answer "not here" (Screamer 2's own menu). Versioned; another version or content is refused. | Screamer: every part (3.9). Screamer 2 and Rally: absent; replays restart a race from its controls |
 | **Replay** | A recorded race read and written through the host's files, in each game's own format. | Three implementations |
 | **Stop** | Lets everything go. After it, Start can be called again, for this or another engine. | `exit`, `atexit`, `os_state_restore` |
 
@@ -676,7 +676,8 @@ Done for the three games. Old names lead to new ones in [FILE_NAMES.md](FILE_NAM
   `s2_engine`: each of its 26 present points hands back to Frame. Medium.
 - **Screamer.** The largest change: about 4,700 lines of `main.c` that are Screamer's alone go
   to `screamer/`; the 15 calls of a step become one step function, with sound and rumble taken
-  out of it as its results; the globals become the instance. Large, and to be done last, when
+  out of it as its results; the globals become the instance (as lists of them, not as one
+  structure: 3.9 says why). Large, and to be done last, when
   the other two have shown the pattern.
 - **Launcher.** Separated from Screamer's `menu_run`. Medium. Done on 25 December 2026 (3.2).
 
@@ -829,6 +830,248 @@ the option the build is the program's, unchanged.
 What the trial measured, and what it showed the contract and the host layer still lack for a
 core, is in [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), section 8; stage C1's
 checks are its section 9.
+
+### 3.9 A game's state, kept and put back (A6)
+
+Stage A6, begun on 25 December 2026 with Screamer, ahead of the order of section 5: the maintainer
+wants save states, fast forward and rewind to judge Screamer's driving, and states made by
+replaying a race (B6, C2) would give no rewind and be thrown away afterwards. **Screamer has its
+states; Screamer 2 and Screamer Rally follow with the same format, helpers and check.** This
+section was written as the design before the code and says where the code came out otherwise.
+
+**What was measured first.** `OS_IMAGE="<picture>:<file>,..."` writes everything the program can
+write into a file at a chosen picture: its writable sections, every block a part allocated, every
+block that is kept (`os_image_dump`, `host/port.c`). `tools/state_image.py` holds two such files
+against each other and names the variables they differ in; a word that is an address in both and
+points at the same place is not a difference. Nineteen of Screamer's scenarios of the reference
+set (menus in both sizes, the intro, races by keys, by the robot and on a controller, a whole race
+with its results and replay, a crash, the special modes, a championship and its resuming, a kept
+replay) were each cut at nine pictures:
+
+| | |
+| --- | --- |
+| Writable variables of the program without 3Dfx | about 930 names, 56 MB |
+| Of them, changing while a part of Screamer runs | 218 names in 46 files, 8.8 MB |
+| The same without what a picture is drawn with and thrown away (the triangles' queue, the faces' list, what was seen of an object, the host's picture) | about 180 names, 4.3 MB, of which the menu's structure is 3.8 MB and most of that its pictures |
+| Blocks that change | the picture and its depths, the race's record of controls (1.7 MB, filled as the race goes), the moving objects' corners |
+| Variables holding addresses that change | five: the FM chip, the song in hand, the music's tracks, the mixer's voices, the triangles' queue |
+
+So Screamer's state is small and scattered: a few thousand bytes in forty files, two large
+pieces, five places with addresses.
+
+**What state is.** Everything the next picture and the next sound depend on that the files and the
+start do not give again:
+
+- where the game is: the part in hand with the arguments and the marks it was begun with, the
+  marks as they stand, what a menu tells a race (`s1_race_order`);
+- the part's own variables: the menu's page, choices and motion; the race's cars, clocks, laps,
+  markers, props, smoke, camera, results, record of controls and replay; the pause and the CD
+  player;
+- the sound: the mixer's voices and filters, the music's player, the FM chip, what the race's
+  sound was told;
+- the clock (the fixed one's time) and each random draw;
+- what the game holds of its files in memory (records, name, championship, settings), and the
+  keys and buttons as they are held.
+
+**What is not state.** Every other writable variable is of one of three kinds, and
+`tools/state/not_state.txt` names each one that two runs standing at the same place may differ
+in:
+
+- *drawn*: what one picture, or one call's sound, is made with and does not outlive it (the
+  triangles' queue, the depths, what was seen of an object, the name of the file being opened);
+- *cache*: work kept for the next time with its own check of when it is stale, a check that
+  still holds after a state is loaded because it compares what the work was made from (an
+  angle, the palette's sum) or a mark that no state sets;
+- *host*: the host's and the C library's own, and addresses of such memory.
+
+Models, textures, tables, palettes, sounds, songs and pictures read from the game's files are
+none of these: a part's begin reads them, the same in every run, and they do not change after.
+
+**The form.** A module that has state lists it in one routine, `<module>_state_list`, in a
+fixed order, and the same routine serves for the size, for writing and for reading
+(`engine/state.h`, written once for the three games):
+
+```c
+void s1_player_state_list(os_state *io)
+{
+    os_state_var(io, g_pc);
+    os_state_var(io, g_susp);
+    ...
+}
+```
+
+A variable inside a function that is state moved to the file's top so that it can be listed. A
+place that holds an address is written as what the address means, never as the address:
+`os_state_row` (which row of a table), `os_state_place` (how far into a block), `os_state_self`
+(a record with addresses of its own parts: the FM chip), `os_state_block` (the bytes an address
+points at, or nothing); what has no such meaning is written by its module as a number (which
+page's lines the menu shows, which song is in hand). An engine names its modules' routines in
+one table (`state_pieces` in `s1_engine.c`) and `engine/flow.c` writes them into one block:
+
+- a head: a mark, the format's version (`OS_STATE_VERSION`), the game, the edition (colours,
+  size; none in a state from before the first part, which chooses them), the content's identity
+  (taken from the files a game is known by), the number of pieces, the block's length and a sum
+  of what follows;
+- one piece a module, each with its name and length, so that a block that does not fit is
+  refused by the name of what differs. The first piece is the flow's: the arguments, the marks
+  and the inputs the part in hand was begun with, the marks as they stand, the part that was
+  named to follow.
+
+Whole numbers of fixed size in the order of the machine the three systems share (little end
+first), every byte set. `os_malloc` gives cleared memory since this stage: what a part does not
+fill of a block is then the same in every run, and a block can be written whole.
+
+**The picture.** `fb`, the picture a part draws into, is state only while a part says so. A part
+draws its whole picture anew for each one it shows: every case of the check, run with the
+picture spoilt as soon as it was shown, differed from the plain run in two places only -- the
+loading picture, which stands a second, and the half second in which a race's last picture goes
+dark. Those two say `picture_stands()` before the picture they keep is shown, and from there to
+the part's end the picture is in the state; anywhere else its room holds zeros. The reason is
+what a frontend's rewind keeps, which is what differs between one picture's state and the
+next: with the picture always in the state that was 130 KB of every race picture, 50 KB once
+`os_state_planes` wrote it byte place by byte place, and 3 KB without it. The room is the
+largest picture's (640 x 480, four bytes a pixel) whatever the size in use: a frontend asks a
+state's size before the first part has chosen the picture's, and the size must not change after.
+
+**Loading.** A block is looked at whole before anything is touched (`os_state_fits`): the mark,
+the version, the game, the content, the edition, the length, the sum, every piece's name and
+length, and the same for the inputs inside the flow's piece. A block that fails any of these is
+refused with a notice that says which (`os_state_refused`) and the game goes on as if nothing
+had been asked: the check loads ten wrong blocks into a running game (cut short,
+empty, a byte changed in the middle and at the end, another version, game, edition and content,
+not a state, a state made in the game's other picture size) and holds the run against the one that was never
+asked. Before the first release the version goes up with every change of a list and older
+states are not read.
+
+Then, if the part in hand was begun with what the state's part was begun with (arguments,
+marks, inputs), the listed variables are copied back and nothing else is touched: the case of
+rewind and of running ahead. In any other case -- another part, another race, another run of
+the program -- the part in hand is ended as between two parts, the state's inputs are put back
+(for Screamer what the menu and a race keep for each other, and the settings: what a part's
+set-up reads), the state's part is begun from its arguments and marks, which reads its files as
+any start does, and then the variables are copied in. While that part is begun nothing is
+written (`os_writes_held`). The one failure left after the look is a part that cannot be begun
+again because the game's files have gone since the start; the game then ends with a message.
+
+A state can also be asked before the first picture, when no part is begun: RetroArch's rewind
+keeps one then, as the oldest of its history. Such a state says that nothing is begun and holds
+the marks, the inputs and the lists as they stand; loading it ends the part in hand as between
+two parts, sets the listed variables back (the clock and the random numbers among them) and
+leaves the flow as the start left it, so that the next picture begins the first part again. It
+has no edition and fits whichever picture size the game was started with.
+
+**The game's own files.** Records, the name, the championship, the settings, kept replays and
+ghosts are files in the Save directory, written by the game when it saves, as a console's game
+writes its memory card. They are not in a state, and loading a state writes none of them (the
+check holds the folder's files, sizes and times before a load against after). What follows a
+state therefore depends on the state *and* on those files as they are: Screamer reads its
+records and championship again when a menu or a race begins and before it enters a race's
+result, and writes them from memory in between. For a player:
+
+- a record or a setting written after a state was made stays when that state is loaded -- the
+  game finds it at the next menu or race;
+- what the game holds in memory until then is the state's: a championship in hand goes on from
+  the state's stage, and its next save replaces a later one;
+- going back over a moment the game saved in (rewind) does not take the save back, and pictures
+  made ahead (run-ahead) may save a moment early. The one thing seen of it: the intro's track
+  goes round the six by a number in the records' file, so the next intro can be the one after.
+  Rewind held back to the session's first picture is that case: the game begins again as a new
+  start on the files as they then are (in RetroArch the session went on, picture for picture, as
+  a plain start whose records' file named that track).
+
+That is the way of the cores whose games write their own files or cards (the card of a
+PlayStation core, the disk of a DOS one are outside a state); the cores that hand the frontend a
+battery memory have it inside the state instead, and RetroArch's "Don't Overwrite SaveRAM on
+Loading Save State" is for those. Putting the small save files inside the state -- everything
+that follows a state then follows from the state alone, and an older state brings older records
+back -- is the other way, open as a decision of the maintainer (roadmap). Until then
+`tools/state_check.py` treats the Save folder as part of what a state is kept with: it copies
+the folder beside each state and puts it back before the state is loaded, in another process
+and in the same one, as a person who keeps both would.
+
+**Where.** In every part of Screamer -- intro, menu, loading picture, race, pause, results,
+replay -- since all of them are steps. The size is one number for the game, the same in every
+part and in both picture sizes, as rewind and run-ahead need.
+
+**Size and time, measured** (Screamer, an M-series Mac, 25 December 2026; the test frontend
+alone on the machine, then RetroArch 1.21 apart from the user's):
+
+| | |
+| --- | --- |
+| A state | 12,509,408 bytes, in 320 x 200 and in 640 x 400 alike: 8.2 MB the two time-attack recordings, 1.7 MB the race's record of controls, 1.2 MB the picture's room, 1.4 MB everything else |
+| Keeping one | mean 2.7 ms, longest 4.4 ms, over 3000 pictures of a race |
+| Loading one into the part it was made in | mean 5.2 ms, longest 6.5 ms; the one from before the first picture 7 ms |
+| A picture of that race, for comparison | 0.5 ms |
+| What differs between one picture's state and the next, as a rewind keeps it | in a race 2.7 KB (at most 6.4 KB); over a whole round with its menus 13 KB, in 640 x 400 47 KB (the menus' share was not looked into) |
+| RetroArch, a race shown as fast as it goes | 8.3 ms a picture, which is its display's rate; the same with rewind and with run-ahead on a second instance; 12.0 ms with run-ahead of one picture, 12.7 ms of two. All of them inside a 60th of a second |
+| How far back rewind goes in a race, RetroArch's own buffer size (20 MB) | 48.7 s, to the race's start, when asked 50 s into it; 14.7 s when asked 70 s into it |
+| The same with 30 MB, with 40 MB | the whole 99 s; the whole 60 s that were asked |
+
+RetroArch keeps the room of one whole state free in its buffer, which leaves 8 MB of the 20 for
+history: 54 s of a race at 2.7 KB a picture. The two figures at 20 MB fit a history that starts
+over when the buffer comes round and holds less than two states (RetroArch's code was not
+read for it). A buffer of two states and what the wanted time needs -- 30 MB and more -- does
+not: Settings, Frame Throttle, Rewind, Rewind Buffer Size. A state under 10 MB would not either
+(roadmap, "Smaller states for Screamer").
+
+**How completeness is proved.** Not by reading the code for what was forgotten.
+`tools/state_check.py` runs the cases of `tools/state/cases.py` (for Screamer nine: a round of
+intro, menu, race, PLAY AGAIN? and menu again; the intro left to its end; a championship with
+its results; time attack with its ghost; cone carnage; a race with a crash and the CD player;
+a whole race by the robot with its results and replay; 640 x 400; a controller) through the
+core under a small frontend of its own (`tools/state/front.c`):
+
+1. *Two runs, held against each other.* One run goes from the start to picture M and keeps a
+   state at each picture N of the case's list. For each N another process -- started in another
+   race, so that its memory is not the run's -- loads the state and goes on to M. Their pictures
+   and sound from N to M are the same, the files they leave are the same, and their images at M
+   (`OS_IMAGE`) differ in nothing but what `not_state.txt` names. Any other variable is printed
+   by name with its size: a piece of state that is in no list. The first whole run of the nine
+   cases named eleven that way and the second two more; each is now in a list or written down
+   with its kind.
+2. *Poison.* At every load the loading process fills all that is *drawn* with a pattern
+   (`OS_STATE_FILL`): the pictures stay the same, so nothing depends on it. And the whole case
+   is run once more with every picture that is not said to stand spoilt as soon as it was shown
+   (`OS_PICTURE_FORGET`): a part that reads its last picture without saying so shows other
+   pictures than the plain run.
+3. *The same process.* For every N, and for the state from before the first picture, the run
+   goes on 150 pictures and comes back (rewind's case); a state is made and loaded around two pictures run ahead, at every picture; a state
+   is kept at every picture.
+4. *Refusals,* as above, and no file written by a load.
+5. *In RetroArch,* apart from the user's: a state kept and loaded from its menu, loaded again
+   after RetroArch was closed, rewind, run-ahead of one and two pictures in the same instance,
+   as preemptive frames and on a second instance (the two cores' logs each), each with its
+   pictures held against a run without them (the core's `OS_HOSTLOG`, by the game's clock);
+   rewind held back to the session's start; how far back the rewind's buffer reaches in a race.
+6. *The reference set* stays equal: the lists change nothing that runs.
+
+The short form (`--short`: the round's eleven states, each loaded in another process, and the
+round with its pictures spoilt) is a test
+of the core's build: `ctest` there runs it and names a variable that was added to the game and
+to no list; it is skipped where the games are not found. The format and its helpers have their
+own test without a game (`port/tests/state.c`).
+
+**How the putting back of the program's data between parts goes away.** It is not needed for
+states, and it stays until the states are proved: the load in another part uses it, as a part's
+start does today. It goes away after that, with the same lists and the same tool. Before the
+first part the engine keeps a state of its modules as they stand, untouched; between parts it
+loads that state instead of copying the program's 56 MB back. What is not listed must then be
+either made again by the next part's begin or written down in `not_state.txt`, and the tool says
+which variable is neither: the image at a part's begin with the new way is held against the
+image with the old one, over the reference set's scenarios, until they differ only in what is
+written down. That is a stage of its own after the three games have their states, because the
+variables of `common/` are shared by the three.
+
+**"The globals become the instance" (3.5), corrected.** That sentence meant one structure
+holding all of a game's variables, handed to every routine. The measure says how many there
+are: about 240 names change in Screamer between one picture and the next. Listing them where
+they are gives everything the stage was for -- states, rewind, run-ahead and, later, parts
+without the putting back -- and a check that names a forgotten one. Moving them into one
+structure would touch every line that names them, in `common/` for the three games at once,
+with the reference set as the only guard, and would add one thing: two games of Screamer in one
+process at the same time, which no host asks for. So a game's instance is what its modules
+list; the move into a structure is an optional row of the roadmap, to be taken module by module
+under the proofs above if a use for it appears.
 
 ## 4. The Libretro decision, looked at again
 

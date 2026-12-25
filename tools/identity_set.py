@@ -4,6 +4,8 @@
   tools/identity_set.py record  --binary B      keep B and everything it does as the reference
   tools/identity_set.py check   --binary B      run B through the same scenarios, say what differs
   tools/identity_set.py check   --binary B --short     the short version, for each small move
+  tools/identity_set.py check   --binary B --switch OS_X=1     ... with a switch more in every run,
+                                                where a check of the program must change nothing
   tools/identity_set.py list                    the scenarios
 
 One scenario is one run of the unchanged program under tools/identity/recorder.c: its own clock,
@@ -89,6 +91,9 @@ def tidy(text, folder, data):
     return [x for x in text.splitlines() if not drop.search(x)]
 
 
+SWITCHES = {}       # --switch: the environment's switches more, in every run of a check
+
+
 def play(case, binary, lib, data, folder, fixtures, pick=None):
     """One run into folder; returns the seconds it took."""
     if folder.exists():
@@ -116,6 +121,7 @@ def play(case, binary, lib, data, folder, fixtures, pick=None):
             env.pop(name, None)
         else:
             env[name] = str(value).replace('<out>', str(out))
+    env.update(SWITCHES)
     if pick:
         env.update(IDENT_PICK=','.join(map(str, pick)), IDENT_EVERY='0')
     command = [str(binary), '-home', str(home)]
@@ -326,10 +332,17 @@ def main():
     p.add_argument('--limit', type=int, default=500, metavar='MB', help='of what is kept; over it the pictures of a scenario go (default: 500)')
     p.add_argument('--short', action='store_true', help='the short version')
     p.add_argument('--only', help='only the scenarios whose name has this pattern')
+    p.add_argument('--switch', action='append', default=[], metavar='NAME=VALUE',
+                   help='check: a switch of the program more, in every run (may be given more than once)')
     p.add_argument('--jobs', type=int, help='runs at the same time (default: processors less three)')
     p.add_argument('--quick', action='store_true', help='do not run again for the pictures')
     p.add_argument('--verbose', action='store_true')
     args = p.parse_args()
+    if args.switch and args.what != 'check':
+        p.error('--switch is for a check: a reference is recorded without switches of its own')
+    for one in args.switch:
+        name, _, value = one.partition('=')
+        SWITCHES[name] = value
     for name in ('data', 'reference'):
         setattr(args, name, getattr(args, name).resolve())
     args.output = args.output.absolute()           # (not resolved: a link is refused, not followed)

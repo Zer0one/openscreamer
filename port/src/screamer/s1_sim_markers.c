@@ -19,7 +19,9 @@
 #include "screamer/s1_sim_markers.h"
 #include "screamer/s1_sim_props.h"
 #include "screamer/s1_sound.h"
+#include "engine/state.h"
 
+static int paid;                /* cone carnage: props that have had their second */
 s1_marker g_mark[S1_MARKERS_MAX];
 int    g_nmark, g_mark_at, g_mark_seen[S1_MARKERS_MAX], g_mark_count;
 struct gate g_gate[S1_GATES_MAX];
@@ -130,7 +132,6 @@ void s1_markers_step(s1_car_state *c)
         if (g_time_out) g_timer = 0.0f;
     }
     if (g_race_on && g_mode == S1_MODE_CONES) {                 /* 0x18b50 */
-        static int paid;
         if (s1_props_hit() < paid) paid = 0;
         if (paid < s1_props_hit()) {
             g_timer += 1.0f; paid = s1_props_hit();
@@ -216,4 +217,13 @@ void s1_markers_step(s1_car_state *c)
        properly (the line itself: once the clocks run) */
     if (g_mark_at == 0 ? g_clock_on : g_mark_seen[g_mark_at])
         g_progress = s1_marker_progress(g_mark_at, g_laps, c->x, c->y);
+}
+
+/* THE MARKERS' AND GATES' STATE (engine/state.h): which have been passed.  The markers
+   themselves are the track's files. */
+void s1_markers_state_list(os_state *io)
+{
+    os_state_var(io, g_nmark); os_state_var(io, g_mark_at); os_state_var(io, g_mark_seen); os_state_var(io, g_mark_count);
+    os_state_var(io, g_gate); os_state_var(io, g_ngate); os_state_var(io, g_gates_done);
+    os_state_var(io, paid);
 }

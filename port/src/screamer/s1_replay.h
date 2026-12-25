@@ -75,4 +75,7 @@ int s1_replay_write(const char *file, int track);
 s1_replay_state s1_replay_head_read(const char *file, s1_replay_head *h);
 int s1_replay_read(const char *file);
 
+struct os_state;
+void s1_replay_state_list(struct os_state *io);   /* the replay's part of Screamer's state (engine/state.h) */
+
 #endif

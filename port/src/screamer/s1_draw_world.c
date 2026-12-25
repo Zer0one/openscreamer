@@ -23,6 +23,7 @@
 #include "screamer/s1_sim_player.h"
 #include "screamerrally/sr_draw_order.h"
 #include "screamerrally/sr_draw_visibility.h"
+#include "engine/state.h"
 
 /* where a thing is and how it is turned, in the engine's own whole numbers: x, height, z; 2048 a turn */
 typedef struct { int at[3], turn[3]; } s1_pose;
@@ -342,4 +343,10 @@ void s1_render_race(const camera *cam, const sky *backdrop)
     g_rally_track_far = g_far_z > 0.0f ? (int)g_far_z : (int)DRAWDIST_FAR;
     render_frame(&eye, backdrop);
     g_rally_race_projection = RALLY_PROJECT_OFF;
+}
+
+/* THE RACE PICTURE'S STATE (engine/state.h): how far each car's reflections have slid */
+void s1_world_state_list(os_state *io)
+{
+    os_state_var(io, s1_reflection);
 }

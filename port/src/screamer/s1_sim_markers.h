@@ -40,4 +40,7 @@ int  s1_marker_holds(const s1_marker *m, float x, float y);
 void s1_markers_reset(void);
 void s1_markers_step(s1_car_state *c);
 
+struct os_state;
+void s1_markers_state_list(struct os_state *io);   /* the markers' and gates' part of Screamer's state (engine/state.h) */
+
 #endif

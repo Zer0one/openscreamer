@@ -17,6 +17,7 @@
 #include "common/sound.h"
 #include "common/view.h"
 #include "launcher/launcher_settings.h"
+#include "engine/state.h"
 
 struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
@@ -207,4 +208,13 @@ void volumes_apply(float fade)
 {
     snd_masters((float)g_cfg.vol_fx / 24576.0f * fade,
                 (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
+}
+
+/* THE SETTINGS' STATE (engine/state.h): what a game's menu keeps in the settings file, as it
+   stands in memory.  Not the picture's size, the renderer and the game: those are the host's. */
+void settings_state_list(os_state *io)
+{
+    os_state_var(io, g_cfg.diff); os_state_var(io, g_cfg.laps); os_state_var(io, g_cfg.speech); os_state_var(io, g_cfg.music);
+    os_state_var(io, g_cfg.vol_cd); os_state_var(io, g_cfg.vol_fx); os_state_var(io, g_cfg.vol_mu);
+    os_state_var(io, g_cfg.detail); os_state_var(io, g_cfg.track); os_state_var(io, g_cfg.car);
 }

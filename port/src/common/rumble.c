@@ -9,6 +9,7 @@
 #include "host/controls.h"
 #include "common/rumble.h"
 #include "screamer/s1_race.h"
+#include "engine/state.h"
 
 /*
  * RUMBLE.  The port's own: the game of 1995 had nothing of the kind (its
@@ -57,4 +58,10 @@ void rumble_show(int driving)
     controls_rumble(g_rumble_low * gain, g_rumble_high * gain);
     if (getenv("OS_RUMBLELOG") && (g_rumble_low > 0.0f || g_rumble_high > 0.0f))
         printf("rumble %.2fs  heavy %.2f  light %.2f\n", g_race_clock, g_rumble_low, g_rumble_high);
+}
+
+/* THE RUMBLE'S STATE (engine/state.h) */
+void rumble_state_list(os_state *io)
+{
+    os_state_var(io, g_kick); os_state_var(io, g_rumble_low); os_state_var(io, g_rumble_high);
 }

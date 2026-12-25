@@ -6,4 +6,7 @@ extern int g_radar_zoom;
 
 void s1_hud_draw(int instruments);
 
+struct os_state;
+void s1_hud_state_list(struct os_state *io);   /* the race screen's part of Screamer's state (engine/state.h) */
+
 #endif

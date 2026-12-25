@@ -10,4 +10,7 @@ void s1_smoke_init(const char *gfxdir);
 void s1_smoke_step(float dt);
 void s1_smoke_dump(void);
 
+struct os_state;
+void s1_smoke_state_list(struct os_state *io);   /* the tyre smoke's part of Screamer's state (engine/state.h) */
+
 #endif
