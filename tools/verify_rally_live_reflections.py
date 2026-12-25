@@ -13,8 +13,8 @@ from source_tree import SourceTree
 
 def instrument(build,work):
     tree=SourceTree(work)
-    mark='        g_hide=drive_mode'
-    tree.replace(mark,'        reflection_observer_record=sr_ranked_cursor.index;\n'+mark)
+    mark='    g_hide=r->drive_mode'
+    tree.replace(mark,'    reflection_observer_record=sr_ranked_cursor.index;\n'+mark)
     mark='sr_draw_menu_objects(objects,count,&cam,0);'
     tree.replace(mark,'''if(page==12 && choice->car==2 && objects[0].x==0 && objects[0].y==0 && objects[0].z==0 &&
      getenv("DOS_MENU_YAW") && !reflection_menu_done){
@@ -26,7 +26,7 @@ def instrument(build,work):
      reflection_menu_active=0;objects[0].a[1]=saved;
   }else '''+mark)
     tree.append('rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);','int reflection_observer_record,reflection_menu_active,reflection_menu_done;\n')
-    for user in ('        g_hide=drive_mode','sr_draw_menu_objects(objects,count,&cam,0);',
+    for user in ('    g_hide=r->drive_mode','sr_draw_menu_objects(objects,count,&cam,0);',
                  'rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);'):
         tree.prepend(user,'extern int reflection_observer_record,reflection_menu_active,reflection_menu_done;\n')
     mark='rally_reflected_vertex(v->x,v->y,v->z,normal,M,q_ref[vi]);'

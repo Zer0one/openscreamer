@@ -2,10 +2,11 @@
  * sr_engine.c - Screamer Rally as a host knows it: the entries of the contract
  * (engine/engine.h), and behind them the game's parts, one after another.
  *
- * THE ENTRIES.  The menu (sr_menu) and the race (sr_viewer) are still loops that show their
- * own pictures, so start, frame and stop are the bridge's (engine/flow.h): the parts run on a
- * coroutine and `frame` goes on to the next picture.  A part that asks for another game's part
- * -- the way back to the chooser -- ends the flow, and `frame` tells the host which game.
+ * THE ENTRIES.  Start, frame and stop are the flow's (engine/flow.h): the game's parts one
+ * after another, each on by a picture a call.  The race (sr_viewer) goes by steps; the menu
+ * (sr_menu) is still a loop that shows its own pictures, on the flow's coroutine.  A part that
+ * asks for another game's part -- the way back to the chooser -- ends the flow, and `frame`
+ * tells the host which game.
  *
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu or the race in hand
@@ -46,8 +47,8 @@
 #include "screamerrally/sr_race_order.h"
 
 /* a part: the DOS program's two memory switches are taken and dropped, then what every part
-   begins with, then Rally's own -- still loops, each on the flow's coroutine (engine/flow.h) */
-static int loop(int argc, char **argv)
+   begins with, then Rally's own */
+static int part(int argc, char **argv)
 {
     while(argc>1 && (!strcasecmp(argv[1],"/NOCHECKMEM") || !strcasecmp(argv[1],"/8MEGS"))){
         argc--;argv++;
@@ -56,9 +57,11 @@ static int loop(int argc, char **argv)
     return sr_part(argc, argv);
 }
 
-static int part(int argc, char **argv)
+/* the menu is still a loop of its own: on the flow's coroutine (engine/flow.h) */
+static int menu_loop(int argc, char **argv)
 {
-    return os_flow_loop(loop, argc, argv);
+    (void)argc; (void)argv;
+    return sr_menu();
 }
 
 static os_instance *start(const os_start *how)
@@ -122,6 +125,6 @@ int sr_part(int argc, char **argv)
         host_error("Rally: unable to load GAME race tables\n",NULL);
         return 1;
     }
-    if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return sr_menu();
-    return sr_viewer(argc,argv);
+    if(argc<2 && !getenv("OS_NOMENU") && !getenv("OS_RALLY_VIEWER") && !getenv("OS_RALLY_FREE") && !getenv("OS_RALLY_RUN"))return os_flow_loop(menu_loop,argc,argv);
+    return sr_viewer(argc,argv);                /* (by steps: sr_race.c) */
 }

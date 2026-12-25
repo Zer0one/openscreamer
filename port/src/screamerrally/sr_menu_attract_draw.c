@@ -14,8 +14,10 @@
 #include "screamerrally/sr_menu_text.h"
 
 /* Indexed originals publish a black surface before restoring the palette and
- * drawing sprite 2. Switching to the name scene blanks the video again. */
-void sr_attract_blank(int shown, const char *stage)
+ * drawing sprite 2. Switching to the name scene blanks the video again.
+ * 1: the black picture was handed over, and the host is to show it before
+ * anything else is drawn. */
+int sr_attract_blank(int shown, const char *stage)
 {
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
     g_show_to_k = 0;
@@ -26,10 +28,8 @@ void sr_attract_blank(int shown, const char *stage)
         snprintf(path, sizeof path, "%s/%s.ppm", captures, stage);
         write_ppm(path);
     }
-    if (shown) {
-        show_picture();
-        host_present();
-    }
+    if (shown) show_picture();
+    return shown != 0;
 }
 
 /* The font and sprite banks belong to the race. STARTL 0x2f5bc uses its

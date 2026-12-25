@@ -47,16 +47,16 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
     tree.replace(mark,'        if(vis_survey && (dynamic || !vis_candidate(so->v)))continue;\n'+mark)
     mark='        draw_object(so,id,0,cam);'
     tree.replace(mark,'        vis_id=so->v;\n'+mark)
-    mark='        if(shot){write_ppm(shot);'
-    tree.replace(mark,'''        if(shot && getenv("RALLY_VIS_SURVEY")){
+    mark='    if(r->shot){write_ppm(r->shot);'
+    tree.replace(mark,'''    if(r->shot && getenv("RALLY_VIS_SURVEY")){
             camera survey={0};
             void sr_draw_world(const camera *cam);
-            g_rally_race_projection=original_projection;
+            g_rally_race_projection=r->original_projection;
             g_vh=FB_H;g_cy=130*g_s;
             vis_survey=g_rally_paint_world=1;
-            for(int i=0;i<route.count;i++){
+            for(int i=0;i<r->route->count;i++){
                 for(int mode=0;mode<4;mode++){
-                    path_at(&route,(float)i,mode%2?850:250,&survey);
+                    path_at(r->route,(float)i,mode%2?850:250,&survey);
                     survey.yaw+=mode>=2?M_PI:0;
                     survey.pitch=mode%2?-.15f:0;
                     view_setup(&survey);sr_draw_world(&survey);vis_poses[0]++;

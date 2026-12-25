@@ -62,7 +62,7 @@ def instrument(build,folder):
     '''
     tree.replace('static void sr_render_mirror',helper+'static void sr_render_mirror')
     for route,anchor in [('mirror','render_frame(rear,backdrop);'),('battle','render_frame(&views[player],backdrop);'),
-                         ('main','render_frame(&cam,&backdrop);')]:
+                         ('main','render_frame(&cam,&r->backdrop);')]:
         eye='player' if route=='battle' else '0'
         tree.replace(anchor,f'audit_rates("{route}",{eye}), '+anchor)
     return tree.link(build)

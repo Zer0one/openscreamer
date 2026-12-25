@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "engine/flow.h"
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
@@ -105,8 +106,10 @@ static int sr_read_backdrop(const char *file)
 }
 
 /* Upload the 2D game surface before the main track geometry is read. The
- * window keeps displaying it while the race resources replace the menu banks. */
-static int sr_race_loading(int track,int category,int window,const char *capture)
+ * window keeps displaying it while the race resources replace the menu banks.
+ * With a window the picture is handed over for the host to show and its rows stay
+ * in force until then: *rows_back is what FB_H goes back to after it. */
+static int sr_race_loading(int track,int category,int window,const char *capture,int *rows_back)
 {
  char path[96],records[2][32];
  sr_text_line texts[22];
@@ -145,8 +148,8 @@ static int sr_race_loading(int track,int category,int window,const char *capture
  }
  if(ok && capture)write_ppm(capture);
  if(ok && window){
-  if(host_picture(FB_W,FB_H)){show_picture();host_present();}
-  else ok=0;
+  if(host_picture(FB_W,FB_H)){show_picture();*rows_back=height;return 1;}
+  ok=0;
  }
  FB_H=height;
  return ok;
@@ -258,73 +261,131 @@ static void sr_battle_render_views(const camera views[2],const sky *backdrop,
         if(clear)os_pixels_fill(fb+(size_t)y*FB_W,os_highcolor()?os_pixel565(0):0,FB_W);
     }
 }
-/* Standalone Rally content viewer (roadmap R0/R1). This host deliberately does
- * not run Screamer 2's simulation, menus, records or audio. Shared content paths,
- * mesh/scene loaders and the opaque GPU service remain usable by other hosts. */
-int sr_viewer(int argc,char **argv)
+/*
+ * A RACE, FROM ONE PICTURE TO THE NEXT.  What the race keeps while it lasts -- the choices it
+ * began with, the car driven and its cameras, the clocks, what is held and what is paused -- is
+ * this record: memory of the part, made when it begins and gone with it (engine/flow.h).
+ */
+typedef struct {
+    int argc; char **argv;
+    int stage;                              /* which piece of a turn is next (sr_race_step) */
+    int rows_back;                          /* the loading picture waits to be shown: the rows of the picture to put back after it */
+    /* what kind of race, and the tests' switches */
+    int ranked_playback,demo,battle,arcade,championship,solo_scores;
+    const char *demo_script,*battle_capture,*race_capture,*race_keys,*shot;
+    int capture_headless,demo_headless;
+    float capture_dt;
+    int track,car,condition,detail,window,drive_mode,original_projection;
+    os_rally_paths paths;
+    sky backdrop;
+    path *route;
+    mesh *vehicle;
+    /* the car driven, its look and the cameras */
+    sr_drive drive,start_drive;
+    car_pose sr_pose;
+    rally_reflection_motion slide[SR_ENTRANTS+1];
+    sr_host_camera chase;
+    float preview_phase,*mesh_phase;
+    int mirror_held,mirror_art_ready,follow_held;
+    float at,orbit,eye;                     /* the viewer without a race: where along the road, and from where */
+    /* the race's clocks */
+    int timed;
+    uint64_t last,race_ticks;
+    double accumulator;
+    float replay_target,replay_step,attract_step;
+    uint32_t effect_origin;
+    /* where it stands */
+    int running,paused,frames,physics_error,battle_result_input;
+    sr_pause_screen pause_screen;
+    FILE *trace;
+    /* the attract race */
+    sr_attract attract;
+    sr_text_line credits[160];
+    int credit_count,skip_demo;
+    /* the turn in hand: what its later pieces take from the earlier ones */
+    unsigned ticks;
+    float dt;
+    sr_clock_sample draw_time;
+    sr_attract_frame overlay;
+    int demo_done;
+    int resumed;                            /* the pause was left in this turn */
+} sr_race;
+
+/* what a piece of the race answers: 0 or more, the part is over with that answer and everything
+   is let go already; or */
+enum {
+    SR_GO=-1,                               /* on to the next piece */
+    SR_END=-2,                              /* the race is left: let go, and the part's answer is 0 */
+    SR_PICTURE=-3                           /* a picture was handed over: the host shows it, then the next piece */
+};
+
+/* THE BEGINNING, as far as the loading picture.  Standalone Rally content viewer (roadmap
+ * R0/R1) and the race.  This host deliberately does not run Screamer 2's simulation, menus,
+ * records or audio.  Shared content paths, mesh/scene loaders and the opaque GPU service remain
+ * usable by other hosts. */
+static int sr_race_begin(sr_race *r)
 {
     sr_host_close();sr_session_on=0;sr_ui=os_slot(12);
-    int ranked_playback=sr_ui && sr_ui->order.from_menu && sr_ui->order.replay && sr_ui->dos_replay.count;
-    float preview_phase=0;
-    float *mesh_phase=sr_ui?&sr_ui->race_mesh_phase:&preview_phase;
+    r->ranked_playback=sr_ui && sr_ui->order.from_menu && sr_ui->order.replay && sr_ui->dos_replay.count;
+    r->mesh_phase=sr_ui?&sr_ui->race_mesh_phase:&r->preview_phase;
     sr_mirror_on=0;
     sr_rear_camera=(sr_host_camera){.view=5};
-    int mirror_held=0,mirror_art_ready=0,follow_held=0;
-    sr_pause_screen pause_screen={0};
-    const int demo=sr_ui && sr_ui->attract;
-    const int battle=sr_ui && sr_ui->order.from_menu && sr_ui->battle_active;
-    const int arcade=!demo && !battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_ARCADE;
-    const int championship=!demo && !battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_CHAMPIONSHIP;
-    const int solo_scores=arcade || championship || (!demo && !battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_TIME_ATTACK);
+    r->demo=sr_ui && sr_ui->attract;
+    r->battle=sr_ui && sr_ui->order.from_menu && sr_ui->battle_active;
+    r->arcade=!r->demo && !r->battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_ARCADE;
+    r->championship=!r->demo && !r->battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_CHAMPIONSHIP;
+    r->solo_scores=r->arcade || r->championship || (!r->demo && !r->battle && sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_TIME_ATTACK);
     sr_solo_finish_time=0;sr_result_scroll=(sr_score_scroll_state){0};
     sr_battle_choice=0;sr_battle_blink_origin=(uint32_t)host_ms();
-    int battle_result_input=0;
-    const char *demo_script=demo && getenv("OS_RALLY_ATTRACT_TRACE")?getenv("OS_RALLY_MENU_SCRIPT"):NULL;
-    const char *battle_capture=battle?getenv("OS_RALLY_BATTLE_CAPTURE"):NULL;
-    const char *race_capture=!demo && sr_ui && sr_ui->order.from_menu?getenv("OS_RALLY_RACE_CAPTURE"):NULL;
-    const int capture_headless=(battle_capture || race_capture) && host_no_screen_asked();
-    const char *race_keys=capture_headless?getenv("OS_RALLY_RACE_KEYS"):NULL;
+    r->demo_script=r->demo && getenv("OS_RALLY_ATTRACT_TRACE")?getenv("OS_RALLY_MENU_SCRIPT"):NULL;
+    r->battle_capture=r->battle?getenv("OS_RALLY_BATTLE_CAPTURE"):NULL;
+    r->race_capture=!r->demo && sr_ui && sr_ui->order.from_menu?getenv("OS_RALLY_RACE_CAPTURE"):NULL;
+    r->capture_headless=(r->battle_capture || r->race_capture) && host_no_screen_asked();
+    r->race_keys=r->capture_headless?getenv("OS_RALLY_RACE_KEYS"):NULL;
     /* Legacy CSV traces still use a fixed-step accumulator. */
-    const float capture_dt=capture_headless && getenv("OS_RALLY_CAPTURE_BATCH")?nextafterf(.08f,1.f):.04f;
-    const int demo_headless=demo_script && host_no_screen_asked();
-    sr_attract attract={0};
-    sr_text_line credits[160];
-    int credit_count=0,skip_demo=0;
+    r->capture_dt=r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH")?nextafterf(.08f,1.f):.04f;
+    r->demo_headless=r->demo_script && host_no_screen_asked();
     memset(sr_dials,0,sizeof sr_dials);
     const sr_race_order *order=sr_race_order_now();           /* (the menu's, or the options': sr_race_order.h) */
-    int track=argc>2?atoi(argv[2]):order->choice.track;
-    int car=order->choice.car;
-    if(track<1||track>7||car<0||car>4){host_error("Rally viewer: track 1..7 and OS_CAR=0..4 required\n",NULL);return 1;}
-    int condition=order->choice.condition;
-    if(condition<0 || condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
-    const char *shot=argc>4&&!strcmp(argv[3],"--shot")?argv[4]:NULL;
-    float at=argc>5?(float)atof(argv[5]):10.f;
-    int detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:2;
+    r->track=r->argc>2?atoi(r->argv[2]):order->choice.track;
+    r->car=order->choice.car;
+    if(r->track<1||r->track>7||r->car<0||r->car>4){host_error("Rally viewer: track 1..7 and OS_CAR=0..4 required\n",NULL);return 1;}
+    r->condition=order->choice.condition;
+    if(r->condition<0 || r->condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
+    r->shot=r->argc>4&&!strcmp(r->argv[3],"--shot")?r->argv[4]:NULL;
+    r->at=r->argc>5?(float)atof(r->argv[5]):10.f;
+    r->detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:2;
     fb=malloc(sizeof *fb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     zb=malloc(sizeof *zb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     if(!fb||!zb||!idb)return 1;
     g_focal_x=112.f*g_s;g_focal_y=g_focal_x/g_yd*video_y_scale();
-    int window=0;
-    if(!shot && !demo_headless && !capture_headless && !(sr_ui && sr_ui->order.from_menu && !demo && !battle && getenv("OS_RALLY_FAST_RACE"))){
-        window=host_window() && host_window_there();
-        if(!window)return 1;
+    if(!r->shot && !r->demo_headless && !r->capture_headless && !(sr_ui && sr_ui->order.from_menu && !r->demo && !r->battle && getenv("OS_RALLY_FAST_RACE"))){
+        r->window=host_window() && host_window_there();
+        if(!r->window)return 1;
     }
     const char *loading_capture=getenv("OS_RALLY_LOADING_CAPTURE");
-    if(!demo && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay
-        && (window || loading_capture)){
-        int category=battle?4:championship?0:arcade?1:sr_ui->order.choice.mode==SR_TIME_ATTACK?2:3;
-        if(!sr_race_loading(track,category,window,loading_capture)){
-            char why[80];snprintf(why,sizeof why,"Rally: failed to load track %d presentation\n",track);host_error(why,NULL);
+    if(!r->demo && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay
+        && (r->window || loading_capture)){
+        int category=r->battle?4:r->championship?0:r->arcade?1:sr_ui->order.choice.mode==SR_TIME_ATTACK?2:3;
+        if(!sr_race_loading(r->track,category,r->window,loading_capture,&r->rows_back)){
+            char why[80];snprintf(why,sizeof why,"Rally: failed to load track %d presentation\n",r->track);host_error(why,NULL);
             return 1;
         }
     }
-    if(window && !host_picture(FB_W,FB_H))return 1;
+    return r->rows_back?SR_PICTURE:SR_GO;
+}
+
+/* the rest of the beginning, with the loading picture on the screen: the circuit, the cars,
+   the race itself, the cameras and the clocks */
+static int sr_race_ready(sr_race *r)
+{
+    if(r->rows_back){FB_H=r->rows_back;r->rows_back=0;}
+    if(r->window && !host_picture(FB_W,FB_H))return 1;
     if(!rally_load_visibility()){host_error("Rally: unreadable VIS.TAB\n",NULL);return 1;}
-    os_rally_paths paths;
-    if(!os_rally_content_paths(&paths,track,detail!=0,os_highcolor()?2:1,car+1,condition))return 1;
+    if(!os_rally_content_paths(&r->paths,r->track,r->detail!=0,os_highcolor()?2:1,r->car+1,r->condition))return 1;
     char file[256];
-    snprintf(file,sizeof file,"build/dec/MAP%d1/MAP%d.COL",track,track);pal_load(file);
+    snprintf(file,sizeof file,"build/dec/MAP%d1/MAP%d.COL",r->track,r->track);pal_load(file);
     if(!os_highcolor()){
         /* The lookup tables use the six DAC bits. Expand them only when
          * presenting the indexed race framebuffer on an eight-bit display. */
@@ -334,84 +395,82 @@ int sr_viewer(int argc,char **argv)
         g_show_src=display_palette;
     }
     if(g_rally_memory_profile==RALLY_MEMORY_REDUCED && !os_renderer()){
-        snprintf(file,sizeof file,"%s/MAP%d.WLB",paths.graphics,track);
-        if(os_exists(file))snprintf(paths.materials,sizeof paths.materials,"%s/MAP%d.WLB",paths.graphics,track);
+        snprintf(file,sizeof file,"%s/MAP%d.WLB",r->paths.graphics,r->track);
+        if(os_exists(file))snprintf(r->paths.materials,sizeof r->paths.materials,"%s/MAP%d.WLB",r->paths.graphics,r->track);
     }
-    mlb_load(paths.materials);
+    mlb_load(r->paths.materials);
     if(!g_nmat)return 1;
     if(os_renderer()){
-        float quality=os_rally_track_texture_quality(g_rally_memory_profile,track);
+        float quality=os_rally_track_texture_quality(g_rally_memory_profile,r->track);
         for(int i=0;i<g_nmat;i++)g_mat[i].texture_quality=quality;
     }
     static scene world;
-    if(scene_load_rally(&world,paths.graphics,paths.geometry)<=0){host_error("Rally viewer: scene did not load\n",NULL);return 1;}
-    g_scene=&world;g_detail=detail&3;
+    if(scene_load_rally(&world,r->paths.graphics,r->paths.geometry)<=0){host_error("Rally viewer: scene did not load\n",NULL);return 1;}
+    g_scene=&world;g_detail=r->detail&3;
     g_far_z=g_detail==3?0.f:43808.f;g_drawdist=g_detail==3?DRAWDIST_FAR:DRAWDIST_ORIGINAL;
     int td[11];
-    snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dDAT.DTR",track,track);
+    snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dDAT.DTR",r->track,r->track);
     if(!s2_track_data(file,td)){host_error("Rally viewer: missing TRACK_DATA\n",NULL);return 1;}
-    g_rally_track_far = detail==2 ? -td[0] : -(int)(td[0]*.8);
+    g_rally_track_far = r->detail==2 ? -td[0] : -(int)(td[0]*.8);
     if(g_detail!=3)g_far_z=(float)g_rally_track_far;
     g_ground_colour=os_highcolor()?(int)os_pixel565(os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255))):td[4]&255;
     s2_blend_make(td+5,td+8);g_have_smg=1;s2_dark_make();
-    g_s2_cond=condition;g_fade_on=0;
-    if(condition) {
-        snprintf(file,sizeof file,"%s/DEPTH%d.DPT",paths.graphics,condition==2?2:1);
+    g_s2_cond=r->condition;g_fade_on=0;
+    if(r->condition) {
+        snprintf(file,sizeof file,"%s/DEPTH%d.DPT",r->paths.graphics,r->condition==2?2:1);
         FILE*f=os_fopen(file,"rb");size_t wanted=os_highcolor()?sizeof g_dpt:65536;
         g_fade_on=f && fread(g_dpt,1,wanted,f)==wanted;if(f)fclose(f);if(!g_fade_on){host_error("Rally: missing condition depth table\n",NULL);return 1;}
-        g_fade_near=condition==2?0:6000;g_fade_far=condition==2?25000:35000;
-        g_ground_colour=condition==1?0:os_highcolor()?(int)os_pixel565(0xbdf7):0x13;
+        g_fade_near=r->condition==2?0:6000;g_fade_far=r->condition==2?25000:35000;
+        g_ground_colour=r->condition==1?0:os_highcolor()?(int)os_pixel565(0xbdf7):0x13;
     }
     /* STRT3FX 0x38163 packs TRACK_DATA's RGB into the word at 0x81e1c for a
      * day circuit and 0x3819d clears it for the night; fog (0x381ab) leaves
      * it alone. No other instruction writes it, and 0x7b2d1 reads it for the
      * backdrop of the menu rooms too. */
-    if(sr_ui && condition!=2){
-        sr_ui->glide_clear=condition?0:os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255));
+    if(sr_ui && r->condition!=2){
+        sr_ui->glide_clear=r->condition?0:os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255));
         sr_ui->glide_clear_set=1;
     }
     static path route;
-    snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dOPP.SPL",track,track);
-    if(path_build(&route,file)){host_error("Rally viewer: camera path did not load\n",NULL);return 1;}
-    path_drape(&route);
-    sky backdrop={0};
+    r->route=&route;
+    snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dOPP.SPL",r->track,r->track);
+    if(path_build(r->route,file)){host_error("Rally viewer: camera path did not load\n",NULL);return 1;}
+    path_drape(r->route);
     /* Some supplied maps have no sky; that is represented by the content. */
-    if(condition!=2 && os_exists(paths.sky) && sky_load(&backdrop,paths.sky)){host_error("Rally viewer: damaged backdrop\n",NULL);return 1;}
+    if(r->condition!=2 && os_exists(r->paths.sky) && sky_load(&r->backdrop,r->paths.sky)){host_error("Rally viewer: damaged backdrop\n",NULL);return 1;}
     static mesh vehicle;
+    r->vehicle=&vehicle;
     if(!getenv("OS_NOCARS")) {
-        snprintf(file,sizeof file,"%s.MLB",paths.car);int base=mlb_add(file);
-        snprintf(file,sizeof file,"%s.3DX",paths.car);
-        if(base<0||mesh_load_rally_vehicle(&vehicle,file)){host_error("Rally viewer: car did not load\n",NULL);return 1;}
-        mesh_rebase(&vehicle,base);
-        g_ncar=1;g_car[0]=(scene_object){.m=&vehicle,.radius=mesh_reach(&vehicle),.phase=-1};
-        g_env_mat=mlb_add(paths.environment);
+        snprintf(file,sizeof file,"%s.MLB",r->paths.car);int base=mlb_add(file);
+        snprintf(file,sizeof file,"%s.3DX",r->paths.car);
+        if(base<0||mesh_load_rally_vehicle(r->vehicle,file)){host_error("Rally viewer: car did not load\n",NULL);return 1;}
+        mesh_rebase(r->vehicle,base);
+        g_ncar=1;g_car[0]=(scene_object){.m=r->vehicle,.radius=mesh_reach(r->vehicle),.phase=-1};
+        g_env_mat=mlb_add(r->paths.environment);
         if(g_env_mat<0){host_error("Rally viewer: reflection library did not load\n",NULL);return 1;}
     }
-    int drive_mode=(!shot && !getenv("OS_RALLY_VIEWER")) || getenv("OS_RALLY_RUN")!=NULL;
-    const int original_projection = !drive_mode ? RALLY_PROJECT_OFF :
+    r->drive_mode=(!r->shot && !getenv("OS_RALLY_VIEWER")) || getenv("OS_RALLY_RUN")!=NULL;
+    r->original_projection = !r->drive_mode ? RALLY_PROJECT_OFF :
         os_renderer() ? RALLY_PROJECT_GLIDE : RALLY_PROJECT_SOFTWARE;
     g_rally_projection_rows=FB_H;g_rally_projection_centre=os_renderer()?260:130*g_s;
-    if (original_projection) {
+    if (r->original_projection) {
         g_focal_x = 256.f * FB_W / 640.f;
         g_focal_y = 256.f * FB_H / 400.f;
     }
     printf("Rally %s: track=%d car=%d geometry=%s colours=%s renderer=%s backend=%s\n",
-           drive_mode?"driving":"viewer",track,car+1,paths.geometry,os_highcolor()?"65K":"256",os_renderer()?"3Dfx":"software",os_gpu_backend_name(os_backend()));fflush(stdout);
-    sr_drive drive={0},start_drive={0};car_pose sr_pose={0};
-    rally_reflection_motion slide[SR_ENTRANTS+1]={0};
-    FILE *trace=NULL;
-    sr_host_camera chase={.far_view=1,.view=3,.reflection_rate=.008f};
+           r->drive_mode?"driving":"viewer",r->track,r->car+1,r->paths.geometry,os_highcolor()?"65K":"256",os_renderer()?"3Dfx":"software",os_gpu_backend_name(os_backend()));fflush(stdout);
+    r->chase=(sr_host_camera){.far_view=1,.view=3,.reflection_rate=.008f};
     if(getenv("OS_RALLY_VIEW")){
         int view=atoi(getenv("OS_RALLY_VIEW"));
         if(view!=2 && view!=4 && view!=6 && view!=3){char why[80];snprintf(why,sizeof why,"Rally: unsupported camera view %d\n",view);host_error(why,NULL);return 1;}
-        chase.view=view;chase.far_view=view==3;
+        r->chase.view=view;r->chase.far_view=view==3;
     }
-    if(drive_mode) {
-        if(!sr_load_world(&paths)){host_error("Rally: invalid track collision data\n",NULL);return 1;}
-        camera start;path_at(&route,at,0,&start);
-        if(!g_ncar || !sr_prepare_drive(&drive,&paths,track,car,&start)){host_error("Rally: failed to initialize vehicle or terrain parameters\n",NULL);return 1;}
-        start_drive=drive;
-        if((getenv("OS_RALLY_RACE") || (!shot && !getenv("OS_RALLY_FREE"))) && !sr_host_session(&drive,track,car,&paths)){
+    if(r->drive_mode) {
+        if(!sr_load_world(&r->paths)){host_error("Rally: invalid track collision data\n",NULL);return 1;}
+        camera start;path_at(r->route,r->at,0,&start);
+        if(!g_ncar || !sr_prepare_drive(&r->drive,&r->paths,r->track,r->car,&start)){host_error("Rally: failed to initialize vehicle or terrain parameters\n",NULL);return 1;}
+        r->start_drive=r->drive;
+        if((getenv("OS_RALLY_RACE") || (!r->shot && !getenv("OS_RALLY_FREE"))) && !sr_host_session(&r->drive,r->track,r->car,&r->paths)){
             const char why[]="Rally race: initialization failed\n";
             if(sr_ui && sr_ui->order.from_menu && sr_ui->order.choice.mode==SR_TIME_ATTACK && sr_ui->dos_ghost.count){
                 sr_ui->return_to_garage=1;
@@ -425,559 +484,624 @@ int sr_viewer(int argc,char **argv)
         if(sr_session_on) {
             for(int i=1;i<sr_race_session.count;i++) {
                 static mesh opponent[SR_ENTRANTS];char name[128];
-                snprintf(name,sizeof name,"%s/AUTO%d.MLB",paths.cars,sr_entrant_model[i]+1);int base=mlb_add(name);if(base<0)return 1;
-                snprintf(name,sizeof name,"%s/AUTO%d.3DX",paths.cars,sr_entrant_model[i]+1);if(mesh_load_rally_vehicle(opponent+i,name))return 1;mesh_rebase(opponent+i,base);
+                snprintf(name,sizeof name,"%s/AUTO%d.MLB",r->paths.cars,sr_entrant_model[i]+1);int base=mlb_add(name);if(base<0)return 1;
+                snprintf(name,sizeof name,"%s/AUTO%d.3DX",r->paths.cars,sr_entrant_model[i]+1);if(mesh_load_rally_vehicle(opponent+i,name))return 1;mesh_rebase(opponent+i,base);
                 g_car[i]=g_car[0];g_car[i].m=opponent+i;g_car[i].radius=mesh_reach(opponent+i);
             }
             g_ncar=sr_race_session.count;
             if(sr_attack.active){
                 static mesh ghost;int model=sr_attack.info.choice.car+1;
-                snprintf(file,sizeof file,"%s/AUTO%d.MLB",paths.cars,model);int base=mlb_add(file);if(base<0)return 1;
-                snprintf(file,sizeof file,"%s/AUTO%d.3DX",paths.cars,model);if(mesh_load_rally_vehicle(&ghost,file))return 1;
+                snprintf(file,sizeof file,"%s/AUTO%d.MLB",r->paths.cars,model);int base=mlb_add(file);if(base<0)return 1;
+                snprintf(file,sizeof file,"%s/AUTO%d.3DX",r->paths.cars,model);if(mesh_load_rally_vehicle(&ghost,file))return 1;
                 mesh_rebase(&ghost,base);
                 sr_attack.vehicle=&g_car[g_ncar++];
                 *sr_attack.vehicle=g_car[0];
                 sr_attack.vehicle->m=&ghost;
                 sr_attack.vehicle->radius=mesh_reach(&ghost);
             }
-            if(!sr_effects_init(&paths))return 1;
-            sr_audio_start(track);
+            if(!sr_effects_init(&r->paths))return 1;
+            sr_audio_start(r->track);
             if(sr_ui){
                 sr_ui->cd_repeat_track=0;
-                sr_ui->menu_cd_track=demo?3:6;
+                sr_ui->menu_cd_track=r->demo?3:6;
             }
-            if(demo){if(sr_ui->order.choice.music && !sr_ui->cd_tray_open)sr_cd_request(2,1);}
-            else sr_ui_music_start(track);
+            if(r->demo){if(sr_ui->order.choice.music && !sr_ui->cd_tray_open)sr_cd_request(2,1);}
+            else sr_ui_music_start(r->track);
             sr_load_local_text("build/dec/LOCAL/GAME.TXT",sr_game_text,64);
             if(sr_ui && sr_ui->order.from_menu){
                 sr_cd_volume(sr_ui->volume[0]);
             }
-            if(!demo && !sr_ui_replay_begin(&paths,track,&sr_race_session)){sr_host_close();if(sr_ui && sr_ui->order.from_menu){sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);return 0;}return 1;}
-            g_fnt_file="build/dec/GAME1/GAMEL.FNT";g_spr_file=demo?"build/dec/GAME1/ATTRACTL.SPR":"build/dec/GAME1/GAMEL.SPR";hud_load();if(!g_nfont)return 1;
-            if(demo){
-                credit_count=sr_load_local_text("build/dec/LOCAL/ATTRACT.TXT",credits,160);
-                if(g_nspr!=4 || credit_count<3 || credits[credit_count-1][0]!='#')return 1;
+            if(!r->demo && !sr_ui_replay_begin(&r->paths,r->track,&sr_race_session)){sr_host_close();if(sr_ui && sr_ui->order.from_menu){sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);return 0;}return 1;}
+            g_fnt_file="build/dec/GAME1/GAMEL.FNT";g_spr_file=r->demo?"build/dec/GAME1/ATTRACTL.SPR":"build/dec/GAME1/GAMEL.SPR";hud_load();if(!g_nfont)return 1;
+            if(r->demo){
+                r->credit_count=sr_load_local_text("build/dec/LOCAL/ATTRACT.TXT",r->credits,160);
+                if(g_nspr!=4 || r->credit_count<3 || r->credits[r->credit_count-1][0]!='#')return 1;
                 controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
             }
         }
-        if(sr_session_on && !sr_host_load_cameras(&chase,track))return 1;
+        if(sr_session_on && !sr_host_load_cameras(&r->chase,r->track))return 1;
         if(sr_session_on && sr_ui && sr_ui->order.from_menu && !getenv("OS_RALLY_VIEW")){
             unsigned mode=sr_race_session.mode | (sr_ui->order.replay?0x100u:0);
-            int saved=ranked_playback?sr_dos_word(sr_ui->dos_replay.header+344+0x178):
+            int saved=r->ranked_playback?sr_dos_word(sr_ui->dos_replay.header+344+0x178):
                                               sr_dos_word(sr_ui->profile.scores.data+0x78);
-            chase.view=sr_camera_initial_view(mode,saved);
-            chase.far_view=chase.view==3;
-            if(!demo && !sr_ui->order.replay)sr_dos_store(sr_ui->profile.scores.data+0x78,chase.view);
-            if(condition==1 && chase.view==1){g_fade_near=0;g_fade_far=27000;}
+            r->chase.view=sr_camera_initial_view(mode,saved);
+            r->chase.far_view=r->chase.view==3;
+            if(!r->demo && !sr_ui->order.replay)sr_dos_store(sr_ui->profile.scores.data+0x78,r->chase.view);
+            if(r->condition==1 && r->chase.view==1){g_fade_near=0;g_fade_far=27000;}
         }
-        sr_easing_coefficients(sr_easing_row(.04f),chase.easing);
-        sr_host_camera_update(&chase,&drive,1,sr_race_session.time.step);
-        if(battle){
-            sr_second_camera=(sr_host_camera){.far_view=chase.far_view,.view=chase.view};
-            sr_second_camera.trackside=chase.trackside;
+        sr_easing_coefficients(sr_easing_row(.04f),r->chase.easing);
+        sr_host_camera_update(&r->chase,&r->drive,1,sr_race_session.time.step);
+        if(r->battle){
+            sr_second_camera=(sr_host_camera){.far_view=r->chase.far_view,.view=r->chase.view};
+            sr_second_camera.trackside=r->chase.trackside;
             sr_second_camera.trackside.followed=1;
-            memcpy(sr_second_camera.easing,chase.easing,sizeof chase.easing);
+            memcpy(sr_second_camera.easing,r->chase.easing,sizeof r->chase.easing);
             sr_host_camera_update(&sr_second_camera,&sr_race_session.car[1],1,sr_race_session.time.step);
         }
         if(getenv("OS_RALLY_SNAPSHOT")) {
             FILE *snapshot=fopen(getenv("OS_RALLY_SNAPSHOT"),"wb");if(!snapshot)return 1;
-            uint32_t size=(uint32_t)sizeof drive;
-            int ok=fwrite("RALLYR2",1,8,snapshot)==8 && fwrite(&size,4,1,snapshot)==1 && fwrite(&drive,sizeof drive,1,snapshot)==1;
+            uint32_t size=(uint32_t)sizeof r->drive;
+            int ok=fwrite("RALLYR2",1,8,snapshot)==8 && fwrite(&size,4,1,snapshot)==1 && fwrite(&r->drive,sizeof r->drive,1,snapshot)==1;
             if(fclose(snapshot) || !ok)return 1;
         }
         if(getenv("OS_RALLY_WORLDLOG")){sr_world_log=fopen(getenv("OS_RALLY_WORLDLOG"),"w");if(!sr_world_log)return 1;}
 
-        memcpy(sr_pose.role,drive.model.role,sizeof sr_pose.role);sr_pose.per_wheel=1;g_car[0].pose=&sr_pose;
+        memcpy(r->sr_pose.role,r->drive.model.role,sizeof r->sr_pose.role);r->sr_pose.per_wheel=1;g_car[0].pose=&r->sr_pose;
         printf("Rally simulation: native player physics\n");
-        if(getenv("OS_RALLY_TRACE")){trace=fopen(getenv("OS_RALLY_TRACE"),"w");if(!trace)return 1;fprintf(trace,"frame,x,height,z,heading,speed,rpm,gear,grounded,collisions\n");}
+        if(getenv("OS_RALLY_TRACE")){r->trace=fopen(getenv("OS_RALLY_TRACE"),"w");if(!r->trace)return 1;fprintf(r->trace,"frame,x,height,z,heading,speed,rpm,gear,grounded,collisions\n");}
         if(getenv("OS_RALLY_RUN")) {
             int steps=atoi(getenv("OS_RALLY_RUN"));if(steps<0 || steps>100000)return 1;
             for(int i=0;i<steps;i++) {
-                if(!sr_host_tick(&drive,&chase,1,trace,0,0,(i+1u)*4)){if(trace)fclose(trace);return 1;}
-                if(sr_session_on)*mesh_phase=sr_mesh_phase(*mesh_phase,sr_race_session.time.step);
+                if(!sr_host_tick(&r->drive,&r->chase,1,r->trace,0,0,(i+1u)*4)){if(r->trace)fclose(r->trace);return 1;}
+                if(sr_session_on)*r->mesh_phase=sr_mesh_phase(*r->mesh_phase,sr_race_session.time.step);
                 if(sr_session_on && getenv("OS_RALLY_UNTIL_FINISH")){int all=1;for(int c=0;c<sr_race_session.count;c++)if(!(sr_race_session.timing[c].flags&1))all=0;if(all)break;}
             }
             if(!sr_host_report())return 1;
             if(sr_session_on)printf("Rally race: frames=%u lap=%d progress=%.5f finished=%u time=%.4f place=%d collisions=%u\n",sr_race_session.frames,sr_race_session.timing[0].laps,sr_race_session.cursor[0].progress,sr_race_session.timing[0].flags,sr_race_session.timing[0].race_time,sr_race_session.place[0],sr_race_session.collisions);
             if(sr_session_on)for(int i=0;i<sr_race_session.count;i++)printf("Rally entrant %d: lap=%d finished=%u frames=%u speed=%.3f\n",i,sr_race_session.timing[i].laps,sr_race_session.timing[i].flags,sr_race_session.car[i].frames,sr_race_session.car[i].body.speed);
-            printf("Rally drive: frames=%u position=%d,%d,%d speed=%.3f gear=%d collisions=%d\n",drive.frames,drive.body.position[0],drive.body.position[1],drive.body.position[2],drive.body.speed,drive.engine.gear,drive.collisions);
+            printf("Rally drive: frames=%u position=%d,%d,%d speed=%.3f gear=%d collisions=%d\n",r->drive.frames,r->drive.body.position[0],r->drive.body.position[1],r->drive.body.position[2],r->drive.body.speed,r->drive.engine.gear,r->drive.collisions);
         }
     }
-    if(!demo && sr_ui && sr_ui->order.from_menu && getenv("OS_RALLY_FAST_RACE")){
+    if(!r->demo && sr_ui && sr_ui->order.from_menu && getenv("OS_RALLY_FAST_RACE")){
         for(unsigned n=0;n<100000;n++){
             if(sr_ui->order.replay && sr_race_session.frames>=sr_public_frames)break;
-            if(!sr_host_tick(&drive,&chase,1,trace,4,0,(n+1)*4))return 1;
-            *mesh_phase=sr_mesh_phase(*mesh_phase,sr_race_session.time.step);
+            if(!sr_host_tick(&r->drive,&r->chase,1,r->trace,4,0,(n+1)*4))return 1;
+            *r->mesh_phase=sr_mesh_phase(*r->mesh_phase,sr_race_session.time.step);
             if(sr_ui->order.replay && sr_race_session.frames>=sr_public_frames)break;
-            if(battle && (sr_race_session.timing[0].flags&sr_race_session.timing[1].flags&1))break;
+            if(r->battle && (sr_race_session.timing[0].flags&sr_race_session.timing[1].flags&1))break;
             int all=1;for(int i=0;i<sr_race_session.count;i++)if(!(sr_race_session.timing[i].flags&1))all=0;
-            if(!battle && !sr_ui->order.replay && (race_capture || solo_scores) && (sr_race_session.timing[0].flags&1))break;
-            if(!battle && !sr_ui->order.replay && all){sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;}
-        }if((!sr_ui->order.replay && !(sr_race_session.timing[0].flags&1)) || (battle && !(sr_race_session.timing[1].flags&1)))return 1;
+            if(!r->battle && !sr_ui->order.replay && (r->race_capture || r->solo_scores) && (sr_race_session.timing[0].flags&1))break;
+            if(!r->battle && !sr_ui->order.replay && all){sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;}
+        }if((!sr_ui->order.replay && !(sr_race_session.timing[0].flags&1)) || (r->battle && !(sr_race_session.timing[1].flags&1)))return 1;
     }
-    int running=1,paused=!drive_mode,frames=0,physics_error=0;double accumulator=0;
-    float orbit=argc>7?(float)atof(argv[7]):0,eye=argc>6?(float)atof(argv[6]):850;
+    r->running=1,r->paused=!r->drive_mode,r->frames=0,r->physics_error=0;r->accumulator=0;
+    r->orbit=r->argc>7?(float)atof(r->argv[7]):0,r->eye=r->argc>6?(float)atof(r->argv[6]):850;
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
-    int timed=sr_session_on && !shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
-    uint64_t last=host_fine(),race_ticks=window?host_ms()/10:0;
-    float replay_target=sr_race_session.clock;
-    uint32_t effect_origin=0;
-    float replay_step=0;
-    float attract_step=0;
-    do {
-        unsigned ticks=0;
-        int resumed=0;
-        sr_clock_sample draw_time={0};
-        uint64_t previous_race_ticks=race_ticks;
-        if(timed){
-            uint64_t now=race_ticks+4;
-            if(capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
-            else if(!demo_script && !capture_headless && window){
-                while((now=host_ms()/10)==race_ticks)host_wait(1);
-            }
-            uint64_t delta=now-race_ticks;
-            ticks=delta>UINT32_MAX?UINT32_MAX:(unsigned)delta;
-            race_ticks=now;
+    r->timed=sr_session_on && !r->shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
+    r->last=host_fine(),r->race_ticks=r->window?host_ms()/10:0;
+    r->replay_target=sr_race_session.clock;
+
+    return SR_GO;
+}
+
+/* A TURN, first piece: the clock, the keys, the race moved on by what the clock says, and the
+   scene drawn.  It ends where the indexed attract race blanks the screen before its emblem. */
+static int sr_race_turn(sr_race *r)
+{
+    r->ticks=0;
+    r->resumed=0;
+    r->draw_time=(sr_clock_sample){0};
+    uint64_t previous_race_ticks=r->race_ticks;
+    if(r->timed){
+        uint64_t now=r->race_ticks+4;
+        if(r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
+        else if(!r->demo_script && !r->capture_headless && r->window){
+            while((now=host_ms()/10)==r->race_ticks)host_wait(1);
         }
-        else race_ticks=window?host_ms()/10:race_ticks+4;
-        if(sr_session_on && sr_ui){
-            int synthetic=!window || demo_script || capture_headless;
-            uint32_t delta=(uint32_t)(race_ticks-previous_race_ticks);
-            sr_cd_poll(synthetic?sr_ui->cd_clock+delta:(uint32_t)race_ticks);
+        uint64_t delta=now-r->race_ticks;
+        r->ticks=delta>UINT32_MAX?UINT32_MAX:(unsigned)delta;
+        r->race_ticks=now;
+    }
+    else r->race_ticks=r->window?host_ms()/10:r->race_ticks+4;
+    if(sr_session_on && sr_ui){
+        int synthetic=!r->window || r->demo_script || r->capture_headless;
+        uint32_t delta=(uint32_t)(r->race_ticks-previous_race_ticks);
+        sr_cd_poll(synthetic?sr_ui->cd_clock+delta:(uint32_t)r->race_ticks);
+    }
+    if(r->demo)r->attract_step=sr_race_clock(r->attract_step,r->timed?r->ticks:4).step;
+    uint64_t now=host_fine();r->dt=(float)((double)(now-r->last)/host_fine_rate());r->last=now;
+    if(r->dt>.1f)r->dt=.1f;
+    if(r->capture_headless || (!r->window && getenv("OS_RALLY_FAST_RACE")))r->dt=r->capture_dt;
+    if(r->demo_script){
+        char ch=r->demo_script[sr_ui->script_at];
+        if(!ch)return SR_END;
+        sr_ui->script_at++;
+        r->skip_demo=ch=='E' || ch=='X';
+        r->dt=.04f;
+    }
+    if(!r->shot) {
+        if(r->battle && !r->battle_result_input && (sr_race_session.timing[0].flags&sr_race_session.timing[1].flags&1)){
+            r->battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
+            if(getenv("OS_RALLY_NAME_TRACE"))
+                printf("Rally Battle finish: entrants=%d places=%d,%d seconds=%.2f,%.2f frames=%u views=%d,%d targets=%d,%d\n",
+                       sr_race_session.count,sr_race_session.place[0],sr_race_session.place[1],
+                       sr_race_session.timing[0].race_time,sr_race_session.timing[1].race_time,
+                       sr_race_session.frames,r->chase.view,sr_second_camera.view,
+                       r->chase.trackside.followed,sr_second_camera.trackside.followed);
         }
-        if(demo)attract_step=sr_race_clock(attract_step,timed?ticks:4).step;
-        uint64_t now=host_fine();float dt=(float)((double)(now-last)/host_fine_rate());last=now;
-        if(dt>.1f)dt=.1f;
-        if(capture_headless || (!window && getenv("OS_RALLY_FAST_RACE")))dt=capture_dt;
-        if(demo_script){
-            char ch=demo_script[sr_ui->script_at];
-            if(!ch)break;
-            sr_ui->script_at++;
-            skip_demo=ch=='E' || ch=='X';
-            dt=.04f;
+        int solo_result=r->solo_scores && sr_ui->reported && !sr_ui->order.replay && sr_solo_finish_time>=4.f;
+        if(solo_result && !sr_ui->score_ready){
+            sr_ui_race_score(&sr_race_session);
+            if(getenv("OS_RALLY_NAME_TRACE"))
+                printf("Rally result table: frame=%u mode=%d\n",sr_race_session.frames,sr_ui->order.choice.mode);
         }
-        if(!shot) {
-            if(battle && !battle_result_input && (sr_race_session.timing[0].flags&sr_race_session.timing[1].flags&1)){
-                battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
-                if(getenv("OS_RALLY_NAME_TRACE"))
-                    printf("Rally Battle finish: entrants=%d places=%d,%d seconds=%.2f,%.2f frames=%u views=%d,%d targets=%d,%d\n",
-                           sr_race_session.count,sr_race_session.place[0],sr_race_session.place[1],
-                           sr_race_session.timing[0].race_time,sr_race_session.timing[1].race_time,
-                           sr_race_session.frames,chase.view,sr_second_camera.view,
-                           chase.trackside.followed,sr_second_camera.trackside.followed);
+        if(solo_result && !r->battle_result_input){
+            r->battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
+        }
+        const char *script=getenv("OS_RALLY_MENU_SCRIPT");
+        int queued=script && script[sr_ui->script_at];
+        if(r->battle_result_input && queued){
+            char ch=script[sr_ui->script_at++];
+            int key=ch=='L'?OS_KEY_LEFT:ch=='R'?OS_KEY_RIGHT:ch=='E'?OS_KEY_RETURN:0;
+            if(ch=='Q'){r->running=0;return SR_END;}
+            if(key)host_post_key(key);
+        }
+        if(r->race_keys){
+            char ch=*r->race_keys++;
+            if(!ch)r->race_keys=NULL;
+            int key=ch=='X'?OS_KEY_ESCAPE:ch=='U'?OS_KEY_UP:ch=='D'?OS_KEY_DOWN:
+                            ch=='L'?OS_KEY_LEFT:ch=='R'?OS_KEY_RIGHT:
+                            ch=='E'?OS_KEY_RETURN:ch=='T'?OS_KEY_F11:
+                            (ch>='1' && ch<='9')?OS_KEY_F1+ch-'1':0;
+            if(key)host_post_key(key);
+        }
+        unsigned camera_keys=0;
+        int cycle_camera=0,mirror_press=0,follow_press=0;
+        os_event ev;
+        int sample_navigation=(r->demo && !r->demo_script) || (r->battle_result_input && !queued);
+        for(;;) {
+            int key;
+            if(host_poll_all(&ev)){
+                if(ev.type==OS_EVENT_QUIT)r->running=0;
+                if(ev.type!=OS_EVENT_KEY_DOWN || (ev.repeat && !(r->pause_screen.active && r->pause_screen.player)))continue;
+                key=ev.key;
+                if(sample_navigation && key!=OS_KEY_F12)key=controls_rally_menu_key(&g_player[0],key,r->demo);
+            }else{
+                if(!sample_navigation)break;
+                sample_navigation=0;
+                key=controls_rally_menu_key(&g_player[0],0,r->demo);
+                if(!key)break;
+                ev=(os_event){0};
             }
-            int solo_result=solo_scores && sr_ui->reported && !sr_ui->order.replay && sr_solo_finish_time>=4.f;
-            if(solo_result && !sr_ui->score_ready){
-                sr_ui_race_score(&sr_race_session);
-                if(getenv("OS_RALLY_NAME_TRACE"))
-                    printf("Rally result table: frame=%u mode=%d\n",sr_race_session.frames,sr_ui->order.choice.mode);
-            }
-            if(solo_result && !battle_result_input){
-                battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
-            }
-            const char *script=getenv("OS_RALLY_MENU_SCRIPT");
-            int queued=script && script[sr_ui->script_at];
-            if(battle_result_input && queued){
-                char ch=script[sr_ui->script_at++];
-                int key=ch=='L'?OS_KEY_LEFT:ch=='R'?OS_KEY_RIGHT:ch=='E'?OS_KEY_RETURN:0;
-                if(ch=='Q'){running=0;break;}
-                if(key)host_post_key(key);
-            }
-            if(race_keys){
-                char ch=*race_keys++;
-                if(!ch)race_keys=NULL;
-                int key=ch=='X'?OS_KEY_ESCAPE:ch=='U'?OS_KEY_UP:ch=='D'?OS_KEY_DOWN:
-                                ch=='L'?OS_KEY_LEFT:ch=='R'?OS_KEY_RIGHT:
-                                ch=='E'?OS_KEY_RETURN:ch=='T'?OS_KEY_F11:
-                                (ch>='1' && ch<='9')?OS_KEY_F1+ch-'1':0;
-                if(key)host_post_key(key);
-            }
-            unsigned camera_keys=0;
-            int cycle_camera=0,mirror_press=0,follow_press=0;
-            os_event ev;
-            int sample_navigation=(demo && !demo_script) || (battle_result_input && !queued);
-            for(;;) {
-                int key;
-                if(host_poll_all(&ev)){
-                    if(ev.type==OS_EVENT_QUIT)running=0;
-                    if(ev.type!=OS_EVENT_KEY_DOWN || (ev.repeat && !(pause_screen.active && pause_screen.player)))continue;
-                    key=ev.key;
-                    if(sample_navigation && key!=OS_KEY_F12)key=controls_rally_menu_key(&g_player[0],key,demo);
-                }else{
-                    if(!sample_navigation)break;
-                    sample_navigation=0;
-                    key=controls_rally_menu_key(&g_player[0],0,demo);
-                    if(!key)break;
-                    ev=(os_event){0};
+            if(r->battle_result_input && key!=OS_KEY_F11 && key!=OS_KEY_F12){
+                unsigned event=key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:
+                               (key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER)?16:0;
+                int before=sr_battle_choice;
+                int has_replay=solo_result && r->arcade && sr_ui->score_replay;
+                int flags=0,play_replay=0;
+                if(r->championship && solo_result){
+                    if(event==4)sr_battle_choice=0;
+                    if(event==8 && sr_ui->score_replay)sr_battle_choice=1;
+                    if(event==16){
+                        play_replay=sr_ui->score_replay && !sr_battle_choice;
+                        flags=play_replay?1:3;
+                    }
+                }else if(has_replay){
+                    if(event==4 && sr_battle_choice>0)sr_battle_choice--;
+                    if(event==8 && sr_battle_choice<2)sr_battle_choice++;
+                    if(event==16){
+                        flags=sr_battle_choice==2?3:1;
+                        play_replay=sr_battle_choice==0;
+                    }
+                }else flags=sr_battle_result_event(&sr_battle_choice,event);
+                if(sr_battle_choice!=before){
+                    sr_battle_blink_origin=(uint32_t)host_ms()-320;
+                    controls_rally_consume(key);
                 }
-                if(battle_result_input && key!=OS_KEY_F11 && key!=OS_KEY_F12){
-                    unsigned event=key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:
-                                   (key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER)?16:0;
-                    int before=sr_battle_choice;
-                    int has_replay=solo_result && arcade && sr_ui->score_replay;
-                    int flags=0,play_replay=0;
-                    if(championship && solo_result){
-                        if(event==4)sr_battle_choice=0;
-                        if(event==8 && sr_ui->score_replay)sr_battle_choice=1;
-                        if(event==16){
-                            play_replay=sr_ui->score_replay && !sr_battle_choice;
-                            flags=play_replay?1:3;
+                if(flags){
+                    if(solo_result)sr_ui_save_attack(&sr_race_session);
+                    if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally %s result: exit_flags=%d\n",r->arcade?"Arcade":r->championship?"Championship":solo_result?"Time Attack":"Battle",flags);
+                    if(r->championship && !sr_ui->champ_saved){
+                        sr_champ_standings live=sr_champ_live_table(&sr_race_session);
+                        sr_ui->champ_table.count=live.count;
+                        for(int i=0;i<live.count;i++){
+                            int rank=live.drivers[i].rank;
+                            sr_ui->places[i]=rank;
+                            sr_ui->times[i]=live.drivers[i].time;
+                            sr_ui->champ_table.drivers[rank-1]=live.drivers[i];
                         }
-                    }else if(has_replay){
-                        if(event==4 && sr_battle_choice>0)sr_battle_choice--;
-                        if(event==8 && sr_battle_choice<2)sr_battle_choice++;
-                        if(event==16){
-                            flags=sr_battle_choice==2?3:1;
-                            play_replay=sr_battle_choice==0;
-                        }
-                    }else flags=sr_battle_result_event(&sr_battle_choice,event);
-                    if(sr_battle_choice!=before){
-                        sr_battle_blink_origin=(uint32_t)host_ms()-320;
-                        controls_rally_consume(key);
+                        sr_ui->champ_saved=1;
                     }
-                    if(flags){
-                        if(solo_result)sr_ui_save_attack(&sr_race_session);
-                        if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally %s result: exit_flags=%d\n",arcade?"Arcade":championship?"Championship":solo_result?"Time Attack":"Battle",flags);
-                        if(championship && !sr_ui->champ_saved){
-                            sr_champ_standings live=sr_champ_live_table(&sr_race_session);
-                            sr_ui->champ_table.count=live.count;
-                            for(int i=0;i<live.count;i++){
-                                int rank=live.drivers[i].rank;
-                                sr_ui->places[i]=rank;
-                                sr_ui->times[i]=live.drivers[i].time;
-                                sr_ui->champ_table.drivers[rank-1]=live.drivers[i];
-                            }
-                            sr_ui->champ_saved=1;
-                        }
-                        if(play_replay){
-                            sr_ui->replay_from_score=1;
-                            sr_ui_launch(sr_ui->order.choice,1);
-                        }else if(championship){
-                            sr_ui->champ_status=sr_championship_result(&sr_ui->profile,sr_ui->places);
-                            if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
-                            if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally league: championship=%d round=%d\n",
-                                sr_ui->champ_status,sr_ui->profile.championship.round);
-                            sr_ui->result=1;sr_ui->order.from_menu=0;os_next(1,NULL,NULL);
-                        }else if(flags==1)sr_ui_launch(sr_ui->order.choice,0);
-                        else{
-                            sr_ui->return_to_multiplayer=battle;
-                            sr_ui->return_to_garage=solo_result && !arcade;
-                            sr_ui->return_to_circuit=arcade;
-                            sr_ui->result=0;sr_ui->order.from_menu=0;
-                            os_next(1,NULL,NULL);
-                        }
-                        running=0;break;
+                    if(play_replay){
+                        sr_ui->replay_from_score=1;
+                        sr_ui_launch(sr_ui->order.choice,1);
+                    }else if(r->championship){
+                        sr_ui->champ_status=sr_championship_result(&sr_ui->profile,sr_ui->places);
+                        if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+                        if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally league: championship=%d round=%d\n",
+                            sr_ui->champ_status,sr_ui->profile.championship.round);
+                        sr_ui->result=1;sr_ui->order.from_menu=0;os_next(1,NULL,NULL);
+                    }else if(flags==1)sr_ui_launch(sr_ui->order.choice,0);
+                    else{
+                        sr_ui->return_to_multiplayer=r->battle;
+                        sr_ui->return_to_garage=solo_result && !r->arcade;
+                        sr_ui->return_to_circuit=r->arcade;
+                        sr_ui->result=0;sr_ui->order.from_menu=0;
+                        os_next(1,NULL,NULL);
                     }
-                    continue;
+                    r->running=0;break;
                 }
-                if(demo && key!=OS_KEY_F11 && key!=OS_KEY_F12){
-                    if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_ESCAPE)skip_demo=1;
-                    continue;
-                }
-                if(pause_screen.active && key!=OS_KEY_F11 && key!=OS_KEY_F12){
-                    int was_player=pause_screen.player;
-                    int action=sr_pause_input(&pause_screen,key,(uint32_t)race_ticks,sr_ui->volume);
-                    if(!was_player && pause_screen.player)effect_origin=(uint32_t)race_ticks;
-                    if(!pause_screen.active){
-                        if(pause_screen.player){
-                            sr_dos_store(sr_ui->profile.scores.data+0x6c,sr_ui->volume[0]);
-                            sr_dos_store(sr_ui->profile.scores.data+0x74,sr_ui->volume[1]);
-                        }
-                        controls_menu_mode(0);controls_start_back(OS_KEY_SPACE,OS_KEY_ESCAPE);
-                        int target=sr_ui->volume[1];
-                        sr_set_fx_master(sr_master_step(sr_fx_master,target,target));
-                        paused=0;resumed=1;
-                    }
-                    if(action==SR_RESTART || action==SR_LEAVE){
-                        if(action==SR_RESTART)sr_ui_launch(sr_ui->order.choice,0);
-                        else{
-                            if(championship)sr_ui_leave_championship(&sr_race_session);
-                            sr_ui->return_to_multiplayer=battle;
-                            sr_ui->return_to_circuit=!battle && sr_ui->order.choice.mode==SR_ARCADE;
-                            sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);
-                        }
-                        running=0;break;
-                    }
-                    continue;
-                }
-                if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && sr_session_on &&
-                   sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && !physics_error &&
-                   !(sr_race_session.timing[0].flags&1)){
-                    sr_pause_begin(&pause_screen,sr_ui->order.choice.mode==SR_CHAMPIONSHIP,(uint32_t)race_ticks);
-                    controls_menu_mode(1);controls_start_back(OS_KEY_PAUSE,OS_KEY_ESCAPE);
-                    paused=1;continue;
-                }
-                if(key==OS_KEY_ESCAPE){running=0;if(sr_ui && sr_ui->order.from_menu){sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);}}
-                if(key==OS_KEY_SPACE){paused=!paused;if(sr_ui && sr_ui->order.from_menu)snd_cd_pause(paused);if(sr_session_on)sr_audio_pause(paused);}
-                if(key=='r' && drive_mode && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay){sr_ui_launch(sr_ui->order.choice,0);sr_host_close();glide_close();return 0;}
-                if(key=='r' && drive_mode && !(sr_ui && sr_ui->order.from_menu)){drive=start_drive;memset(slide,0,sizeof slide);if(sr_session_on){sr_host_close();if(!sr_host_session(&drive,track,car,&paths))return 1;for(int i=0;i<SR_ENTRANTS;i++)snd_stop(sr_engine_voice[i]);snd_close();sr_audio_start(track);}sr_host_camera_update(&chase,&drive,1,sr_race_session.time.step);physics_error=0;paused=0;accumulator=0;}
-                if(key=='a')orbit-=.25f;if(key=='d')orbit+=.25f;
-                if(key=='w')eye+=150;if(key=='s')eye-=150;
-                if(eye<150)eye=150;
-                if(key>=OS_KEY_F1 && key<=OS_KEY_F10)camera_keys|=1u<<(key-OS_KEY_F1);
-                if(key=='c')cycle_camera=1;
-                if(key=='m')mirror_press=1;
-                if(key==OS_KEY_F11){
-                    if(sr_ui && sr_ui->order.replay && !ev.gui)follow_press=1;
-                    else if(window)host_full_screen();
-                }
-                if(key==OS_KEY_F12){char name[64];snprintf(name,sizeof name,"rally_viewer_%03d.ppm",frames);write_ppm(name);}
-                if(!(sr_ui && sr_ui->order.from_menu) && (key==OS_KEY_PAGEUP||key==OS_KEY_PAGEDOWN||(key=='c' && !drive_mode) || (sr_session_on && (key=='n' || key=='l')))) {
-                    if(key=='n'){char value[8];snprintf(value,sizeof value,"%d",(condition+1)%3);setenv("OS_COND",value,1);}
-                    if(key=='l'){int laps=sr_race_session.rules.target_laps;setenv("OS_RALLY_LAPS",laps==1?"3":laps==3?"5":"1",1);}
-                    int next=key==OS_KEY_PAGEUP?(track+5)%7+1:key==OS_KEY_PAGEDOWN?track%7+1:track;
-                    char dir[32],num[8],model[8];snprintf(dir,sizeof dir,"build/dec/MAP%d",next);snprintf(num,sizeof num,"%d",next);
-                    snprintf(model,sizeof model,"%d",key=='c'?(car+1)%5:car);setenv("OS_CAR",model,1);
-                    res_started();sr_host_close();glide_close();os_next(3,dir,num);return 0;
-                }
+                continue;
             }
-            if(!running)break;
-            if(drive_mode && !paused && !demo && !pause_screen.active && !battle_result_input){
-                if(!(sr_race_session.mode&0x180) && !(sr_ui && sr_ui->order.replay)){
-                    int down=host_key_held('m') || mirror_press;
-                    if(down && !mirror_held){
-                        sr_mirror_on^=1;
-                        if(sr_mirror_on)sr_host_camera_update(&sr_rear_camera,&drive,1,sr_race_session.time.step);
-                    }
-                    mirror_held=down;
-                }
-                for(int i=0;i<10;i++)
-                    if(host_key_held(OS_KEY_F1+i))camera_keys|=1u<<i;
-                unsigned camera_mode=sr_race_session.mode;
-                if(sr_ui && sr_ui->order.replay)camera_mode|=0x100;
-                /* STARTL 0x255bd: F11 reattaches the replay camera to the
-                 * next entrant and invalidates its roadside row. */
-                int follow_down=host_key_held(OS_KEY_F11) && !host_gui_held();
-                if((follow_press || (follow_down && !follow_held)) && sr_session_on){
-                    int next=sr_camera_replay_target(camera_mode,sr_race_session.timing[0].flags,
-                                                        chase.trackside.followed,sr_race_session.count);
-                    if(next>=0){chase.trackside.followed=next;chase.trackside.index=-1;}
-                }
-                follow_held=follow_down;
-                for(int player=0;player<(battle?2:1);player++){
-                    sr_host_camera *camera_state=player?&sr_second_camera:&chase;
-                    unsigned flags=sr_session_on?sr_race_session.timing[player].flags:0;
-                    int view=sr_camera_key_view(camera_keys,player,camera_mode,flags);
-                    if(cycle_camera && !player && !camera_keys && !(flags&2)){
-                        const int views[]={2,4,6,3};
-                        int i=0;
-                        while(i<3 && views[i]!=camera_state->view)i++;
-                        view=views[(i+1)%4];
-                    }
-                    if(!view || view==camera_state->view)continue;
-                    camera_state->view=view;
-                    camera_state->far_view=view==3;
-                    if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1)
-                        sr_dos_store(sr_ui->profile.scores.data+0x78,view);
-                    camera_state->trackside.index=-1;
-                    if(condition==1){g_fade_near=view==1?0:6000;g_fade_far=view==1?27000:35000;}
-                    if(timed)camera_state->snap_pending=1;
-                    else sr_host_camera_update(camera_state,player?&sr_race_session.car[player]:&drive,1,sr_race_session.time.step);
-                }
+            if(r->demo && key!=OS_KEY_F11 && key!=OS_KEY_F12){
+                if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_ESCAPE)r->skip_demo=1;
+                continue;
             }
-            if(!drive_mode) {
-                at+=(host_key_held(OS_KEY_RIGHT)-host_key_held(OS_KEY_LEFT))*40.f*dt;
-                if(!paused)at+=30.f*dt;
-            } else if(!paused && !resumed) {
-                int replay=sr_ui && sr_ui->order.replay;
-                if(timed && replay){
-                    /* STARTL 0x24052 compares the two published float
-                     * clocks before fetching, even if the next sample overshoots. */
-                    sr_clock_sample presentation=sr_race_clock(replay_step,ticks);
-                    replay_step=presentation.step;
-                    replay_target+=presentation.elapsed;
-                    draw_time=presentation;
-                    *mesh_phase=sr_mesh_phase(*mesh_phase,presentation.step);
-                    while(sr_race_session.clock<replay_target && sr_race_session.frames<sr_public_frames){
-                        if(!sr_host_tick(&drive,&chase,0,trace,0,timed,(uint32_t)race_ticks-effect_origin)){physics_error=1;paused=1;break;}
+            if(r->pause_screen.active && key!=OS_KEY_F11 && key!=OS_KEY_F12){
+                int was_player=r->pause_screen.player;
+                int action=sr_pause_input(&r->pause_screen,key,(uint32_t)r->race_ticks,sr_ui->volume);
+                if(!was_player && r->pause_screen.player)r->effect_origin=(uint32_t)r->race_ticks;
+                if(!r->pause_screen.active){
+                    if(r->pause_screen.player){
+                        sr_dos_store(sr_ui->profile.scores.data+0x6c,sr_ui->volume[0]);
+                        sr_dos_store(sr_ui->profile.scores.data+0x74,sr_ui->volume[1]);
                     }
-                    float fraction=sr_replay_fraction(replay_target,sr_race_session.clock,sr_race_session.time.elapsed);
-                    for(int i=0;i<sr_race_session.count;i++)sr_drive_publish_pose(sr_race_session.car+i,fraction);
-                    drive=sr_race_session.car[0];
-                }else if(timed){
-                    /* A capture may batch two original game frames per draw. */
-                    int batch=capture_headless && getenv("OS_RALLY_CAPTURE_BATCH")?2:1;
-                    for(int i=0;i<batch;i++){
-                        if(!sr_host_tick(&drive,&chase,0,trace,ticks/batch,timed,(uint32_t)(race_ticks-(batch-1-i)*(ticks/batch))-effect_origin)){physics_error=1;paused=1;break;}
-                        *mesh_phase=sr_mesh_phase(*mesh_phase,sr_race_session.time.step);
-                        draw_time.elapsed+=sr_race_session.time.elapsed;
-                        draw_time.step+=sr_race_session.time.step;
-                    }
-                }else{
-                    accumulator+=dt;
-                    while(accumulator>=.04){
-                        if(replay && sr_race_session.frames==sr_public_frames){accumulator=0;break;}
-                        if(!sr_host_tick(&drive,&chase,0,trace,0,timed,(uint32_t)race_ticks-effect_origin)){physics_error=1;paused=1;accumulator=0;break;}
-                        if(sr_session_on)*mesh_phase=sr_mesh_phase(*mesh_phase,.04f);
-                        accumulator-=.04;
-                    }
+                    controls_menu_mode(0);controls_start_back(OS_KEY_SPACE,OS_KEY_ESCAPE);
+                    int target=sr_ui->volume[1];
+                    sr_set_fx_master(sr_master_step(sr_fx_master,target,target));
+                    r->paused=0;r->resumed=1;
                 }
+                if(action==SR_RESTART || action==SR_LEAVE){
+                    if(action==SR_RESTART)sr_ui_launch(sr_ui->order.choice,0);
+                    else{
+                        if(r->championship)sr_ui_leave_championship(&sr_race_session);
+                        sr_ui->return_to_multiplayer=r->battle;
+                        sr_ui->return_to_circuit=!r->battle && sr_ui->order.choice.mode==SR_ARCADE;
+                        sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);
+                    }
+                    r->running=0;break;
+                }
+                continue;
+            }
+            if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && sr_session_on &&
+               sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && !r->physics_error &&
+               !(sr_race_session.timing[0].flags&1)){
+                sr_pause_begin(&r->pause_screen,sr_ui->order.choice.mode==SR_CHAMPIONSHIP,(uint32_t)r->race_ticks);
+                controls_menu_mode(1);controls_start_back(OS_KEY_PAUSE,OS_KEY_ESCAPE);
+                r->paused=1;continue;
+            }
+            if(key==OS_KEY_ESCAPE){r->running=0;if(sr_ui && sr_ui->order.from_menu){sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);}}
+            if(key==OS_KEY_SPACE){r->paused=!r->paused;if(sr_ui && sr_ui->order.from_menu)snd_cd_pause(r->paused);if(sr_session_on)sr_audio_pause(r->paused);}
+            if(key=='r' && r->drive_mode && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay){sr_ui_launch(sr_ui->order.choice,0);sr_host_close();glide_close();return 0;}
+            if(key=='r' && r->drive_mode && !(sr_ui && sr_ui->order.from_menu)){r->drive=r->start_drive;memset(r->slide,0,sizeof r->slide);if(sr_session_on){sr_host_close();if(!sr_host_session(&r->drive,r->track,r->car,&r->paths))return 1;for(int i=0;i<SR_ENTRANTS;i++)snd_stop(sr_engine_voice[i]);snd_close();sr_audio_start(r->track);}sr_host_camera_update(&r->chase,&r->drive,1,sr_race_session.time.step);r->physics_error=0;r->paused=0;r->accumulator=0;}
+            if(key=='a')r->orbit-=.25f;if(key=='d')r->orbit+=.25f;
+            if(key=='w')r->eye+=150;if(key=='s')r->eye-=150;
+            if(r->eye<150)r->eye=150;
+            if(key>=OS_KEY_F1 && key<=OS_KEY_F10)camera_keys|=1u<<(key-OS_KEY_F1);
+            if(key=='c')cycle_camera=1;
+            if(key=='m')mirror_press=1;
+            if(key==OS_KEY_F11){
+                if(sr_ui && sr_ui->order.replay && !ev.gui)follow_press=1;
+                else if(r->window)host_full_screen();
+            }
+            if(key==OS_KEY_F12){char name[64];snprintf(name,sizeof name,"rally_viewer_%03d.ppm",r->frames);write_ppm(name);}
+            if(!(sr_ui && sr_ui->order.from_menu) && (key==OS_KEY_PAGEUP||key==OS_KEY_PAGEDOWN||(key=='c' && !r->drive_mode) || (sr_session_on && (key=='n' || key=='l')))) {
+                if(key=='n'){char value[8];snprintf(value,sizeof value,"%d",(r->condition+1)%3);setenv("OS_COND",value,1);}
+                if(key=='l'){int laps=sr_race_session.rules.target_laps;setenv("OS_RALLY_LAPS",laps==1?"3":laps==3?"5":"1",1);}
+                int next=key==OS_KEY_PAGEUP?(r->track+5)%7+1:key==OS_KEY_PAGEDOWN?r->track%7+1:r->track;
+                char dir[32],num[8],model[8];snprintf(dir,sizeof dir,"build/dec/MAP%d",next);snprintf(num,sizeof num,"%d",next);
+                snprintf(model,sizeof model,"%d",key=='c'?(r->car+1)%5:r->car);setenv("OS_CAR",model,1);
+                res_started();sr_host_close();glide_close();os_next(3,dir,num);return 0;
             }
         }
-        if(!demo && !battle && sr_ui && sr_ui->order.from_menu && sr_session_on){
-            int all=1;for(int i=0;i<sr_race_session.count;i++)if(!(sr_race_session.timing[i].flags&1))all=0;
-            if(sr_ui->order.replay && sr_race_session.frames==sr_public_frames){
-                int restore_board=sr_ui->replay_from_score;
-                sr_ui_finish(&sr_race_session);
-                if(restore_board){
-                    sr_ui->replay_from_score=0;sr_ui->order.from_menu=1;
-                    sr_solo_finish_time=4.f;
-                }else{
-                    if(trace)fclose(trace);
-                    sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;
+        if(!r->running)return SR_END;
+        if(r->drive_mode && !r->paused && !r->demo && !r->pause_screen.active && !r->battle_result_input){
+            if(!(sr_race_session.mode&0x180) && !(sr_ui && sr_ui->order.replay)){
+                int down=host_key_held('m') || mirror_press;
+                if(down && !r->mirror_held){
+                    sr_mirror_on^=1;
+                    if(sr_mirror_on)sr_host_camera_update(&sr_rear_camera,&r->drive,1,sr_race_session.time.step);
                 }
-            }else if(!sr_ui->order.replay && !solo_scores && all && sr_solo_finish_time>=4.f){
-                if(trace)fclose(trace);
+                r->mirror_held=down;
+            }
+            for(int i=0;i<10;i++)
+                if(host_key_held(OS_KEY_F1+i))camera_keys|=1u<<i;
+            unsigned camera_mode=sr_race_session.mode;
+            if(sr_ui && sr_ui->order.replay)camera_mode|=0x100;
+            /* STARTL 0x255bd: F11 reattaches the replay camera to the
+             * next entrant and invalidates its roadside row. */
+            int follow_down=host_key_held(OS_KEY_F11) && !host_gui_held();
+            if((follow_press || (follow_down && !r->follow_held)) && sr_session_on){
+                int next=sr_camera_replay_target(camera_mode,sr_race_session.timing[0].flags,
+                                                    r->chase.trackside.followed,sr_race_session.count);
+                if(next>=0){r->chase.trackside.followed=next;r->chase.trackside.index=-1;}
+            }
+            r->follow_held=follow_down;
+            for(int player=0;player<(r->battle?2:1);player++){
+                sr_host_camera *camera_state=player?&sr_second_camera:&r->chase;
+                unsigned flags=sr_session_on?sr_race_session.timing[player].flags:0;
+                int view=sr_camera_key_view(camera_keys,player,camera_mode,flags);
+                if(cycle_camera && !player && !camera_keys && !(flags&2)){
+                    const int views[]={2,4,6,3};
+                    int i=0;
+                    while(i<3 && views[i]!=camera_state->view)i++;
+                    view=views[(i+1)%4];
+                }
+                if(!view || view==camera_state->view)continue;
+                camera_state->view=view;
+                camera_state->far_view=view==3;
+                if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1)
+                    sr_dos_store(sr_ui->profile.scores.data+0x78,view);
+                camera_state->trackside.index=-1;
+                if(r->condition==1){g_fade_near=view==1?0:6000;g_fade_far=view==1?27000:35000;}
+                if(r->timed)camera_state->snap_pending=1;
+                else sr_host_camera_update(camera_state,player?&sr_race_session.car[player]:&r->drive,1,sr_race_session.time.step);
+            }
+        }
+        if(!r->drive_mode) {
+            r->at+=(host_key_held(OS_KEY_RIGHT)-host_key_held(OS_KEY_LEFT))*40.f*r->dt;
+            if(!r->paused)r->at+=30.f*r->dt;
+        } else if(!r->paused && !r->resumed) {
+            int replay=sr_ui && sr_ui->order.replay;
+            if(r->timed && replay){
+                /* STARTL 0x24052 compares the two published float
+                 * clocks before fetching, even if the next sample overshoots. */
+                sr_clock_sample presentation=sr_race_clock(r->replay_step,r->ticks);
+                r->replay_step=presentation.step;
+                r->replay_target+=presentation.elapsed;
+                r->draw_time=presentation;
+                *r->mesh_phase=sr_mesh_phase(*r->mesh_phase,presentation.step);
+                while(sr_race_session.clock<r->replay_target && sr_race_session.frames<sr_public_frames){
+                    if(!sr_host_tick(&r->drive,&r->chase,0,r->trace,0,r->timed,(uint32_t)r->race_ticks-r->effect_origin)){r->physics_error=1;r->paused=1;break;}
+                }
+                float fraction=sr_replay_fraction(r->replay_target,sr_race_session.clock,sr_race_session.time.elapsed);
+                for(int i=0;i<sr_race_session.count;i++)sr_drive_publish_pose(sr_race_session.car+i,fraction);
+                r->drive=sr_race_session.car[0];
+            }else if(r->timed){
+                /* A capture may batch two original game frames per draw. */
+                int batch=r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH")?2:1;
+                for(int i=0;i<batch;i++){
+                    if(!sr_host_tick(&r->drive,&r->chase,0,r->trace,r->ticks/batch,r->timed,(uint32_t)(r->race_ticks-(batch-1-i)*(r->ticks/batch))-r->effect_origin)){r->physics_error=1;r->paused=1;break;}
+                    *r->mesh_phase=sr_mesh_phase(*r->mesh_phase,sr_race_session.time.step);
+                    r->draw_time.elapsed+=sr_race_session.time.elapsed;
+                    r->draw_time.step+=sr_race_session.time.step;
+                }
+            }else{
+                r->accumulator+=r->dt;
+                while(r->accumulator>=.04){
+                    if(replay && sr_race_session.frames==sr_public_frames){r->accumulator=0;break;}
+                    if(!sr_host_tick(&r->drive,&r->chase,0,r->trace,0,r->timed,(uint32_t)r->race_ticks-r->effect_origin)){r->physics_error=1;r->paused=1;r->accumulator=0;break;}
+                    if(sr_session_on)*r->mesh_phase=sr_mesh_phase(*r->mesh_phase,.04f);
+                    r->accumulator-=.04;
+                }
+            }
+        }
+    }
+    if(!r->demo && !r->battle && sr_ui && sr_ui->order.from_menu && sr_session_on){
+        int all=1;for(int i=0;i<sr_race_session.count;i++)if(!(sr_race_session.timing[i].flags&1))all=0;
+        if(sr_ui->order.replay && sr_race_session.frames==sr_public_frames){
+            int restore_board=sr_ui->replay_from_score;
+            sr_ui_finish(&sr_race_session);
+            if(restore_board){
+                sr_ui->replay_from_score=0;sr_ui->order.from_menu=1;
+                sr_solo_finish_time=4.f;
+            }else{
+                if(r->trace)fclose(r->trace);
                 sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;
             }
+        }else if(!sr_ui->order.replay && !r->solo_scores && all && sr_solo_finish_time>=4.f){
+            if(r->trace)fclose(r->trace);
+            sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;
         }
-        /* STARTL 0x23c96 consumes the replay records before 0x23d24
-         * dispatches the camera once for each viewport actually drawn.
-         * The first draw after F4 uses the snapped, still signed angles. */
-        if(timed && !paused && !resumed && !pause_screen.active){
-            for(int player=0;player<1+battle;player++){
-                sr_host_camera *view=player?&sr_second_camera:&chase;
-                sr_host_camera_update(view,player?&sr_race_session.car[player]:&drive,view->snap_pending,draw_time.step);
-                view->snap_pending=0;
-            }
-            if(sr_mirror_on && !battle)sr_host_camera_update(&sr_rear_camera,&drive,0,draw_time.step);
+    }
+    /* STARTL 0x23c96 consumes the replay records before 0x23d24
+     * dispatches the camera once for each viewport actually drawn.
+     * The first draw after F4 uses the snapped, still signed angles. */
+    if(r->timed && !r->paused && !r->resumed && !r->pause_screen.active){
+        for(int player=0;player<1+r->battle;player++){
+            sr_host_camera *view=player?&sr_second_camera:&r->chase;
+            sr_host_camera_update(view,player?&sr_race_session.car[player]:&r->drive,view->snap_pending,r->draw_time.step);
+            view->snap_pending=0;
         }
-        camera point;path_at(&route,at,0,&point);
-        if(g_ncar && !drive_mode) {
-            scene_object *o=&g_car[0];o->x=point.x;o->y=point.y;o->z=point.z;
-            o->yaw=point.yaw+(float)M_PI*.5f;
-            float z,pitch,roll;
-            if(s1_car_ground(&vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
+        if(sr_mirror_on && !r->battle)sr_host_camera_update(&sr_rear_camera,&r->drive,0,r->draw_time.step);
+    }
+    camera point;path_at(r->route,r->at,0,&point);
+    if(g_ncar && !r->drive_mode) {
+        scene_object *o=&g_car[0];o->x=point.x;o->y=point.y;o->z=point.z;
+        o->yaw=point.yaw+(float)M_PI*.5f;
+        float z,pitch,roll;
+        if(s1_car_ground(r->vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
+    }
+    camera cam=point;
+    cam.x-=cosf(point.yaw+r->orbit)*2500.f;cam.y-=sinf(point.yaw+r->orbit)*2500.f;cam.z+=r->eye;
+    cam.yaw=point.yaw+r->orbit;cam.pitch=-atan2f(r->eye-250.f,2500.f);cam.roll=0;
+    if(r->drive_mode) {
+        scene_object *o=&g_car[0];
+        float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
+        sr_scene_actor(o,&r->drive,alpha);
+        o->phase=(int)r->drive.shown_look;
+        sr_scene_car_pose(&r->sr_pose,&r->drive);
+        cam=sr_scene_camera(&r->chase,alpha);
+        /* Developer capture of the real session from a repeatable orbit;
+         * presentation only, also useful when checking particle occlusion. */
+        if(getenv("OS_RALLY_SHOT_CAMERA")) {
+            float yaw=0,height=1000,distance=3000;
+            sscanf(getenv("OS_RALLY_SHOT_CAMERA"),"%f,%f,%f",&yaw,&height,&distance);
+            if(!isfinite(yaw) || !isfinite(height) || !isfinite(distance) || distance<100 || distance>100000)return 1;
+            float heading=o->yaw+yaw;
+            cam.x=o->x-sinf(heading)*distance;cam.y=o->y+cosf(heading)*distance;cam.z=o->z+height;
+            cam.yaw=heading-1.57079637f;cam.pitch=atan2f(o->z+180.f-cam.z,distance);
         }
-        camera cam=point;
-        cam.x-=cosf(point.yaw+orbit)*2500.f;cam.y-=sinf(point.yaw+orbit)*2500.f;cam.z+=eye;
-        cam.yaw=point.yaw+orbit;cam.pitch=-atan2f(eye-250.f,2500.f);cam.roll=0;
-        if(drive_mode) {
-            scene_object *o=&g_car[0];
-            float alpha=shot || paused || timed?1.f:(float)(accumulator/.04);
-            sr_scene_actor(o,&drive,alpha);
-            o->phase=(int)drive.shown_look;
-            sr_scene_car_pose(&sr_pose,&drive);
-            cam=sr_scene_camera(&chase,alpha);
-            /* Developer capture of the real session from a repeatable orbit;
-             * presentation only, also useful when checking particle occlusion. */
-            if(getenv("OS_RALLY_SHOT_CAMERA")) {
-                float yaw=0,height=1000,distance=3000;
-                sscanf(getenv("OS_RALLY_SHOT_CAMERA"),"%f,%f,%f",&yaw,&height,&distance);
-                if(!isfinite(yaw) || !isfinite(height) || !isfinite(distance) || distance<100 || distance>100000)return 1;
-                float heading=o->yaw+yaw;
-                cam.x=o->x-sinf(heading)*distance;cam.y=o->y+cosf(heading)*distance;cam.z=o->z+height;
-                cam.yaw=heading-1.57079637f;cam.pitch=atan2f(o->z+180.f-cam.z,distance);
-            }
+    }
+    if(getenv("OS_OVERHEAD")){cam.x=point.x;cam.y=point.y;cam.z=point.z+(float)atof(getenv("OS_OVERHEAD"));cam.pitch=-1.5f;}
+    /* one clock for the moving models and the textures of several frames (STARTL 0x3e5ea, read by 0x76ce9) */
+    g_anim_clock=sr_session_on?(int)((double)*r->mesh_phase*65535.):r->shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333;
+    mesh_animate_all(g_anim_clock);
+    if(sr_session_on)sr_effects_show(r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04));
+    if(r->drive_mode){
+        int actors=sr_session_on?sr_race_session.count+sr_attack.active:1;
+        for(int i=0;i<actors;i++){
+            r->slide[i].rate=r->chase.reflection_rate;
+            g_car[i].rally_reflection=r->slide+i;
         }
-        if(getenv("OS_OVERHEAD")){cam.x=point.x;cam.y=point.y;cam.z=point.z+(float)atof(getenv("OS_OVERHEAD"));cam.pitch=-1.5f;}
-        /* one clock for the moving models and the textures of several frames (STARTL 0x3e5ea, read by 0x76ce9) */
-        g_anim_clock=sr_session_on?(int)((double)*mesh_phase*65535.):shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333;
-        mesh_animate_all(g_anim_clock);
-        if(sr_session_on)sr_effects_show(shot || paused || timed?1.f:(float)(accumulator/.04));
-        if(drive_mode){
-            int actors=sr_session_on?sr_race_session.count+sr_attack.active:1;
-            for(int i=0;i<actors;i++){
-                slide[i].rate=chase.reflection_rate;
-                g_car[i].rally_reflection=slide+i;
-            }
-        }
-        g_rally_race_projection = original_projection;
-        g_hide=drive_mode && chase.view==2 && !getenv("OS_RALLY_SHOT_CAMERA")?g_car+chase.trackside.followed:NULL;
-        if(battle){
-            float alpha=paused || timed?1.f:(float)(accumulator/.04);
-            camera views[2]={cam,sr_scene_camera(&sr_second_camera,alpha)};
-            sr_battle_render_views(views,&backdrop,chase.view,sr_second_camera.view);
-        }else if(!demo || attract.stage>=3){
-            render_frame(&cam,&backdrop);
-            if(sr_session_on && drive_mode)sr_leader_mark(&sr_race_session,chase.trackside.followed);
-        }
-        if(sr_mirror_on && !battle && chase.view!=1){
-            float alpha=shot || paused || timed?1.f:(float)(accumulator/.04);
-            camera rear=sr_scene_camera(&sr_rear_camera,alpha);
-            sr_render_mirror(&rear,&backdrop,&mirror_art_ready);
-        }
-        g_hide=NULL;
-        g_rally_race_projection = RALLY_PROJECT_OFF;
-        int demo_done=0;
-        if(demo){
-            int before=attract.stage;
-            sr_attract_frame overlay=sr_attract_step(&attract,attract_step,skip_demo,credits,credit_count);
+    }
+    g_rally_race_projection = r->original_projection;
+    g_hide=r->drive_mode && r->chase.view==2 && !getenv("OS_RALLY_SHOT_CAMERA")?g_car+r->chase.trackside.followed:NULL;
+    if(r->battle){
+        float alpha=r->paused || r->timed?1.f:(float)(r->accumulator/.04);
+        camera views[2]={cam,sr_scene_camera(&sr_second_camera,alpha)};
+        sr_battle_render_views(views,&r->backdrop,r->chase.view,sr_second_camera.view);
+    }else if(!r->demo || r->attract.stage>=3){
+        render_frame(&cam,&r->backdrop);
+        if(sr_session_on && r->drive_mode)sr_leader_mark(&sr_race_session,r->chase.trackside.followed);
+    }
+    if(sr_mirror_on && !r->battle && r->chase.view!=1){
+        float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
+        camera rear=sr_scene_camera(&sr_rear_camera,alpha);
+        sr_render_mirror(&rear,&r->backdrop,&r->mirror_art_ready);
+    }
+    g_hide=NULL;
+    g_rally_race_projection = RALLY_PROJECT_OFF;
+    r->demo_done=0;
+    if(r->demo){
+        int before=r->attract.stage;
+        r->overlay=sr_attract_step(&r->attract,r->attract_step,r->skip_demo,r->credits,r->credit_count);
 
-            if(getenv("OS_RALLY_ATTRACT_TRACE") && (before!=attract.stage || overlay.finish || skip_demo)){
-                printf("Rally attract: track=%d frame=%d stage=%d->%d sprite=%d skip=%d end=%d entrants=%d mode=%x\n",
-                       track,frames,before,attract.stage,overlay.sprite,skip_demo,overlay.finish,
-                       sr_race_session.count,sr_race_session.mode);fflush(stdout);
-            }
-            if (overlay.finish && !os_highcolor())
-                sr_attract_blank(window,"before-emblem");
-            sr_attract_draw(&overlay,credits);
-            const char *captures=getenv("OS_RALLY_ATTRACT_CAPTURES");
-            if(captures && (overlay.finish || (demo_script && demo_script[sr_ui->script_at-1]=='P'))){
-                char path[1200];snprintf(path,sizeof path,"%s/map%d-%05d-sprite%d.ppm",captures,track,frames,overlay.sprite);
-                write_ppm(path);
-            }
-            skip_demo=0;
-            demo_done=overlay.finish;
-        }else if(sr_session_on){
-            if(!timed)draw_time=(sr_clock_sample){dt,dt};
-            if(paused)draw_time=(sr_clock_sample){0};
-            /* The three solo result tables enter the master ramp after the
-             * finish banner. Battle waits for both local finish flags. */
-            if(!paused && !physics_error){
-                unsigned finished=sr_race_session.timing[0].flags&1;
-                if(battle)finished&=sr_race_session.timing[1].flags;
-                if(finished && (battle || sr_solo_finish_time>=4.f)){
-                    int before=sr_fx_master;
-                    sr_set_fx_master(sr_result_master(before,draw_time.step));
-                    if(before!=sr_fx_master && getenv("OS_RALLY_RESULT_MIX_TRACE"))
-                        printf("Rally result FX: %d %a %d\n",before,draw_time.step,sr_fx_master);
-                }
-            }
-            sr_present_hud(chase.view,chase.trackside.followed,chase.easing[50],draw_time,paused && !pause_screen.active,physics_error,pause_screen.active);
+        if(getenv("OS_RALLY_ATTRACT_TRACE") && (before!=r->attract.stage || r->overlay.finish || r->skip_demo)){
+            printf("Rally attract: track=%d frame=%d stage=%d->%d sprite=%d skip=%d end=%d entrants=%d mode=%x\n",
+                   r->track,r->frames,before,r->attract.stage,r->overlay.sprite,r->skip_demo,r->overlay.finish,
+                   sr_race_session.count,sr_race_session.mode);fflush(stdout);
         }
-        if(pause_screen.active){
-            if(!pause_screen.player){
-                int amount=(int)(32767.*sr_race_session.time.step);
-                sr_set_fx_master(sr_master_step(sr_fx_master,0,amount));
-            }
-            snd_render(timed?ticks*.01f:dt);
+        if (r->overlay.finish && !os_highcolor() && sr_attract_blank(r->window,"before-emblem"))
+            return SR_PICTURE;
+    }
+    return SR_GO;
+}
+
+/* second piece: what lies over the scene (the attract race's emblems and credits, or the race
+   screen, the pause), and the picture handed over */
+static int sr_race_overlay(sr_race *r)
+{
+    if(r->demo){
+        sr_attract_draw(&r->overlay,r->credits);
+        const char *captures=getenv("OS_RALLY_ATTRACT_CAPTURES");
+        if(captures && (r->overlay.finish || (r->demo_script && r->demo_script[sr_ui->script_at-1]=='P'))){
+            char path[1200];snprintf(path,sizeof path,"%s/map%d-%05d-sprite%d.ppm",captures,r->track,r->frames,r->overlay.sprite);
+            write_ppm(path);
         }
-        if(pause_screen.active)sr_pause_paint(&pause_screen,sr_ui->volume,(uint32_t)race_ticks);
-        if(shot){write_ppm(shot);if(trace)fclose(trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();return 0;}
-        if(window){show_picture();host_present();res_started();}
-        else {g_show_to_k=0;g_show_fade=1;}
-        char title[200];snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - CONTENT VIEWER - Track %d / Car %d - %s",track,car+1,os_gpu_backend_name(os_backend()));if(drive_mode)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - FREE DRIVE R2 - %.0f km/h - Gear %d - %s",drive.body.speed,drive.engine.gear,physics_error?"R TO RESET":paused?"PAUSED":os_gpu_backend_name(os_backend()));if(sr_session_on)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - RACE - Lap %d/%d - Pos %d/%d - %.0f km/h - %s",(sr_race_session.timing[0].laps<0?1:sr_race_session.timing[0].laps>=sr_race_session.rules.target_laps?sr_race_session.rules.target_laps:sr_race_session.timing[0].laps+1),sr_race_session.rules.target_laps,sr_race_session.place[0],sr_race_session.count,drive.body.speed,physics_error?"R TO RESET":paused?"PAUSED":(sr_race_session.timing[0].flags&1)?"FINISHED":os_gpu_backend_name(os_backend()));
-        if(demo)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - Attract - %s",os_gpu_backend_name(os_backend()));
-        if(window)host_title(title);
-        if(demo_done){
-            if (!os_highcolor())
-                sr_attract_blank(window,"after-emblem");
-            sr_ui->attract=0;
-            sr_dos_store(sr_ui->profile.scores.data+0x68,(sr_ui_attract_index(sr_ui)+1)%3);
-            sr_ui->order.from_menu=0;
-            sr_ui->name_needed=1;
-            os_next(1,NULL,NULL);
+        r->skip_demo=0;
+        r->demo_done=r->overlay.finish;
+    }else if(sr_session_on){
+        if(!r->timed)r->draw_time=(sr_clock_sample){r->dt,r->dt};
+        if(r->paused)r->draw_time=(sr_clock_sample){0};
+        /* The three solo result tables enter the master ramp after the
+         * finish banner. Battle waits for both local finish flags. */
+        if(!r->paused && !r->physics_error){
+            unsigned finished=sr_race_session.timing[0].flags&1;
+            if(r->battle)finished&=sr_race_session.timing[1].flags;
+            if(finished && (r->battle || sr_solo_finish_time>=4.f)){
+                int before=sr_fx_master;
+                sr_set_fx_master(sr_result_master(before,r->draw_time.step));
+                if(before!=sr_fx_master && getenv("OS_RALLY_RESULT_MIX_TRACE"))
+                    printf("Rally result FX: %d %a %d\n",before,r->draw_time.step,sr_fx_master);
+            }
+        }
+        sr_present_hud(r->chase.view,r->chase.trackside.followed,r->chase.easing[50],r->draw_time,r->paused && !r->pause_screen.active,r->physics_error,r->pause_screen.active);
+    }
+    if(r->pause_screen.active){
+        if(!r->pause_screen.player){
+            int amount=(int)(32767.*sr_race_session.time.step);
+            sr_set_fx_master(sr_master_step(sr_fx_master,0,amount));
+        }
+        snd_render(r->timed?r->ticks*.01f:r->dt);
+    }
+    if(r->pause_screen.active)sr_pause_paint(&r->pause_screen,sr_ui->volume,(uint32_t)r->race_ticks);
+    if(r->shot){write_ppm(r->shot);if(r->trace)fclose(r->trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();return 0;}
+    if(r->window){show_picture();return SR_PICTURE;}
+    g_show_to_k=0;g_show_fade=1;
+    return SR_GO;
+}
+
+/* third piece, when the picture has been shown: the window's title; the attract race at its
+   end blanks the screen once more */
+static int sr_race_shown(sr_race *r)
+{
+    if(r->window)res_started();
+    char title[200];snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - CONTENT VIEWER - Track %d / Car %d - %s",r->track,r->car+1,os_gpu_backend_name(os_backend()));if(r->drive_mode)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - FREE DRIVE R2 - %.0f km/h - Gear %d - %s",r->drive.body.speed,r->drive.engine.gear,r->physics_error?"R TO RESET":r->paused?"PAUSED":os_gpu_backend_name(os_backend()));if(sr_session_on)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - RACE - Lap %d/%d - Pos %d/%d - %.0f km/h - %s",(sr_race_session.timing[0].laps<0?1:sr_race_session.timing[0].laps>=sr_race_session.rules.target_laps?sr_race_session.rules.target_laps:sr_race_session.timing[0].laps+1),sr_race_session.rules.target_laps,sr_race_session.place[0],sr_race_session.count,r->drive.body.speed,r->physics_error?"R TO RESET":r->paused?"PAUSED":(sr_race_session.timing[0].flags&1)?"FINISHED":os_gpu_backend_name(os_backend()));
+    if(r->demo)snprintf(title,sizeof title,"OpenScreamer - Screamer Rally - Attract - %s",os_gpu_backend_name(os_backend()));
+    if(r->window)host_title(title);
+    if(r->demo_done && !os_highcolor() && sr_attract_blank(r->window,"after-emblem"))
+        return SR_PICTURE;
+    return SR_GO;
+}
+
+/* last piece: the attract race over, or a test's count of pictures reached; else round again */
+static int sr_race_round(sr_race *r)
+{
+    if(r->demo_done){
+        sr_ui->attract=0;
+        sr_dos_store(sr_ui->profile.scores.data+0x68,(sr_ui_attract_index(sr_ui)+1)%3);
+        sr_ui->order.from_menu=0;
+        sr_ui->name_needed=1;
+        os_next(1,NULL,NULL);
+        return SR_END;
+    }
+    if(++r->frames && (!getenv("OS_RALLY_BATTLE_CAPTURE") || r->battle) && getenv("OS_RALLY_FRAMES") && r->frames>=atoi(getenv("OS_RALLY_FRAMES"))){
+        if(r->race_capture || r->battle_capture)write_ppm(r->race_capture?r->race_capture:r->battle_capture);
+        if(r->battle_capture){
+            int size[2],place[4];
+            if(r->window && host_picture_place(size,place))
+                printf("Rally Battle screen: frame=%dx%d window=%dx%d image=%d,%d,%d,%d\n",
+                       FB_W,FB_H,size[0],size[1],place[0],place[1],place[2],place[3]);
+            for(int i=0;i<2;i++){
+                const sr_drive *d=sr_race_session.car+i;
+                printf("Rally Battle view: player=%d car=%d automatic=%d entrants=%d position=%d,%d,%d frames=%u camera=%d\n",
+                       i+1,sr_entrant_model[i],d->tuning.spec.automatic,sr_race_session.count,
+                       d->body.position[0],d->body.position[1],d->body.position[2],d->frames,i?sr_second_camera.view:r->chase.view);
+            }
+            fflush(stdout);
+        }
+        r->running=0;
+    }
+    return r->running?SR_GO:SR_END;
+}
+
+static void sr_race_close(sr_race *r)
+{
+    if(r->trace)fclose(r->trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();
+}
+
+/* THE STEP (engine/flow.h): the pieces in their order, as far as the next picture */
+static os_step_next sr_race_step(void *state,int *code)
+{
+    sr_race *r=state;
+    for(;;){
+        int next;
+        switch(r->stage){
+        case 0: next=sr_race_begin(r);r->stage=1;break;
+        case 1: next=sr_race_ready(r);r->stage=2;break;
+        case 2: next=sr_race_turn(r);r->stage=3;break;
+        case 3: next=sr_race_overlay(r);r->stage=4;break;
+        case 4: next=sr_race_shown(r);r->stage=5;break;
+        default:next=sr_race_round(r);r->stage=2;
+            if(next==SR_GO && !r->window)return OS_STEP_ON;         /* (a race without a screen: a turn and no picture) */
             break;
         }
-        if(++frames && (!getenv("OS_RALLY_BATTLE_CAPTURE") || battle) && getenv("OS_RALLY_FRAMES") && frames>=atoi(getenv("OS_RALLY_FRAMES"))){
-            if(race_capture || battle_capture)write_ppm(race_capture?race_capture:battle_capture);
-            if(battle_capture){
-                int size[2],at[4];
-                if(window && host_picture_place(size,at))
-                    printf("Rally Battle screen: frame=%dx%d window=%dx%d image=%d,%d,%d,%d\n",
-                           FB_W,FB_H,size[0],size[1],at[0],at[1],at[2],at[3]);
-                for(int i=0;i<2;i++){
-                    const sr_drive *d=sr_race_session.car+i;
-                    printf("Rally Battle view: player=%d car=%d automatic=%d entrants=%d position=%d,%d,%d frames=%u camera=%d\n",
-                           i+1,sr_entrant_model[i],d->tuning.spec.automatic,sr_race_session.count,
-                           d->body.position[0],d->body.position[1],d->body.position[2],d->frames,i?sr_second_camera.view:chase.view);
-                }
-                fflush(stdout);
-            }
-            running=0;
-        }
-    }while(running);
-    if(trace)fclose(trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();return 0;
+        if(next==SR_GO)continue;
+        if(next==SR_PICTURE)return OS_STEP_PICTURE;
+        if(next==SR_END){sr_race_close(r);next=0;}
+        *code=next;
+        return OS_STEP_OVER;
+    }
+}
+
+/* a part of Rally: a race, or the viewer of its circuits.  It goes by steps. */
+int sr_viewer(int argc,char **argv)
+{
+    sr_race *r=calloc(1,sizeof *r);
+    if(!r)return 1;
+    r->argc=argc;r->argv=argv;
+    os_flow_steps(sr_race_step,r);
+    return 0;
 }

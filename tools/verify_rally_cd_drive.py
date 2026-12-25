@@ -13,12 +13,12 @@ from source_tree import SourceTree
 
 def instrument(build,tmp):
     tree=SourceTree(tmp)
-    marker='        if(pause_screen.active)sr_pause_paint'
-    tree.replace(marker,'''        if(pause_screen.active){
-            const sr_pause_screen *p=&pause_screen;
-            printf("TRANSPORT %d %d %d %d %d %d %d %d %d\\n",frames,sr_ui->cd_toc.enabled,
-                   p->first_track,p->last_track,p->tray_open,p->menu.count,p->player,p->track,snd_cd_track());
-        }
+    marker='    if(r->pause_screen.active)sr_pause_paint'
+    tree.replace(marker,'''    if(r->pause_screen.active){
+        const sr_pause_screen *p=&r->pause_screen;
+        printf("TRANSPORT %d %d %d %d %d %d %d %d %d\\n",r->frames,sr_ui->cd_toc.enabled,
+               p->first_track,p->last_track,p->tray_open,p->menu.count,p->player,p->track,snd_cd_track());
+    }
 '''+marker)
     return tree.link(build)
 

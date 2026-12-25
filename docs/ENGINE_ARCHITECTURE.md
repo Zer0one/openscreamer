@@ -346,6 +346,18 @@ events itself, and still waits for its own next tick where the loop did: being t
 (`os_frame_in`) comes with the Libretro host, since on the SDL host it would move every reading
 of the clock and with it the reference set.
 
+**Rally's race, the first loop by steps** (25 December 2026, `screamerrally/sr_race.c`). The
+race was one function, its state the function's own variables. They are now a record made when
+the part begins (`sr_race`, memory of the part, so gone with it), and the function is cut where
+it showed a picture: the beginning as far as the loading picture, the rest of the beginning, and
+a turn in four pieces (the clock, the keys, the race moved on and the scene drawn; what lies over
+the scene; what follows the picture shown; the turn's end), since the indexed attract race shows
+a black picture before and after its emblem. The pieces keep the loop's text, with the record's
+name before each variable; `sr_race_step` runs them in order as far as the next picture. A race
+without a screen (a test's) is a turn with no picture, and the step says so. What every loop
+needs on the way to steps, as this one showed: its variables in a record; each place a picture
+is shown, a return; each way out, the same clean-up as before.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,

@@ -14,17 +14,17 @@ from source_tree import SourceTree
 
 def clock_source(tmp):
     tree=SourceTree(tmp)
-    tree.replace('uint64_t now=race_ticks+4;',
-                     'uint64_t now=race_ticks+(sr_ui && sr_ui->order.replay?7:probe_ticks(frames));')
-    tree.replace('1,trace,4,0,', '1,trace,probe_ticks(n),0,')
-    tree.replace('1,trace,0,0,','1,trace,probe_ticks(sr_race_session.frames),0,')
-    tree.replace('if(!demo && sr_ui && sr_ui->order.from_menu && getenv("OS_RALLY_FAST_RACE")){',
-                     'if(!demo && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && getenv("OS_RALLY_FAST_RACE")){')
-    tree.replace('if(pause_screen.active)sr_pause_paint',
+    tree.replace('uint64_t now=r->race_ticks+4;',
+                     'uint64_t now=r->race_ticks+(sr_ui && sr_ui->order.replay?7:probe_ticks(r->frames));')
+    tree.replace('1,r->trace,4,0,', '1,r->trace,probe_ticks(n),0,')
+    tree.replace('1,r->trace,0,0,','1,r->trace,probe_ticks(sr_race_session.frames),0,')
+    tree.replace('if(!r->demo && sr_ui && sr_ui->order.from_menu && getenv("OS_RALLY_FAST_RACE")){',
+                     'if(!r->demo && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && getenv("OS_RALLY_FAST_RACE")){')
+    tree.replace('if(r->pause_screen.active)sr_pause_paint',
         '''if(getenv("RALLY_CLOCK_DRAW"))printf("draw %d %d %d %u %a %a %a %u %a\\n",
-           frames,paused,resumed,ticks,replay_target,sr_race_session.clock,
+           r->frames,r->paused,r->resumed,r->ticks,r->replay_target,sr_race_session.clock,
            sr_race_session.time.step,sr_race_session.frames,sr_attack.session.clock);
-        if(pause_screen.active)sr_pause_paint''')
+    if(r->pause_screen.active)sr_pause_paint''')
     tree.replace('if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g', '''float camera_ease[100];
  sr_easing_coefficients(sr_easing_row(sr_race_session.time.step),camera_ease);
  if(getenv("RALLY_CLOCK_DRAW"))
@@ -33,7 +33,7 @@ def clock_source(tmp):
           sr_easing_row(sr_race_session.time.step),camera_ease[50],
           sr_attack.session.clock,sr_attack.session.frames);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g''')
-    tree.prepend('if(pause_screen.active)sr_pause_paint','''#include <stdlib.h>
+    tree.prepend('if(r->pause_screen.active)sr_pause_paint','''#include <stdlib.h>
 static unsigned probe_ticks(unsigned n){
       static const unsigned pattern[]={1,2,3,4,6,2,5,3,2,1,4};
       if(getenv("RALLY_STEADY"))return 4;

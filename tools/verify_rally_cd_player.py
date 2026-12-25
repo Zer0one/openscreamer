@@ -18,10 +18,10 @@ PROFILES += [('high','3dfx',b) for b in ('metal','opengl')]
 
 def instrument(build,root):
     tree=SourceTree(root)
-    marker='        if(pause_screen.active)sr_pause_paint'
-    tree.replace(marker,'''        if(sr_session_on && !demo){
-          const sr_pause_screen *p=&pause_screen;
-          printf("CDTEST %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d\\n",frames,sr_race_session.frames,
+    marker='    if(r->pause_screen.active)sr_pause_paint'
+    tree.replace(marker,'''    if(sr_session_on && !r->demo){
+          const sr_pause_screen *p=&r->pause_screen;
+          printf("CDTEST %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d\\n",r->frames,sr_race_session.frames,
              p->active,p->player,p->button,p->channel,p->last_track,p->track,p->tray_open,
              snd_cd_track(),snd_cd_paused(),sr_ui->volume[0],sr_ui->volume[1],sr_fx_master,(int)(32767.*sr_race_session.time.step));
         }

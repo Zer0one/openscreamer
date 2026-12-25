@@ -26,7 +26,7 @@ BUTTONS={'B':('B',32),'A':('A',16),'H':('DPAD_RIGHT',8)}
 
 def input_build(build,tmp):
     tree=SourceTree(tmp)
-    anchor="skip_demo=ch=='E' || ch=='X';"
+    anchor="r->skip_demo=ch=='E' || ch=='X';"
     cases=[]
     for ch,(name,_) in KEYS.items():
         cases.append(f"case '{ch}': event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_{name};break;")
