@@ -23,10 +23,14 @@ typedef int os_part(int argc, char **argv);
 
 typedef struct os_flow os_flow;
 
-/* The parts of the games in `games` (bits 1 << OS_GAME_*), the first with the arguments of
-   `how`.  When a part asks for a part of a game that is not among them, the flow ends and
-   says so (OS_FRAME_GAME).  Nothing runs before the first os_flow_frame.  NULL: no memory. */
+/* The parts of the engines in `games` (bits 1 << OS_GAME_*, 1 << OS_ENGINE_LAUNCHER), the first
+   with the arguments of `how`.  When a part asks for a part that is another engine's (os_flow_due),
+   the flow ends and says so (OS_FRAME_GAME).  Nothing runs before the first os_flow_frame.
+   NULL: no memory. */
 os_flow *os_flow_start(os_part *part, unsigned games, const os_start *how);
+
+/* whose part is the next: a game's (OS_GAME_*) or the launcher's (OS_ENGINE_LAUNCHER) */
+int      os_flow_due(void);
 
 /* on to the next picture, or to the end */
 void     os_flow_frame(os_flow *flow, os_frame_out *out);

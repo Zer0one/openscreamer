@@ -4,9 +4,8 @@
  *
  * THE ENTRIES.  The menu (s1_menu_run) and the race (s1_race) are still loops that show their
  * own pictures, so start, frame and stop are the bridge's (engine/flow.h): the parts run on a
- * coroutine and `frame` goes on to the next picture.  The pages that choose the game and set
- * its options (launcher/) are shown by Screamer's menu, so they are this engine's too: when
- * another game is chosen there, the flow ends and `frame` tells the host which.
+ * coroutine and `frame` goes on to the next picture.  When the menu is left for the launcher
+ * (launcher/launcher_engine.c), the flow ends and `frame` tells the host.
  *
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu, the intro or the race in hand
@@ -103,7 +102,7 @@ int s1_part(int argc, char **argv)
         }
         if (!getenv("OS_INTRO_DONE") && !getenv("OS_NOINTRO") && !getenv("OS_MENU_SHOT")
             && !getenv("OS_MENU_KEYS") && !getenv("OS_FROM_RACE")
-            && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (both games: the page that chooses comes first) */
+            && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (no game chosen on the launcher: a test's page of the menu) */
             what = 2;                            /* 0x10092: the intro comes before the menu */
             s1_race_order_from_options(&order);  /* (no menu says anything now: the run's switches, */
             s1_menu_settings(&order);            /* and the options page as it was left, if it was) */

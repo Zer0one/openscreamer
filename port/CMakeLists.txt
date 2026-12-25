@@ -49,6 +49,7 @@ set(OS_SOURCES
   src/common/rumble.c
   src/common/draw.c
   src/common/draw_frame.c
+  src/launcher/launcher_engine.c
   src/launcher/launcher_settings.c
   src/launcher/launcher_pages.c
   src/launcher/launcher_controls.c

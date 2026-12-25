@@ -1,4 +1,4 @@
-/* s1_menu.h - Screamer's menu, which also shows the launcher's pages (launcher/launcher_pages.c): see s1_menu.c */
+/* s1_menu.h - Screamer's menu: see s1_menu.c */
 #ifndef OPENSCREAMER_S1_MENU_H
 #define OPENSCREAMER_S1_MENU_H
 
@@ -16,6 +16,7 @@
  * font, and only what the port can do is offered as working: NORMAL GAME, and
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
+#include "common/picture.h"
 #include "screamer/s1_race_order.h"
 
 typedef struct { int line, works, *value, max; } s1_menu_item;
@@ -25,6 +26,10 @@ extern char g_menu_text[94][40];
 /* the menu, until it is left: 0 = the program is to end, 1 = a race, 2 = the intro (nothing
    touched for a while).  The order says what was chosen, also for the intro. */
 int s1_menu_run(s1_race_order *order);
+
+/* the keys of a test's script, once a picture (OS_MENU_KEYS); `shown` is the picture last shown.
+   1: the script has ended.  The launcher's pages use it too */
+int s1_menu_script(const os_pixel *shown);
 
 /* what the menu says to a race it does not start (the intro before it): the level, the laps,
    the speech, the music and the typed words as it left them, once it has been there */

@@ -27,6 +27,7 @@
 #include "host/settings.h"
 #include "common/raster.h"
 #include "common/sound.h"
+#include "launcher/launcher_engine.h"
 
 enum { FLOW_STACK = 8 << 20 };
 
@@ -39,7 +40,7 @@ struct os_flow {
     int       began;                    /* the first part has its arguments */
     int       shown;                    /* a part stopped at a picture */
     int       code;                     /* the last part's answer */
-    int       other;                    /* the game whose part was asked for, not one of `games`; 0: none */
+    int       other;                    /* the engine whose part was asked for, not one of `games`; -1: none */
     int       failed;                   /* os_fail: no part follows */
 };
 
@@ -69,7 +70,12 @@ _Noreturn void os_fail(const char *text)
     exit(1);
 }
 
-/* back to the chooser when a game it started is left: its part is the next, if there is one */
+int os_flow_due(void)
+{
+    return launcher_due() ? OS_ENGINE_LAUNCHER : os_game();
+}
+
+/* back to the launcher when a game it started is left: its part is the next, if there is one */
 void os_return_to_launcher(void)
 {
     if (!os_both_games() || !getenv("OS_GAME_CHOSEN")) return;
@@ -115,7 +121,7 @@ static void parts(void *with)
             if (!os_has_next()) return;
         }
         if (flow->failed) return;
-        if (!(flow->games & 1u << os_game())) { flow->other = os_game(); return; }   /* another engine's: the host stops this one */
+        if (!(flow->games & 1u << os_flow_due())) { flow->other = os_flow_due(); return; }   /* another engine's: the host stops this one */
         snd_close();
         os_state_restore();
     }
@@ -125,7 +131,7 @@ os_flow *os_flow_start(os_part *part, unsigned games, const os_start *how)
 {
     os_flow *flow = os_keep_calloc(1, sizeof *flow);
     if (!flow) return NULL;
-    flow->part = part; flow->games = games;
+    flow->part = part; flow->games = games; flow->other = -1;
     flow->argc = how->argc; flow->argv = how->argv;
     flow->routine = os_coroutine_new(parts, flow, FLOW_STACK);
     if (!flow->routine) { (free)(flow); return NULL; }
@@ -138,9 +144,9 @@ void os_flow_frame(os_flow *flow, os_frame_out *out)
     const int on = os_coroutine_resume(flow->routine);
     out->picture = flow->shown;
     out->place = OS_PLACE_UNKNOWN;           /* (the parts do not say where they are) */
-    out->game = flow->other;
+    out->game = flow->other < 0 ? 0 : flow->other;
     out->code = flow->code;
-    out->next = on ? OS_FRAME_ON : flow->other ? OS_FRAME_GAME : OS_FRAME_END;
+    out->next = on ? OS_FRAME_ON : flow->other >= 0 ? OS_FRAME_GAME : OS_FRAME_END;
 }
 
 size_t os_flow_stack_used(const os_flow *flow)
@@ -156,7 +162,7 @@ void os_flow_stop(os_flow *flow)
     os_coroutine_free(flow->routine);        /* (a part left in the middle is not unwound: what it held goes below) */
     (free)(flow);
     g_flow = NULL;
-    if (!other) res_started();               /* an orderly end: the mark of a start in high resolution does not stay
+    if (other < 0) res_started();            /* an orderly end: the mark of a start in high resolution does not stay
                                                 (a part that hands over has seen to it, as between two parts) */
     glide_close();
     snd_close();

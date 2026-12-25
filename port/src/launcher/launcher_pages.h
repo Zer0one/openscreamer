@@ -7,7 +7,7 @@
 #include "screamer/s1_menu.h"
 
 void launcher_texts(void);
-int  launcher_open(int *page, int sel[]);
+void launcher_open(int *page, int sel[]);
 int  launcher_is_page(int page);
 const s1_menu_item *launcher_items(int page, int *n);
 int  launcher_values_turn(int page);

@@ -10,24 +10,27 @@
 
 #include "engine/content_profile.h"
 #include "engine/engine.h"
+#include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "launcher/launcher_engine.h"
 #include "screamer/s1_engine.h"
 #include "screamer2/s2_engine.h"
 #include "screamerrally/sr_engine.h"
 
-/* The games as the host knows them: by a table of entries each (engine/engine.h).  The
-   chooser's pages are shown by Screamer's menu, so they are behind Screamer's. */
+/* The games as the host knows them: by a table of entries each (engine/engine.h), and the
+   launcher, whose pages choose among them, by one more. */
 static const os_engine *engine_of(int game)
 {
-    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine : &s1_engine;
+    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine
+         : game == OS_GAME_SCREAMER ? &s1_engine : &launcher_engine;
 }
 
 /*
  * THE PROGRAM.  One start: the directories, the developer switch.  Then one loop, the only one
  * that shows pictures: the game in hand goes on by a picture (the contract's frame), and the
- * host shows it.  When a game says another one is to be played -- the chooser a game, a game
- * the chooser -- it is stopped and the other one started; when it says it is over, it is
+ * host shows it.  When an engine says another one's turn has come -- the launcher a game, a game
+ * the launcher -- it is stopped and the other one started; when it says it is over, it is
  * stopped and the program ends.
  *
  *   openscreamer [-d] [-data DIR] [-home DIR]            the game
@@ -45,7 +48,7 @@ int main(int argc, char **argv)
     int every = 0, times = 0, shown = 0;
     if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &every, &times);
 
-    const os_engine *engine = engine_of(os_game());
+    const os_engine *engine = engine_of(os_flow_due());
     os_start how = { os_argc(), os_argv() };
     os_instance *game = engine->start(&how);
     const os_frame_in in = { 0, 1 };            /* (the time is still asked by the loops themselves: engine.h) */
@@ -62,7 +65,7 @@ int main(int argc, char **argv)
         if (out.next == OS_FRAME_ON) {
             if (times <= 0 || every <= 0 || ++shown < every) continue;
             times--; shown = 0;
-            out.next = OS_FRAME_GAME; out.game = os_game();         /* the same game again */
+            out.next = OS_FRAME_GAME; out.game = engine->game;      /* the same one again */
         }
         engine->stop(game);
         if (out.next == OS_FRAME_END) break;

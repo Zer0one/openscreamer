@@ -211,9 +211,16 @@ Where the plan above was wrong or said too little, and is corrected by this:
   reader, prints its findings and ends the process. It is not an entry of the table yet. The lists
   belong to the engines as data, and the check must stop ending the process first: a
   [roadmap row](../ROADMAP.md).
-- **The launcher is not an engine yet.** Its pages are shown by Screamer's menu loop (3.4),
-  so the hand-over to another game comes out of Screamer's engine. It gets a table of its own with
-  its own loop (roadmap, "Launcher: a loop of its own").
+- **The launcher is an engine of its own** since 25 December 2026 (`launcher/launcher_engine.c`):
+  a fourth table, number 0, that only the standalone host links. The host begins with it when more
+  than one game is found and none was asked for (`os_flow_due`), and a game that ends by naming it
+  comes back to it; it ends by naming the game chosen. It looks and sounds as before because it
+  borrows Screamer's room of letters, fonts, song and sounds as a service
+  (`screamer/s1_menu_scene.h`, the files of Screamer's menu), so it still needs Screamer's files:
+  a launcher with a picture of its own is a separate decision. Its loop is written as a step
+  already (one picture a call, its state in a structure), behind a three-line loop until A5 takes
+  the bridge away. Screamer's menu no longer knows the launcher's pages, and its keys no longer
+  act on them: a cheat word typed there is not Screamer's any more.
 - **Stop does not yet forget what a game keeps for itself** between its parts in the program's
   kept memory (Rally's menu state, Screamer 2's menu, race and replay records, the options a menu
   left for its race). Today a game left for the launcher and chosen again finds them, and that
@@ -413,10 +420,9 @@ shown), `OS_GAME_CHOSEN` (the launcher's page has been left), `OS_CYCLE_AT` (a t
 The putting back of the program's data between menu and race stays in any case until an engine's
 state is an instance (A6).
 
-Still open in A4: that passage, the Content entry (the check of a game's files is still in
-`host/port.c`; it answers now instead of ending the process, and only the start ends on it),
-the launcher as an engine, and the sound device opened by the host instead of by the game's
-first sound.
+Still open in A4: the Content entry (the check of a game's files is still in
+`host/port.c`; it answers now instead of ending the process, and only the start ends on it)
+and the sound device opened by the host instead of by the game's first sound.
 
 **Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
 reference set and the twenty stops and starts of each game, from the menu and from a race,
@@ -482,9 +488,10 @@ divided `session`'s race loop by game: `main.c` keeps `main` and a `session` tha
 hand. Each game has `<game>_engine.c` (its parts: a menu or a race) and `<game>_race_order.c` (what a menu tells
 a race, since the last part of A4), and Screamer and Screamer 2 have
 `<game>_race_setup.c` (a race made ready) and the race's flow in `<game>_race.c`; Rally's flow was in `sr_race.c`
-already. Two places still know more than one game: `common/draw_frame.c` calls the scene walk of the running
-game, and Screamer's menu loop shows the launcher's pages. What those pages say and do is in
-`launcher/launcher_pages.c` and `launcher_controls.c`; the loop, the room of letters, the music and the keys are Screamer's menu's.
+already. One place still knows more than one game: `common/draw_frame.c` calls the scene walk of the running
+game. Until 25 December 2026 Screamer's menu loop also showed the launcher's pages; they have a loop of their own
+since (`launcher/launcher_engine.c`, 3.2), which borrows the room of letters, the music and the sounds from Screamer's menu.
+What the pages say and do is in `launcher/launcher_pages.c` and `launcher_controls.c`.
 
 A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
 the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
@@ -547,7 +554,7 @@ Done for the three games. Old names lead to new ones in [FILE_NAMES.md](FILE_NAM
   to `screamer/`; the 15 calls of a step become one step function, with sound and rumble taken
   out of it as its results; the globals become the instance. Large, and to be done last, when
   the other two have shown the pattern.
-- **Launcher.** Separated from Screamer's `menu_run`. Medium.
+- **Launcher.** Separated from Screamer's `menu_run`. Medium. Done on 25 December 2026 (3.2).
 
 ### 3.6 What a MiSTer host needs
 

@@ -90,11 +90,18 @@ void s1_ms_begin(const uint8_t *bg)
     g_vh = FB_H; g_cy = (float)FB_H * 0.5f;
 }
 
-void s1_ms_load(const s1_car_spec *specs, int nspec)
+/* the cube alone: what the pages of letters need, the launcher's among them */
+void s1_ms_load_letters(void)
+{
+    if (g_ms_cube_ok) return;
+    g_ms_cube_ok = mesh_load(&g_ms_cube, "build/dec/MENU/ALETTER.3DX") == 0;
+}
+
+void s1_ms_load(void)
 {
     if (g_ms_ready) return;
     g_ms_ready = 1;
-    g_ms_cube_ok = mesh_load(&g_ms_cube, "build/dec/MENU/ALETTER.3DX") == 0;
+    s1_ms_load_letters();
     for (int i = 0; i < 7; i++) {
         char file[64];
         snprintf(file, sizeof file, "build/dec/MENU/AAUTO%02d.3DX", i);
@@ -105,7 +112,6 @@ void s1_ms_load(const s1_car_spec *specs, int nspec)
         snprintf(file, sizeof file, "build/dec/MENU/AMAP%d.3DX", i + 1);
         g_ms_map_ok[i] = mesh_load(&g_ms_map[i], file) == 0;
     }
-    (void)specs; (void)nspec;
 }
 
 /* ---- the letters of a page: 0x2af30 lays a line out ---- */

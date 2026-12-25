@@ -72,21 +72,25 @@ typedef enum {
 typedef enum {
     OS_FRAME_ON,                /* call frame again */
     OS_FRAME_END,               /* the game is over: stop it, and the program ends with `code` */
-    OS_FRAME_GAME               /* another game is to be played: stop this one and start the engine of `game` */
+    OS_FRAME_GAME               /* another engine's turn: stop this one and start the engine of `game` */
 } os_frame_next;
+
+/* The launcher -- the pages that choose the game where more than one is there -- is an engine
+   like a game's and has a number beside theirs (OS_GAME_* of engine/content_profile.h, 1 to 3). */
+enum { OS_ENGINE_LAUNCHER = 0 };
 
 typedef struct {
     int           picture;      /* 1: a picture was handed over (host_picture_put) and waits to be shown */
     os_place      place;
     os_frame_next next;
-    int           game;         /* OS_FRAME_GAME: which, OS_GAME_* of engine/content_profile.h */
+    int           game;         /* OS_FRAME_GAME: which, OS_GAME_* of engine/content_profile.h or OS_ENGINE_LAUNCHER */
     int           code;         /* OS_FRAME_END: 0 or what went wrong, as a program ends */
 } os_frame_out;
 
 /* ---- the entries ---- */
 
 typedef struct os_engine {
-    int         game;           /* OS_GAME_* */
+    int         game;           /* OS_GAME_*, or OS_ENGINE_LAUNCHER */
     const char *name;
 
     /* NULL: it could not be started (what is missing was printed). */

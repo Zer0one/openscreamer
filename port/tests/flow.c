@@ -30,6 +30,7 @@ void os_next_done(void) { g_next = 0; }
 void os_next(int argc, const char *a1, const char *a2) { (void)a1; (void)a2; g_next = 1; g_next_argc = argc; }
 void os_state_restore(void) { g_restored++; }
 int  os_both_games(void) { return 1; }
+int  launcher_due(void) { return 0; }
 int  os_select_game(int g) { if (g_usable) g_game = g; return g_usable; }
 void os_select_renderer(int renderer, int highcolor) { (void)renderer; (void)highcolor; }
 const char *os_getenv(const char *name) { return strcmp(name, "OS_GAME_CHOSEN") ? NULL : "1"; }

@@ -1,8 +1,8 @@
 /*
  * launcher_pages.c - the launcher's pages: the choice of the game, its options, and the controls
- * (launcher_controls.c).  The port's own.  They are shown by Screamer's menu (screamer/s1_menu.c)
- * as more pages of its own, in its room of letters and with its keys: the menu asks here what they say, where they
- * stand and what a choice on them does.
+ * (launcher_controls.c).  The port's own.  Their loop is launcher_engine.c, which shows them in the
+ * room of letters of Screamer's menu: it asks here what they say, where they stand and what a
+ * choice on them does.
  */
 
 #include "common/maths.h"
@@ -34,14 +34,11 @@ void launcher_texts(void)
     launcher_settings_load();launcher_options_text();
 }
 
-/* 1: the menu opens on the launcher -- more than one game found and none chosen yet -- with
-   its page in *page and the lines lit in sel[] */
-int launcher_open(int *page, int sel[])
+/* the page the launcher opens on, in *page, and the lines lit in sel[] */
+void launcher_open(int *page, int sel[])
 {
-    if (!(os_both_games() && !getenv("OS_GAME_CHOSEN"))) return 0;
     *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?LAUNCH_ROW_BACKEND:0;
     unsetenv("OS_BACKEND_FOCUS");
-    return 1;
 }
 
 int launcher_is_page(int page)

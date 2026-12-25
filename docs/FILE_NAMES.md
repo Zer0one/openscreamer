@@ -202,7 +202,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamer/s1_engine.c`, `.h` | Screamer's entries for a host (since A4), and its parts, one after another: the intro or the menu, or a race on the track of the command line. |
 | `screamer/s1_hud.c`, `.h` | Screamer's race screen. |
 | `screamer/s1_hud_cockpit.c`, `.h` | Screamer's dashboard and the cockpit picture. |
-| `screamer/s1_menu.c`, `.h` | Screamer's menu. Its loop also shows the launcher's pages (`launcher/launcher_pages.c`). |
+| `screamer/s1_menu.c`, `.h` | Screamer's menu. The launcher's pages had their place in its loop until 25 December 2026 (`launcher/launcher_engine.c` since). |
 | `screamer/s1_menu_intro.c`, `.h` | Screamer's introduction race with its credits. |
 | `screamer/s1_menu_records.c`, `.h` | The pages with lists. Records, the name, the championship's standings. |
 | `screamer/s1_menu_scene.c`, `.h` | The three-dimensional room of Screamer's menu, its letters made of cubes. |
@@ -240,7 +240,8 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamerrally/sr_draw_world.c`, `.h` | Rally's walk through the scene, and Screamer 2's in software (the same engine, NOTES2 S2-13). Its order, its visibility, its projection of a polygon. |
 | `screamerrally/sr_engine.c`, `.h` | Rally's parts, one after another: the memory check and the race tables, then the menu or a race. |
 | `screamerrally/sr_hud.c`, `.h` | Rally's race screen: its instruments, times, positions and end lists (out of `sr_draw_effects.h`). |
-| `launcher/launcher_pages.c`, `.h` | The launcher's pages, the choice of the game and its options: their lines, where they stand, a click, the options changed, the game begun. Shown by Screamer's menu loop. |
+| `launcher/launcher_pages.c`, `.h` | The launcher's pages, the choice of the game and its options: their lines, where they stand, a click, the options changed, the game begun. |
+| `launcher/launcher_engine.c`, `.h` | The launcher as an engine behind the contract: its loop, a picture a turn, in the room of letters it borrows from Screamer's menu. |
 | `launcher/launcher_controls.c`, `.h` | The launcher's CONTROLS page: the two players' keys and controller inputs, the choice of a controller, the words under the page. |
 | `host/control_choice.c`, `.h` | What was chosen there: the table, the change of places, whose controller is whose, the file `launcher.controls`. No SDL. |
 | `launcher/launcher_settings.c`, `.h` | The launcher's choices. Game, edition, renderer and picture size, the picture's two turns, and their file. |
