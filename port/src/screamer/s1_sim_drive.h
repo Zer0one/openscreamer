@@ -97,6 +97,9 @@ typedef struct {
 #define S1_DRIVE_DT 0.02f
 
 int   s1_cars_dtr_load(s1_car_spec *out, int max, const char *path);
+/* a corner's or a wheel's place, and the push off a wall, in whole units */
+void  s1_drive_corner(const s1_car_state *c, float x, float z, float angle, float at[2]);
+void  s1_drive_wall_push(float from_x, float from_y, float wall_angle, float across, float push[2]);
 void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, float axle_rear);
 void  s1_drive_step(s1_car_state *c, const s1_drive_input *in);
 /* the car ran into something whose face lies `angle` radians off its heading */

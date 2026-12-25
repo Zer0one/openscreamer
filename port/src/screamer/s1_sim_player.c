@@ -299,12 +299,12 @@ void s1_player_reset(const path *r, int sample)
     s1_car_spec keep = g_pc.spec;
     float wb = g_pc.wheelbase, rear = g_pc.axle_rear;
     s1_drive_init(&g_pc, &keep, wb, rear);
-    g_pc.x = r->p[i][0];
-    g_pc.y = r->p[i][1];
+    g_pc.x = (float)(int)r->p[i][0];                 /* (whole units: s1_sim_drive.c) */
+    g_pc.y = (float)(int)r->p[i][1];
     g_pc.yaw = atan2f(r->p[j][0] - r->p[i][0], -(r->p[j][1] - r->p[i][1]));
     const scene_dir *d = nearest_dir(g_pc.x, g_pc.y);
     if (d) {
-        g_pc.x = d->x; g_pc.y = d->y;
+        g_pc.x = (float)(int)d->x; g_pc.y = (float)(int)d->y;
         /* face the way the lap goes, whichever way the point was authored */
         float fx = sinf(d->angle), fy = -cosf(d->angle);
         float along = fx * sinf(g_pc.yaw) + fy * -cosf(g_pc.yaw);
@@ -398,15 +398,12 @@ void s1_player_car(const path *r, int which)
 static void s1_player_walls(void)
 {
     s1_car_state *c = &g_pc;
-    float fx = sinf(c->yaw), fy = -cosf(c->yaw);      /* forward */
-    float rx = -cosf(c->yaw), ry = -sinf(c->yaw);     /* right */
-    float cr = fabsf(cosf(c->roll)), cp = fabsf(cosf(c->pitch));
     int out[4], any = 0;
     float px[4], py[4], wall_angle = 0.0f;
     for (int k = 0; k < 4; k++) {
-        float lx = g_corner[k][0] * cr, lz = g_corner[k][1] * cp;
-        px[k] = c->x + rx * lx + fx * lz;
-        py[k] = c->y + ry * lx + fy * lz;
+        float at[2];
+        s1_drive_corner(c, -g_corner[k][0], -g_corner[k][1], c->yaw, at);
+        px[k] = at[0]; py[k] = at[1];
         out[k] = !on_track(px[k], py[k]);
         any |= out[k];
     }
@@ -440,8 +437,9 @@ static void s1_player_walls(void)
         float in = g_wall_in[w - g_scene->wall];
         float depth = across * in;            /* >0 = inside the line */
         if (depth >= 30.0f) continue;
-        float push = (30.0f - depth) * in;
-        float qx = push * nx, qy = push * ny;
+        float push[2];
+        s1_drive_wall_push(px[k] - w->x, py[k] - w->y, w->angle, 30.0f * in, push);
+        float qx = push[0], qy = push[1];
         if (fabsf(qx) > fabsf(mx)) { mx = qx; wall_angle = w->angle; }
         if (fabsf(qy) > fabsf(my)) { my = qy; wall_angle = w->angle; }
     }

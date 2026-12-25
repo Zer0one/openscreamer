@@ -892,9 +892,16 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   program's own numbers to the last bit: 0 of 100 and 0 of 200,000 apart, its routines run
   under unicorn (whose sine is this machine's, not a real x87's); in float sums 1 in 6 of
   the table's and from 1 in 25 to 1 in 12 of the easings' were another number. The driving's
-  routines were compared the same way on 25 December 2026 (below). One thing is
-  larger than any rounding: the program keeps the car's place in whole units, cut after every
-  step (`0x16f24`: `0x4b0`, `0x4b8`), the port keeps the fraction.
+  routines were compared the same way on 25 December 2026 (below).
+- **the car's place is in whole units** (25 December 2026; the port kept the fraction until then): the
+  program cuts it, towards zero, after every sum. Three a frame in the movement (`0x16f24`: the step, the
+  shove, the slide), one in a car-to-car push (`0x17adc`); a corner's place (`0x11e74`), a wheel's
+  (`0x11a30`) and the push off a wall (`0x11f98`, `0x16b88`) are whole through the turning routine
+  (`0x2216c`). The port does the same at its fixed 0.02 s, the program's fastest frame; a longer frame
+  is cut less often. At that step the cut costs up to 1.5 % of the way at 60 km/h and 0.4 % at
+  200 km/h, depending on where on the map the car is and which way it goes. Left with their fractions: the
+  circles that decide a contact between cars, and the opponents.
+  Corners, wheels and wall pushes beside the program's routines: 0 of 80,000 apart, 0 of 80,000 twice, 0 of 20,000.
 - **the driving's routines beside the port's** (25 December 2026): each routine of the program, run
   under unicorn, and the port's from the same record, in made-up races of three cars and a one-gear
   row (keys, stick, trigger, slopes, grass, locked wheels, spins, walls, crashes, time out); every
@@ -921,8 +928,7 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
     times the part of the top speed on the side it was turning to (the port eased it to nothing);
   - wall `0x16c90` and spin `0x188a8`: the port's rules were right, the sums were in floats.
   Now 0 of 500,000 runs of each routine are apart (0 of 1,812 for the wall). Left out: the frame a crash
-  starts, which the port begins one frame sooner (`0x18518` finds state 2 in the next one), and the cut to whole
-  units, put into the port's sums for the comparison only.
+  starts, which the port begins one frame sooner (`0x18518` finds state 2 in the next one).
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;

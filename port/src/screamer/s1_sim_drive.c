@@ -78,10 +78,9 @@ static double s1_sqrt0(double x) { return x < 0.0 ? 0.0 : sqrt(x); }   /* 0x22bc
    which the port keeps as it was worked out */
 static double s1_tilt(float a) { return a < 0.0f ? (double)(float)(a + S1_TURN) : (double)a; }
 
-/* The car's place.  The program keeps it in whole units and cuts it after every sum; the port keeps
-   the fraction (ROADMAP: Screamer's whole numbers). */
-#define S1_WHOLE(v) (v)
-static void s1_move(float *place, double by) { *place = (float)(*place + by); }
+/* The car's place on the ground is in whole units: the program cuts it after every sum (0x4d7b4) */
+#define S1_WHOLE(v) ((double)(int)(v))
+static void s1_move(float *place, double by) { *place = (float)S1_WHOLE(*place + by); }
 
 /* per-gear pull, the table at 0x1d84 in the data segment */
 static const float GEAR_PULL[8] = { 0.0f, 5.0f, 3.5f, 2.0f, 0.95f, 0.78f, 0.72f, 0.0f };
@@ -279,12 +278,36 @@ static void s1_pedals(s1_car_state *c, const s1_drive_input *in)
 
 /* ------------------------------------------------------------------ 0x1628c */
 
-/* 0x2216c: a place on the ground turned by an angle (the program cuts it to whole units) */
+/* 0x2216c: a place on the ground turned by an angle, in whole units */
 static void s1_turn_place(double out[2], const double in[2], float angle)
 {
     const float cs = (float)cos(angle), sn = (float)sin(angle);
     const double x = in[1] * sn + in[0] * cs, y = in[1] * cs - in[0] * sn;
     out[0] = S1_WHOLE(x); out[1] = S1_WHOLE(y);
+}
+
+/* 0x11e74, 0x11a30: where a corner or a wheel is: its place in the model (x to the left, z to
+   the tail), drawn in by the lean, turned by `angle` (the heading, and the skid for a wheel) */
+void s1_drive_corner(const s1_car_state *c, float x, float z, float angle, float at[2])
+{
+    const float cr = (float)fabs(cos(s1_tilt(c->roll))), cp = (float)fabs(cos(s1_tilt(c->pitch)));
+    const double in[2] = { S1_WHOLE((double)x * cr), S1_WHOLE((double)z * cp) };
+    double out[2];
+    s1_turn_place(out, in, -angle);
+    at[0] = (float)(c->x + out[0]);
+    at[1] = (float)(c->y + out[1]);
+}
+
+/* 0x11f98: the push that puts a corner `across` units from the wall's line, along its normal */
+void s1_drive_wall_push(float from_x, float from_y, float wall_angle, float across, float push[2])
+{
+    const double from[2] = { from_x, from_y };
+    double in[2], back[2];
+    s1_turn_place(in, from, -wall_angle);
+    in[0] = across;
+    s1_turn_place(back, in, wall_angle);
+    push[0] = (float)(back[0] - from_x);
+    push[1] = (float)(back[1] - from_y);
 }
 
 static void s1_steering(s1_car_state *c, const s1_drive_input *in)

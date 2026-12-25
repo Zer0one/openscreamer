@@ -80,7 +80,7 @@ static void s1_player_hits(s1_opponent *o, float nx, float ny, float pen)
         }
     }
     if (!on_track(o->x - px, o->y - py)) {
-        c->x += px; c->y += py;
+        c->x = (float)(int)(c->x + px); c->y = (float)(int)(c->y + py);      /* 0x17adc: whole units */
         return;
     }
     float fx = sinf(c->yaw), fy = -cosf(c->yaw);
@@ -227,15 +227,15 @@ void s1_player_contact(void)
     float tr = mm->track_half > 0.0f ? mm->track_half : 226.0f;
     float af = mm->axle_front, ar = mm->axle_rear;
     const float lx[4] = { tr, tr, -tr, -tr }, lz[4] = { -af, ar, -af, ar };
-    float cr = fabsf(cosf(c->roll)), cp = fabsf(cosf(c->pitch));
-    float a = c->yaw + c->drift, cs = cosf(a), sn = sinf(a);
+    float a = (float)((double)c->yaw + c->drift);
     float jolted[4];
     if (!g_contact.ready)
         for (int n = 0; n < 4; n++) g_contact.h[n] = c->z;
     c->rough = 0;
     for (int n = 0; n < 4; n++) {
-        float x = lx[n] * cr, z = lz[n] * cp;
-        float wx = c->x + x * cs - z * sn, wy = c->y + x * sn + z * cs;
+        float at[2];
+        s1_drive_corner(c, lx[n], lz[n], a, at);
+        float wx = at[0], wy = at[1];
         float h;
         int rough = 0;
         if (track_under(wx, wy, 1, &h)) {         /* over nothing, a wheel keeps its height */
@@ -254,11 +254,11 @@ void s1_player_contact(void)
        these are what the chase camera follows (+0x4d4, +0x4dc), so the picture
        neither swings with a skid nor shakes on the grass */
     {
-        float cs2 = cosf(c->yaw), sn2 = sinf(c->yaw);
         for (int n = 0; n < 4; n++) {
-            float x = lx[n] * cr, z = lz[n] * cp, h;
+            float at[2], h;
+            s1_drive_corner(c, lx[n], lz[n], c->yaw, at);
             if (!g_contact.ready) g_contact.hc[n] = c->z;
-            if (track_under(c->x + x * cs2 - z * sn2, c->y + x * sn2 + z * cs2, 1, &h))
+            if (track_under(at[0], at[1], 1, &h))
                 g_contact.hc[n] = h;
         }
         g_contact.cam_pitch = atanf((g_contact.hc[2] - g_contact.hc[3]) / (af + ar));
