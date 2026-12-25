@@ -36,6 +36,7 @@ extern int g_ngate, g_gates_done;
 void s1_gates_load(const char *data, int track);
 void s1_markers_load(const char *file);
 float s1_marker_progress(int at, int laps, float x, float y);
+int  s1_marker_holds(const s1_marker *m, float x, float y);
 void s1_markers_reset(void);
 void s1_markers_step(s1_car_state *c);
 

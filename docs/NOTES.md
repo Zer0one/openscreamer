@@ -1074,6 +1074,8 @@ track 1 it is **0 on every straight** and 0.98 / 1.0 / 0.8 / 0.6 at the four ben
 car can only skid where the authors allowed it. A lap counts (`0x19490`) at the finish
 marker once the others have been passed; the port shows lap times in the title bar.
 The `+0x08` float is the opponents' PACE for that stretch — see section 11.
+A car is at a marker by whole distances, and the way to the next one, which decides the running order,
+is the ratio of two whole numbers of 20 units (`0x1820c`, `0x1db84`; since 25 December 2026).
 
 ---
 

@@ -88,13 +88,27 @@ void s1_markers_load(const char *file)
  * The running order (0x20418), the opponents' catch-up and "lapped" all go
  * by this number.
  */
+static float s1_twentieths(double x, double y)
+{
+    x *= 0.05; y *= 0.05;
+    return (float)(int)sqrt(x * x + y * y);
+}
+
 float s1_marker_progress(int at, int laps, float x, float y)
 {
     if (!g_nmark) return 0.0f;
     const s1_marker *a = &g_mark[at], *b = &g_mark[(at + 1) % g_nmark];
-    int span = (int)(sqrtf((b->x - a->x) * (b->x - a->x) + (b->y - a->y) * (b->y - a->y)) * 0.05f);
-    int gone = (int)(sqrtf((x - a->x) * (x - a->x) + (y - a->y) * (y - a->y)) * 0.05f);
-    return (span ? (float)gone / (float)span : 0.0f) + (float)at + (float)(laps * 100);
+    const float span = s1_twentieths((double)b->x - a->x, (double)b->y - a->y);
+    const float gone = s1_twentieths((double)x - a->x, (double)y - a->y);
+    const float part = span ? (float)((double)gone / span) : 0.0f;
+    return (float)((double)(at + laps * 100) + part);
+}
+
+/* is a car at this marker?  (whole units: 0x1820c, 0x1db84) */
+int s1_marker_holds(const s1_marker *m, float x, float y)
+{
+    const double dx = (double)x - m->x, dy = (double)y - m->y;
+    return fabs(dx) < m->radius && fabs(dy) < m->radius && (int)sqrt(dx * dx + dy * dy) <= (int)m->radius;
 }
 
 void s1_markers_reset(void)
@@ -140,9 +154,7 @@ void s1_markers_step(s1_car_state *c)
     for (int k = -1; k <= 1; k++) {
         int i = ((g_mark_at + k) % g_nmark + g_nmark) % g_nmark;
         const s1_marker *m = &g_mark[i];
-        float dx = c->x - m->x, dy = c->y - m->y;
-        if (fabsf(dx) >= m->radius || fabsf(dy) >= m->radius) continue;
-        if (sqrtf(dx * dx + dy * dy) > m->radius) continue;
+        if (!s1_marker_holds(m, c->x, c->y)) continue;
         g_mark_at = i;
         c->surface = m->slip;
         if (i == 0 && !g_clock_on && g_race_on) {             /* the start: clocks on */
