@@ -99,6 +99,10 @@ def play(case, binary, lib, data, folder, fixtures, pick=None):
     kept = case.get('files') or case.get('home') and fixtures / case['home']
     if kept:
         shutil.copytree(kept, home, dirs_exist_ok=True)
+    for name, at, put in case.get('patch', []):
+        with (home / name).open('r+b') as f:
+            f.seek(at)
+            f.write(put)
     lines, length = script_lines(case['script'])
     (folder / 'script.txt').write_text(lines)
     end = case.get('end') or length / 1000 + 1

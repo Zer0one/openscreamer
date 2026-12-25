@@ -53,7 +53,15 @@ typedef struct { s1_drive_input in; float x, y; int reset; } s1_replay_step;
  * difficulty / mode / options; the port's is the same idea in its own format
  * -- the two programs' physics are not step for step the same, so neither
  * could play the other's -- and in its own directory, openscreamer.replays.
+ *
+ * The controls give the same race again only with the driving they were
+ * recorded with.  The mark at the head of the file says which: its number goes
+ * up with every change to what the car, the opponents or the props do, and a
+ * file with another number is not played (the records page says so).
+ *   1  until 25 December 2026    2  the driving by the program's own rules
  */
+#define S1_REPLAY_MARK "OSRPL02"
+typedef enum { S1_REPLAY_NONE, S1_REPLAY_GOOD, S1_REPLAY_OLD } s1_replay_state;
 typedef struct { char magic[8]; int track, reverse, car, laps, diff, cheat, steps; } s1_replay_head;
 
 extern int g_replay, g_replay_seen, g_dialog, g_rpl_n, g_rpl_at;
@@ -63,7 +71,8 @@ extern s1_replay_step *g_rec;
 extern int g_rpl_file;
 
 int s1_replay_write(const char *file, int track);
-int s1_replay_head_read(const char *file, s1_replay_head *h);
+/* what the file is: not there or damaged, one to play, one of another driving */
+s1_replay_state s1_replay_head_read(const char *file, s1_replay_head *h);
 int s1_replay_read(const char *file);
 
 #endif

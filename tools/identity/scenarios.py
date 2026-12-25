@@ -61,6 +61,8 @@ def screamer():
                env=dict(OS_DRIVE_DEMO=13000, OS_NOTIMER=1, OS_RECORDTEST=1, OS_REPLAYCHECK=1))
     yield dict(name='s1-saved-replay', about="that record's replay from the records page", args=low, home='s1-race', short=True,
                script='E..DDDDE..DDDDDE..E..E,,{wait 25}X..X..X,')
+    yield dict(name='s1-old-replay', about='the same file with the mark of an older driving: refused, said on the page', args=low, home='s1-race',
+               patch=[('openscreamer.replays/replay11.rpl', 0, b'OSRPL01')], script='E..DDDDE..DDDDDE..E..E,,,U,E,X..X..X,')
     yield dict(name='s1-lost', about='an arcade race until the time is over, play again?', args=high,
                script=',E..E..E,E..E..E,,{Up:95}D.E..E..E,')
     yield dict(name='s1-championship', about='a league: welcome, race, time over, the standings', args=low, gives='s1-championship',

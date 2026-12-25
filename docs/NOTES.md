@@ -1936,7 +1936,12 @@ header with track / reversed / car / laps / difficulty / option word / steps, th
 steps), written when a 3-lap total enters the records — n = the lowest number no other
 total of that track has, as in `0x2e9bd` — and marked "R" in VIEW RECORDS; ENTER there
 runs it (`OS_REPLAYFILE`), then back to the menu. Robot check: 9201 steps, 0.0 units
-off. Not compatible with the game's `.RPL` (different physics step). The port's
+off. Not compatible with the game's `.RPL` (different physics step). The file begins with a
+mark, `OSRPL` and a number, and the number goes up with every change to the driving, because
+the same controls then give another race: 02 since 25 December 2026. A file with another
+number is not played; the records page says REPLAY OF AN OLDER VERSION (or REPLAY NOT FOUND)
+at the bottom, blinking as the game's NETWORK NOT FOUND. The time stays in the table. A time
+attack's ghost keeps the places, not the controls, and is as good as before. The port's
 BACKSPACE reset is now a flag in the recorded step, so replays with it are right.
 
 Robot laps with the countdown stopped (`OS_CHEAT=4`): track 5 173.6 s / reversed 190.6,

@@ -294,6 +294,7 @@ int s1_menu_run(s1_race_order *order)
             if (!fits) ntyped = 0; \
         } } while (0)
     int net_msg = 0;
+    const char *rpl_msg = NULL;               /* why a record's replay is not played */
     char typed[8] = "", rplfile[128] = "";
     s1_replay_head rplhead;
     int ntyped = 0, cheat_word = kept->menu.there ? kept->menu.cheat : getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0, cheat_diff = 0;
@@ -423,6 +424,8 @@ int s1_menu_run(s1_race_order *order)
                 }
                 memcpy(g_pal, pal_champ, sizeof g_pal);
                 s1_records_draw(bg_champ, rec_track, rec_sel);
+                /* the port's words, said as the game says NETWORK NOT FOUND */
+                if (rpl_msg && (tick * 2 & 0x7f) < 0x48) hud_text_centred(0xbe, rpl_msg, 0, 2);
             }
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
@@ -436,16 +439,20 @@ int s1_menu_run(s1_race_order *order)
                 if (key == OS_KEY_F12) { write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); }
                 if (page == 8) {                 /* 0x283f0, 0x284e0 */
                     CHEAT_KEY(key);
-                    if (key == OS_KEY_UP && rec_sel > 0)   { rec_sel--; snd_play(4); }
-                    if (key == OS_KEY_DOWN && rec_sel < 4) { rec_sel++; snd_play(4); }
-                    if (key == OS_KEY_ESCAPE) { page = 7; snd_play(0); }
+                    if (key == OS_KEY_UP && rec_sel > 0)   { rec_sel--; snd_play(4); rpl_msg = NULL; }
+                    if (key == OS_KEY_DOWN && rec_sel < 4) { rec_sel++; snd_play(4); rpl_msg = NULL; }
+                    if (key == OS_KEY_ESCAPE) { page = 7; snd_play(0); rpl_msg = NULL; }
                     /* 0x291f7: ENTER on a total that kept its replay plays it */
                     if ((key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER) && g_save.t[rec_track].rpl[rec_sel]) {
                         s1_replay_name(rplfile, sizeof rplfile, rec_track + 1, g_save.t[rec_track].rpl[rec_sel]);
-                        if (s1_replay_head_read(rplfile, &rplhead)) {
+                        const s1_replay_state kept_replay = s1_replay_head_read(rplfile, &rplhead);
+                        if (kept_replay == S1_REPLAY_GOOD) {
                             pick[0] = rplhead.track - 1 + (rplhead.reverse ? 6 : 0); pick[1] = rplhead.car;
                             mode = 1; result = 1; snd_play(3);
-                        } else rplfile[0] = 0;
+                        } else {
+                            rpl_msg = kept_replay == S1_REPLAY_OLD ? "REPLAY OF AN OLDER VERSION" : "REPLAY NOT FOUND";
+                            rplfile[0] = 0;
+                        }
                     }
                     continue;
                 }

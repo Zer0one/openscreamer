@@ -25,7 +25,7 @@ int s1_replay_write(const char *file, int track)
     mkdir(os_path("openscreamer.replays"), 0755);
     FILE *f = fopen(file, "wb");
     if (!f) return 0;
-    s1_replay_head h = { "OSRPL01", track, g_reverse, g_spec_now, g_total_laps,
+    s1_replay_head h = { S1_REPLAY_MARK, track, g_reverse, g_spec_now, g_total_laps,
                       s1_race_order_now()->difficulty, g_cheat, g_rpl_n };
     int ok = fwrite(&h, sizeof h, 1, f) == 1 && fwrite(g_rec, sizeof *g_rec, (size_t)g_rpl_n, f) == (size_t)g_rpl_n;
     fclose(f);
@@ -33,20 +33,21 @@ int s1_replay_write(const char *file, int track)
     return ok;
 }
 
-int s1_replay_head_read(const char *file, s1_replay_head *h)
+s1_replay_state s1_replay_head_read(const char *file, s1_replay_head *h)
 {
     FILE *f = fopen(file, "rb");
-    if (!f) return 0;
-    int ok = fread(h, sizeof *h, 1, f) == 1 && !memcmp(h->magic, "OSRPL01", 8)
-             && h->steps > 0 && h->steps <= S1_REPLAY_MAX && h->track >= 1 && h->track <= 6;
+    if (!f) return S1_REPLAY_NONE;
+    int ok = fread(h, sizeof *h, 1, f) == 1;
     fclose(f);
-    return ok;
+    if (!ok || memcmp(h->magic, S1_REPLAY_MARK, 5)) return S1_REPLAY_NONE;
+    if (memcmp(h->magic, S1_REPLAY_MARK, 8)) return S1_REPLAY_OLD;
+    return h->steps > 0 && h->steps <= S1_REPLAY_MAX && h->track >= 1 && h->track <= 6 ? S1_REPLAY_GOOD : S1_REPLAY_NONE;
 }
 
 int s1_replay_read(const char *file)
 {
     s1_replay_head h;
-    if (!s1_replay_head_read(file, &h)) return 0;
+    if (s1_replay_head_read(file, &h) != S1_REPLAY_GOOD) return 0;
     FILE *f = fopen(file, "rb");
     if (!f) return 0;
     if (!g_rec) g_rec = calloc(S1_REPLAY_MAX, sizeof *g_rec);
