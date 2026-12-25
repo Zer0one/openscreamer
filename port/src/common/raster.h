@@ -111,6 +111,7 @@ void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_
 void glide_fail(const char *why);
 void glide_prepare_target(void);
 void raster_flush(void);
+void raster_end(void);                  /* the second thread, if there is one, returns and is gone */
 void raster_list(const tri_job *j);
 void draw_poly(float w[][3], float uv[][2], int n, const material *m, int id);
 

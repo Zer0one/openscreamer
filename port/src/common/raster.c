@@ -3,8 +3,8 @@
  * it, the depth rules, the see-through table, and the hand-over to the 3Dfx interface.
  */
 
-#include <SDL.h>
 #include "common/maths.h"
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,6 +14,7 @@
 #include "engine/render_format.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/thread.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
 #include "common/glide/render_3dfx.h"
@@ -554,17 +555,28 @@ int g_lanes = 4;                          /* how many are in use: OS_LANES (2, 3
 static const unsigned char g_lane_rows[9][8] = { {0}, {0xff}, {0x55, 0xaa}, {0x49, 0x92, 0x24}, {0x11, 0x22, 0x44, 0x88}, {0}, {0}, {0}, {1, 2, 4, 8, 16, 32, 64, 128} };
 #define ROWS_ALL 0xff
 
-/* the thread that fills with this one, by SDL (raster.h: LANES) */
+/* a loop that waits for the other thread a few instructions long says so to the processor */
+#if defined(__aarch64__) || defined(__arm__)
+#define cpu_pause() __asm__ __volatile__("yield")
+#elif defined(__i386__) || defined(__x86_64__)
+#define cpu_pause() __builtin_ia32_pause()
+#else
+#define cpu_pause() ((void)0)
+#endif
+
+/* the thread that fills with this one (raster.h: LANES).  The thread and the two signals are the
+   host's (host/thread.h); what the two threads read of each other are the language's own numbers */
 typedef struct {
-    SDL_sem *wake, *done;
+    host_signal *wake, *done;
     const tri_job *list;
-    SDL_atomic_t listed, closed, busy, at[LANES];
-    SDL_SpinLock lane[LANES];
-    SDL_Thread *thread;
+    atomic_int listed, closed, busy, at[LANES];
+    atomic_flag lane[LANES];
+    atomic_int ending;                  /* raster_end: the thread is to return */
+    host_thread *thread;
     /* before any filling, the helper paints the backdrop and clears the
        depths (it has nothing else to do while the first triangles are being
        worked out): 1 = asked for, 2 = done */
-    SDL_atomic_t before;
+    atomic_int before;
     float yaw, pitch, roll, focal_x, focal_y;
     const sky *backdrop;
 } tri_helper;
@@ -595,10 +607,10 @@ void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x
  */
 static int lane_work(tri_helper *h, int most)
 {
-    const int n = SDL_AtomicGet(&h->listed);
+    const int n = atomic_load(&h->listed);
     int least = n;
     for (int k = 0; k < g_lanes; k++) {
-        const int at = SDL_AtomicGet(&h->at[k]);
+        const int at = atomic_load(&h->at[k]);
         if (at < least) least = at;
     }
     if (least >= n) return 0;
@@ -606,11 +618,11 @@ static int lane_work(tri_helper *h, int most)
         int got[LANES], ngot = 0, from = -1;
         unsigned rows = 0;
         for (int k = 0; k < g_lanes && ngot < most; k++) {
-            const int at = SDL_AtomicGet(&h->at[k]);
+            const int at = atomic_load(&h->at[k]);
             if (at >= n || (pass == 0 ? at != least : (from >= 0 && at != from))) continue;
-            if (!SDL_AtomicTryLock(&h->lane[k])) continue;
-            const int now = SDL_AtomicGet(&h->at[k]);    /* (it may have moved before the lock was had) */
-            if (now >= n || (from >= 0 ? now != from : (pass == 0 && now != least))) { SDL_AtomicUnlock(&h->lane[k]); continue; }
+            if (atomic_flag_test_and_set(&h->lane[k])) continue;
+            const int now = atomic_load(&h->at[k]);    /* (it may have moved before the lock was had) */
+            if (now >= n || (from >= 0 ? now != from : (pass == 0 && now != least))) { atomic_flag_clear(&h->lane[k]); continue; }
             from = now;
             got[ngot++] = k;
             rows |= g_lane_rows[g_lanes][k];
@@ -619,7 +631,7 @@ static int lane_work(tri_helper *h, int most)
         const int some = 8;                              /* (short turns: when the other thread comes for lanes it does not wait long) */
         const int to = from + some < n ? from + some : n;
         for (int i = from; i < to; i++) raster_job(&h->list[i], (int)rows);
-        for (int k = 0; k < ngot; k++) { SDL_AtomicSet(&h->at[got[k]], to); SDL_AtomicUnlock(&h->lane[got[k]]); }
+        for (int k = 0; k < ngot; k++) { atomic_store(&h->at[got[k]], to); atomic_flag_clear(&h->lane[got[k]]); }
         return 1;
     }
     return 0;
@@ -627,9 +639,9 @@ static int lane_work(tri_helper *h, int most)
 
 static int lanes_done(tri_helper *h)
 {
-    const int n = SDL_AtomicGet(&h->listed);
-    if (!SDL_AtomicGet(&h->closed)) return 0;
-    for (int k = 0; k < g_lanes; k++) if (SDL_AtomicGet(&h->at[k]) < n) return 0;
+    const int n = atomic_load(&h->listed);
+    if (!atomic_load(&h->closed)) return 0;
+    for (int k = 0; k < g_lanes; k++) if (atomic_load(&h->at[k]) < n) return 0;
     return 1;
 }
 
@@ -637,40 +649,66 @@ static int tri_helper_run(void *arg)
 {
     tri_helper *h = arg;
     for (;;) {
-        SDL_SemWait(h->wake);
-        if (!SDL_AtomicGet(&h->busy)) continue;
-        if (SDL_AtomicGet(&h->before) == 1) {
+        host_signal_wait(h->wake);
+        if (atomic_load(&h->ending)) return 0;
+        if (!atomic_load(&h->busy)) continue;
+        if (atomic_load(&h->before) == 1) {
             frame_clear(h->yaw, h->pitch, h->roll, h->backdrop, h->focal_x, h->focal_y);
-            SDL_AtomicSet(&h->before, 2);
+            atomic_store(&h->before, 2);
         }
         for (;;) {
-            if (lane_work(h, SDL_AtomicGet(&h->closed) ? (g_lanes + 1) / 2 : g_lanes)) continue;
+            if (lane_work(h, atomic_load(&h->closed) ? (g_lanes + 1) / 2 : g_lanes)) continue;
             if (lanes_done(h)) break;
-            if (SDL_AtomicGet(&h->closed)) SDL_CPUPauseInstruction();      /* the other thread is at the last of it */
-            else SDL_SemWait(h->wake);                                     /* more will be listed */
+            if (atomic_load(&h->closed)) cpu_pause();      /* the other thread is at the last of it */
+            else host_signal_wait(h->wake);                                     /* more will be listed */
         }
-        SDL_AtomicSet(&h->busy, 0);
-        SDL_SemPost(h->done);
+        atomic_store(&h->busy, 0);
+        host_signal_post(h->done);
     }
     return 0;
 }
 
+static tri_helper *g_helper;                             /* (put back with a part's statics; found again in the slot) */
+
+static void tri_helper_free(tri_helper *h)
+{
+    if (h->wake) host_signal_free(h->wake);
+    if (h->done) host_signal_free(h->done);
+    (free)(h);
+}
+
 static tri_helper *tri_helper_get(void)
 {
-    static tri_helper *known;                            /* (put back with a part's statics; found again in the slot) */
     if (os_renderer()) return NULL;
-    if (known) return known;
-    tri_helper *h = known = os_slot(3);
+    if (g_helper) return g_helper;
+    tri_helper *h = g_helper = os_slot(3);
     if (!h && !getenv("OS_ONETHREAD")) {
-        h = SDL_calloc(1, sizeof *h);                    /* (SDL's: not the port's memory, which a change of part frees) */
-        h->wake = SDL_CreateSemaphore(0);
-        h->done = SDL_CreateSemaphore(0);
-        h->thread = SDL_CreateThread(tri_helper_run, "filler", h);
-        if (!h->wake || !h->done || !h->thread) { SDL_free(h); h = NULL; setenv("OS_ONETHREAD", "1", 1); }
+        h = os_keep_calloc(1, sizeof *h);                /* (kept: not the port's memory, which a change of part frees) */
+        if (h) {
+            for (int k = 0; k < LANES; k++) atomic_flag_clear(&h->lane[k]);
+            h->wake = host_signal_new();
+            h->done = host_signal_new();
+            if (h->wake && h->done) h->thread = host_thread_start(tri_helper_run, "filler", h);
+        }
+        if (!h || !h->thread) { if (h) tri_helper_free(h); h = NULL; setenv("OS_ONETHREAD", "1", 1); }
         os_slot_set(3, h);
-        known = h;
+        g_helper = h;
     }
     return h;
+}
+
+/* The program is ending, or a host lets the engines go: the second thread returns and is gone.
+   Between two scenes only -- it is asleep then -- and a scene after it starts another. */
+void raster_end(void)
+{
+    tri_helper *h = os_slot(3);
+    if (!h) return;
+    atomic_store(&h->ending, 1);
+    host_signal_post(h->wake);
+    host_thread_join(h->thread);
+    tri_helper_free(h);
+    os_slot_set(3, NULL);
+    g_helper = NULL;
 }
 
 /* a scene begins: the backdrop and the cleared depths, by the helper if there is one while the
@@ -678,17 +716,17 @@ static tri_helper *tri_helper_get(void)
 void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y)
 {
     tri_helper *h = tri_helper_get();
-    if (h && !SDL_AtomicGet(&h->busy)) {
+    if (h && !atomic_load(&h->busy)) {
         sky_ready(s);
         h->yaw = yaw; h->pitch = pitch; h->roll = roll;
         h->focal_x = focal_x; h->focal_y = focal_y; h->backdrop = s;
         h->list = g_tri;
-        SDL_AtomicSet(&h->listed, 0);
-        SDL_AtomicSet(&h->closed, 0);
-        for (int k = 0; k < LANES; k++) SDL_AtomicSet(&h->at[k], 0);
-        SDL_AtomicSet(&h->before, 1);
-        SDL_AtomicSet(&h->busy, 1);
-        SDL_SemPost(h->wake);
+        atomic_store(&h->listed, 0);
+        atomic_store(&h->closed, 0);
+        for (int k = 0; k < LANES; k++) atomic_store(&h->at[k], 0);
+        atomic_store(&h->before, 1);
+        atomic_store(&h->busy, 1);
+        host_signal_post(h->wake);
     } else
         frame_clear(yaw, pitch, roll, s, focal_x, focal_y);
 }
@@ -801,14 +839,14 @@ void raster_flush(void)
         g_tri_n = 0;
         return;
     }
-    if (!SDL_AtomicGet(&h->busy)) return;                /* nothing was listed, nothing asked for */
-    SDL_AtomicSet(&h->listed, g_tri_n);
-    SDL_AtomicSet(&h->closed, 1);
-    SDL_SemPost(h->wake);
-    while (SDL_AtomicGet(&h->before) == 1) SDL_CPUPauseInstruction();
+    if (!atomic_load(&h->busy)) return;                /* nothing was listed, nothing asked for */
+    atomic_store(&h->listed, g_tri_n);
+    atomic_store(&h->closed, 1);
+    host_signal_post(h->wake);
+    while (atomic_load(&h->before) == 1) cpu_pause();
     while (!lanes_done(h))
-        if (!lane_work(h, (g_lanes + 1) / 2)) SDL_CPUPauseInstruction();
-    SDL_SemWait(h->done);
+        if (!lane_work(h, (g_lanes + 1) / 2)) cpu_pause();
+    host_signal_wait(h->done);
     g_tri_n = 0;
 }
 
@@ -825,18 +863,18 @@ void raster_list(const tri_job *j)
     g_tri[g_tri_n++] = *j;
     tri_helper *h = tri_helper_get();
     if (!h) return;
-    if (!SDL_AtomicGet(&h->busy)) {                      /* the first of a list: the helper starts */
+    if (!atomic_load(&h->busy)) {                      /* the first of a list: the helper starts */
         h->list = g_tri;
-        SDL_AtomicSet(&h->listed, 0);
-        SDL_AtomicSet(&h->closed, 0);
-        for (int k = 0; k < LANES; k++) SDL_AtomicSet(&h->at[k], 0);
-        SDL_AtomicSet(&h->before, 0);
-        SDL_AtomicSet(&h->busy, 1);
-        SDL_SemPost(h->wake);
+        atomic_store(&h->listed, 0);
+        atomic_store(&h->closed, 0);
+        for (int k = 0; k < LANES; k++) atomic_store(&h->at[k], 0);
+        atomic_store(&h->before, 0);
+        atomic_store(&h->busy, 1);
+        host_signal_post(h->wake);
     }
     if ((g_tri_n & 31) == 0) {                           /* and is told of more every 32 */
-        SDL_AtomicSet(&h->listed, g_tri_n);
-        SDL_SemPost(h->wake);
+        atomic_store(&h->listed, g_tri_n);
+        host_signal_post(h->wake);
     }
 }
 

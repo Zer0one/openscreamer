@@ -29,6 +29,7 @@ set(OS_SOURCES
   src/host/log.c
   src/host/sdl/clock.c
   src/host/sdl/sound.c
+  src/host/sdl/thread.c
   src/host/sdl/window.c
   src/host/settings.c
   src/common/picture.c

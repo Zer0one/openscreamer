@@ -313,7 +313,7 @@ What still names SDL outside `host/sdl/`, and what waits for it:
 
 | Where | What | When |
 | --- | --- | --- |
-| `common/raster.c` | The second thread that fills triangles: a thread, semaphores, atomic numbers. Private to the file; `OS_ONETHREAD` does without it | A thread service of the host, or none, when a host needs it (A4) |
+| `common/raster.c` | The second thread that fills triangles. Since 25 December 2026 the thread and the two signals it sleeps on are the host's (`host/thread.h`; SDL's answer in `host/sdl/thread.c`), the numbers the two threads share are the language's (`<stdatomic.h>`), and `raster_end` lets the thread return. `OS_ONETHREAD` does without it | Done: no SDL is named outside `host/sdl/` and `main.c` |
 | `main.c` | `SDL_main.h`: on Windows the program starts in SDL. `main.c` is the SDL host's own file since it holds the one loop | With the second host: it moves to `host/sdl/` |
 
 **The one loop, since the second step of A4** (24 December 2026). `main()` starts the games, then

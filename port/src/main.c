@@ -13,6 +13,7 @@
 #include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "common/raster.h"
 #include "host/sound.h"
 #include "launcher/launcher_engine.h"
 #include "screamer/s1_engine.h"
@@ -94,5 +95,6 @@ int main(int argc, char **argv)
         game = engine->start(&how);
         *g_hand = (in_hand){ engine, game };
     }
+    raster_end();
     return out.code;
 }
