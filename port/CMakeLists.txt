@@ -117,6 +117,7 @@ set(OS_SOURCES
   src/engine/options.c
   src/engine/coroutine.c
   src/engine/flow.c
+  src/engine/state.c
   src/host/control_choice.c
   src/host/controls.c
   src/host/sdl/controls.c
@@ -312,6 +313,9 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_coroutine_test tests/coroutine.c src/engine/coroutine.c)
   target_include_directories(os_coroutine_test PRIVATE src)
   add_test(NAME coroutine COMMAND os_coroutine_test)
+  add_executable(os_state_test tests/state.c src/engine/state.c)
+  target_include_directories(os_state_test PRIVATE src)
+  add_test(NAME state COMMAND os_state_test)
   add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/coroutine.c)
   target_include_directories(os_flow_test PRIVATE src)
   add_test(NAME flow COMMAND os_flow_test)
