@@ -37,6 +37,7 @@ typedef struct {
        the body's own nose-up and lean on its springs (+0xc18, +0xc20) and lift (+0x4f4),
        each wheel's turning (wheel +0x10) and how far its spring is pushed in (wheel +0x48) */
     float steer_shown, body_pitch, body_roll, wheel_spin[4];
+    float wheel_at[4][3];                    /* where its axle is on the car (wheel +0x38, +0x3c, +0x40) */
     int   body_lift, wheel_in[4];
     /* which blocks of the car's model those are (0x2f519 finds them by name, 0x4bc03): the
        body's four (fauto, rauto, a third, MV_mauto: car +0x1f8 +0x200 +0x208 +0xbf4) and each

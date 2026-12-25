@@ -690,8 +690,8 @@ port draws from it (`s2_car_state`, `car_pose.per_wheel`, `s2_race_show`):
   table of routines is at `0x75ef0` (`call [type + 0x75ef0]` at `0x7770a`, `[type + 0x75ef4]`
   at `0x7784a`): 208 is set up as a textured face (`0xc90a8`, like 16 and 64) and its row
   ends in the pair 224's does (`0xc73fc`, `0xc7310`) — texels are STRENGTHS looked up
-  through the SMG table, which is what the port's 224 does; the port reads 208 as 224.
-  (Not read to the end: where the second pair of a row is called from.)
+  through the SMG table, which is what the port's 224 does; the port read 208 as 224 until
+  S2-13 (still so in 3Dfx). The second pair is the span with the night's and the fog's tables.
 - **`MAPn.SMG` is 48 rows** here, two ramps: rows 0–31 and rows 32–47, each from "as it is"
   to darkest. The shadow's texels are 32 (edge) … 41 (middle); the smokes' (materials 112,
   144, six frames each) 0…31 and 48….
@@ -2872,3 +2872,57 @@ second controller's START, BACK, X and Y do nothing (the host's rule, Rally's Ba
 first player's works the menus).
 Tests: `OS_S2GAME=64` starts such a race with no menu (the second player's car the next team's),
 `OS_S2ROBOT` gives both cars to the game's driver, `OS_S2VIEWLOG=1` prints the view keys.
+
+## S2-13. The software race picture is drawn by Rally's software engine — 2026-12-25
+
+The routines that draw a race in STARTL, STARTH, START65L and START65H are, instruction for
+instruction, the ones in Rally's four software programs (compared with the addresses masked). So
+the race picture of the four software editions goes through the port's Rally software path
+(`s2_draws_as_dos()`), no longer through the depth buffer. Rules, opponents, replays and the 3Dfx
+edition are untouched. The picture sizes the originals do not have (`OS_TALL`, `OS_WIDE`) keep the
+older way with its depth test.
+
+- **Numbers.** The camera's and the models' angles are cut to 2048ths of a turn (`0x12bd8`,
+  `0x16878`), the matrices have 14 bits, a corner's place on the screen is a whole pixel, the
+  middle is column 159. Textures are drawn in columns without perspective: they wave near the
+  camera, as in DOS.
+- **Order.** No depth test: far to near by object, block and face, as the engine lists them.
+- **Track objects** have three versions (blocks at `+0x18`, `+0x4c`, `+0x80`), chosen for each
+  block by half its distance at 3000 and 4500 (`0x7eed8`, table `0x7e2f4`); a block whose name
+  begins with Z counts as 0x2000 nearer; the mirror starts from the second version.
+- **Actors** (shadow, obstacles, sparks, animations) go through the same whole numbers. The
+  shadow lies at the ground's height - 2, moved 30 units away from the camera (`0x1f4a8`): the 4
+  units above the road that the depth test needed are not used here, nor is a cone's lifting.
+- **Routine 208** (shadow, smoke, lamps, beams) is a routine of its own, `0xbf0f2`, the same as
+  Rally's `0xbda22`. Its span for the night's and the fog's tables (`0xbf23b`) only leaves out
+  texel 0: a strength is not darkened with the distance.
+- **The windscreen's reflection** is Rally's rule (`0xb0040`), worked out from the views drawn
+  one after the other.
+- **The mirror** fills columns 81 to 240.
+
+**Measured against DOS**: the original stopped on the grid and the port with the same car and
+camera, pixels more than 8 away in a channel, over the views F1 to F4 and the far view with the
+mirror. Before, England in 256 colours differed by 38 % (two players: 41 %).
+
+| Edition | F1 | F2 | F3 | F4 | Mirror |
+|---|---|---|---|---|---|
+| 256 colours, 320 x 200: England by day, at night, in fog; Egypt; California | 0.1 to 0.3 | 0.1 to 0.9 | 0.3 to 0.8 | 0.9 to 2.9 | 0.9 to 1.1 |
+| 256 colours, 640 x 400: England by day, at night | (note) | 0.2, 2.8 | 0.6, 0.6 | 1.1, 0.9 | 1.8, 1.6 |
+| 65K, 320 x 200: England by day, at night, in fog | 0.3 | 0.3 to 1.0 | 0.5 to 2.1 | 0.8 to 2.0 | 0.8 to 1.2 |
+| 65K, 640 x 400: the same; Egypt; California | 0.2 to 0.3 | 0.2 to 2.5 | 0.3 to 0.6 | 0.5 to 1.0 | 1.1 to 1.6 |
+
+(F1 is the first picture taken: those of England at 640 x 400 in 256 colours, and at 320 x 200 at
+night and in 256-colour fog, still have the other cars or the previous view in them, 2 to 6 %, and
+are not counted.)
+
+Two players, 256 colours at 320 x 200, England by day: 0.3 %.
+
+**What is left, and why.** The clock's digits and the marks of the opponents (the two pictures are
+not of the same moment). In F1 and F3 the body's lift: it moves by one or two units while the
+picture and the state are read, and the table takes the best of the heights within 3 units. In
+the mirror the body's pitch, which comes to rest at another value in each run of the original
+(California: -0.016 to -0.020); with the original's value the mirror is the same to the pixel (in
+65K, where it was not read, 6.8 %; not in the table). In the windscreen the reflection, which depends on the pictures drawn before.
+
+**Not compared:** smoke, sparks and cones beside DOS in motion; Finland and the other tracks past
+the first three; the menus' rooms, which keep the port's own way of drawing.

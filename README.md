@@ -10,7 +10,8 @@ original programs.
 - **Screamer 2**: the game's own 3D menu with its rooms, arcade, the championship's four
   leagues, time attack with its ghost car, the seven tracks with their weather, the car set-ups,
   damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200
-  or 640 x 400. This fork also reads the original RGB565 assets for the 65K software renderer
+  or 640 x 400. In software its races are drawn by the original's own sums, wavering textures
+  included. This fork also reads the original RGB565 assets for the 65K software renderer
   and provides an experimental native 3Dfx-style renderer using Metal or OpenGL on macOS, with
   640 x 480 high-resolution races. Two players on one screen (MULTIPLAYER, first row) race as
   in the original: the first with the arrow keys, the second with W, X, A, D and 2 / 1 for the

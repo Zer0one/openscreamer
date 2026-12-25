@@ -47,7 +47,8 @@ static void render_scene(const camera *cam, const sky *s)
     if (!g_scene) { raster_flush(); return; }
     g_tri_listing = 1;
 
-    g_rally_paint_world = os_game()==OS_GAME_RALLY && g_rally_race_projection!=RALLY_PROJECT_OFF;
+    /* (Rally's races, and Screamer 2's in software: the same engine, NOTES2 S2-13) */
+    g_rally_paint_world = g_rally_race_projection!=RALLY_PROJECT_OFF;
     if (g_rally_paint_world) sr_draw_world(cam);
     else s1_draw_legacy_scene(cam);
     raster_flush();

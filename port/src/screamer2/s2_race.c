@@ -100,7 +100,7 @@ void s2_race_begin(int track, const char *gfxdir)
         snprintf(file, sizeof file, "build/dec/CARS%d%d1/AUTO%d.MLB", team[t] + 1, g_s2_cond & 1, model[t] + 1);
         const int base = mlb_add(file);
         snprintf(file, sizeof file, "build/dec/CARS%d%d1/AUTO%d.3DX", team[t] + 1, g_s2_cond & 1, model[t] + 1);
-        if (base < 0 || mesh_load_race_vehicle(&g_s2_car[t], file) != 0) { fprintf(stderr, "note: no car at %s\n", file); return; }
+        if (base < 0 || (s2_draws_as_dos() ? mesh_load_rally_vehicle : mesh_load_race_vehicle)(&g_s2_car[t], file) != 0) { fprintf(stderr, "note: no car at %s\n", file); return; }
         mesh_rebase(&g_s2_car[t], base);
         if (getenv("OS_S2WHEELS")) printf("s2 model %d: wheelbase %.0f (front %.0f, rear %.0f), half track %.0f\n", t, g_s2_car[t].wheelbase, g_s2_car[t].axle_front, g_s2_car[t].axle_rear, g_s2_car[t].track_half);
         scene_object *o = &g_car[g_ncar++];
@@ -117,7 +117,7 @@ void s2_race_begin(int track, const char *gfxdir)
         char file[600];
         snprintf(file, sizeof file, "build/dec/ENVP%d%d1/ENV.MLB", track, g_s2_cond & 1);
         g_env_mat = mlb_add(file);
-        memset(g_s2_slide, 0, sizeof g_s2_slide);
+        memset(g_s2_slide, 0, sizeof g_s2_slide); memset(g_s2_reflection, 0, sizeof g_s2_reflection);
     }
     /* the shadow: ASHADOW.3DX of the track's pictures, an object of its own for every car
        (0x2f519; placed by 0x1f4a8) */

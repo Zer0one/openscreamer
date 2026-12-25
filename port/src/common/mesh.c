@@ -102,6 +102,7 @@ static int load_face_rows(mesh *m, const uint8_t *data, long len, int bank)
         if (!block || block > len - 0x6c ||
             block_faces(data, len, block, count, offsets) != count) return -1;
         m->block[bi].painter_offset = mesh_rally_block_offset(data + block + 0x68);
+        m->block[bi].painter_near = data[block + 0x68] == 'Z';
         unsigned *rows = m->face_rows[bi].start;
         for (unsigned row = 0; row < 16; row++) {
             rows[row] = used;
@@ -300,6 +301,39 @@ void mesh_load_face_order(mesh *m, const uint8_t *buf, long len)
     if (!load_face_rows(m,buf,len,0)) return;
     free(m->ordered_faces); free(m->face_rows);
     m->ordered_faces = NULL; m->face_rows = NULL;
+}
+
+/* A TRACK OBJECT COMES IN THREE VERSIONS, near to far (block offsets at +0x18, +0x4c and +0x80, as a
+   car's), and the software engine takes one for each block by HALF its distance, at 3000 and 4500
+   (S2 STARTL 0x7eed8 with the table at 0x7e2f4; Rally 0x771f8 with 0x76614); the mirror starts
+   from the second.  A block whose name begins with Z counts as 0x2000 nearer.  The
+   answer is also the block's place among the object's others.  (A version can be empty: the block is
+   not drawn from there on.) */
+int mesh_scenery_weight(uint32_t distance, int near)
+{
+    return -((int32_t)distance >> 1) + (near ? 0x2000 : 0);
+}
+
+int mesh_scenery_bank(int weight, int mirror)
+{
+    return weight <= -4500 ? 2 : weight <= -3000 || mirror;
+}
+
+int mesh_load_scenery_detail(mesh *m, const uint8_t *buf, long len)
+{
+    if (!m->face_rows || len < 0xb4) return -1;
+    m->detail = calloc(2, sizeof *m->detail);
+    if (!m->detail) return -1;
+    for (int k = 0; k < 2; k++) {
+        mesh *d = m->detail + k;
+        if (mesh_load_bank(d, buf, len, k + 1) == 0 && load_face_rows(d, buf, len, k + 1) == 0) continue;
+        int faces = 0;
+        for (int bi = 0; bi < m->nblock; bi++) faces |= (int)rd32(buf + 0x18 + 0x34 * (k + 1) + 4 * bi);
+        mesh_drop(d);
+        memset(d, 0, sizeof *d);
+        if (faces) { mesh_drop(m->detail); mesh_drop(m->detail + 1); free(m->detail); m->detail = NULL; return -1; }
+    }
+    return 0;
 }
 
 static int mesh_load_bank(mesh *m, const uint8_t *buf, long len, int bank)

@@ -33,6 +33,7 @@ extern car_pose g_s2_pose[S2_CARS];
 extern scene_object *g_s2_obj[S2_CARS];
 extern int g_s2_on;
 extern reflection_slide g_s2_slide[S2_CARS];
+extern rally_reflection_motion g_s2_reflection[S2_CARS];
 extern scene_object *g_s2_shadow[S2_CARS];
 extern int g_s2_mirror_on, g_s2_mirror_frame_ok;
 extern s2_camera_state g_s2_mir_was, g_s2_mir_is;
@@ -54,6 +55,7 @@ extern int g_s2_view;
 void s2_dark_make(void);
 const uint8_t *s2_seen_cells(const camera *cam);
 void s2_env_slide(const camera *cam);
+int   s2_draws_as_dos(void);          /* the software race picture by the originals' own sums */
 float s2_half_turn(float a);
 float s2_between(float a, float b, float t);
 float s2_angle_between(float a, float b, float t);

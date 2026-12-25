@@ -191,7 +191,8 @@ static void rally_raster_columns(const tri_job *j, int rows)
                             j->sprite,g_tie_rule,y+0.5f,j->ground_vy,j->eye_h)) continue;
             if (shade) {
                 if (j->m->type == 208)
-                    fb[pixel] = sr_indexed_208(j->fade ? j->fade[index] : (uint8_t)index,(uint8_t)fb[pixel],
+                    /* (a strength is not darkened with the distance: STARTL 0xbf23b) */
+                    fb[pixel] = sr_indexed_208(j->fade && os_game() == OS_GAME_RALLY ? j->fade[index] : (uint8_t)index,(uint8_t)fb[pixel],
                                                   sr_indexed_208_key(j->tex_phase,j->fade != NULL),g_smg);
                 else if (!indexed) fb[pixel] = high_blend565(fb[pixel],index,map->palette);
                 else fb[pixel] = g_smg[(index >= (unsigned)g_smg_rows ? g_smg_rows-1 : (int)index)*256 + fb[pixel]];

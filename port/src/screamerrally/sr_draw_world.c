@@ -59,6 +59,7 @@ void sr_draw_world(const camera *cam)
                 if (cell_index==cell_count || scene_cell_word(cells+4*cell_index)!=code) continue;
             }
         }
+        if (so->z <= -1.0e6f) continue;                 /* (Screamer 2: put away until it is wanted) */
         scene_object shadow;
         if (so->shadow_owner) {
             if (!place_scene_shadow(&shadow,so,cam)) continue;

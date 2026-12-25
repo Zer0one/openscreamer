@@ -27,6 +27,7 @@
 #include "screamer2/s2_sim.h"
 #include "screamerrally/sr_draw_order.h"
 #include "screamerrally/sr_draw_transform.h"
+#include "screamerrally/sr_sim_drive.h"
 
 /*
  * SCREAMER 2'S TWO DARKENING TABLES (0x5105e, made when the palette is set): for each of the
@@ -96,10 +97,16 @@ car_pose g_s2_pose[S2_CARS];
 scene_object *g_s2_obj[S2_CARS];
 int      g_s2_on;                 /* the game's own race routines are running (s2_sim.c) */
 reflection_slide g_s2_slide[S2_CARS];
+rally_reflection_motion g_s2_reflection[S2_CARS];
 
 void s2_env_slide(const camera *cam)
 {
     const float rate = s2_env_rate();
+    if (s2_draws_as_dos()) {                            /* (the engine's own sums, worked out where it draws the car: draw.c) */
+        for (int i = 0; i < g_s2_on && i < S2_CARS; i++)
+            if (g_s2_obj[i]) { g_s2_reflection[i].rate = rate; g_s2_obj[i]->rally_reflection = &g_s2_reflection[i]; }
+        return;
+    }
     for (int i = 0; i < g_s2_on && i < S2_CARS; i++)
         if (g_s2_obj[i]) car_reflection_slide(&g_s2_slide[i], g_s2_obj[i], &g_s2_pose[i], cam, rate);
 }
@@ -143,7 +150,7 @@ static mesh *s2_obst_mesh(const char *name)
     for (char *c = up; *c; c++) *c = (char)toupper((unsigned char)*c);
     snprintf(file, sizeof file, "%s/%s.3DX", g_s2_obst_dir, up);
     memset(&g_s2_obst_mesh[k], 0, sizeof g_s2_obst_mesh[k]);
-    if (mesh_load(&g_s2_obst_mesh[k], file) != 0) { fprintf(stderr, "note: no obstacle at %s\n", file); g_s2_obst_mesh[k].nface = 0; return NULL; }
+    if ((s2_draws_as_dos() ? mesh_load_rally_vehicle : mesh_load)(&g_s2_obst_mesh[k], file) != 0) { fprintf(stderr, "note: no obstacle at %s\n", file); g_s2_obst_mesh[k].nface = 0; return NULL; }
     mesh_rebase(&g_s2_obst_mesh[k], g_s2_obst_base);
     return &g_s2_obst_mesh[k];
 }
@@ -210,7 +217,7 @@ static void s2_puffs_show(float t)
                has below its middle -- and hidden by whatever is in front like anything else.
                The port's own. */
             float low = 0.0f;
-            for (int vi = 0; vi < mm->nvert; vi++) if (mm->vert[vi].y < low) low = mm->vert[vi].y;
+            if (!s2_draws_as_dos()) for (int vi = 0; vi < mm->nvert; vi++) if (mm->vert[vi].y < low) low = mm->vert[vi].y;
             o->x = s2_between(a->x, b->x, t); o->y = s2_between(a->y, b->y, t); o->z = s2_between(a->height, b->height, t) - low;
             o->yaw = s2_between(a->angle[1], b->angle[1], t);
             o->pitch = s2_between(a->angle[0], b->angle[0], t) - 3.14159274f; o->roll = s2_between(a->angle[2], b->angle[2], t) - 3.14159274f;
@@ -253,6 +260,11 @@ static void s2_puffs_show(float t)
     }
 }
 
+/* SCREAMER 2'S SOFTWARE RACE PICTURE IS DRAWN BY RALLY'S SOFTWARE ENGINE (NOTES2 S2-13): in the four
+   software programs the engine's machine code is that of Rally's four, but for the addresses.  Not the
+   3Dfx program's picture, nor one with more rows or columns than the originals have. */
+int s2_draws_as_dos(void) { return !os_renderer() && g_yd == 1 && !g_tall; }
+
 float s2_half_turn(float a)
 {
     while (a >  (float)M_PI) a -= 2 * (float)M_PI;
@@ -292,9 +304,17 @@ static void s2_race_show_cars(float t)
             sh->pitch = -s2_angle_between(a->ground_pitch, b->ground_pitch, t);
             sh->roll = s2_angle_between(a->ground_roll, b->ground_roll, t);
         }
+        if (s2_draws_as_dos()) {                        /* (0x16878, 0x1f4a8: 2048ths of a turn, cut) */
+            scene_object *const both[2] = { o, g_s2_shadow[i] };
+            for (int k = 0; k < 2; k++) if (both[k]) {
+                both[k]->yaw = sr_model_angle(both[k]->yaw);
+                both[k]->pitch = -sr_model_angle(-both[k]->pitch); both[k]->roll = sr_model_angle(both[k]->roll);
+            }
+        }
         /* the wheels and the body on its springs, as 0x16878 gives them to the engine */
         car_pose *p = &g_s2_pose[i];
         p->per_wheel = 1;
+        p->wheel_anchor = b->wheel_at;
         memset(p->role, 0, sizeof p->role);
         for (int k = 0; k < 4; k++) if (b->body_block[k] >= 0 && b->body_block[k] < 16) p->role[b->body_block[k]] = 1;
         for (int w = 0; w < 4; w++) {
@@ -306,6 +326,7 @@ static void s2_race_show_cars(float t)
         p->steer = -s2_angle_between(a->steer_shown, b->steer_shown, t);
         p->body_pitch = s2_angle_between(a->body_pitch, b->body_pitch, t);
         p->body_roll = s2_angle_between(a->body_roll, b->body_roll, t);
+        if (s2_draws_as_dos()) { p->body_pitch = sr_model_angle(p->body_pitch); p->body_roll = sr_model_angle(p->body_roll); }
         p->body_drop = -s2_between((float)a->body_lift, (float)b->body_lift, t);
         for (int w = 0; w < 4; w++) {
             p->wheel_spin[w] = s2_angle_between(a->wheel_spin[w], b->wheel_spin[w], t);
@@ -326,6 +347,21 @@ static void s2_race_show_cars(float t)
    picture). */
 const int g_s2_views[5] = { 2, 6, 4, 3, 1 };          /* F1..F4, the game's order (0x132b4) */
 int g_s2_view = 0;                                    /* (a race starts in view 2: s2_race_start) */
+static void s2_camera_place(camera *cam, const s2_camera_state *a, const s2_camera_state *b, float t)
+{
+    float angle[3];
+    for (int k = 0; k < 3; k++) {
+        float from = a->angle[k], to = b->angle[k];
+        /* (the engine is given 2048ths of a turn, cut: 0x12bd8) */
+        if (s2_draws_as_dos()) { from = sr_model_angle(from); to = sr_model_angle(to); }
+        angle[k] = s2_angle_between(from, to, t);
+    }
+    cam->x = s2_between((float)a->x, (float)b->x, t); cam->y = s2_between((float)a->y, (float)b->y, t);
+    cam->z = s2_between((float)a->height, (float)b->height, t);
+    cam->yaw = atan2f(-cosf(angle[1]), sinf(angle[1]));
+    cam->pitch = s2_half_turn(angle[0]);
+    cam->roll = -s2_half_turn(angle[2]);
+}
 void s2_camera_show(camera *cam, float t)
 {
     const s2_camera_state *a = &g_s2_cam_was, *b = &g_s2_cam_is;
@@ -333,12 +369,7 @@ void s2_camera_show(camera *cam, float t)
     if (a->view != b->view || (b->view == 1 && a->shot != b->shot)) t = 1.0f;
     /* the night's and the fog's distances are the view's (0x12d31: nearer in view 1 at night) */
     if (g_fade_on && g_s2_cond && b->fade_far > b->fade_near) { g_fade_near = (float)b->fade_near; g_fade_far = (float)b->fade_far; }
-    cam->x = s2_between((float)a->x, (float)b->x, t); cam->y = s2_between((float)a->y, (float)b->y, t);
-    cam->z = s2_between((float)a->height, (float)b->height, t);
-    const float h = s2_angle_between(a->angle[1], b->angle[1], t);
-    cam->yaw = atan2f(-cosf(h), sinf(h));
-    cam->pitch = s2_half_turn(s2_angle_between(a->angle[0], b->angle[0], t));
-    cam->roll = -s2_half_turn(s2_angle_between(a->angle[2], b->angle[2], t));
+    s2_camera_place(cam, a, b, t);
     g_hide = (b->view == 2 || b->view == 6) ? g_s2_obj[s2_player()] : NULL;
     /* the scene's rows are the view's, the eye line 0.65 of them (0x12dff -> 0x4f6c4): view
        6 draws only down to the dashboard */
@@ -382,6 +413,19 @@ static int32_t g_s2_mirror_frame[FB_MAXW * FB_MAXH];
  * the track's background colour there (seen in DOS; the 256-colour program) -- and in the 3Dfx
  * program 198..202 and 398..400 of its 400 rows.
  */
+/* one view, `limit` the engine's last row where that is fewer than the screen's */
+static void s2_render_view(const camera *cam, const sky *sk, int limit)
+{
+    if (!g_s2_on || !s2_draws_as_dos()) { render_frame(cam, sk); return; }
+    const int projection = g_rally_race_projection, centre = g_rally_projection_centre, rows = g_rally_backdrop_rows, far_ = g_rally_track_far;
+    g_rally_race_projection = g_mirror_pass ? RALLY_PROJECT_SOFTWARE_MIRROR : RALLY_PROJECT_SOFTWARE;
+    g_rally_projection_centre = (int)g_cy;
+    g_rally_backdrop_rows = limit < 200 * g_s ? limit : g_vh < 200 * g_s ? g_vh : 400;
+    g_rally_track_far = g_far_z > 0.0f ? (int)g_far_z : (int)DRAWDIST_FAR;
+    render_frame(cam, sk);
+    g_rally_race_projection = projection; g_rally_projection_centre = centre; g_rally_backdrop_rows = rows; g_rally_track_far = far_;
+}
+
 static void s2_render_two(const camera *cam, const sky *sk)
 {
     os_pixel *surface = fb;
@@ -394,12 +438,7 @@ static void s2_render_two(const camera *cam, const sky *sk)
         const s2_camera_state *a = &g_s2_cam2_was, *b = &g_s2_cam2_is;
         float t = g_s2_show_t;
         if (a->view != b->view || (b->view == 1 && a->shot != b->shot)) t = 1.0f;
-        const float h = s2_angle_between(a->angle[1], b->angle[1], t);
-        second.x = s2_between((float)a->x, (float)b->x, t); second.y = s2_between((float)a->y, (float)b->y, t);
-        second.z = s2_between((float)a->height, (float)b->height, t);
-        second.yaw = atan2f(-cosf(h), sinf(h));
-        second.pitch = s2_half_turn(s2_angle_between(a->angle[0], b->angle[0], t));
-        second.roll = -s2_half_turn(s2_angle_between(a->angle[2], b->angle[2], t));
+        s2_camera_place(&second, a, b, t);
     }
     FB_H = half;
     g_vh = (extent + 1) * half / logical_half;
@@ -408,7 +447,7 @@ static void s2_render_two(const camera *cam, const sky *sk)
         const int view = p ? g_s2_cam2_is.view : g_s2_cam_is.view, car = g_s2_cam_car[p];
         fb = surface + (size_t)p * (size_t)half * (size_t)FB_W;
         g_hide = (view == 2 || view == 6) && car >= 0 && car < S2_CARS ? g_s2_obj[car] : NULL;
-        render_frame(p ? &second : cam, sk);
+        s2_render_view(p ? &second : cam, sk, extent);
     }
     fb = surface; FB_H = height; g_vh = rows_was; g_cy = eye_was; g_hide = hid;
     for (int y = 0; y < height; y++) {
@@ -432,18 +471,13 @@ void s2_render(const camera *cam, const sky *sk)
         const scene_object *hid = g_hide;
         const int vh = g_vh, extra_rows = g_3dfx_rows; const float cy = g_cy, fy = g_focal_y;
         float shadow_z = 0.0f;
-        const float h = s2_angle_between(a->angle[1], b->angle[1], t);
-        mc.x = s2_between((float)a->x, (float)b->x, t); mc.y = s2_between((float)a->y, (float)b->y, t);
-        mc.z = s2_between((float)a->height, (float)b->height, t);
-        mc.yaw = atan2f(-cosf(h), sinf(h));
-        mc.pitch = s2_half_turn(s2_angle_between(a->angle[0], b->angle[0], t));
-        mc.roll = -s2_half_turn(s2_angle_between(a->angle[2], b->angle[2], t));
+        s2_camera_place(&mc, a, b, t);
         g_focal_y /= video_y_scale(); g_3dfx_rows = 0; /* the mirror's own fixed artwork viewport */
         g_vh = s2_screen_hi() ? m.rows / g_yd : m.rows * SY; g_cy = EYE_LINE * (float)g_vh;
         g_hide = g_s2_obj[s2_player()];                       /* (0x2b6b4: the car and its shadow are not in it) */
         if (g_s2_shadow[0]) { shadow_z = g_s2_shadow[0]->z; g_s2_shadow[0]->z = -1.0e6f; }
         g_mirror_pass = 1;
-        render_frame(&mc, sk);
+        s2_render_view(&mc, sk, 200 * g_s);
         g_mirror_pass = 0;
         g_s2_mirror_w = FB_W / 2; g_s2_mirror_h = g_vh;
         for (int y = 0; y < g_s2_mirror_h && y < 100; y++)
@@ -453,10 +487,10 @@ void s2_render(const camera *cam, const sky *sk)
         if (g_s2_shadow[0]) g_s2_shadow[0]->z = shadow_z;
         g_hide = hid; g_vh = vh; g_cy = cy; g_focal_y = fy; g_3dfx_rows = extra_rows;
     }
-    render_frame(cam, sk);
+    s2_render_view(cam, sk, 200 * g_s);
     if (g_s2_mirror_have) {
         LAY_TOP();                                            /* (the mirror is with the top's things in a taller picture) */
-        const int x0 = 80 * g_s, y0 = 14 * SY + g_oy;
+        const int x0 = 80 * g_s + s2_draws_as_dos(), y0 = 14 * SY + g_oy;   /* (columns 81 to 240, as Rally's) */
         for (int y = 0; y < g_s2_mirror_h && y0 + y < FB_H; y++)
             for (int x = 0; x < g_s2_mirror_w && x0 + x < FB_W; x++)
                 fb[(y0 + y) * FB_W + x0 + x] = g_s2_mirror_px[y * (FB_MAXW / 2) + x];

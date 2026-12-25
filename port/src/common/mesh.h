@@ -39,7 +39,7 @@
 typedef struct { float x, y, z; } vec3;
 
 typedef struct mesh {
-    struct mesh *detail; /* two optional race vehicle geometry banks */
+    struct mesh *detail; /* the two optional geometry banks for greater distances */
     /* the arrays are allocated by mesh_load_at() to the size the object needs (the
        MESH_MAX_* numbers are only the most one object may have) */
     vec3   *vert;
@@ -165,7 +165,7 @@ typedef struct mesh {
        and that many (float x, y, z) unit vectors.  Only blocks that are drawn
        with reflections have them (a car's body, nose and tail). */
     vec3   *vnormal;
-    struct mesh_block { int vbase, vcount, fbase, fcount, flags, has_vnormal, painter_offset; int bind_angles[3], visibility_radius; float ox, oy, oz; vec3 center; }
+    struct mesh_block { int vbase, vcount, fbase, fcount, flags, has_vnormal, painter_offset, painter_near; int bind_angles[3], visibility_radius; float ox, oy, oz; vec3 center; }
             block[MESH_MAX_PARTS];
     uint8_t *face_block;
     int32_t *face_radius; /* original face + 0x20, used by the near-block visibility test */
@@ -214,5 +214,10 @@ void mesh_drop(mesh *m);
 int mesh_load_rally_scenery_at(mesh *m, const uint8_t *buf, long len);
 /* The authored face order of a loaded object; without one it keeps its faces as stored. */
 void mesh_load_face_order(mesh *m, const uint8_t *buf, long len);
+/* The two versions of a track object the software engine draws from farther away, and which
+   one it takes (0, 1 or 2) for a block at `weight`, mesh_scenery_weight's answer. */
+int mesh_load_scenery_detail(mesh *m, const uint8_t *buf, long len);
+int mesh_scenery_weight(uint32_t distance, int near);
+int mesh_scenery_bank(int weight, int mirror);
 
 #endif /* SCREAMER_MESH_H */

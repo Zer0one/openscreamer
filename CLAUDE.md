@@ -196,7 +196,7 @@ own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `s
 (HIGH = 640×400, the game's two sets, both shown 4:3; `OS_TALL` / `OS_WIDE` are the MiSTer's sizes); SDL2, linked **dynamically**
 (the state restore between parts puts the program's `.data` / `.bss` back — a static SDL
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
-painter's sort; fixed 50 Hz physics; triangles filled by two threads.
+painter's sort (but Screamer 2's software races: by the engine's own sums, NOTES2 S2-13); fixed 50 Hz physics; triangles filled by two threads.
 Lens: `screen = centre + coord × 128 / (depth + 128)` (not Rally's), eye line 65 % down. 1 m = 328 units.
 One process: `main()` has the one loop that shows pictures; behind it (`engine/flow.c`) a game's parts run one after another, and parts hand over with `os_next` / `os_go`.
 Data directory: `-data`, `$OPENSCREAMER_DATA`, `./screamer`, … ; home: `-home`,

@@ -2327,6 +2327,7 @@ void s2_car(int i, s2_car_state *c)
     c->body_pitch = F32(CAR(i) + 0xc18); c->body_roll = F32(CAR(i) + 0xc20); c->body_lift = I32(CAR(i) + 0x4f4);
     for (uint32_t w = 0; w < 4; w++) {
         c->wheel_spin[w] = F32(CAR(i) + 0x584 + w * 0x70); c->wheel_in[w] = I32(CAR(i) + 0x5bc + w * 0x70);
+        for (uint32_t k = 0; k < 3; k++) c->wheel_at[w][k] = (float)I32(CAR(i) + 0x5ac + w * 0x70 + 4 * k);
         c->wheel_down[w] = I32(CAR(i) + 0x57c + w * 0x70);
         c->wheel_ground[w] = I32(CAR(i) + 0x5b8 + w * 0x70);
         c->wheel_kind[w] = I32(CAR(i) + 0x5d0 + w * 0x70);

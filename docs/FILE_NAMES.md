@@ -236,7 +236,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `screamer2/s2_save.c`, `.h` | Screamer 2's championship and the cars' set-ups as files. |
 | `screamer2/s2_test.c`, `.h` | Screamer 2's tests. The names of its objects for F12's list, the game's car routines run by themselves, a race run for a while before one picture, the sprites' sheet. |
 | `screamer2/s2_world.c`, `.h` | What Screamer 2's routines ask of the track. Its ground and its walls. |
-| `screamerrally/sr_draw_world.c`, `.h` | Rally's walk through the scene. Its order, its visibility, its projection of a polygon. |
+| `screamerrally/sr_draw_world.c`, `.h` | Rally's walk through the scene, and Screamer 2's in software (the same engine, NOTES2 S2-13). Its order, its visibility, its projection of a polygon. |
 | `screamerrally/sr_engine.c`, `.h` | Rally's parts, one after another: the memory check and the race tables, then the menu or a race. |
 | `screamerrally/sr_hud.c`, `.h` | Rally's race screen: its instruments, times, positions and end lists (out of `sr_draw_effects.h`). |
 | `launcher/launcher_pages.c`, `.h` | The launcher's pages, the choice of the game and its options: their lines, where they stand, a click, the options changed, the game begun. Shown by Screamer's menu loop. |

@@ -295,7 +295,9 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
                             g_obj_painter[id].shadow && os_game() != 1;
     if ((((m->type == 160 || ((m->type == 16 || m->type == 64) && g_rally_race_projection) ||
          (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
-        os_game() == OS_GAME_RALLY) || soft_shadow) && !os_renderer() &&
+        (os_game() == OS_GAME_RALLY || g_rally_paint_world)) || soft_shadow ||
+        /* (Screamer 2's lamps, beams and smoke go through the same column writers) */
+        (material_blends(m->type) && g_rally_paint_world && os_game() == OS_GAME_SCREAMER2)) && !os_renderer() &&
         nc <= SR_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
         static rally_soft_face faces[2048];
@@ -426,7 +428,7 @@ void draw_object(const scene_object *so, int id, int pass,
         so = &placed;
     }
     const mesh *mm = so->m;
-    const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite;
+    const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite && !piece;
     const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world ||
                               /* (S2_3DFX 0x838e5 takes the row by the eye's side as Rally's 0x81eb5 does) */
                               (piece && os_renderer() && os_game() == 2) || g_s2m_objects);
@@ -539,7 +541,9 @@ void draw_object(const scene_object *so, int id, int pass,
      *    of the picture is dropped before it is cut and set up.
      * Faces are drawn in the same order as below, to the same picture.
      */
-    int plain_piece = !ordered_faces && !so->pose && !so->sprite && ((so->pitch == 0.0f && so->roll == 0.0f) || so->mat) && mm->nvert <= MESH_MAX_VERT;
+    /* (the other actors of the engine's list: shadow, obstacles, sparks, the track's animations: whole numbers throughout) */
+    const int fixed_plain=g_rally_paint_world && os_game()==OS_GAME_SCREAMER2 && !piece && !so->pose && !so->mat && !so->sprite && !mm->nframes;
+    int plain_piece = !fixed_plain && !ordered_faces && !so->pose && !so->sprite && ((so->pitch == 0.0f && so->roll == 0.0f) || so->mat) && mm->nvert <= MESH_MAX_VERT;
     for (int i = 0; plain_piece && i < mm->nblock && !so->mat; i++) if (mm->block[i].has_vnormal) plain_piece = 0;
     if (plain_piece) {
         static vtx seen[MESH_MAX_VERT];
@@ -682,12 +686,12 @@ void draw_object(const scene_object *so, int id, int pass,
         pose_wcs = cosf(so->pose->spin);       pose_wsn = sinf(so->pose->spin);
         pose_scs = cosf(so->pose->steer);      pose_ssn = sinf(so->pose->steer);
     }
-    int fixed_actor=authored_vehicle && os_game()==OS_GAME_RALLY &&
+    int fixed_actor=authored_vehicle && (os_game()==OS_GAME_RALLY || g_rally_paint_world) &&
                     ((so->pose && !so->mat) || so->rally_menu_angles);
     sr_rotation actor_axes,view_axes;
     int32_t relative[3];
     int fixed_scenery=g_rally_paint_world && piece && ordered_faces && !mm->nframes;
-    if(fixed_actor || fixed_scenery){
+    if(fixed_actor || fixed_scenery || fixed_plain){
         int angles[3]={rally_turn_index(-so->pitch),rally_turn_index(so->yaw),rally_turn_index(so->roll)};
         int camera_angles[3]={rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
         actor_axes=sr_rotation_make(so->rally_menu_angles?so->rally_menu_angles:angles);
@@ -737,7 +741,7 @@ void draw_object(const scene_object *so, int id, int pass,
             if (blk->oz < 0.0f) { scs = pose_scs; ssn = pose_ssn; }
         }
 
-        int fixed_block=fixed_scenery || (fixed_actor && (role>=0 || so->rally_menu_angles));
+        int fixed_block=fixed_scenery || fixed_plain || (fixed_actor && (role>=0 || so->rally_menu_angles));
         int dos_matrix[12], local_eye[3];
         if(fixed_block){
             rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);
@@ -835,6 +839,15 @@ void draw_object(const scene_object *so, int id, int pass,
             blk = &mm->block[bi];
             begin = blk->fbase;
             stop = begin + blk->fcount;
+        } else if (primary->detail && piece && ordered_faces) {
+            weight = mesh_scenery_weight(block_distance, blk->painter_near);
+            const int bank = mesh_scenery_bank(weight, g_mirror_pass);
+            weight = (int16_t)weight;
+            if (bank) mm = primary->detail + bank - 1;
+            blk = &mm->block[bi];
+            if (!blk->fcount) continue;
+            begin = blk->fbase;
+            stop = begin + blk->fcount;
         }
         struct prepared_block *out = &blocks[block_count];
         *out = (struct prepared_block){mm, bi, begin, stop, weight, wheel, body, fixed_block,
@@ -866,12 +879,14 @@ void draw_object(const scene_object *so, int id, int pass,
         if (primary->detail) q_stamp++; /* Vertex indices are local to the selected mesh. */
         const uint16_t *face_order = NULL;
         int face_eye[3]={0};
-        if (ordered_faces) {
+        if (ordered_faces || part->fixed_transform) {
             /* Original block-space eye plus the signed center at block+4.
              * The mesh coordinates already include the block translation. */
             face_eye[0]=(int)lrintf(q_eye[bi][0]-blk->ox)+(int)(blk->center.x-blk->ox);
             face_eye[1]=(int)lrintf(q_eye[bi][1]-blk->oy)+(int)(blk->center.y-blk->oy);
             face_eye[2]=(int)lrintf(q_eye[bi][2]-blk->oz)+(int)(blk->center.z-blk->oz);
+        }
+        if (ordered_faces) {
             unsigned view=mesh_rally_body_view(face_eye[0],face_eye[1],face_eye[2]);
             face_order = mm->ordered_faces;
             begin = (int)mm->face_rows[bi].start[view];
