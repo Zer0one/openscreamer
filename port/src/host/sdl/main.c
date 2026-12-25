@@ -1,7 +1,7 @@
 /*
- * main.c - OpenScreamer: the program with a window.  One start, then the host's one loop: a
- * picture's worth of the game in hand, asked through the contract (engine/engine.h), and the
- * picture shown.
+ * main.c - OpenScreamer: the program with a window, the SDL host's own.  One start, then the
+ * host's one loop: a picture's worth of the game in hand, asked through the contract
+ * (engine/engine.h), and the picture shown.
  */
 
 #include <SDL_main.h>          /* on Windows the program starts in SDL, which calls main() */

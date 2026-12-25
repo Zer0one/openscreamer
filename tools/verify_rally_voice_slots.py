@@ -97,7 +97,7 @@ if __name__=='__main__':
         root=Path(work)
         tree=SourceTree(root)
         # The release build disables assertions. Keep fixture checks active.
-        tree.write('main.c','#define main standalone_main\n'+tree.text['main.c']+'\n#undef main\n#undef NDEBUG\n'+NATIVE)
+        tree.write('host/sdl/main.c','#define main standalone_main\n'+tree.text['host/sdl/main.c']+'\n#undef main\n#undef NDEBUG\n'+NATIVE)
         probe=tree.link(Path('build/macos-arm64'))
         subprocess.run([probe,Path('build/assessment/series/rally-dec/SOUND').resolve()],
                        env=dict(os.environ,OS_SNDWAV=str(root/'mix.wav')),check=True)

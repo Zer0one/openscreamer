@@ -67,7 +67,7 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
         tree=SourceTree(root)
-        tree.write('main.c','#define main standalone_main\n'+tree.text['main.c']+'\n#undef main\n'+PROBE)
+        tree.write('host/sdl/main.c','#define main standalone_main\n'+tree.text['host/sdl/main.c']+'\n#undef main\n'+PROBE)
         probe=tree.link(args.build)
         for row in driver['calibration']:
             vol,pan=row['volume'],row['pan']

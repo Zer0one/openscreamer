@@ -50,7 +50,7 @@ int main(int argc,char **argv)
     free(fb);fclose(src);return fclose(dst)!=0;
 }
 '''
-    tree.write('main.c','#define main openscreamer_test_entry\n'+tree.text['main.c'])
+    tree.write('host/sdl/main.c','#define main openscreamer_test_entry\n'+tree.text['host/sdl/main.c'])
     file=tree.function('sr_glide_dial')[0]
     tree.write(file,tree.text[file]+shim)
     return tree.link(build)

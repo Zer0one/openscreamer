@@ -23,7 +23,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL2 REQUIRED sdl2)
 
 set(OS_SOURCES
-  src/main.c
+  src/host/sdl/main.c
   src/host/clock.c
   src/host/frame.c
   src/host/log.c

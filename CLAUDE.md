@@ -159,7 +159,7 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
-port/src/main.c      main(): the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
+port/src/host/sdl/main.c  main(): the program with a window: the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
                      (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`;
                      what a menu tells a race: `<game>_race_order.c`, docs/ENGINE_ARCHITECTURE.md 3.3)
 port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, by steps (the three games, the launcher); one loop on a coroutine, Screamer 2's own menu (os_flow_loop, coroutine.c)
