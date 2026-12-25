@@ -2901,6 +2901,8 @@ older way with its depth test.
 - **The windscreen's reflection** is Rally's rule (`0xb0040`), worked out from the views drawn
   one after the other.
 - **The mirror** fills columns 81 to 240.
+- **The darkened boxes in 65K** (`0xd2e31` of START65L) keep 9 fifteenths of each channel, not
+  0.67.
 
 **Measured against DOS**: the original stopped on the grid and the port with the same car and
 camera, pixels more than 8 away in a channel, over the views F1 to F4 and the far view with the
@@ -2924,7 +2926,8 @@ not of the same moment). In F1 and F3 the body's lift: it moves by one or two un
 picture and the state are read, and the table takes the best of the heights within 3 units. In
 the mirror the body's pitch, which comes to rest at another value in each run of the original
 (California: -0.016 to -0.020); with the original's value the mirror is the same to the pixel (in
-65K, where it was not read, 6.8 %; not in the table). In the windscreen the reflection, which depends on the pictures drawn before.
+65K, where it was not read, 6.8 %; not in the table). In the windscreen the reflection, which
+depends on the pictures drawn before.
 
 **Not compared:** smoke, sparks and cones beside DOS in motion; Finland and the other tracks past
 the first three; the menus' rooms, which keep the port's own way of drawing.

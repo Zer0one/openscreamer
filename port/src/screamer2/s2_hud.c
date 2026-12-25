@@ -92,7 +92,9 @@ void s2_dark_box(int x, int y, int w, int h)
     }
     for (int yy = low + g_oy; yy < high + g_oy && yy < FB_H; yy++)
         for (int xx = x * g_s; xx < (x + w) * g_s && xx < FB_W; xx++) {
-            fb[yy * FB_W + xx] = os_pixel_darken(fb[yy * FB_W + xx], keep, dark);
+            os_pixel *p = &fb[yy * FB_W + xx];
+            if (!os_renderer() && os_game() == OS_GAME_SCREAMER2 && *p & OS_RGB565) *p = os_pixel565(os_mix565((uint16_t)*p, 0, 6));  /* (START65L 0xd2e31) */
+            else *p = os_pixel_darken(*p, keep, dark);
         }
 }
 
