@@ -27,6 +27,7 @@
 #include "screamer2/s2_sim.h"
 #include "screamerrally/sr_draw_order.h"
 #include "screamerrally/sr_draw_transform.h"
+#include "screamerrally/sr_hud_instruments.h"
 #include "screamerrally/sr_sim_drive.h"
 
 /*
@@ -260,10 +261,10 @@ static void s2_puffs_show(float t)
     }
 }
 
-/* SCREAMER 2'S SOFTWARE RACE PICTURE IS DRAWN BY RALLY'S SOFTWARE ENGINE (NOTES2 S2-13): in the four
-   software programs the engine's machine code is that of Rally's four, but for the addresses.  Not the
-   3Dfx program's picture, nor one with more rows or columns than the originals have. */
-int s2_draws_as_dos(void) { return software_draws_as_dos(); }
+/* SCREAMER 2'S RACE PICTURE IS DRAWN BY RALLY'S ENGINE (NOTES2 S2-13, S2-14): in the four software
+   programs the engine's machine code is that of Rally's four, but for the addresses, and S2_3DFX's
+   (0x7c470, 0x7c574) is STRT3FX's.  Not a picture with more rows or columns than the originals have. */
+int s2_draws_as_dos(void) { return software_draws_as_dos() || (os_renderer() && g_s == 2 && g_yd == 1 && !g_tall); }
 
 float s2_half_turn(float a)
 {
@@ -411,19 +412,29 @@ static int32_t g_s2_mirror_frame[FB_MAXW * FB_MAXH];
  * (view 2) that camera's car is not drawn.  No mirror, no "1ST" over the leader.
  * The black rows: 99 and 199 of 200; 198 and 398 of 400 -- the rows after them, 199 and 399, are
  * the track's background colour there (seen in DOS; the 256-colour program) -- and in the 3Dfx
- * program 198..202 and 398..400 of its 400 rows.
+ * program 198..201 and 398..399 of its 400 rows (237..241 and 477..479 of the screen's 480, seen in DOS).
  */
 /* one view, `limit` the engine's last row where that is fewer than the screen's */
 static void s2_render_view(const camera *cam, const sky *sk, int limit)
 {
     if (!g_s2_on || !s2_draws_as_dos()) { render_frame(cam, sk); return; }
     const int projection = g_rally_race_projection, centre = g_rally_projection_centre, rows = g_rally_backdrop_rows, far_ = g_rally_track_far;
-    g_rally_race_projection = g_mirror_pass ? RALLY_PROJECT_SOFTWARE_MIRROR : RALLY_PROJECT_SOFTWARE;
-    g_rally_projection_centre = (int)g_cy;
-    g_rally_backdrop_rows = limit < 200 * g_s ? limit : g_vh < 200 * g_s ? g_vh : 400;
+    const int height = g_rally_projection_rows;
+    if (os_renderer()) {
+        /* 400 rows for the engine, 480 on the screen; the mirror has its own (sr_draw_projection.h) */
+        const int two = limit < 200 * g_s, seen = two ? limit : (int)lrintf((float)g_vh * 200.0f * (float)g_s / (float)FB_H);
+        g_rally_race_projection = RALLY_PROJECT_GLIDE;
+        g_rally_projection_centre = (int)(seen * .65);
+        g_rally_projection_rows = two ? FB_H * 2 : FB_H;
+        g_rally_backdrop_rows = seen < 200 * g_s ? seen : 400;
+    } else {
+        g_rally_race_projection = g_mirror_pass ? RALLY_PROJECT_SOFTWARE_MIRROR : RALLY_PROJECT_SOFTWARE;
+        g_rally_projection_centre = (int)g_cy;
+        g_rally_backdrop_rows = limit < 200 * g_s ? limit : g_vh < 200 * g_s ? g_vh : 400;
+    }
     g_rally_track_far = g_far_z > 0.0f ? (int)g_far_z : (int)DRAWDIST_FAR;
     render_frame(cam, sk);
-    g_rally_race_projection = projection; g_rally_projection_centre = centre; g_rally_backdrop_rows = rows; g_rally_track_far = far_;
+    g_rally_race_projection = projection; g_rally_projection_centre = centre; g_rally_backdrop_rows = rows; g_rally_track_far = far_; g_rally_projection_rows = height;
 }
 
 static void s2_render_two(const camera *cam, const sky *sk)
@@ -453,7 +464,7 @@ static void s2_render_two(const camera *cam, const sky *sk)
     for (int y = 0; y < height; y++) {
         const int row = y * 200 * g_s / height;
         const int black = g_s == 1 ? row == 99 || row == 199
-                        : os_renderer() ? (row >= 198 && row <= 202) || row >= 398
+                        : os_renderer() ? (y >= 198 * height / 400 && y <= 201 * height / 400) || y >= 398 * height / 400
                         : row == 198 || row == 398;
         if (black) os_pixels_fill(fb + (size_t)y * FB_W, os_highcolor() ? os_pixel565(0) : 0, (size_t)FB_W);
         else if (g_s == 2 && !os_renderer() && (row == 199 || row == 399)) os_pixels_fill(fb + (size_t)y * FB_W, g_ground_colour >= 0 ? (os_pixel)g_ground_colour : 0, (size_t)FB_W);
@@ -474,6 +485,8 @@ void s2_render(const camera *cam, const sky *sk)
         s2_camera_place(&mc, a, b, t);
         g_focal_y /= video_y_scale(); g_3dfx_rows = 0; /* the mirror's own fixed artwork viewport */
         g_vh = s2_screen_hi() ? m.rows / g_yd : m.rows * SY; g_cy = EYE_LINE * (float)g_vh;
+        const int glide = os_renderer() && s2_draws_as_dos();  /* (its own columns and rows, as Rally's: sr_glide_viewport) */
+        if (glide) { g_vh = 84; g_cy = (28 + 45) * 1.2f - 34; }
         g_hide = g_s2_obj[s2_player()];                       /* (0x2b6b4: the car and its shadow are not in it) */
         if (g_s2_shadow[0]) { shadow_z = g_s2_shadow[0]->z; g_s2_shadow[0]->z = -1.0e6f; }
         g_mirror_pass = 1;
@@ -482,7 +495,7 @@ void s2_render(const camera *cam, const sky *sk)
         g_s2_mirror_w = FB_W / 2; g_s2_mirror_h = g_vh;
         for (int y = 0; y < g_s2_mirror_h && y < 100; y++)
             for (int x = 0; x < g_s2_mirror_w; x++)
-                g_s2_mirror_px[y * (FB_MAXW / 2) + x] = fb[y * FB_W + (FB_W - 2 - 2 * x)];
+                g_s2_mirror_px[y * (FB_MAXW / 2) + x] = fb[y * FB_W + (glide ? x : FB_W - 2 - 2 * x)];
         g_s2_mirror_have = 1;
         if (g_s2_shadow[0]) g_s2_shadow[0]->z = shadow_z;
         g_hide = hid; g_vh = vh; g_cy = cy; g_focal_y = fy; g_3dfx_rows = extra_rows;
@@ -490,12 +503,17 @@ void s2_render(const camera *cam, const sky *sk)
     s2_render_view(cam, sk, 200 * g_s);
     if (g_s2_mirror_have) {
         LAY_TOP();                                            /* (the mirror is with the top's things in a taller picture) */
-        const int x0 = 80 * g_s + s2_draws_as_dos(), y0 = 14 * SY + g_oy;   /* (columns 81 to 240, as Rally's) */
+        const int x0 = 80 * g_s + s2_draws_as_dos(), y0 = (os_renderer() && s2_draws_as_dos() ? 34 : 14 * SY) + g_oy;   /* (columns 81 to 240, as Rally's) */
         for (int y = 0; y < g_s2_mirror_h && y0 + y < FB_H; y++)
             for (int x = 0; x < g_s2_mirror_w && x0 + x < FB_W; x++)
                 fb[(y0 + y) * FB_W + x0 + x] = g_s2_mirror_px[y * (FB_MAXW / 2) + x];
         if (g_s2_mirror_frame_ok < 0) { g_s2_mirror_frame_ok = pkc_load(s2_screen_hi() ? "build/dec/GAME1/MIRROR_H.PKC" : "build/dec/GAME1/MIRROR_L.PKC", g_s2_mirror_frame); g_pkc_loads++; }
-        if (g_s2_mirror_frame_ok > 0) { LAY_TOP(); pkc_draw(g_s2_mirror_frame); }
+        if (g_s2_mirror_frame_ok > 0 && os_renderer() && s2_draws_as_dos()) {
+            for (int y = 0; y < FB_H; y++) {                  /* (the 400 rows of the picture on the screen's, as the dashboard's) */
+                const int32_t *from = g_s2_mirror_frame + sr_glide_sprite_row(y, ART_H, FB_H) * ART_W;
+                for (int x = 0; x < ART_W && x < FB_W; x++) if (from[x] >= 0) fb[y * FB_W + x] = (os_pixel)from[x];
+            }
+        } else if (g_s2_mirror_frame_ok > 0) { LAY_TOP(); pkc_draw(g_s2_mirror_frame); }
     }
 }
 

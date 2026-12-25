@@ -85,7 +85,7 @@ void sky_paint(const float yaw, const float pitch, const float roll,
     /* Screamer 2 has the same backdrop service as Rally in all four programs: the instructions of
      * STARTL, STARTH, START65L and S2_3DFX 0x7cc48 differ from Rally's in addresses alone. A wide
      * picture (g_yd 2) has no original and keeps the port's own way below. */
-    if (os_game() == 2 && s->w == 512 && s->h == 256 && s->pix && g_yd == 1) {
+    if (os_game() == 2 && g_rally_race_projection != RALLY_PROJECT_GLIDE && s->w == 512 && s->h == 256 && s->pix && g_yd == 1) {
         const int heading = (int)lrintf((yaw + 1.57079637f) * (1024.f / (float)M_PI));
         const int angle = (int)lrintf(pitch * (1024.f / (float)M_PI));
         if (os_renderer() && g_3dfx_rows && !g_mirror_pass && s->highcolor) {

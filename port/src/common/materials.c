@@ -43,7 +43,7 @@ int      g_env_mat = -1;
 
 int reflection_profile(void)
 {
-    if (os_game() == OS_GAME_RALLY || (g_rally_paint_world && g_env_mat >= 0))
+    if (os_game() == OS_GAME_RALLY || (g_rally_paint_world && g_env_mat >= 0 && !os_renderer()))
         return os_renderer() ? OS_REFLECTION_RALLY : OS_REFLECTION_RALLY_SOFTWARE;
     if (os_game() == OS_GAME_SCREAMER2 && g_env_mat >= 0)
         return os_renderer() ? OS_REFLECTION_S2_GLIDE_MAP : OS_REFLECTION_S2_MAP;

@@ -2825,7 +2825,7 @@ second's from the second (`0x1f756`).
 (98 of 200, 198 of 400), the eye's line 0.65 of them cut to a whole number (63, 128); the scene
 fills one row more (DOS: rows 0 to 98). Black rows: 99 and 199; in the high-resolution programs
 198 and 398, and the rows after them (199, 399) keep the track's background colour; in S2_3DFX
-198 to 202 and 398 to 400 of its 400 rows. No mirror, no "1ST" over the leader. The port draws
+198 to 201 and 398 to 399 of its 400 rows (237 to 241 and 477 to 479 of 480). No mirror, no "1ST" over the leader. The port draws
 it as Rally's two views (`s2_render_two`, the sums of `sr_battle_render_views`).
 
 **View keys** (`0x132b4`): the first player F1, F3, F4 (views 2, 4, 3), the second F5, F7, F8;
@@ -2995,8 +2995,39 @@ before, 0.7 to 1.2 % now; Italy by day, three moments, 1.6 to 2.8 %, now 0.8 to 
 S2_3DFX on England, eight places: the boards and walls in the distance have the original's shapes, but
 the share of different pixels stays at 14 to 24 %, instruments included, because everything on the
 track stands up to a pixel away from the original's place; the sky does not. That is another matter,
-not the versions nor the pieces' headings (as stored, the same share): Screamer 2's 3Dfx picture is
-not made with the program's whole numbers, as Rally's is. In the roadmap.
+not the versions nor the pieces' headings (as stored, the same share): Screamer 2's 3Dfx picture was
+not made with the program's whole numbers, as Rally's is.
+
+**S2_3DFX's whole numbers, the same day.** Its projection (`0x7c470`, the mirror's `0x7c574`) makes the
+sums of STRT3FX's (`0x7aae0`, `0x7ab44`): the corner cut to whole numbers, 0x800000 / depth in whole numbers, the
+middle at column 319 of 640, rows on 400 lines. The tables from there to the screen, the mirror's
+halving (28 rows down, columns 161 to 480) and the drawing of the backdrop (`0xcd110`) are Rally's
+instruction for instruction. So the race goes through Rally's 3Dfx path, as the software one goes
+through Rally's software path (S2-13): order of blocks and faces by the engine, no depth of the port's
+own, angles in 2048ths, the shadow, smoke and cones where the program has them. The glass keeps
+Screamer 2's own map of 128 texels, whatever the size of the face's material. In a race without a
+backdrop the background is the program's flat quad, so the fog's grey is a step darker, as in DOS. The
+mirror's picture and frame are 400 rows brought to 480. The older way stays for the picture sizes the
+original does not have (`OS_TALL`, `OS_WIDE`).
+
+Beside S2_3DFX in DOSBox, car standing, the program's own camera and cars put into the port (640 x 480,
+rows 40 to 439, pixels more than 24 away in a channel, instruments included, whose clock differs):
+
+| | before | now |
+|---|---|---|
+| England by day, nine pictures from views 1 to 3 (F1, F3, F4) | 7.7 to 17.2 % | 0.4 to 1.2 % |
+| England, the start line with the mirror, four views | 22.5 to 24.8 % | 0.9 to 1.1 % |
+| Egypt, five pictures | 11.1 to 16.8 % | 0.6 to 1.3 % |
+| California, five pictures | 13.0 to 18.8 % | 1.1 to 3.0 % |
+| England at night, the start line without and with the mirror | 8.4, 14.5 % | 0.5, 0.3 % |
+| England in fog, the same | 2.2, 7.4 % | 0.3, 0.2 % |
+| two players on the grid, far view | 23.0 % | 1.9 % |
+
+The thin dark specks between the road's pieces are the program's: of 11,615 pixels of that kind on the
+road in 18 of the DOS pictures, 10,262 are at the same place in the port, 2,470 before. In the split
+screen the black rows are 237 to 241 and 477 to 479 of 480. Not beside DOS: the other four
+circuits (circuit 7 shows more of the specks than before), the mirror away from the start line, pictures at speed,
+the trackside cameras.
 
 ## S2-15. The race's flow read in its own program — 2026-12-25
 
