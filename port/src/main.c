@@ -42,6 +42,7 @@ static const os_engine *engine_of(int game)
  */
 int main(int argc, char **argv)
 {
+    for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
     os_init(argc, argv);
     host_begin();
     os_state_save();

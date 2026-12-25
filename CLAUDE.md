@@ -42,7 +42,8 @@ music driver; the port does not use them). In older notes `DATA/…` means `scre
   `fopencookie` stream; a temp file on Windows). **Trap:** `fmemopen(NULL,n,"w+")` gave
   subtly different pictures — do not go back to it. `OS_PACKDUMP=<dir>` dumps what is read.
 - **Start-up check** (`game_check`): 16 DATA + 9 low-res GFX containers needed, six
-  `MAPnH` optional; every file must unpack to its listed size; else exit 1.
+  `MAPnH` optional; every file must unpack to its listed size; else exit 1. The lists are data
+  of each engine's table (`os_content` in `<game>_engine.c`), told to `port.c` at the start.
 - `build/dec/` (unpacked files, for the Python tools) is made by `tools/extract.sh`.
 
 **Legal: the game is still sold (GOG, Steam). Never publish `screamer/` or anything made

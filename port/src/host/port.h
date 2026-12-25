@@ -54,6 +54,10 @@ void *os_keep_calloc(size_t n, size_t each);
  * (os_state_restore), keeping its window, its arguments and its directories.
  */
 void os_init(int argc, char **argv);    /* reads -d, -data, -home; the rest are the part's own arguments */
+struct os_content;
+/* a game's files, as its engine lists them (engine/engine.h); told before os_init, which checks
+   those of the game it begins with.  A game nobody spoke for is not checked */
+void os_content_tell(int game, const struct os_content *files);
 #ifdef _WIN32
 int  os_console(void);                  /* what is printed can be read: a terminal, a file or a pipe */
 #endif

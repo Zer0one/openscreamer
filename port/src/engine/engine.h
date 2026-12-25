@@ -75,6 +75,24 @@ typedef enum {
     OS_FRAME_GAME               /* another engine's turn: stop this one and start the engine of `game` */
 } os_frame_next;
 
+/*
+ * CONTENT: the files a game needs, as data -- lists of container names, each ended by NULL
+ * (NULL: an empty list).  A host looks for them where it keeps the game (host/port.c: every
+ * container under its name with ".DAT" in the game's DATA, GFX and ANIMS folders, or as a
+ * folder of files already unpacked) and can so tell which forms of a game are there without
+ * starting anything.
+ */
+typedef struct os_content {
+    const char *const *data;    /* in DATA; every file in them must unpack whole */
+    const char *const *gfx;     /* in GFX; the same */
+    const char *const *there;   /* in GFX; only looked for, not read through */
+    const char *const *anims;   /* in ANIMS; only looked for */
+    const char *const *high;    /* in GFX; the high-resolution picture's: without them the game runs in low resolution */
+    /* 1: the 65K-colour form needs, beside every name of the four lists after `data` that ends
+       in 1, the container whose name ends in 2 instead */
+    int second_set;
+} os_content;
+
 /* The launcher -- the pages that choose the game where more than one is there -- is an engine
    like a game's and has a number beside theirs (OS_GAME_* of engine/content_profile.h, 1 to 3). */
 enum { OS_ENGINE_LAUNCHER = 0 };
@@ -92,6 +110,9 @@ typedef struct {
 typedef struct os_engine {
     int         game;           /* OS_GAME_*, or OS_ENGINE_LAUNCHER */
     const char *name;
+
+    /* The game's files.  NULL: none of its own (the launcher, which borrows Screamer's). */
+    const os_content *content;
 
     /* NULL: it could not be started (what is missing was printed). */
     os_instance *(*start)(const os_start *how);

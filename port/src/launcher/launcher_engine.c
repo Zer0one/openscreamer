@@ -325,6 +325,7 @@ static void stop(os_instance *game)
 
 const os_engine launcher_engine = {
     OS_ENGINE_LAUNCHER, "The launcher",
+    NULL,                                   /* no files of its own: the room is Screamer's */
     start, frame, sound,
     NULL, NULL, NULL,
     stop

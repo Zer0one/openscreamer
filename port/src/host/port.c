@@ -3,6 +3,7 @@
 #include "os_version.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "engine/engine.h"
 #include "common/glide/render_3dfx.h"
 #include <string.h>
 #include <stdint.h>
@@ -333,13 +334,11 @@ static FILE *packed_open(const char *rel)
 }
 
 /*
- * IS THE GAME ALL THERE?  Asked once, when the program starts.
+ * IS THE GAME ALL THERE?  Asked when the program starts, and when another game is chosen.
  *
- * Needed: the sixteen containers of DATA (GEN, LOCAL, MUSIC, SOUND, the six
- * tracks and the six tracks driven the other way) and nine of GFX (GAME,
- * GRAF, MENU and the six tracks' low-resolution pictures).  The six
- * high-resolution containers are wanted too but the game runs without them
- * (it stays in low resolution).  A container counts when it is there, its
+ * Needed: the containers its engine lists (os_content, engine/engine.h; Screamer's are sixteen
+ * of DATA and nine of GFX).  The high-resolution containers are wanted too but the game runs
+ * without them (it stays in low resolution).  A container counts when it is there, its
  * list of contents is sound, and EVERY file in it unpacks to the size the
  * list gives -- so a copy cut short or damaged is caught here, not half way
  * through a race.
@@ -386,44 +385,21 @@ static void game_dirs(void)
 }
 
 
-/* what game_check looks for, set by set */
-static const char *const data1[] = { "GEN", "LOCAL", "MUSIC", "SOUND", "MAP1", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6",
-                                     "MAP1I", "MAP2I", "MAP3I", "MAP4I", "MAP5I", "MAP6I", NULL };
-static const char *const gfx1[]  = { "GAME", "GRAF", "MENU", "MAP1L", "MAP2L", "MAP3L", "MAP4L", "MAP5L", "MAP6L", NULL };
-static const char *const high1[] = { "MAP1H", "MAP2H", "MAP3H", "MAP4H", "MAP5H", "MAP6H", NULL };
+/*
+ * WHAT A GAME'S FILES ARE is the engine's to say (os_content, engine/engine.h): whoever knows
+ * the engines tells this file before the start (main.c), so that it needs none of them.  A game
+ * nobody spoke for is not checked.  (Told before os_state_save, so the restore keeps it.)
+ */
+static const os_content *g_content[OS_GAME_RALLY + 1];
+void os_content_tell(int game, const struct os_content *files)
+{
+    if (game >= 1 && game <= OS_GAME_RALLY) g_content[game] = files;
+}
+
 static const char *const none[]  = { NULL };
-/* SCREAMER 2: every container the port opens -- the 256-colour sets, the names ending in 1
-   (s2_routines.h passes '1' wherever the game's names take the set); the 65K-colour ones, ending
-   in 2, never.  A missing menu room or menu car was a black picture and no message.  Those
-   of the menus and the second look are only looked for, not read: reading them all through
-   too took another 2.6 s from an SD card (36 MB, 2026-10-18) */
-static const char *const data2[] = { "GEN", "GAME", "LOCAL", "SOUND", "MAP1", "MAP2", "MAP3", "MAP4", "MAP5", "MAP6", "MAP7", NULL };
-static const char *const gfx2[]  = { "GAME1", "GRAF1", "MAP1L01", "MAP2L01", "MAP3L01", "MAP4L01", "MAP5L01", "MAP6L01", "MAP7L01",
-                                     "MAP1L11", "MAP2L11", "MAP3L11", "MAP4L11", "MAP6L11",
-                                     "CARS101", "CARS201", "CARS301", "CARS401", NULL };
-static const char *const there2[] = { "CARS111", "CARS211", "CARS311", "CARS411",
-                                      "MENU11", "MENU21", "MENU31", "MENU41", "ENVM11", "ENVM21", "ENVM31", "ENVM41",
-                                      "ENVP101", "ENVP111", "ENVP201", "ENVP211", "ENVP301", "ENVP311", "ENVP401", "ENVP411",
-                                      "ENVP501", "ENVP601", "ENVP611", "ENVP701", "LOGO1", "MAPS1", "PLATES1", NULL };
-static const char *const anims2[] = { "SCENE011", "SCENE021", "SCENE031", "SCENE041", "SCCAR11", "SCCAR21", "SCCAR31", "SCCAR41", NULL };
-static const char *const gfx_rally[] = {
-    "CARS101", "CARS102", "CARS111", "CARS112", "ENVM11", "ENVM12",
-    "ENVP101", "ENVP102", "ENVP111", "ENVP112", "ENVP201", "ENVP202",
-    "ENVP211", "ENVP212", "ENVP301", "ENVP302", "ENVP311", "ENVP312",
-    "ENVP401", "ENVP402", "ENVP411", "ENVP412", "ENVP501", "ENVP502",
-    "ENVP511", "ENVP512", "ENVP601", "ENVP602", "ENVP611", "ENVP612",
-    "ENVP701", "ENVP702", "ENVP711", "ENVP712", "GAME1", "GAME2",
-    "GRAF2", "LOGO1", "LOGO2", "MAP11", "MAP12", "MAP21",
-    "MAP22", "MAP31", "MAP32", "MAP41", "MAP42", "MAP51",
-    "MAP52", "MAP61", "MAP62", "MAP71", "MAP72", "MAPS1",
-    "MAPS2", "MENU11", "MENU12",
-    NULL };
-static const char *const high2[] = { "MAP1H01", "MAP2H01", "MAP3H01", "MAP4H01", "MAP5H01", "MAP6H01", "MAP7H01", NULL };
 /* the sets: their folder; read through (1) or only looked for (0); 4 the optional one */
 static const char *const folder[] = { "DATA", "GFX", "GFX", "ANIMS", "GFX" };
 static const int whole[] = { 1, 1, 0, 0, 1 };
-static const char *const *const sets1[] = { data1, gfx1, none, none, high1 }, *const *const sets2[] = { data2, gfx2, there2, anims2, high2 },
-    *const *const sets_rally[] = { data2, gfx_rally, none, none, none };
 
 
 /* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
@@ -431,11 +407,15 @@ static int game_check(void)
 {
     char bad[2400] = "", path[1024], file[32];
     int files = 0, nbad = 0, hi = 1, packs = 0;
+    const os_content *content = g_content[K->game];
+    if (!content) return 1;
+    const char *const *const sets[5] = { content->data ? content->data : none, content->gfx ? content->gfx : none,
+        content->there ? content->there : none, content->anims ? content->anims : none, content->high ? content->high : none };
     printf("OpenScreamer %s\n", OS_VERSION);
     printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
     fflush(stdout);
     for (int set = 0; set < 5; set++) {             /* DATA, GFX, more GFX, ANIMS, the optional high-resolution files */
-        const char *const *list = (K->game == OS_GAME_RALLY ? sets_rally : K->game == 2 ? sets2 : sets1)[set];
+        const char *const *list = sets[set];
         const char *dir = set == 0 ? K->dir_data : set == 3 ? K->dir_anims : K->dir_gfx;
         if (K->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
             size_t at = strlen(bad);
@@ -462,9 +442,9 @@ static int game_check(void)
             nbad++;
         }
     }
-    if (K->game == 2 && K->colors) {
+    if (content->second_set && K->colors) {
         for (int set = 1; set < 5; ++set) {
-            const char *const *list = sets2[set];
+            const char *const *list = sets[set];
             const char *dir = set == 3 ? K->dir_anims : K->dir_gfx;
             for (int i = 0; list[i]; ++i) {
                 char name2[32]; snprintf(name2, sizeof name2, "%s", list[i]);

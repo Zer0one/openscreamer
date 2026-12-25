@@ -206,11 +206,15 @@ Where the plan above was wrong or said too little, and is corrected by this:
   engines ask for them from the middle of their work, hundreds of times, and Screamer 2's menu
   from inside the game's own routines. Handing them in at `start` or `frame` would only store
   them where the same code would then ask.
-- **Content stays with the host for now.** The check of a game's files is one routine of
-  `host/port.c` with a list of containers for each game; it reads through the host's container
-  reader, prints its findings and ends the process. It is not an entry of the table yet. The lists
-  belong to the engines as data, and the check must stop ending the process first: a
-  [roadmap row](../ROADMAP.md).
+- **Content is data of the table, and the looking is the host's.** Since 25 December 2026 each
+  engine's table has its lists of containers (`os_content`: those of DATA and of GFX that must
+  unpack whole, those only looked for, the optional high-resolution ones, and whether the 65K
+  form asks for the second set of names). The check itself stays one routine of `host/port.c`,
+  because where a game's files are and how a container is read is the host's knowledge; that
+  file is compiled alone in two checks, so the host's start tells it the lists
+  (`os_content_tell`) and it names no engine. It answers and never ends the process. Not there
+  yet: an answer in the contract's own terms ("these forms of the game are complete") in place
+  of printed text, which the Libretro host will need (C1).
 - **The launcher is an engine of its own** since 25 December 2026 (`launcher/launcher_engine.c`):
   a fourth table, number 0, that only the standalone host links. The host begins with it when more
   than one game is found and none was asked for (`os_flow_due`), and a game that ends by naming it
@@ -420,9 +424,7 @@ shown), `OS_GAME_CHOSEN` (the launcher's page has been left), `OS_CYCLE_AT` (a t
 The putting back of the program's data between menu and race stays in any case until an engine's
 state is an instance (A6).
 
-Still open in A4: the Content entry (the check of a game's files is still in
-`host/port.c`; it answers now instead of ending the process, and only the start ends on it)
-and the sound device opened by the host instead of by the game's first sound.
+Still open in A4: the sound device opened by the host instead of by the game's first sound.
 
 **Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
 reference set and the twenty stops and starts of each game, from the menu and from a race,
