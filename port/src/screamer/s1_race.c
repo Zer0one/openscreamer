@@ -156,20 +156,13 @@ void s1_race_restart(const path *r)
     if (g_nopp_spl > g_player_spl && g_pobj) {
         const gspline *sp = &g_opp_spl[g_player_spl];
         const int32_t *n = sp->node[sp->start];
-        float A[2], B[2], C[2], pos[2], der[2];
-        s1_opp_piece(sp, sp->start, 0, A, B, C);
-        opp_curve(A, B, C, 0.0f, pos, der);
         s1_car_spec keep = g_pc.spec;
         float wb = g_pc.wheelbase, rear = g_pc.axle_rear;
         s1_drive_init(&g_pc, &keep, wb, rear);
         g_pc.x = (float)n[1]; g_pc.y = (float)n[2];
-        g_pc.yaw = atan2f(der[0], -der[1]);
-        g_pc.z = r->p[0][2];
-        surface_z(g_pc.x, g_pc.y, g_pc.z, &g_pc.z);
-        float z, pitch, roll;
-        if (s1_car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
-            g_pc.z = z; g_pc.pitch = pitch; g_pc.roll = roll;
-        }
+        const scene_dir *d = nearest_dir(g_pc.x, g_pc.y);        /* 0x13ded: along the road there */
+        if (d) g_pc.yaw = d->angle;
+        s1_player_stand(r->p[0][2]);
         g_pat = path_nearest(r, g_pc.x, g_pc.y);
         g_chase.init = 0;
         g_pc.surface = 0.0f;

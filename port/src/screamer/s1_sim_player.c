@@ -301,6 +301,15 @@ void s1_player_sync(void)
     }
 }
 
+/* a car just put down: on its four wheels (0x15aa8).  A wheel over nothing drivable gets the height given */
+void s1_player_stand(float height)
+{
+    g_contact.ready = 0;
+    g_pc.z = (float)(int)height;
+    s1_player_wheels();
+    s1_player_height();
+}
+
 /*
  * Put the car on the road near a path sample, standing still: on the road's
  * centre line and facing along it, both taken from the track file's own
@@ -323,17 +332,10 @@ void s1_player_reset(const path *r, int sample)
         float along = fx * sinf(g_pc.yaw) + fy * -cosf(g_pc.yaw);
         g_pc.yaw = d->angle + (along < 0.0f ? (float)M_PI : 0.0f);
     }
-    g_pc.z = r->p[i][2];
-    surface_z(g_pc.x, g_pc.y, g_pc.z, &g_pc.z);
     g_pat = i;
     g_chase.init = 0;
     g_pc.surface = 0.0f;
-    if (g_pobj) {
-        float z, pitch, roll;
-        if (s1_car_ground(g_pobj->m, g_pc.x, g_pc.y, g_pc.z, g_pc.yaw, &z, &pitch, &roll)) {
-            g_pc.z = z; g_pc.pitch = pitch; g_pc.roll = roll;
-        }
-    }
+    if (g_pobj) s1_player_stand(r->p[i][2]);
     s1_player_sync();
 }
 static int g_art_model = -1, g_art_livery;

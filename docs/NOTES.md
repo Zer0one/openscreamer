@@ -1164,6 +1164,8 @@ player's. `MAPnANM.SPL` has one per moving-scenery object.
 
 **The grid is the splines' start nodes**: node `start_node` of spline k, its own point
 (`+0x04/+0x08`), is car k's place — two columns, about 3500–4100 apart, the player last.
+The player's heading is the road's nearest direction point's (`0x13ded` → `0x120c0`), and it is put on its four wheels
+at once; the port took the curve's own direction until 25 December 2026.
 
 **The curve the game actually evaluates** (`0x1d54c` + `0x1e7a4`) is a **uniform
 quadratic B-spline over the nodes' HANDLES**, two pieces per node:

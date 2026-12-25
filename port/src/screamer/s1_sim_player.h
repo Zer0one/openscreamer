@@ -27,6 +27,7 @@ void s1_rumble_step(float dt);
 void s1_crash_hit(void);
 void s1_crash_step(float dt);
 void s1_player_sync(void);
+void s1_player_stand(float height);
 void s1_player_reset(const path *r, int sample);
 void s1_player_car(const path *r, int which);
 void s1_player_env(const path *r);
