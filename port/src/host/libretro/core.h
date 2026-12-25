@@ -17,7 +17,6 @@
 #include <stdint.h>
 
 #include "libretro.h"
-#include "engine/engine.h"
 #include "engine/keys.h"
 
 enum { CORE_STEP_US = 16667 };          /* a picture's time: the identity set's fixed clock */
@@ -41,10 +40,7 @@ typedef struct {
     char              *argv[CORE_ARGS];
     char               start[256];      /* OS_CORE_START, cut into arguments */
     char               number[2];       /* the game's, as the program's -game takes it */
-    const os_engine   *engine;
-    os_instance       *game;
-    int                over;            /* the game said it is over: the frontend was asked to close */
-    int                restart_every, restart_times, restart_shown;
+    int                on;              /* a game is in hand (host/session.h); 0 again when it is over: the frontend was asked to close */
     /* the picture */
     uint32_t          *rgb;             /* FB_MAXW x (FB_MAXH + 40), as host/sdl has it */
     int                width, height;   /* of the picture handed over last */
@@ -54,7 +50,6 @@ typedef struct {
     uint64_t           runs;            /* calls of retro_run */
     int64_t            ahead_us;        /* the game's clock ahead of the frontend's pictures */
     uint64_t           sound_done;      /* frames of sound made */
-    uint32_t           seed;            /* of what the games draw by lot (host_chance) */
     uint64_t           frames_asked, frames_skipped;
     /* events and what is held */
     os_event           queue[CORE_EVENTS];

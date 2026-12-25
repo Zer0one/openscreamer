@@ -159,7 +159,8 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 
 ```
 (old names in the notes: `docs/FILE_NAMES.md`; the scheme: `docs/ENGINE_ARCHITECTURE.md` 3.4)
-port/src/host/sdl/main.c  main(): the program with a window: the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
+port/src/host/session.h   the hosts' one loop: which engine has the game in hand, a picture's worth of it a call, the change from one to another
+port/src/host/sdl/main.c  main(): the program with a window: the start, and the session's pictures one after another
                      (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`;
                      what a menu tells a race: `<game>_race_order.c`, docs/ENGINE_ARCHITECTURE.md 3.3)
 port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, by steps (the three games, the launcher); one loop on a coroutine, Screamer 2's own menu (os_flow_loop, coroutine.c)
@@ -201,7 +202,7 @@ own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `s
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
 painter's sort (but the three games' software races: by the engine's own sums, NOTES 34, NOTES2 S2-13, S2-14); fixed 50 Hz physics; triangles filled by two threads.
 Lens: `screen = centre + coord × 128 / (depth + 128)` (not Rally's), eye line 65 % down. 1 m = 328 units.
-One process: `main()` has the one loop that shows pictures; behind it (`engine/flow.c`) a game's parts run one after another, and parts hand over with `os_next` / `os_go`.
+One process: the session (`host/session.c`) has the one loop that shows pictures; behind it (`engine/flow.c`) a game's parts run one after another, and parts hand over with `os_next` / `os_go`.
 Data directory: `-data`, `$OPENSCREAMER_DATA`, `./screamer`, … ; home: `-home`,
 `$OPENSCREAMER_HOME`, cwd if it holds the port's files, else `~/.config/openscreamer`
 (`%APPDATA%\openscreamer`). Files: `openscreamer.cfg`, `.records`, `.champ`,

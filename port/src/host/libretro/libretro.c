@@ -6,7 +6,7 @@
  * Core Options, no save states, no rumble.  What it is for is to show what the contract and the
  * host layer still lack for a core (docs/assessment/LIBRETRO_READINESS.md).
  *
- * What main.c does in one loop is cut here into the calls a frontend makes:
+ * What the program with a window does in one loop is cut here into the calls a frontend makes:
  *
  *   retro_load_game     the program's one start (directories, the files check, the state saved),
  *                       then the engine started
@@ -39,19 +39,14 @@
 
 #include "core.h"
 #include "os_version.h"
-#include "engine/content_profile.h"
-#include "engine/flow.h"
 #include "common/picture.h"
-#include "common/raster.h"
 #include "host/clock.h"
 #include "host/host.h"
 #include "host/log.h"
+#include "engine/content_profile.h"
 #include "host/port.h"
+#include "host/session.h"
 #include "host/sound.h"
-#include "launcher/launcher_engine.h"
-#include "screamer/s1_engine.h"
-#include "screamer2/s2_engine.h"
-#include "screamerrally/sr_engine.h"
 
 static core *g_core;
 /* A plain static of the adapter's, changed on every picture: the program's restore between
@@ -74,12 +69,6 @@ void core_log(enum retro_log_level level, const char *format, ...)
     va_end(ap);
     if (c->logger) c->logger(level, "[OpenScreamer] %s", text);
     else fprintf(stderr, "[OpenScreamer] %s", text);
-}
-
-static const os_engine *engine_of(int game)
-{
-    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine
-         : game == OS_GAME_SCREAMER ? &s1_engine : &launcher_engine;
 }
 
 static uint64_t now_ns(void)
@@ -159,22 +148,6 @@ static int is_dir(const char *path)
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-static void sound_in_hand(int16_t *frames, int count)
-{
-    core *c = core_get();
-    if (c->game) c->engine->sound(c->game, frames, count);
-    else memset(frames, 0, (size_t)count * 4);
-}
-
-static int engine_start(core *c, const os_engine *engine)
-{
-    os_start how = { os_argc(), os_argv() };
-    c->engine = engine;
-    c->game = engine->start(&how);
-    if (!c->game) core_log(RETRO_LOG_ERROR, "%s could not be started\n", engine->name);
-    return c->game != NULL;
-}
-
 /* OS_CORE_KEYS: the names are the keys a menu and a race are led with */
 static int script_key(const char *name)
 {
@@ -248,33 +221,34 @@ bool retro_load_game(const struct retro_game_info *info)
             for (char *word = strtok(c->start, " "); word && argc < CORE_ARGS; word = strtok(NULL, " ")) c->argv[argc++] = word;
         }
         script_read(c, (getenv)("OS_CORE_KEYS"));
-        for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
-        os_init(argc, c->argv);
-        const char *seed = getenv("OS_SEED");
-        c->seed = seed ? (uint32_t)strtoul(seed, NULL, 10) : (uint32_t)time(NULL);
-        host_clock_fixed(CORE_STEP_US, c->seed);
-        host_log_open(getenv("OS_HOSTLOG"));
-        host_sound_from(sound_in_hand);
-        os_state_save();
+        if (!session_open(argc, c->argv)) return false;
         c->started = 1;
-        if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &c->restart_every, &c->restart_times);
         core_log(RETRO_LOG_INFO, "OpenScreamer %s, Libretro core at stage C0 (a trial); data \"%s\", home \"%s\"\n", OS_VERSION, c->data, c->home);
     }
     /* every game from the same beginning: the clock, the sound's count, the measures */
     host_clock_again();
-    c->over = 0; c->put = 0; c->ahead_us = 0; c->first = c->count = 0;
+    c->put = 0; c->ahead_us = 0; c->first = c->count = 0;
     c->runs = c->sound_done = c->frames_asked = c->frames_skipped = 0;
     c->frame_ns_sum = c->frame_ns_max = c->frame_calls = c->resets = 0;
     memset(c->slow, 0, sizeof c->slow);
     memset(c->held, 0, sizeof c->held);
     g_plain = 0;
-    return engine_start(c, engine_of(os_flow_due())) != 0;
+    return c->on = session_start();
 }
 
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t count)
 {
     (void)type; (void)info; (void)count;
     return false;
+}
+
+/* once, before the program's first part (host/host.h): the clock every picture moves on, the seed
+   of what the games draw by lot, and the log of a check */
+void host_begin(void)
+{
+    const char *seed = getenv("OS_SEED");
+    host_clock_fixed(CORE_STEP_US, seed ? (uint32_t)strtoul(seed, NULL, 10) : (uint32_t)time(NULL));
+    host_log_open(getenv("OS_HOSTLOG"));
 }
 
 static void stats(core *c)
@@ -291,47 +265,30 @@ static void stats(core *c)
 void retro_unload_game(void)
 {
     core *c = core_get();
-    if (c->game) c->engine->stop(c->game);
-    c->game = NULL;
-    raster_end();
+    if (c->started) session_stop();
+    c->on = 0;
     stats(c);
 }
 
 void retro_reset(void)
 {
     core *c = core_get();
-    if (!c->game) return;
-    c->engine->stop(c->game);
-    engine_start(c, c->engine);
+    if (c->on) c->on = session_again();
 }
 
-/* one frame of the engine, and what follows from how it says it goes on */
+/* one picture's worth of the game, and how long it took */
 static void engine_frame(core *c)
 {
-    const os_frame_in in = { CORE_STEP_US, 1 };
-    os_frame_out out;
     const uint64_t t0 = now_ns();
-    c->engine->frame(c->game, &in, &out);
+    c->on = session_frame(CORE_STEP_US);
     const uint64_t took = now_ns() - t0;
     c->frame_ns_sum += took; c->frame_calls++;
     if (took > c->frame_ns_max) c->frame_ns_max = took;
     static const uint64_t over[4] = { 4000000, 8000000, 16667000, 33333000 };
     for (int i = 0; i < 4; i++) if (took > over[i]) c->slow[i]++;
-    if (out.picture) host_show();
-    if (out.next == OS_FRAME_ON) {
-        if (c->restart_times <= 0 || c->restart_every <= 0 || ++c->restart_shown < c->restart_every) return;
-        c->restart_times--; c->restart_shown = 0;
-        out.next = OS_FRAME_GAME; out.game = c->engine->game;
-    }
-    c->engine->stop(c->game);
-    c->game = NULL;
-    if (out.next == OS_FRAME_END) {
-        c->over = 1;
-        core_log(RETRO_LOG_INFO, "the game is over (%d)\n", out.code);
-        c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
-        return;
-    }
-    if (!engine_start(c, engine_of(out.game))) { c->over = 1; c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL); }
+    if (c->on) return;
+    core_log(RETRO_LOG_INFO, "the game is over (%d)\n", session_code());
+    c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
 }
 
 void retro_run(void)
@@ -347,10 +304,10 @@ void retro_run(void)
     core_pads();
     script_play(c);
 
-    if (c->game && c->ahead_us >= CORE_STEP_US) {       /* the game's clock is a picture ahead: the same picture again */
+    if (c->on && c->ahead_us >= CORE_STEP_US) {       /* the game's clock is a picture ahead: the same picture again */
         c->ahead_us -= CORE_STEP_US;
         c->frames_skipped++;
-    } else if (c->game) {
+    } else if (c->on) {
         const uint64_t from = host_fine();
         c->frames_asked++;
         engine_frame(c);
@@ -363,7 +320,7 @@ void retro_run(void)
     const uint64_t due = (c->runs * CORE_STEP_US) * HOST_SOUND_RATE / 1000000;
     int n = (int)(due - c->sound_done);
     if (n > 2048) n = 2048;
-    sound_in_hand(frames, n);
+    session_sound(frames, n);
     host_log_sound(frames, n);
     c->sound_done += (uint64_t)n;
     c->audio(frames, (size_t)n);

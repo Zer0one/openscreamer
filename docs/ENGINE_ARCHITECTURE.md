@@ -321,7 +321,7 @@ What still names SDL outside `host/sdl/`, and what waits for it:
 | Where | What | When |
 | --- | --- | --- |
 | `common/raster.c` | The second thread that fills triangles. Since 25 December 2026 the thread and the two signals it sleeps on are the host's (`host/thread.h`; SDL's answer in `host/sdl/thread.c`), the numbers the two threads share are the language's (`<stdatomic.h>`), and `raster_end` lets the thread return. `OS_ONETHREAD` does without it | Done: no SDL is named outside `host/sdl/` and `main.c` |
-| `host/sdl/main.c` | `SDL_main.h`: on Windows the program starts in SDL. The file holds the SDL host's one loop and moved to its folder on 25 December 2026, when the second host came | Done |
+| `host/sdl/main.c` | `SDL_main.h`: on Windows the program starts in SDL. The file moved to its folder on 25 December 2026, when the second host came; the loop it held is `host/session.c` since, the same for both | Done |
 
 **The one loop, since the second step of A4** (24 December 2026). `main()` starts the games, then
 does one thing in a loop: a picture's worth of the game (`os_flow_frame`), and the picture on the
@@ -330,6 +330,8 @@ their own, so they stand behind a bridge, `engine/flow.c`:
 
 - what `main()` did before (a part, the sound closed, the program's state put back, the part it
   named) runs on one coroutine (3.7), unchanged and in the same order;
+- since 25 December 2026 the loop's body is `session_frame` (`host/session.c`), which every host
+  calls: the program with a window in a loop, the core once for each call of its frontend;
 - `host_present`, which every loop calls where its picture is finished, no longer shows it: it
   stops the coroutine there. The host's loop shows the picture and goes on;
 - `os_go` and its jump moved from the SDL host to the bridge: they are the games' own way from
@@ -728,7 +730,7 @@ builds the engines with this host in place of `host/sdl/`, as one shared library
 
 | File | Answers |
 | --- | --- |
-| `libretro.c` | The Libretro API, and the host's one loop cut into the calls a frontend makes: `retro_load_game` is the program's one start and the engine's Start, `retro_run` one picture's worth (inputs, Frame, the picture, that picture's sound), `retro_unload_game` the engine's Stop |
+| `libretro.c` | The Libretro API; the hosts' one loop (`host/session.h`) in the calls a frontend makes: `retro_load_game` is the program's one start and the engine's Start, `retro_run` one picture's worth (inputs, Frame, the picture, that picture's sound), `retro_unload_game` the engine's Stop |
 | `window.c` | `host/host.h`: the picture handed over, the events and the keys held; no window |
 | `clock.c` | The four `host_real_` calls; the program itself runs on the fixed clock |
 | `sound.c` | `host/sound.h`: the frontend's device is always there, the adapter pulls |

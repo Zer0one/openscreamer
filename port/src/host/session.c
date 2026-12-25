@@ -1,0 +1,118 @@
+/* session.c - the host's loop, the same for every host: see session.h */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "common/raster.h"
+#include "engine/content_profile.h"
+#include "engine/engine.h"
+#include "engine/flow.h"
+#include "host/host.h"
+#include "host/port.h"
+#include "host/session.h"
+#include "host/sound.h"
+#include "launcher/launcher_engine.h"
+#include "screamer/s1_engine.h"
+#include "screamer2/s2_engine.h"
+#include "screamerrally/sr_engine.h"
+
+/* The games as a host knows them: by a table of entries each (engine/engine.h), and the
+   launcher, whose pages choose among them, by one more. */
+static const os_engine *engine_of(int game)
+{
+    return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine
+         : game == OS_GAME_SCREAMER ? &s1_engine : &launcher_engine;
+}
+
+/*
+ * What is in hand must outlive the putting back of the program's data between a game's parts
+ * (host/port.h), so it is kept outside that data: the pointer is set before the state is saved
+ * and stays, what it points at is memory that is kept (os_keep_calloc).
+ */
+typedef struct {
+    const os_engine *engine;
+    os_instance     *game;              /* NULL: none is started */
+    int              code;
+    int              every, times, shown;       /* OS_RESTART */
+} session;
+static session *g_session;
+
+void session_sound(int16_t *frames, int count)
+{
+    session *s = g_session;
+    if (s && s->game) s->engine->sound(s->game, frames, count);
+    else memset(frames, 0, (size_t)count * 2 * sizeof *frames);
+}
+
+int session_open(int argc, char **argv)
+{
+    for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
+    os_init(argc, argv);
+    host_begin();
+    g_session = os_keep_calloc(1, sizeof *g_session);
+    if (!g_session) return 0;
+    host_sound_from(session_sound);
+    os_state_save();
+    if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &g_session->every, &g_session->times);
+    return 1;
+}
+
+static int start(int game)
+{
+    session *s = g_session;
+    const os_start how = { os_argc(), os_argv() };
+    s->engine = engine_of(game);
+    s->game = s->engine->start(&how);
+    if (s->game) return 1;
+    char text[100];
+    snprintf(text, sizeof text, "openscreamer: %s could not be started\n", s->engine->name);
+    host_error(text, NULL);
+    s->code = 1;
+    return 0;
+}
+
+int session_start(void)
+{
+    g_session->code = 0;
+    return start(os_flow_due());
+}
+
+int session_again(void)
+{
+    session *s = g_session;
+    if (!s->game) return 0;
+    s->engine->stop(s->game);
+    s->game = NULL;
+    return start(s->engine->game);
+}
+
+int session_frame(uint32_t elapsed_us)
+{
+    session *s = g_session;
+    if (!s->game) return 0;
+    const os_frame_in in = { elapsed_us, 1 };        /* (the time is still asked by the loops themselves: engine.h) */
+    os_frame_out out;
+    s->engine->frame(s->game, &in, &out);
+    if (out.picture) host_show();
+    if (out.next == OS_FRAME_ON) {
+        if (s->times <= 0 || s->every <= 0 || ++s->shown < s->every) return 1;
+        s->times--; s->shown = 0;
+        out.next = OS_FRAME_GAME; out.game = s->engine->game;       /* the same one again */
+    }
+    s->engine->stop(s->game);
+    s->game = NULL;
+    s->code = out.code;
+    return out.next == OS_FRAME_GAME && start(out.game);
+}
+
+int session_code(void) { return g_session ? g_session->code : 1; }
+
+void session_stop(void)
+{
+    session *s = g_session;
+    if (!s) return;
+    if (s->game) s->engine->stop(s->game);
+    s->game = NULL;
+    raster_end();
+}

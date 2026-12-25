@@ -1,0 +1,42 @@
+/*
+ * session.h - the host's loop, the same for every host: which engine has the game in hand, a
+ * picture's worth of it at a time, and the change from one engine to another.  No SDL here.
+ *
+ * A host opens the session once with the program's arguments, starts it, and then asks for one
+ * picture after another: the program with a window in a loop of its own (host/sdl/main.c), the
+ * core once each time the frontend calls it (host/libretro/libretro.c).  What a host does beside
+ * that -- the clock, the screen, the frontend's calls -- is its own.
+ *
+ * OS_RESTART=<pictures>,<times> is a check of stop and start: after that many pictures the game
+ * is stopped where it stands and started again from the program's arguments, that many times;
+ * then it runs on.
+ */
+#ifndef OPENSCREAMER_HOST_SESSION_H
+#define OPENSCREAMER_HOST_SESSION_H
+
+#include <stdint.h>
+
+/* The program's one start: the arguments, the directories, the check of the game's files, what
+   the run asks of the host itself (host_begin), and the program's state kept as it is now.
+   0: it cannot be (the player was told). */
+int  session_open(int argc, char **argv);
+
+/* the first engine is started, the launcher's or a game's.  0: it could not be (the player was told) */
+int  session_start(void);
+
+/* On by one picture, `elapsed_us` after the one before; the picture is shown (host_show).  When an
+   engine says another one's turn has come -- the launcher a game, a game the launcher -- it is
+   stopped and the other one started.  0: the game is over, and stopped; session_code has why. */
+int  session_frame(uint32_t elapsed_us);
+int  session_code(void);                /* 0, or what went wrong, as a program ends */
+
+/* the engine in hand from its beginning again.  0: it could not be started */
+int  session_again(void);
+
+/* the next frames of what the game in hand plays; silence when there is none */
+void session_sound(int16_t *frames, int count);
+
+/* the engine in hand stopped, wherever it stands, and the filler's second thread ended; session_start may follow */
+void session_stop(void);
+
+#endif

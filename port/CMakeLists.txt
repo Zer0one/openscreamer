@@ -38,6 +38,7 @@ set(OS_SOURCES
   src/host/sdl/sound.c
   src/host/sdl/thread.c
   src/host/sdl/window.c
+  src/host/session.c
   src/host/settings.c
   src/common/picture.c
   src/common/art.c

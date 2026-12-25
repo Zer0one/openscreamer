@@ -423,7 +423,9 @@ core takes it off, as a screen that holds each picture for its turn does.
    controller layout, which button is which key in a menu. The Libretro host repeats the layout
    with the defaults only. The rules belong in a file of the host layer that both hosts call.
 6. **The host's loop is written twice.** Which engine has the game in hand, the change from the
-   launcher to a game, `OS_RESTART`: `host/sdl/main.c` and `libretro.c` each have them.
+   launcher to a game, `OS_RESTART`: `host/sdl/main.c` and `libretro.c` each have them. *Done since
+   (25 December 2026): the loop is `host/session.h`, a picture a call; what each host keeps is its clock,
+   its screen and, in the core, the frontend's calls.*
 7. **The program writes to the terminal.** Its messages go to standard output and standard error,
    not through the frontend's log; `host_error` alone reaches it. *Done since (25 December 2026): what
    the code prints goes to the host, `host/message.h`, and the core gives it to the frontend's log a
