@@ -65,7 +65,16 @@ static void s1_approach_angle(float *v, float target, int i)
         s1_approach(v, target, i);
 }
 
-static float s1_sqrt0(float x) { return x < 0.0f ? 0.0f : sqrtf(x); }   /* 0x22bcc */
+static double s1_sqrt0(double x) { return x < 0.0 ? 0.0 : sqrt(x); }   /* 0x22bcc */
+
+/* the numbers the program keeps as floats, at the 53 bits its sums take them with */
+#define S1_TURN     ((double)6.2831855f)
+#define S1_HALF     ((double)3.1415927f)
+#define S1_QUARTER  ((double)1.5707964f)
+
+/* 0x16f24 brings the angles into one turn at the start of a frame, once: the ground's tilt too,
+   which the port keeps as it was worked out */
+static double s1_tilt(float a) { return a < 0.0f ? (double)(float)(a + S1_TURN) : (double)a; }
 
 /* per-gear pull, the table at 0x1d84 in the data segment */
 static const float GEAR_PULL[8] = { 0.0f, 5.0f, 3.5f, 2.0f, 0.95f, 0.78f, 0.72f, 0.0f };
@@ -123,14 +132,14 @@ void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase)
     c->spec = *spec;
     c->wheelbase = wheelbase;
     c->surface = 1.0f;
-    c->k_rpm          = spec->maxrpm / spec->maxspd * 0.02223f;
-    c->k_engine_brake = spec->maxspd * 0.03f;
-    c->k_brake        = spec->maxspd * 0.3f;
-    c->k_wall         = spec->maxspd * 0.3f;
-    c->grip_slide     = spec->grip * 16000.0f;
-    c->grip_spin      = spec->grip * 26000.0f;
-    c->grip_decel     = spec->grip * 16000.0f;
-    c->grip_lock      = spec->grip * 11500.0f;
+    c->k_rpm          = (float)((double)spec->maxrpm / spec->maxspd * 0.02223);
+    c->k_engine_brake = (float)(spec->maxspd * 0.03);
+    c->k_brake        = (float)(spec->maxspd * 0.3);
+    c->k_wall         = (float)(spec->maxspd * 0.3);
+    c->grip_slide     = (float)((double)spec->grip * 16000.0);
+    c->grip_spin      = (float)((double)spec->grip * 26000.0);
+    c->grip_decel     = (float)((double)spec->grip * 16000.0);
+    c->grip_lock      = (float)((double)spec->grip * 11500.0);
 }
 
 float s1_drive_kmh(const s1_car_state *c) { return c->speed * 340.0f / 21000.0f; }
@@ -140,15 +149,16 @@ float s1_drive_kmh(const s1_car_state *c) { return c->speed * 340.0f / 21000.0f;
 static void s1_engine(s1_car_state *c, const s1_drive_input *in)
 {
     const s1_car_spec *s = &c->spec;
-    const float M = s->maxrpm, dt = S1_DRIVE_DT;
+    const double M = s->maxrpm, dt = S1_DRIVE_DT;
 
     /* 0x18df0 -> 0x193e7: until the green light none of the gearbox or the
        drive is run -- the engine just follows the pedal, as it does in
        neutral.  So the player can rev on the grid, and an automatic car held
-       over 8500 rpm at the green takes first with its wheels spinning. */
-    if (c->waiting) {
-        s1_approach(&c->rpm, c->throttle * M, 0x4b);
-        if (c->speed < dt * 500.0f) c->gear = 0;
+       over 8500 rpm at the green takes first with its wheels spinning.
+       When the time is out (0x18dba) the same, slower: the car rolls. */
+    if (c->time_out || c->waiting) {
+        s1_approach(&c->rpm, (float)(c->throttle * M), c->time_out ? 0x3d : 0x4b);
+        if (c->speed < dt * 500.0) c->gear = 0;
         return;
     }
 
@@ -167,12 +177,13 @@ static void s1_engine(s1_car_state *c, const s1_drive_input *in)
 
     if (c->gear == 0) {
         /* neutral: the car coasts down and the engine follows the pedal */
-        c->speed -= dt * 500.0f;
+        c->speed = (float)(c->speed - dt * 500.0);
         if (c->speed < 0.0f) c->speed = 0.0f;
-        s1_approach(&c->rpm, c->throttle * M, 0x4b);
+        s1_approach(&c->rpm, (float)(c->throttle * M), 0x4b);
     } else {
-        float ratio = s->ratio[c->gear];
-        float top = s->maxspd;                       /* +0x510, the speed cap */
+        const double ratio = s->ratio[c->gear], slope = sin(s1_tilt(c->pitch));
+        /* +0x510, the speed cap: 1000 under the table's on the flat, less uphill, more downhill */
+        const float top = (float)(s->maxspd - (slope * 4.0 + 1.0) * 1000.0);
 
         /*
          * Normally the engine is locked to the wheels.  The exception is
@@ -180,77 +191,76 @@ static void s1_engine(s1_car_state *c, const s1_drive_input *in)
          * the wheels spin (state 5), the revs fall and the car gains a flat
          * 1000 units/s each second until the two meet.
          */
-        if (c->rpm <= s->grip * 6000.0f || c->speed >= 2000.0f) {
-            c->rpm = ratio * c->speed * c->k_rpm;
-            c->launch = 0;
-        } else if (in->throttle > 200.0f / 1023.0f) {
-            c->launch = 1;
-            c->rpm -= dt * 500.0f;
+        if (s->grip * 6000.0 < c->rpm && c->speed < 2000.0f && in->throttle > 200.0f / 1023.0f) {
+            if (!c->crashed) c->launch = 1;
+            c->rpm = (float)(c->rpm - dt * 500.0);
         } else {
-            c->rpm = ratio * c->speed * c->k_rpm;
-            c->launch = 0;
+            c->rpm = (float)((double)c->speed * c->k_rpm * ratio);
+            if (c->launch) c->launch = 2;            /* (state 6: over at the end of this step) */
         }
 
         /* how hard this gear pulls: strongest in the middle of its range */
-        float vgear = M / (c->k_rpm * ratio);        /* speed at max rpm */
+        const float vgear = (float)(M / (c->k_rpm * ratio));        /* speed at max rpm */
         float pull, curve;
         if (s->nshift == 1) {
             pull  = s->accel;
-            curve = s1_sqrt0(1.0f - c->speed / vgear);  /* argument not recovered:
-                                                        only the one-gear "Raz
-                                                        car" takes this path */
+            curve = (float)s1_sqrt0(((double)vgear - c->speed) / vgear);
         } else {
-            float a = (2.0f - (vgear - c->speed) / (vgear * 0.5f)) - 1.0f;
+            float a = (float)(2.0 - ((double)vgear - c->speed) / (vgear * 0.5) - 1.0);
             if (c->gear == 1 && a < 0.0f) a = 0.2f;
-            curve = (1.0f + sinf(a * 1.5707964f)) * 0.5f;
-            pull  = s->accel * GEAR_PULL[c->gear];
+            curve = (float)((sin(a * S1_QUARTER) + 1.0) * 0.5);
+            pull  = (float)((double)s->accel * GEAR_PULL[c->gear]);
         }
-        if (c->rpm < c->throttle * M)
-            c->rpm += c->throttle * pull * curve * dt;
+        if (c->rpm < c->throttle * M)                /* the slope takes 100 rpm a second times its sine */
+            c->rpm = (float)(((double)c->throttle * pull * curve - slope * 100.0) * dt + c->rpm);
 
         if (c->rpm <= M) {
             if (c->throttle * M < c->rpm) {          /* engine braking */
-                c->rpm -= s1_sqrt0(c->rpm / M) * c->k_engine_brake * dt;
-                if (c->rpm < M * c->throttle) c->rpm = M * c->throttle;
+                c->rpm = (float)(c->rpm - s1_sqrt0(c->rpm / M) * c->k_engine_brake * dt);
+                if (c->rpm < M * c->throttle) c->rpm = (float)(M * c->throttle);
             }
         } else {                                     /* over-revving */
-            c->rpm -= (c->rpm - M) * 2.0f * dt;
-            if (c->rpm < M * c->throttle) c->rpm = M * c->throttle;
+            c->rpm = (float)(c->rpm - (slope * 100.0 + 4000.0 + (c->rpm - M) * 2.0) * dt);
+            if (c->rpm < M * c->throttle) c->rpm = (float)(M * c->throttle);
         }
 
-        float before = c->speed;
-        c->speed = c->launch ? c->speed + dt * 1000.0f
-                             : c->rpm / (c->k_rpm * ratio);
+        const float before = c->speed;
+        c->speed = c->launch == 1 ? (float)(dt * 1000.0 + c->speed)
+                                  : (float)(c->rpm / (c->k_rpm * ratio));
         if (c->speed > top) c->speed = top;
         /* slowing faster than the tyres can manage locks them */
-        if (c->grip_decel * dt < before - c->speed) c->lock = 1.0f;
+        if (c->grip_decel * dt < (double)before - c->speed) c->lock = 1.0f;
     }
 
     /* stopped: back to neutral.  (From there the automatic box revs up in
        neutral and takes first again past 8500 rpm, which is the launch.) */
-    if (c->speed < dt * 500.0f) c->gear = 0;
+    if (c->speed < dt * 500.0) c->gear = 0;
 }
 
 /* ------------------------------------------------------- 0x16094 / 0x16140 */
 
 static void s1_pedals(s1_car_state *c, const s1_drive_input *in)
 {
-    /* no drive while sliding, locked or spinning */
-    if (c->throttle >= 0.0f && c->slide_want == 0.0f && c->lock == 0.0f && !c->spin)
+    /* no drive while sliding, locked or spinning, with the wheels spinning off the line, in a
+       crash or when the time is out */
+    if (c->throttle >= 0.0f && c->slide_want == 0.0f && !c->launch && !c->crashed && c->lock == 0.0f && !c->spin && !c->time_out)
         c->throttle = in->throttle;
     else
         c->throttle = 0.0f;
 
     /* 0x16174: a joystick axis IS the brake (word / 1023); a key or a button
-       brings it up to full */
-    if (in->brake <= 0.0f)   c->brake = 0.0f;
-    else if (c->analog & 4)  c->brake = in->brake;
+       brings it up to full.  When the time is out the engine routine holds it
+       at half an axis (0x18dc3), which a key's counts as full */
+    if (in->brake <= 0.0f && !c->time_out) c->brake = 0.0f;
+    else if (c->analog & 4)  c->brake = c->time_out ? 512.0f / 1023.0f : in->brake;
     else                     s1_approach(&c->brake, 1.0f, 0x52);
 
-    if (fabsf(c->drift) < 0.1f) {
-        c->speed -= c->k_brake * S1_DRIVE_DT * c->brake;
+    /* (the body's angle with its sign, not its size: swung out the other way the car brakes on) */
+    if (c->drift < 0.1) {
+        const float less = (float)((double)c->k_brake * S1_DRIVE_DT * c->brake);
+        c->speed = (float)((double)c->speed - less);
         if (c->speed < 0.0f) c->speed = 0.0f;
-        if (c->grip_lock < c->brake * c->speed && !c->spin) {
+        if ((double)c->brake * c->speed > c->grip_lock && !c->spin) {
             /* braking that hard with a front wheel on the grass spins the
                car instead of locking the wheels (0x16259) */
             if (c->rough) c->spin = 1;
@@ -353,6 +363,11 @@ static void s1_skid(s1_car_state *c)
     }
     s1_approach(&c->slide, c->slide_want, 0x50);
     if (c->slide < 10.0f) c->slide = 0.0f;
+
+    /* 0x18518, states 5 and 6: with the wheels spinning off the line the front ones pull the car
+       round, every frame; the state goes when they grip */
+    if (c->launch == 1) { if (c->gear) c->yaw = (float)(c->steer * 0.3 + c->yaw); }
+    else c->launch = 0;
 
     /* 0x188a8: a spin throws the tail round once and then settles */
     if (c->spin == 1) {

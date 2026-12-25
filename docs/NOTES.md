@@ -878,9 +878,27 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   the port's table and its two easings (`0x22b60`, and `0x220fc` for an angle) give the
   program's own numbers to the last bit: 0 of 100 and 0 of 200,000 apart, its routines run
   under unicorn (whose sine is this machine's, not a real x87's); in float sums 1 in 6 of
-  the table's and from 1 in 25 to 1 in 12 of the easings' were another number. The other sums of `s1_sim_drive.c` are still in floats, and one thing is
+  the table's and from 1 in 25 to 1 in 12 of the easings' were another number. The driving's
+  routines were compared the same way on 25 December 2026 (below). One thing is
   larger than any rounding: the program keeps the car's place in whole units, cut after every
   step (`0x16f24`: `0x4b0`, `0x4b8`), the port keeps the fraction.
+- **the driving's routines beside the port's** (25 December 2026): each routine of the program, run
+  under unicorn, and the port's from the same record, in made-up races of three cars and a one-gear
+  row (keys, stick, trigger, slopes, grass, locked wheels, spins, walls, crashes, time out); every
+  field compared to the bit at the program's fastest frame, 0.02 s. What was found is a matter of
+  rules as well as of rounding:
+  - engine `0x18da0`: the cap is not the table's top speed but `maxspd - (1 + 4 sin(pitch)) * 1000`
+    (`+0x510`): 20000 on the flat for a car of 21000, 324 km/h, less uphill, more downhill; the slope
+    also takes `100 sin(pitch)` rpm a second; over the limit the revs fall by `4000 + 2 (rpm - max)`
+    a second plus the slope's part; a one-gear row pulls by `sqrt((vgear - speed) / vgear)`; when the time is out the gearbox and the
+    drive stop and the revs follow the pedal more slowly (0x3d);
+  - throttle `0x16094`: nothing also while the wheels spin off the line (state 5), in a crash and
+    when the time is out, when the brake is held as well (`0x18dc3`);
+  - brake `0x16140`: the body's angle is compared with 0.1 with its sign, so a car swung out the
+    negative way still brakes;
+  - states `0x18518`: with the wheels spinning off the line the car turns by 0.3 of the wheel's angle
+    every frame. State 6, their grip, ends in the same frame.
+  Steering, movement, skid and wall are still to come.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;

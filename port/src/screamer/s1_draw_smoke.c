@@ -66,7 +66,7 @@ void s1_smoke_step(float dt)
     const s1_car_state *c = &g_pc;
     if (!g_smoke_ok || !g_pobj || !g_pobj->m) return;
     int skid = g_skidding = c->lock != 0.0f || c->slide > 0.0f || c->spin || fabsf(c->drift) > 0.23f
-            || (c->launch && c->throttle > 0.0f && g_race_on) || getenv("OS_SMOKETEST")
+            || (c->launch && c->gear && g_race_on) || getenv("OS_SMOKETEST")
             || g_crash_puff > 0;
     if (g_crash_puff > 0) g_crash_puff--;
     if (skid) {

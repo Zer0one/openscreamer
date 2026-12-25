@@ -369,6 +369,8 @@ static void s1_race_drive(float dt, int autopilot)
             if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
         }
         g_pc.analog = in_analog;
+        g_pc.crashed = g_crash.on;
+        g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
         s1_drive_step(&g_pc, &in);
         s1_opponents_step(r);
         s1_props_step();

@@ -46,7 +46,9 @@ typedef struct {
     float speed;          /* +0x50c */
     float rpm;            /* +0x7a8 */
     int   gear;           /* +0x7ac  0 = neutral */
-    int   launch;         /* state 5 at +0x148: wheels spinning off the line */
+    int   launch;         /* states 5 and 6 at +0x148: 1 = wheels spinning off the line (2 inside the step that ends it) */
+    int   crashed;        /* state 1 at +0x148: thrown up by a wall: set by the caller */
+    int   time_out;       /* the clock has run out (flag 0x40 at 0x18e19): set by the caller */
     int   waiting;        /* the lights are not green yet (flag 1 at 0x18e18 clear): set by the caller */
 
     /* how this step's controls are made (controls.h): bit 1 = the steering is a
