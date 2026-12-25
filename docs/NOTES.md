@@ -2163,6 +2163,9 @@ wrong, and only text.
   turned by heading − 90°, × π/46080 -- the opponents' rule, `slope_tilt()`); a prop over
   no track gets the previous prop's height; in flight the ground is that surface, and at
   rest it lies on its side along the slope (`0x20880`).
+  Since 2026-12-25 they lean the right way: the port had both signs turned round, so a cone
+  leaned against its slope. Angles beside the 45 props in STARTL's memory on the first
+  circuit: the same, or 1/2048 of a turn away.
 - **The intro's cameras** (`0x1a920`, per car; `intro_cam_car`): at a new post the
   comparison starts from the distance itself, so the first picture from a post with code
   2 or 4 is the close one; when close-in then changes at the same post the camera FLIES
