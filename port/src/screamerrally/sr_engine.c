@@ -11,7 +11,7 @@
  *   frame   to the next picture of the menu or the race in hand
  *   sound   the mixer's frames (common/sound.c), which is where Rally's voices and CD music are
  *   save    not yet (stage A6)
- *   stop    the bridge's: sound closed, the pictures on the graphics card let go, the program's
+ *   stop    the flow's: sound closed, the pictures on the graphics card let go, the program's
  *           memory and variables put back.  So nothing here asks to be called at the program's
  *           end (atexit), and nothing here ends the program.
  *

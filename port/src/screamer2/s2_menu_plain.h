@@ -2,7 +2,12 @@
 #ifndef OPENSCREAMER_S2_MENU_PLAIN_H
 #define OPENSCREAMER_S2_MENU_PLAIN_H
 
-/* the track chosen, 1..7, with the race's order given (s2_race_order.h); 0 to leave */
-int s2_menu(void);
+#include "engine/flow.h"
+
+/* the menu, by steps: s2_menu_begin (0: there is none to show, the program is to end), then
+   s2_menu_step for every picture until it answers OS_STEP_OVER with the track chosen, 1..7,
+   the race's order given (s2_race_order.h) -- or 0 to leave */
+int s2_menu_begin(void);
+os_step_next s2_menu_step(int *track);
 
 #endif

@@ -391,6 +391,15 @@ viewer and the sky in a record `run`, the loop's body `s2_race_turn`, the step `
 the end `s2_race_close`. It has no fade. With it `host/frame.c` loses the loop forms
 (`frame_show`, `frame_fade_out`): only the pieces before and after a picture are left.
 
+**Screamer 2's plain menu by steps** (25 December 2026, `screamer2/s2_menu_plain.c`). It was
+three loops, one inside another: the page, the league's report before it, and the set-up page
+called from the middle of the page's keys. They are three screens of one record now, each a
+picture (`..._draw`) and then its keys (`..._keys`); `s2_menu_step` takes the keys of the
+picture that was shown and draws the screen they leave the menu on. Where the set-up page is
+left, the page's keys go on with what is still waiting, as they did when the call returned.
+Screamer 2 makes a coroutine for one part only: the game's own menu (`s2_menu3d`), which
+shows its pictures from inside the program's converted routines.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,

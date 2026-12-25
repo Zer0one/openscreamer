@@ -11,14 +11,14 @@
  *   frame   to the next picture of the menu, the intro or the race in hand
  *   sound   the mixer's frames (common/sound.c): the effects, the voice, the music chip
  *   save    not yet (stage A6)
- *   stop    the bridge's: sound closed, the program's memory and variables put back.  So
+ *   stop    the flow's: sound closed, the program's memory and variables put back.  So
  *           nothing here asks to be called at the program's end (atexit)
  *
  * What stays over a stop is what Screamer keeps between its own parts: the options its menu
  * left for the race (OS_CAR, OS_INTRO_DONE ...).
  *
  * A PART.  With no arguments the intro, or the menu; with a track on the command line a race
- * on it.  A part names the next (os_next) and ends; the bridge begins that one from the
+ * on it.  A part names the next (os_next) and ends; the flow begins that one from the
  * program's untouched state.
  */
 
