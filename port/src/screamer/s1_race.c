@@ -138,20 +138,8 @@ void s1_race_restart(const path *r)
     s1_markers_reset();
     s1_props_reset();
     s1_sound_restart();
-    for (int k = 0; k < g_nopp; k++) {
-        s1_opponent *o = &g_opp[k];
-        scene_object *keep = o->obj;
-        memset(o, 0, sizeof *o);
-        o->obj = keep;
-        o->node = g_opp_spl[k].start;
-        o->z = r->p[0][2];
-        float A[2], B[2], C[2], pos[2], der[2];
-        s1_opp_piece(&g_opp_spl[k], o->node, 0, A, B, C);
-        opp_curve(A, B, C, 0.0f, pos, der);
-        surface_z(pos[0], pos[1], o->z, &o->z);
-        o->rank = k + 1;                   /* 0x1491b: ... and the others in grid order */
-        for (int it = 0; it < 12; it++) s1_opp_place(o, k);     /* settle on the road */
-    }
+    for (int k = 0; k < g_nopp; k++) s1_opponent_start(&g_opp[k], k);
+    s1_opponents_show();
     /* the player: the start node of the last spline is its place on the grid */
     if (g_nopp_spl > g_player_spl && g_pobj) {
         const gspline *sp = &g_opp_spl[g_player_spl];
@@ -280,10 +268,12 @@ static void s1_race_step(const path *r, const s1_drive_input *in)
         s1_crash_step(S1_DRIVE_DT);
         if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
     }
-    s1_opponents_step(r);
-    s1_props_step();
-    s1_anims_step();
+    s1_opponents_step();
     s1_player_env(r);
+    s1_props_step();
+    s1_opponents_contact();
+    s1_opponents_show();
+    s1_anims_step();
     s1_chase_step();
     s1_swoop_step();
     s1_dash_step();
@@ -320,7 +310,8 @@ static void s1_race_drive(float dt, int autopilot)
         if (g_intro) {                   /* 0x2780c: only the others, the scenery and the credits */
             g_race_clock += S1_DRIVE_DT;
             g_race_on = (g_race_clock >= S1_RACE_HOLD);
-            s1_opponents_step(r);
+            s1_opponents_step();
+            s1_opponents_show();
             s1_props_step();
             s1_anims_step();
             s1_intro_step(S1_DRIVE_DT);

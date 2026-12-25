@@ -58,6 +58,8 @@ static void s1_approach(float *v, float target, int i)        /* 0x22b60 */
     *v = (float)(((double)*v - target) * s1_damp(i) + target);
 }
 
+void s1_drive_approach(float *v, float target, int i) { s1_approach(v, target, i); }
+
 /* 0x220fc: the same for an angle -- near the target it eases through a sine */
 static void s1_approach_angle(float *v, float target, int i)
 {
@@ -284,6 +286,14 @@ static void s1_turn_place(double out[2], const double in[2], float angle)
     const float cs = (float)cos(angle), sn = (float)sin(angle);
     const double x = in[1] * sn + in[0] * cs, y = in[1] * cs - in[0] * sn;
     out[0] = S1_WHOLE(x); out[1] = S1_WHOLE(y);
+}
+
+void s1_drive_turn(float out[2], float x, float z, float angle)
+{
+    const double in[2] = { x, z };
+    double to[2];
+    s1_turn_place(to, in, angle);
+    out[0] = (float)to[0]; out[1] = (float)to[1];
 }
 
 /* 0x11e74, 0x11a30: where a corner or a wheel is: its place in the model (x to the left, z to

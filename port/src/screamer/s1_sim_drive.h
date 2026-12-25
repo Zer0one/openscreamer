@@ -109,5 +109,9 @@ void  s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
 float s1_drive_kmh(const s1_car_state *c);
 /* the game's per-frame smoothing factor for stiffness i (see s1_sim_drive.c) */
 float s1_drive_damp(int i);
+/* 0x22b60: a value eased towards another with that factor */
+void  s1_drive_approach(float *v, float target, int i);
+/* 0x2216c: a point of a car's own frame (whole units) turned into the world by minus its heading, or back by its heading; cut */
+void  s1_drive_turn(float out[2], float x, float z, float angle);
 
 #endif

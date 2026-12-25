@@ -115,117 +115,202 @@ void s1_opp_piece(const gspline *sp, int node, int half, float A[2], float B[2],
     }
 }
 
-void s1_opp_place(s1_opponent *o, int k)
-{
-    const gspline *sp = &g_opp_spl[k];
-    float A[2], B[2], C[2], pos[2], der[2];
-    s1_opp_piece(sp, o->node, o->half, A, B, C);
-    opp_curve(A, B, C, o->u, pos, der);
-    o->x = pos[0] + o->offx;
-    o->y = pos[1] + o->offy;
-    o->yaw = atan2f(der[0], -der[1]);            /* forward = (sin yaw, -cos yaw) */
-    if (o->obj) {
-        /*
-         * 0x1cb9c: an opponent stands on ONE point, not four wheels -- the
-         * height of the drivable surface under its middle -- and is tilted
-         * to that surface's slope (the surface's normal turned into the
-         * car's frame, x pi / 46080 of its 16384-unit length: 1.117 x the
-         * slope).  No smoothing, no suspension, no lean in the bends.
-         */
-        float z;
-        if (track_under(o->x, o->y, 1, &z)) {
-            o->z = z;
-            slope_tilt(o->yaw, &o->pitch, &o->roll);
-            o->roll = -o->roll;                 /* (+ is the right side up) */
-            if (getenv("OS_TILTCHECK")) {       /* against the four-wheel measure, which is independent */
-                static float worst_roll, worst_pitch, steepest;
-                static int n;
-                float z4, p4, r4;
-                if (s1_car_ground(o->obj->m, o->x, o->y, o->z, o->yaw, &z4, &p4, &r4)) {
-                    if (fabsf(o->roll - r4) > worst_roll) worst_roll = fabsf(o->roll - r4);
-                    if (fabsf(o->pitch - p4) > worst_pitch) worst_pitch = fabsf(o->pitch - p4);
-                    if (fabsf(r4) > steepest) steepest = fabsf(r4);
-                }
-                if (++n % 20000 == 0)
-                    printf("tilt check: steepest banking met %.1f deg; one-point lean differs from the "
-                           "four-wheel one by at most %.1f deg, nose-up by %.1f deg\n",
-                           steepest * 57.3f, worst_roll * 57.3f, worst_pitch * 57.3f);
-            }
-        }
-        /* 0x1cb9c again: pushed OFF the drivable area while doing more than
-           3000 units/s, an opponent is stopped dead -- and stopping dead is
-           more than the 5000 that makes it crash, below.  This is how you
-           send one flying: shove it off the road. */
-        if (o->speed > 3000.0f && !on_track(o->x, o->y)) o->speed = 0.0f;
+#define S1_WHOLE(v) ((float)(int)(v))          /* cut, as the program cuts (0x4d7b4) */
 
-        /*
-         * 0x1cffc, 0x1d824: AN OPPONENT CRASHES when it has lost more than
-         * 5000 units/s of speed since the last frame (a collision did that).
-         * One of two things, by where it is: it is thrown up and tumbles --
-         * the player's crash, with the same numbers, turning 12 rad/s nose
-         * over tail and 12 rad/s round -- or it stays on the road and spins
-         * twice round, starting at 24 rad/s.
-         */
-        if (!o->crash && o->prev_speed - o->speed > 5000.0f && !getenv("OS_NOCRASH")) {
-            if ((((int)o->x + (int)o->y) >> 2) & 1) {
-                o->crash = 4; o->turn = 0.0f; o->turn_rate = 24.0f;
-            } else {
-                o->crash = 1; o->bounces = 0; o->vy = 3000.0f; o->up = 0.0f;
-                o->tip = o->turn = o->lean = 0.0f;
-                o->tip_rate = o->turn_rate = 12.0f; o->lean_rate = 0.0f;
-            }
-            if (getenv("OS_OPPDUMP")) printf("opponent %d %s\n", k, o->crash == 4 ? "spins" : "tumbles");
-        }
-        if (getenv("OS_OPPCRASH")) {        /* "car,seconds,kind": crash an opponent on purpose (1 tumble, 4 spin) */
-            static int done = 0;
-            int who = 0, kind = 1; float when = 0.0f;
-            sscanf(getenv("OS_OPPCRASH"), "%d,%f,%d", &who, &when, &kind);
-            if (!done && who == k && g_race_clock >= when) {
-                done = 1;
-                if (kind == 4) { o->crash = 4; o->turn = 0.0f; o->turn_rate = 24.0f; }
-                else {
-                    o->crash = 1; o->bounces = 0; o->vy = 3000.0f; o->up = 0.0f;
-                    o->tip = o->turn = o->lean = 0.0f;
-                    o->tip_rate = o->turn_rate = 12.0f; o->lean_rate = 0.0f;
-                }
-            }
-        }
-        o->prev_speed = o->speed;
-        if (o->crash == 1) {
-            float d = s1_drive_damp(97);
-            o->up += o->vy * S1_DRIVE_DT; o->vy -= 6000.0f * S1_DRIVE_DT;
-            o->tip_rate *= d;  o->tip  += o->tip_rate * S1_DRIVE_DT;
-            o->turn_rate *= d; o->turn += o->turn_rate * S1_DRIVE_DT;
-            o->lean_rate *= d; o->lean += o->lean_rate * S1_DRIVE_DT;
-            if (o->up <= 0.0f) {
-                o->bounces++;
-                o->up = 0.0f; o->vy = -o->vy * 0.4f;
-                o->tip = o->turn = o->lean = 0.0f;
-                o->lean_rate = (o->bounces & 1) ? -0.6f : 0.6f;
-                o->tip_rate = -1.0f; o->turn_rate = 0.0f;
-                if (o->bounces > 3) { o->crash = 0; o->tip = o->lean = 0.0f; }
-            }
-        } else if (o->crash == 4) {
-            o->turn_rate *= s1_drive_damp(97);
-            o->turn += o->turn_rate * S1_DRIVE_DT;
-            if (o->turn >= 12.566371f || o->turn_rate < 0.05f) { o->turn = 0.0f; o->crash = 0; }
-        }
-        o->obj->x = o->x; o->obj->y = o->y; o->obj->z = o->z + (o->crash == 1 ? o->up : 0.0f);
-        o->obj->yaw = o->yaw + o->spin + (o->crash ? o->turn : 0.0f);   /* nose is local -Z: see s1_player_sync */
-        o->obj->pitch = -o->pitch + (o->crash == 1 ? o->tip : 0.0f);
-        o->obj->roll = -o->roll + (o->crash == 1 ? o->lean : 0.0f);
-        o->obj->phase = g_opp_livery[k] | 0x4000 | (o->speed <= 4000.0f ? 0x2000 : 0);
-        {
-            int kind = g_nmark ? g_mark[((o->mark_at % g_nmark) + g_nmark) % g_nmark].kind : 0;
-            g_opp_pose[k].env = kind == 0 ? 0 : kind == 1 ? 0x8000 : 0xff00;
-        }
-        s1_wheels_step(&g_opp_pose[k], o->speed, 0.0f, S1_DRIVE_DT);
-        shadow_follow(g_opp_shadow[k], o->obj);
-        if (g_opp_shadow[k] && o->crash == 1) {         /* the shadow stays on the road, level */
-            g_opp_shadow[k]->z = o->z + 4.0f;
-            g_opp_shadow[k]->pitch = -o->pitch; g_opp_shadow[k]->roll = -o->roll;
+/* 0x1d54c + 0x1e7a4: the piece's point, and the way it goes there: towards the point 0.002 further on */
+static void s1_curve_at(const s1_opponent *o, const gspline *sp, float pos[2], float way[2])
+{
+    float A[2], B[2], C[2], on[2];
+    s1_opp_piece(sp, o->node, o->half, A, B, C);
+    for (int two = 0; two < 2; two++) {
+        const double u = two ? (double)(float)((double)o->u + 0.002f) : o->u;
+        const double first = (float)((1.0 - u) * (1.0 - u) * 0.5), last = (float)(u * u * 0.5);
+        const double middle = (float)(1.0 - (first + last));
+        float *to = two ? on : pos;
+        to[0] = (float)(C[0] * last + A[0] * first + B[0] * middle);
+        to[1] = (float)(C[1] * last + B[1] * middle + A[1] * first);
+    }
+    const double x = (float)((double)on[0] - pos[0]), y = (float)((double)on[1] - pos[1]);
+    const double one = (float)(1.0 / sqrt(x * x + y * y));
+    way[0] = (float)(x * one); way[1] = (float)(y * one);
+}
+
+/* 0x222c0: how much ground a whole piece's worth of `u` covers here */
+static double s1_curve_pace(const s1_opponent *o, const gspline *sp)
+{
+    float A[2], B[2], C[2], by[2];
+    s1_opp_piece(sp, o->node, o->half, A, B, C);
+    for (int k = 0; k < 2; k++)
+        by[k] = (float)(((double)A[k] - B[k] * 2.0 + C[k]) * o->u + B[k] - A[k]);
+    const float len = (float)sqrt((double)by[1] * by[1] + (double)by[0] * by[0]);
+    return len == 0.0f ? 1.0 : len;
+}
+
+/* 0x2269c: the heading of a direction, within one turn */
+static float s1_way_heading(const float way[2])
+{
+    const double turn = 6.2831855f, side = (float)fabs(acos(way[0]));
+    float a = (float)(way[1] > 0.0f ? side + 1.5707964f : 7.853982f - side);
+    while (a < 0.0f) a = (float)(a + turn);
+    while (a >= 6.2831855f) a = (float)(a - turn);
+    return a;
+}
+
+/* 0x1d6ac: the push from a collision carries on for a moment and fades; three seconds after the last
+   one the car drifts back to its line */
+static void s1_opp_offset(s1_opponent *o)
+{
+    o->offx = S1_WHOLE((double)o->shove_x * o->shove * S1_DRIVE_DT + o->offx);
+    o->offy = S1_WHOLE((double)o->shove_y * o->shove * S1_DRIVE_DT + o->offy);
+    o->shove = (float)((double)s1_drive_damp(79) * o->shove);
+    if (o->shove < 10.0f) o->shove = 0.0f;
+    if (o->offx != o->offx_was || o->offy != o->offy_was) o->off_age = 0.0f;
+    else {
+        o->off_age = (float)((double)S1_DRIVE_DT + o->off_age);
+        if (o->off_age >= 3.0f) {
+            o->offx = S1_WHOLE((double)o->offx * s1_drive_damp(96));
+            o->offy = S1_WHOLE((double)o->offy * s1_drive_damp(96));
         }
     }
+}
+
+/* 0x1cd34: where the car is this frame: last frame's point of its curve, pushed aside; on that road, unless it flies */
+static void s1_opp_place(s1_opponent *o)
+{
+    s1_opp_offset(o);
+    o->offx_was = o->offx; o->offy_was = o->offy;               /* 0x1ccc8 */
+    o->speed_was = o->speed;
+    o->x = o->at[0] + o->offx;
+    o->y = o->at[1] + o->offy;
+    if (!o->crash) o->z = o->ground;
+    o->pitch = (float)((double)o->tilt[0] + o->tip);
+    o->yaw   = (float)((double)o->heading + o->turn);
+    o->roll  = (float)((double)o->tilt[1] + o->lean);
+    o->shadow = o->ground - 2.0f;
+    o->shown_yaw = (float)((double)o->yaw + o->spin);
+}
+
+/* 0x1ced0: the speed */
+static void s1_opp_speed(s1_opponent *o, const opp_spec *sp)
+{
+    const int player_is_ahead = g_player_rank < o->rank;        /* (by the running order) */
+    const float usual = (float)((double)sp->max_spd * o->pace);
+    const float target = player_is_ahead ? (float)(((double)sp->max_spd + sp->skill) * o->pace) : usual;
+    if (o->speed < target) {
+        o->braking = 0;
+        o->speed = (float)((double)sp->accel * S1_DRIVE_DT + o->speed);
+        if (o->speed > target) o->speed = target;
+    } else if (o->speed > target) {
+        if (o->speed > usual) o->braking = 1;
+        o->speed = (float)((double)o->speed - (double)sp->brakes * S1_DRIVE_DT);
+        if (o->speed < target) o->speed = target;
+    }
+}
+
+/* 0x1d2fc: that far along the curve */
+static void s1_opp_advance(s1_opponent *o, const gspline *sp)
+{
+    float left = (float)((double)o->speed * S1_DRIVE_DT), pos[2], way[2];
+    for (;;) {
+        o->u = (float)(left / s1_curve_pace(o, sp) + o->u);
+        if (o->u < 1.0f) break;
+        o->u = 0.0f;
+        if (o->half == 0) o->half = 1;
+        else {
+            const int next = sp->node[o->node][4];
+            o->half = 0;
+            o->node = next >= 0 && next < sp->n ? next : 0;
+        }
+        s1_curve_at(o, sp, pos, way);
+        const double x = (double)pos[0] - o->at[0], y = (double)pos[1] - o->at[1];
+        left = (float)(left - sqrt(y * y + x * x));
+        o->at[0] = S1_WHOLE(pos[0]); o->at[1] = S1_WHOLE(pos[1]);
+    }
+    s1_curve_at(o, sp, pos, way);
+    o->at[0] = S1_WHOLE(pos[0]); o->at[1] = S1_WHOLE(pos[1]);
+    o->bend = sp->node[o->node][3];
+    o->heading_was = o->heading;
+    o->heading = s1_way_heading(way);
+}
+
+/*
+ * 0x1df24: IN A BEND an opponent's nose turns in and its body leans a
+ * little.  v = (speed x sband)^2 x (how far its heading turned this
+ * frame), held to +-2 and nothing where the curve's node does not ask for it; its heading offset
+ * eases to v x 0.5 (so a knock from a collision, which sets the same offset, dies away
+ * towards that), and the body blocks to v x 0.02 of roll and to as much of pitch, nose
+ * down -- at most 2.3 degrees.  sband is the last number of its OPPONENTS row.
+ */
+static void s1_opp_lean(s1_opponent *o, const opp_spec *sp)
+{
+    float v = 0.0f;
+    if (o->bend & 1) {
+        const double fast = (double)o->speed * sp->sband;
+        v = (float)(fast * fast * ((double)o->heading - o->heading_was));
+    }
+    if (v > 2.0f) v = 2.0f;
+    else if (v < -2.0f) v = -2.0f;
+    s1_drive_approach(&o->spin, (float)(v * 0.5), 0x4f);
+    s1_drive_approach(&o->body_roll, (float)(v * 0.02), 0x4c);
+    s1_drive_approach(&o->body_pitch, (float)-fabs(v * 0.02), 0x4c);
+}
+
+/* a turning rate that dies away, and its angle */
+static void s1_opp_whirl(float *angle, float *rate)
+{
+    *rate = (float)((double)s1_drive_damp(97) * *rate);
+    *angle = (float)((double)*rate * S1_DRIVE_DT + *angle);
+}
+
+/*
+ * 0x1d824: A CRASH.  Thrown up it tumbles as the player's car does, with the same numbers, turning 12 rad/s nose
+ * over tail and 12 rad/s round; or it stays on the road and spins twice round, starting at 24 rad/s.
+ */
+static void s1_opp_crash(s1_opponent *o)
+{
+    if (o->crash == S1_OPP_TUMBLE_DUE) {
+        o->crash = S1_OPP_TUMBLES; o->bounces = 0; o->vy = 3000.0f;
+        o->tip_rate = o->turn_rate = 12.0f; o->lean_rate = 0.0f;
+    } else if (o->crash == S1_OPP_SPIN_DUE) {
+        o->crash = S1_OPP_SPINS; o->turn_rate = 24.0f;
+    }
+    if (o->crash == S1_OPP_TUMBLES) {
+        o->z = S1_WHOLE((double)o->vy * S1_DRIVE_DT + o->z);
+        s1_opp_whirl(&o->tip, &o->tip_rate);
+        s1_opp_whirl(&o->turn, &o->turn_rate);
+        s1_opp_whirl(&o->lean, &o->lean_rate);
+        o->vy = (float)(o->vy - (double)S1_DRIVE_DT * 6000.0);
+        if (o->z <= o->ground) {
+            o->bounces++;
+            o->z = o->ground;
+            o->vy = (float)-(o->vy * 0.4);
+            o->tip = o->turn = o->lean = 0.0f;
+            o->lean_rate = (o->bounces & 1) ? -0.6f : 0.6f;
+            o->tip_rate = -1.0f; o->turn_rate = 0.0f;
+        }
+        if (o->bounces > 3) { o->crash = 0; o->tip = o->turn = o->lean = 0.0f; }
+    } else if (o->crash == S1_OPP_SPINS) {
+        s1_opp_whirl(&o->turn, &o->turn_rate);
+        if (o->turn >= 12.566371f) { o->turn = 0.0f; o->crash = 0; }
+    }
+}
+
+/*
+ * 0x1cb9c: an opponent stands on ONE point, not four wheels -- the
+ * height of the drivable surface under its middle -- and is tilted
+ * to that surface's slope (slope_tilt()).  No smoothing, no suspension.
+ * Pushed OFF the drivable area while doing more than 3000 units/s, it is stopped dead -- and stopping dead is
+ * more than the 5000 that makes it crash (s1_opponents_contact()).  This is how you
+ * send one flying: shove it off the road.
+ */
+static void s1_opp_stand(s1_opponent *o)
+{
+    float z;
+    if (track_under(o->at[0] + o->offx, o->at[1] + o->offy, 1, &z)) {
+        o->ground = z;
+        slope_tilt(o->shown_yaw, &o->tilt[0], &o->tilt[1]);
+        for (int k = 0; k < 2; k++) if (o->tilt[k] < 0.0f) o->tilt[k] = (float)((double)o->tilt[k] + 6.2831855f);
+    } else if (o->speed > 3000.0f) o->speed = 0.0f;
 }
 
 /*
@@ -239,10 +324,9 @@ static void s1_opp_markers(s1_opponent *o)
     for (int d = -1; d <= 1 && g_nmark; d++) {
         int i = ((o->mark_at + d) % g_nmark + g_nmark) % g_nmark;
         const s1_marker *m = &g_mark[i];
-        float dx = o->x - m->x, dy = o->y - m->y;
-        if (fabsf(dx) >= m->radius || fabsf(dy) >= m->radius) continue;
-        if (sqrtf(dx * dx + dy * dy) > m->radius) continue;
+        if (!s1_marker_holds(m, o->x, o->y)) continue;
         o->mark_at = i;
+        o->pace = m->pace; o->mk_kind = m->kind;
         if ((i != 0 && !o->mk_seen[i - 1]) || o->mk_seen[i]) {
             if (i == 0 && o->mk_count == g_nmark) {
                 memset(o->mk_seen + 1, 0, sizeof o->mk_seen - 1);
@@ -255,6 +339,23 @@ static void s1_opp_markers(s1_opponent *o)
         }
     }
     o->progress = s1_marker_progress(o->mark_at, o->mk_laps, o->x, o->y);
+}
+
+/* 0x1491b: on the grid, at the start node of its spline */
+void s1_opponent_start(s1_opponent *o, int k)
+{
+    const gspline *sp = &g_opp_spl[k];
+    scene_object *keep = o->obj;
+    memset(o, 0, sizeof *o);
+    o->obj = keep;
+    o->node = sp->start;
+    o->rank = k + 1;                    /* the others in grid order, the player last */
+    o->pace = 1.0f;
+    s1_opp_advance(o, sp);
+    o->x = o->at[0]; o->y = o->at[1];   /* (the program looks for markers where the race BEFORE this one left the car) */
+    s1_opp_markers(o);
+    s1_opp_stand(o);
+    s1_opp_place(o);
 }
 
 /*
@@ -319,112 +420,102 @@ void s1_opponents_init(const path *r, const char *data, int track)
     }
 }
 
-/* one 1/50 s step of every opponent */
-void s1_opponents_step(const path *r)
+/*
+ * THE RUNNING ORDER (0x20418).  Every car has a place; the player starts
+ * last and the others in grid order.  Once the race is on and the player
+ * has crossed the line, each frame the first opponent found on the wrong
+ * side of the player -- further on but with a worse place, or the other
+ * way round -- changes places with it.  One exchange a frame; opponents
+ * never change places among themselves.
+ */
+static void s1_running_order(void)
 {
-    const float dt = S1_DRIVE_DT;
-    (void)r;
-    int go = (g_race_clock >= S1_RACE_HOLD);
+    if (!g_race_on || !g_clock_on) return;
+    for (int k = 0; k < g_nopp; k++)
+        if (((double)g_progress - g_opp[k].progress) * (g_opp[k].rank - g_player_rank) < 0.0) {
+            const int t = g_opp[k].rank;
+            g_opp[k].rank = g_player_rank; g_player_rank = t;
+            break;
+        }
+}
 
+/* 0x1e2fc: is it near enough to be simulated in full?  35000 units, from the CAMERA in the program; from the player here,
+   for a race must not depend on the view it is watched from.  In the introduction, which has no player, all are */
+static int s1_opp_full(const s1_opponent *o)
+{
+    const int x = (int)g_pc.x - (int)o->x, y = (int)g_pc.y - (int)o->y;
+    if (g_intro) return 1;
+    if (abs(x) >= 35000 || abs(y) >= 35000) return 0;
+    const int tenth_x = (int)(x * 0.1), tenth_y = (int)(y * 0.1);
+    return (float)(sqrt((double)(tenth_x * tenth_x + tenth_y * tenth_y)) * 10.0) < 35000.0f;
+}
+
+/* one 1/50 s step of every opponent, up to the contacts */
+void s1_opponents_step(void)
+{
+    s1_running_order();
+    g_lapped_one = 0;
     for (int k = 0; k < g_nopp; k++) {
         s1_opponent *o = &g_opp[k];
         const opp_spec *sp = &g_opp_spec[k];
-        int player_is_ahead = (g_player_rank < o->rank);     /* 0x1ced0 goes by the running order */
         /* 0x24464: a whole lap ahead of this one */
-        if (k == 0) g_lapped_one = 0;
         if ((o->mk_laps < g_laps && o->progress - (float)(o->mk_laps * 100) < g_progress - (float)(g_laps * 100))
             || g_laps - o->mk_laps > 1)
             g_lapped_one = 1;
-
-        /* 0x1ced0: the speed */
-        if (go) {
-            s1_opp_markers(o);
-            float pace = g_nmark ? g_mark[o->mark_at].pace : 1.0f;
-            float target = (sp->max_spd + (player_is_ahead ? sp->skill : 0.0f)) * pace;
-            if (o->speed < target) {
-                o->speed += sp->accel * dt;
-                if (o->speed > target) o->speed = target;
-            } else if (o->speed > target) {
-                o->speed -= sp->brakes * dt;
-                if (o->speed < target) o->speed = target;
-            }
+        if (getenv("OS_OPPCRASH")) {        /* "car,seconds,kind": crash an opponent on purpose (1 tumble, 4 spin) */
+            static int done = 0;
+            int who = 0, kind = 1; float when = 0.0f;
+            sscanf(getenv("OS_OPPCRASH"), "%d,%f,%d", &who, &when, &kind);
+            if (!done && who == k && g_race_clock >= when) { done = 1; o->crash = kind == 4 ? S1_OPP_SPIN_DUE : S1_OPP_TUMBLE_DUE; }
         }
-
-        /* 0x1d2fc: that far along the curve */
-        float left = o->speed * dt;
-        const gspline *spl = &g_opp_spl[k];
-        for (int guard = 0; guard < 8 && left > 0.0f; guard++) {
-            float A[2], B[2], C[2], pos[2], der[2];
-            s1_opp_piece(spl, o->node, o->half, A, B, C);
-            opp_curve(A, B, C, o->u, pos, der);
-            float len = sqrtf(der[0] * der[0] + der[1] * der[1]);
-            if (len < 1.0f) len = 1.0f;
-            float du = left / len;
-            if (o->u + du < 1.0f) { o->u += du; break; }
-            left -= (1.0f - o->u) * len;
-            o->u = 0.0f;
-            if (o->half == 0) o->half = 1;
-            else {
-                o->half = 0;
-                int nx = spl->node[o->node][4];
-                o->node = (nx >= 0 && nx < spl->n) ? nx : 0;
-            }
-        }
-
-        /* 0x1d6ac: the push from a collision carries on for a moment and
-           fades; then, three seconds after the last one, the car drifts back
-           to its line.  0x1df24: a car knocked round straightens up. */
-        if (o->shove > 0.0f) {
-            o->offx += o->shove_x * o->shove * dt;
-            o->offy += o->shove_y * o->shove * dt;
-            o->shove *= s1_drive_damp(79);
-            if (o->shove < 10.0f) o->shove = 0.0f;
-            o->off_age = 0.0f;
-        }
-        /*
-         * 0x1df24: IN A BEND an opponent's nose turns in and its body leans a
-         * little.  v = (speed x sband)^2 x (how far its heading turned this
-         * frame), held to +-2; its heading offset eases to v x 0.5 (so a
-         * knock from a collision, which sets the same offset, dies away
-         * towards that), and the body blocks to v x 0.02 of roll and of pitch
-         * -- at most 2.3 degrees.  sband is the last number of its OPPONENTS row.
-         */
-        {
-            float v = o->speed * g_opp_spec[k].sband;
-            v = v * v * wrap_pi(o->yaw - o->prev_yaw) * (50.0f / 30.0f);
-            if (v > 2.0f) v = 2.0f;
-            if (v < -2.0f) v = -2.0f;
-            if (!go) v = 0.0f;
-            o->prev_yaw = o->yaw;
-            o->spin = (o->spin - v * 0.5f) * s1_drive_damp(0x4f) + v * 0.5f;
-            o->body = (o->body - v * 0.02f) * s1_drive_damp(0x4c) + v * 0.02f;
-            g_opp_pose[k].body_roll = o->body;
-            g_opp_pose[k].body_pitch = o->body;
-        }
-        if (o->offx != 0.0f || o->offy != 0.0f) {
-            o->off_age += dt;
-            if (o->off_age >= 3.0f) {
-                float kk = s1_drive_damp(0x60);
-                o->offx *= kk; o->offy *= kk;
-                if (fabsf(o->offx) < 1.0f && fabsf(o->offy) < 1.0f) o->offx = o->offy = 0.0f;
-            }
-        }
-
-        s1_opp_place(o, k);
-
+        s1_opp_place(o);
+        o->full = s1_opp_full(o);                               /* 0x1c750 */
+        if (!o->crash && g_race_on) s1_opp_speed(o, sp);
+        s1_opp_advance(o, &g_opp_spl[k]);
+        if (o->full) s1_opp_lean(o, sp);                        /* 0x1c800 */
+        s1_opp_crash(o);
+        s1_opp_markers(o);                                      /* 0x1c78c */
+        s1_opp_stand(o);
     }
-    /*
-     * THE RUNNING ORDER (0x20418).  Every car has a place; the player starts
-     * last and the others in grid order.  Once the race is on and the player
-     * has crossed the line, each frame the first opponent found on the wrong
-     * side of the player -- further on but with a worse place, or the other
-     * way round -- changes places with it.  One exchange a frame; opponents
-     * never change places among themselves.
-     */
-    if (go && g_clock_on)
-        for (int k = 0; k < g_nopp; k++)
-            if ((g_progress - g_opp[k].progress) * (float)(g_opp[k].rank - g_player_rank) < 0.0f) {
-                int t = g_opp[k].rank; g_opp[k].rank = g_player_rank; g_player_rank = t;
-                break;
-            }
+}
+
+/* 0x1c7c0: when the player has moved and all have touched whom they touch */
+void s1_opponents_contact(void)
+{
+    for (int k = 0; k < g_nopp; k++) {
+        s1_opponent *o = &g_opp[k];
+        if (o->crash || !o->full) continue;
+        /*
+         * 0x1cffc: AN OPPONENT CRASHES when it has lost more than
+         * 5000 units/s of speed in this frame (a collision did that, or the edge of the road).
+         * Which of the two crashes goes by where it is.
+         */
+        if (o->speed_was - o->speed > 5000.0f && !getenv("OS_NOCRASH")) {
+            o->crash = ((((int)o->x + (int)o->y) >> 2) & 1) ? S1_OPP_SPIN_DUE : S1_OPP_TUMBLE_DUE;
+            if (getenv("OS_OPPDUMP")) printf("opponent %d %s\n", k, o->crash == S1_OPP_SPIN_DUE ? "spins" : "tumbles");
+        }
+    }
+}
+
+/* 0x1c83c, 0x1db28: the car as it is drawn, and its shadow, which does not tumble with it */
+void s1_opponents_show(void)
+{
+    for (int k = 0; k < g_nopp; k++) {
+        s1_opponent *o = &g_opp[k];
+        car_pose *pose = &g_opp_pose[k];
+        scene_object *car = o->obj, *shadow = g_opp_shadow[k];
+        if (!car) continue;
+        car->x = o->x; car->y = o->y; car->z = o->z;
+        car->yaw = o->shown_yaw; car->pitch = -o->pitch; car->roll = o->roll;           /* nose is local -Z: see s1_player_sync */
+        car->phase = g_opp_livery[k] | (o->braking ? 0 : 0x4000) | (o->speed <= 4000.0f ? 0x2000 : 0);
+        if (o->full) pose->env = o->mk_kind == 0 ? 0 : o->mk_kind == 1 ? 0x8000 : 0xff00;
+        pose->body_pitch = o->body_pitch;
+        pose->body_roll = o->body_roll;
+        s1_wheels_step(pose, o->speed, 0.0f, S1_DRIVE_DT);
+        if (!shadow) continue;
+        const float pitch = shadow->pitch, roll = shadow->roll;
+        shadow_follow(shadow, car);
+        shadow->z = o->shadow + 6.0f;                           /* (4 over the road, as every car's: shadows.c) */
+        if (o->crash) { shadow->pitch = pitch; shadow->roll = roll; }
+    }
 }

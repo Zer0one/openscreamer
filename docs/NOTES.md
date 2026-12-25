@@ -1191,6 +1191,25 @@ of its `OPPONENTS` row in `MAPnA.DTR` are loaded straight into the record at `+0
   away after three seconds (`0x1d6ac`, `damp[0x60]`);
 - it is only fully simulated within 35000 units of the camera (`0x1e2fc`);
 - its car: the next row of `CARS_DATA`, skipping the player's (`0x142e8`).
+
+**Whole numbers and the order of a frame** (25 December 2026; `s1_sim_ai.c`). The curve's point, the offset, the
+place and the height are cut to whole units; the ends of a piece are found again from the cut point; every other sum is
+in 53 bits and stored in 32. A frame (`0x2002c`) takes the cars through one routine after another: running order; the
+player's motion; `0x1cd34`, each car put where the LAST frame's point of its curve is, on the ground found there; the speed and the
+new point; the bend's lean and the crash; markers, circles, ground and tilt by the new point; then the player's contacts,
+the opponents' contacts, and last the picture (`0x1c83c`). So a car stands one frame behind its point, and a push shows in the
+next frame. The offset only drains once it has stood still for three seconds, whoever moved it. PACE stays with the
+car from its last marker and starts at 1. Until then the port did one car after the other in fractions, with the contacts by
+the new places. The brake lights (`+0x2c0`) are lit when a car is over the speed it keeps by itself, not
+when it only loses the catch-up's extra; the port never lit them.
+Beside the program's six races (section 8; 9 opponents, 23,994 steps): none of an opponent's 52 numbers is apart,
+where before nearly every step had some; run on by itself for 4000 frames from the first one, the race on
+track 1 stays the same in every number. The robot's races on the six tracks (three cars each) take as long
+as before (+0.04 %).
+**One rule is not the program's**: "near enough to be simulated in full" (`0x1e2fc`, 35000 units) goes by the
+player's place, not the camera's, for a replay is watched from other cameras than the race was driven from. With the
+camera's own answer put in, the comparison above has nothing apart; with the player's, the answer differs in
+455 of 215,946 cases, and with it that car's lean and circles, 35000 units away.
 `A`..`E` variants of `MAPn?.DTR` differ in these rows — presumably the difficulty levels.
 
 **Port:** nine opponents, grid start, held until the green light (section 12). (`ENTER` no longer
@@ -1493,8 +1512,7 @@ used exactly. Nothing is open against the hi-res build.
   angle each, heading = curve tangent + crash turn + the offset at `+0x4c8`. **Sign
   trap:** the port's lean is + when the RIGHT side is higher; the first port of this had
   it reversed and the cars leaned against every banked bend at twice the banking
-  (Danik's "two wheels at 45°"). `OS_TILTCHECK=1` compares it with a four-wheel
-  measure over a run;
+  (Danik's "two wheels at 45°"). The tilt is by the heading as shown, knock and all;
 - in a bend (`0x1df24`): `v = (speed × sband)² × (heading turned this frame)`, held to
   ±2; the heading offset `+0x4c8` eases to `v × 0.5` (stiffness 0x4f) — the nose turns
   in, and a collision's knock dies away towards that — and the BODY blocks to `v ×
