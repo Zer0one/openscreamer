@@ -6,7 +6,8 @@ original programs.
 
 - **Screamer**: the whole game — the six tracks and their reversed versions, the championship,
   time attack, cone carnage and slalom, replays, records, the menus and the intro, with the
-  original's sound and its FM music.
+  original's sound and its FM music. Its races are drawn by the original's own sums, in 320 x 200
+  as STARTL does and in 640 x 400 as STARTH does, wavering textures included.
 - **Screamer 2**: the game's own 3D menu with its rooms, arcade, the championship's four
   leagues, time attack with its ghost car, the seven tracks with their weather, the car set-ups,
   damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200

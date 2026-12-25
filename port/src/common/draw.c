@@ -51,15 +51,17 @@ static void rally_reflection_slide(const scene_object *so,const sr_rotation *vie
     memcpy(motion->last,pos,sizeof pos);
 }
 
-static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any,
-                      const material *m, int id);
 
 /* Clip far first so an inserted near vertex is projected only once. */
 static void rally_project_vertex(float x,float y,float z,int crossing,float out[3])
 {
     if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE_MIRROR)sr_project_software_mirror(x,y,z,crossing,g_s,os_highcolor(),out);
-    else if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE)
+    else if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE){
         sr_project_software(x,y,z,crossing,g_s,g_rally_projection_centre,os_highcolor(),out);
+        /* Screamer's STARTH doubles the row it has already cut, not the sum (0x8366e) */
+        if(os_game()==OS_GAME_SCREAMER && g_s==2 && !crossing)
+            out[1]=(float)(sr_low_row(y,z)*2+g_rally_projection_centre);
+    }
     else sr_glide_project_logical(x,y,z,crossing,g_mirror_pass,g_mirror_pass?45:g_rally_projection_centre,out);
 }
 
@@ -135,7 +137,7 @@ int rally_view_bottom(void)
     return g_rally_backdrop_rows<400 ? g_rally_backdrop_rows : 200*g_s;
 }
 
-static unsigned rally_project_cached(float x, float y, float z, float projected[3])
+unsigned rally_project_cached(float x, float y, float z, float projected[3])
 {
     if (rintf(z) <= 0.f) return 1;
     rally_project_vertex(x,y,z,0,projected);
@@ -229,7 +231,7 @@ void place(const scene_object *so, float c, float s, const vec3 *l,
  * distance that is half of all there are -- and the others listed as they
  * are, with no more dividing.
  */
-static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id)
+void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id)
 {
     if (any & 3) { draw_poly_view(in, nc, m, id); return; }
     vtx clipped[SR_CLIP_CAPACITY];
@@ -241,6 +243,11 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
         int flat = m->type == 128;
         sr_face_bounds bounds;
         if (!sr_face_extents_visible(prj,nc,m->type,highcolour,g_s==2,&bounds)) return;
+        /* Screamer drops a face that reaches this far out, and cuts the others along the screen, without
+         * their depth (STARTL 0xdb517 and the clippers after it). */
+        const int first = os_game() == OS_GAME_SCREAMER;
+        const int reach = g_s == 2 ? 23000 : 16000;     /* STARTH's fillers, STARTL's */
+        if (first && (bounds.left<=-reach || bounds.top<=-reach || bounds.right>reach || bounds.bottom>reach)) return;
         int right = 320*g_s-1, bottom = rally_view_bottom();
         int limit = right - (g_s==2 && highcolour);
         /* The textured writers compare a packed X:Y to X:0. The flat
@@ -256,7 +263,7 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
                 points[k] = (sr_screen_vertex){{(int)prj[k][0],(int)prj[k][1]},
                     (int16_t)(int)(unit_u ? floorf(in[k].u/unit_u) : 0),
                     (int16_t)(int)(unit_v ? floorf(in[k].v/unit_v) : 0),-rintf(in[k].z)};
-            nc=sr_screen_clip(points,nc,flat?limit:right,bottom,flat);
+            nc=sr_screen_clip(points,nc,flat?limit:right,bottom,flat,first);
             if (nc<3) return;
             for (int k = 0; k < nc; k++) {
                 float depth = -rintf(points[k].z);
@@ -296,8 +303,8 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
     if ((((m->type == 160 || ((m->type == 16 || m->type == 64) && g_rally_race_projection) ||
          (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
         (os_game() == OS_GAME_RALLY || g_rally_paint_world)) || soft_shadow ||
-        /* (Screamer 2's lamps, beams and smoke go through the same column writers) */
-        (material_blends(m->type) && g_rally_paint_world && os_game() == OS_GAME_SCREAMER2)) && !os_renderer() &&
+        /* (the lamps, beams and smoke of the first two games go through the same column writers) */
+        ((material_blends(m->type) || (m->type == 128 && os_game() == OS_GAME_SCREAMER)) && g_rally_paint_world && os_game() != OS_GAME_RALLY)) && !os_renderer() &&
         nc <= SR_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
         static rally_soft_face faces[2048];
@@ -370,7 +377,7 @@ int rally_load_visibility(void)
     return ok;
 }
 
-static int rally_reject_near_face(const vtx *in,int count,int radius)
+int rally_reject_near_face(const vtx *in,int count,int radius)
 {
     int32_t point[4][3];
     for(int i=0;i<4;i++){
@@ -428,7 +435,7 @@ void draw_object(const scene_object *so, int id, int pass,
         so = &placed;
     }
     const mesh *mm = so->m;
-    const int authored_vehicle = mm && mm->detail && mm->face_rows && !so->sprite && !piece;
+    const int authored_vehicle = mm && os_game() != OS_GAME_SCREAMER && mm->detail && mm->face_rows && !so->sprite && !piece;
     const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world ||
                               /* (S2_3DFX 0x838e5 takes the row by the eye's side as Rally's 0x81eb5 does) */
                               (piece && os_renderer() && os_game() == 2) || g_s2m_objects);
@@ -824,7 +831,7 @@ void draw_object(const scene_object *so, int id, int pass,
             block_distance=mesh_rally_block_distance(local,dos_matrix);
             weight=mesh_rally_weight_from_distance(block_distance,blk->painter_offset);
         }
-        if (primary->detail && (so->pose || authored_vehicle) && !so->sprite) {
+        if (primary->detail && (so->pose || authored_vehicle) && !so->sprite && os_game() != OS_GAME_SCREAMER) {
             const int far_distance = os_game() == OS_GAME_SCREAMER2 && !os_renderer() ? 6000 : 8000;
             int bank;
             if(ordered_faces) {

@@ -24,6 +24,7 @@
 #include "common/view.h"
 #include "screamer/s1_draw.h"
 #include "screamer/s1_draw_smoke.h"
+#include "screamer/s1_draw_world.h"
 #include "screamer/s1_hud.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_attack.h"
@@ -90,6 +91,8 @@ int s1_race_setup(const char *data, int track, path **road, sky *sk)
 
 
     int nobj = scene_load(&sc, gfxdir, track);
+    if (nobj > 0) scene_load_cells(&sc, gfxdir, track);
+    s1_draw_world_reset();
     g_scene = (nobj && g_layer != 2) ? &sc : NULL;
     /* THE REVERSED TRACKS (option bit 8 of 0x1d270).  All the game does:
        the track's data comes from DATA\MAPnI.DAT instead of MAPn.DAT

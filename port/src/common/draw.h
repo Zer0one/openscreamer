@@ -35,6 +35,9 @@ extern int g_guide_n;
 extern float (*g_guide)[3];
 
 int rally_view_bottom(void);
+unsigned rally_project_cached(float x, float y, float z, float projected[3]);
+int rally_reject_near_face(const vtx *in, int count, int radius);
+void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id);
 void draw_poly_view(const vtx *in, int n, const material *m, int id);
 void place(const scene_object *so, float c, float s, const vec3 *l, float out[3]);
 int layer_wanted(const scene_object *so);

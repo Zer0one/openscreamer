@@ -1187,7 +1187,7 @@ pivoted at (271, 168), 30 long, colour `0x75`, angle `rpm/maxrpm × π − 2`; s
 **The radar (`0x23a68`, lines `0x1057c`):** a 72×72 window at (4, 124), darkened to 75%
 through a palette lookup (`0x25870` builds it); the track's WALL SEGMENTS (MMP cell array
 3) as lines in colour 255, turned nose-up round (40, 160); opponents = sprite 5, player =
-sprite 4 at (38, 158). One pixel = `32768 / zoom` units, zoom 24 / 48 / 72 from the
+sprite 4 at (38, 158); the sums are whole numbers and the lines the needles' (section 34). One pixel = `32768 / zoom` units, zoom 24 / 48 / 72 from the
 option at `0x1d2a0` (0 = off). The port uses 48 — **the game's default is not known.**
 (The engine's sine table at `0x20190`, 2048 × 8 bytes, has amplitude 32768, not 16384.)
 
@@ -1379,7 +1379,7 @@ was missing.
 `port_reflections.png`).** A block header's `+0x20` is an int32 count + that many float
 unit vectors: PER-VERTEX NORMALS (a car's body, nose and tail have them). For each
 corner, with e = unit vector eye → corner and n = its normal: `r = 2(e·n)n − e`, and the
-texture is read at `127 + 127 × (r sideways, r up)` minus an offset that grows with the
+texture is read at `127 + 127 × (r sideways, r in depth)` (section 34) minus an offset that grows with the
 distance travelled (× 0.002 a unit; × 0.03 in a tunnel, `0x1813c`). WHICH PICTURE:
 `frames × (object +0x3c) >> 16`, and +0x3c is the car's `+0x7b0` = 0 / 0x8000 / 0xff00
 for lap-marker kind 0 / 1 / 2 — sky in the open, the lights in a tunnel.
@@ -1448,7 +1448,8 @@ straight into its sine table (`0x8b287`; the table is in the CODE object at flat
 it in the data object and found zeros). So by its code the original has the same
 25-unit steps; whether they show there is for Danik to say. `scene.c` snaps a heading to
 the nearest multiple of 5° when it is within 2.5 units of one; `OS_NOSNAP=1` turns that
-off. Rally's races and Screamer 2's in software use `T` as stored (NOTES2 S2-13). The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
+off. Races drawn as DOS draws them use `T` as stored: Rally's, Screamer 2's in software (NOTES2 S2-13)
+and, since 2026-12-25, Screamer's (section 34), so the steps the original has are there. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
 
 ### 17. SOUND (2026-10-08; `port/src/sound.c`, `sound_*` in main.c, `build/decomp/sound.c`)
 
@@ -2003,7 +2004,8 @@ both shown 4:3), `g_s` = 1 or 2; the lens is `128 × g_s`; everything flat keeps
 `dash_needle`, the radar, `champ_darken` (`hud_sprite_px` for the lamps, whose H
 positions are pixels); `res_name()` turns the L before a file's extension into H;
 the backdrop is drawn doubled. A font's `height` is in 320×200 rows, `rows` its own.
-So the hi-res LAYOUT is the low one doubled — not read from the hi-res program.
+So the hi-res LAYOUT is the low one doubled; STARTH, read on 2026-12-25 for the race screen, differs in
+the countdown's row and the place of the number of laps (section 34).
 **`openscreamer.cfg`** (text): `resolution=low|high`, `difficulty`, `laps`, `speech`,
 `music` — the options are remembered now (they were not). Changing the resolution line
 saves and restarts the menu in it. **Fall-back to low** (`res_init`, `res_fail`): the H
@@ -2570,29 +2572,86 @@ pattern: publish the reimplementation, never ship game assets or the original bi
 Keep the whole of `screamer/` and everything made from it (`build/dec/`, `build/png/`,
 `build/screamer_flat*.bin`, `build/decomp/`) out of any public repository.
 
-### 34. THE RACE PICTURE BESIDE DOS, MEASURED ONLY (2026-12-25)
+### 34. THE RACE PICTURE BY THE ORIGINAL'S OWN SUMS (2026-12-25)
 
-STARTL and STARTH in DOSBox, stopped on the grid; the port with the same car and the same camera (read
-from `0x110a1c`: position at +0, pitch / heading / lean at +0x30), the nearest moment kept. Pixels
-more than 8 away in a channel, views F1 / F2 / F3 / F4:
+In software Screamer's races, replays and introduction are drawn as STARTL (320 x 200) and STARTH
+(640 x 400) draw them: whole numbers, no depth buffer, textures in columns without perspective, far to
+near. Only the picture: rules, opponents, driving and replays do not change. `s1_draw_world.c` (the
+walk through the scene, the order, the blocks), `s1_draw_order.h`, `s1_draw_transform.h`; the columns
+and the projection are the ones Rally and Screamer 2 use (NOTES2 S2-13), because there the three
+programs have the same code. The sizes the originals do not have (`OS_TALL`, `OS_WIDE`) and the menu's
+scene keep the older way with its depth buffer.
 
-| Program, circuit | The port today | Tried through Screamer 2's software path |
+**The same as Screamer 2's and Rally's engine**: the turn of an object (`0x81d90`), the projection and its
+middle at column 159, the cut at the near plane (`0x82820`), the reciprocals of the edges, the columns of
+routines 16 and 160, the walk through a block's faces and the test that a face looks at the eye, the
+sorting, the sphere test, the backdrop.
+
+**Screamer's own**:
+
+- **Angles** are cut to 2048ths of a turn: towards 0 for pitch and lean (`0x15c0c`), downwards for a
+  heading. The camera's too. The pieces are turned as stored, not to the nearest 5 degrees (section 16).
+- **The way back from a turn** is not the matrix on its side but one of its own (`0x81e34`), from the
+  table at 2047 less the angle.
+- **The eye** is moved a fifth further from a block's middle (`0x83511`) before the faces turned away and
+  the row of the face order are looked for.
+- **Cells** (`0x82e88`): those a fan before the eye covers, 56096 units ahead and 57433 to each side, or
+  the box the eye's own cell carries. An object is listed when its distance is under 52000, by a quarter of
+  the distance squared; what moves counts 800 nearer; a model carries a kind (`+0x32c`) that moves its
+  place in the order by 0, 1500, 800, 6000 or 200 (`0x8a8d7`).
+- **Three versions of a model** (tables at `+0x18`, `0x104` bytes apart: 65 places, not 13), chosen for each
+  block: at 6000 and 8000 for the track's pieces, 4000 and 7000 for what moves.
+- **Order of what moves** at the same distance: props, moving scenery, each opponent after its shadow, the
+  player after its own, smoke.
+- **Smoke** is turned to the camera with whole angles (`0x4bca0`).
+- **Routines 64 and 224** have writers of their own: an edge's step below zero is cut downwards and no bit
+  of the start is cleared; 224 has no tail row. Routine 160 wraps at 256, not 128.
+- **Faces cut at the screen's edges** are cut along the screen, without their depth, and one with a corner
+  16000 pixels out (23000 in STARTH) is not drawn.
+- **Flat colour** (128, `0xda428`): columns from right to left, both end rows drawn, nothing until a column
+  is more than a row high.
+- **No table for the distance**: nothing is darkened.
+- **Reflections** (`0xc1fc0`, `0xc2230`): the picture is read at 127 + 127 x (sideways, DEPTH) of the
+  reflected ray, less what the object moved along those two axes of the camera; section 15 had the height.
+  The rate is 0.002 or 0.03 by the player's tunnel, for all the cars; the introduction, which has no
+  player, runs at what the program starts with, 0.008.
+- **A wheel** turns by even steps, about its axle only.
+- **View limits**: middle row 130 and bottom row 200 in F1, F3, F4 and the introduction; 85 and 132 in F2.
+- **MIRRO and UPDOW** turn the finished 320 x 200 picture over (`0x1075f`, `0x107a1`) before the
+  instruments go on, as the port did.
+
+**STARTH** is STARTL's code with the columns' sum doubled (half pixels kept) and the row cut first and
+doubled after (`0x8366e`); the solid columns repeat a second row at the bottom (`0xd5d8c`).
+
+**On the race screen**, read beside it:
+
+- The needles and the radar's lines are one routine (`0x102e4`, the line at `0x104c6`), the same as the
+  sequels': two pixels wide on each step. The radar cuts its lines to the window in whole numbers and still
+  draws the row under it.
+- STARTH does not simply double the places: the countdown stands at row 32, not 16 (`0x234ed` gives
+  a doubled number to a routine that doubles it again), and the number of laps comes after the width of
+  the text before it in the picture's own pixels (`0x23597`).
+
+**Measured against DOS.** STARTL and STARTH in DOSBox, stopped on the grid, the port with the same
+camera; pixels more than 8 away in a channel, F1 / F2 / F3 / F4, instruments included:
+
+| Program, circuit | Before | Now |
 |---|---|---|
-| STARTL, first | 42 / 35 / 50 / 48 % | 26 / 23 / 32 / 29 % |
-| STARTL, second | 29 / 27 / 42 / 31 % | 26 / 18 / 29 / 26 % |
-| STARTH, first | 45 / 33 / 53 / 54 % | 28 / 23 / 33 / 31 % |
+| STARTL, first | 42 / 35 / 50 / 48 % | 0.3 / 1.5 / 0.6 / 3.0 % |
+| STARTL, second | 29 / 27 / 42 / 31 % | 0.0 / 1.4 / 1.0 / 0.2 % |
+| STARTH, first | 45 / 33 / 53 / 54 % | 3.0 / 1.3 / 3.2 / 5.9 % |
 
-Same scene, same colours, same instruments: what differs is where each corner and each texel falls,
-by about a pixel. Nothing was changed; the second column is a trial build, not in the source.
+What is left there is the moment: the helmet and the plane that turn, cars already gone, the clock.
 
-- The backdrop becomes the same when the camera's angles are cut to 2048ths of a turn, as in
-  Screamer 2 (NOTES2 S2-13).
-- The pieces' headings snapped to 5 degrees (section 16) are not the original's.
-- The cut of a face at the near plane (`0x82820`) is Screamer 2's `0x76388`, instruction for instruction:
-  the middle is column 159 here too. The routines that fill the faces (table at
-  `0x822f0`) are close to Screamer 2's (`0x75ef0`) but not the same: of the first 90 instructions of each,
-  58 to 97 % are alike. So its path cannot simply be shared: what is left in the second column is probably
-  there, and is to be read.
-- In the trial the track objects' three versions had to be left out: with Screamer 2's rule the
-  buildings beside the track went missing. Which rule Screamer has is not read.
-- In the trial the player's tyres show through the car's body: Screamer's car needs an order of its own.
+Then moments in motion, with the camera, the cars, their wheels, the smoke and the reflections of the
+original's memory, against the original's own drawing of them (its machine code run on that memory):
+STARTL on the first circuit (8) and on the third (8), STARTH on the third (8), the four views: **24 pictures
+of 24 the same to the pixel**. The same for eight moments of the introduction on the first circuit: road,
+scenery, tunnel and backdrop are the same; what differs, 0.01 to 0.12 % in six and 1.2 and 10 % in two, is
+on the cars, where the trial put another model in a car's place.
+
+A picture costs 13 % less processor time than with the depth buffer (first circuit 1.27 to 1.10 ms in
+320 x 200, 2.71 to 2.35 in 640 x 400, one thread).
+
+**Not compared with DOS**: circuits 4 to 6 (night among them), the reversed ones, which a new player's
+DOS menu does not open; the turned pictures side by side (their routines were read); a crash.

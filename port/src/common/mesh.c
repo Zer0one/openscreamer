@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "engine/content_profile.h"
 #include "host/port.h"
 
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)p[0]
@@ -46,6 +47,13 @@ static int block_faces(const uint8_t *buf, long len, long off, int b, long *out)
 }
 
 static int mesh_load_bank(mesh *m, const uint8_t *data, long len, int bank);
+
+/* Where version `bank` of a model keeps the places of its blocks: 13 of them in the sequels, 65 in
+   Screamer (STARTL 0x8b010..0x8b036). */
+static long bank_table(int bank)
+{
+    return 0x18 + (os_game() == OS_GAME_SCREAMER ? 0x104 : 0x34) * (long)bank;
+}
 
 /* STARTL 766ac: the two height ranges each have eight horizontal sectors.
  * Axis and diagonal equality select specific rows in the authored table. */
@@ -98,7 +106,7 @@ static int load_face_rows(mesh *m, const uint8_t *data, long len, int bank)
     for (int bi = 0; bi < m->nblock; bi++) {
         int count = m->block[bi].fcount;
         if (!count) continue;
-        long block = rd32(data + 0x18 + 0x34 * bank + 4 * bi);
+        long block = rd32(data + bank_table(bank) + 4 * bi);
         if (!block || block > len - 0x6c ||
             block_faces(data, len, block, count, offsets) != count) return -1;
         m->block[bi].painter_offset = mesh_rally_block_offset(data + block + 0x68);
@@ -125,7 +133,7 @@ static int load_face_rows(mesh *m, const uint8_t *data, long len, int bank)
     return 0;
 }
 
-enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE, ORDERED_MODEL };
+enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE, ORDERED_MODEL, VERSIONED_MODEL };
 static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 {
     FILE *f = fopen(path, "rb");
@@ -139,8 +147,11 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
     }
     fclose(f);
     int r = mesh_load_at(m, buf, len);
-    if (r == 0 && kind == ORDERED_MODEL) mesh_load_face_order(m, buf, len);
-    else if (r == 0 && kind != MODEL && len >= 0xc8 && rd32(buf+0x18) >= 0xc8 &&
+    if (r == 0 && (kind == ORDERED_MODEL || kind == VERSIONED_MODEL)) {
+        mesh_load_face_order(m, buf, len);
+        if (kind == VERSIONED_MODEL && mesh_load_scenery_detail(m, buf, len))
+            fprintf(stderr, "mesh: %s has no versions for a distance\n", path);
+    } else if (r == 0 && kind != MODEL && len >= 0xc8 && rd32(buf+0x18) >= 0xc8 &&
         rd32(buf+0x14) <= 13 && rd32(buf+0x4c) && rd32(buf+0x80)) {
         m->detail = calloc(2, sizeof *m->detail);
         if (!m->detail || mesh_load_bank(m->detail, buf, len, 1) ||
@@ -161,6 +172,7 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 
 int mesh_load(mesh *m, const char *path) { return mesh_load_file(m, path, MODEL); }
 int mesh_load_ordered(mesh *m, const char *path) { return mesh_load_file(m, path, ORDERED_MODEL); }
+int mesh_load_versioned(mesh *m, const char *path) { return mesh_load_file(m, path, VERSIONED_MODEL); }
 int mesh_load_race_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RACE_VEHICLE); }
 int mesh_load_rally_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RALLY_VEHICLE); }
 
@@ -260,6 +272,7 @@ void mesh_drop(mesh *m)
     }
     for (int i = 0; i < m->nparts; ++i) {
         free(m->part[i].frame);
+        free(m->part[i].back);
         free(m->part[i].rest_vert);
         free(m->part[i].rest_normal);
     }
@@ -321,14 +334,14 @@ int mesh_scenery_bank(int weight, int mirror)
 
 int mesh_load_scenery_detail(mesh *m, const uint8_t *buf, long len)
 {
-    if (!m->face_rows || len < 0xb4) return -1;
+    if (!m->face_rows || len < bank_table(3)) return -1;
     m->detail = calloc(2, sizeof *m->detail);
     if (!m->detail) return -1;
     for (int k = 0; k < 2; k++) {
         mesh *d = m->detail + k;
         if (mesh_load_bank(d, buf, len, k + 1) == 0 && load_face_rows(d, buf, len, k + 1) == 0) continue;
         int faces = 0;
-        for (int bi = 0; bi < m->nblock; bi++) faces |= (int)rd32(buf + 0x18 + 0x34 * (k + 1) + 4 * bi);
+        for (int bi = 0; bi < m->nblock; bi++) faces |= (int)rd32(buf + bank_table(k + 1) + 4 * bi);
         mesh_drop(d);
         memset(d, 0, sizeof *d);
         if (faces) { mesh_drop(m->detail); mesh_drop(m->detail + 1); free(m->detail); m->detail = NULL; return -1; }
@@ -374,6 +387,12 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
     m->carpet = 0;
     m->rally_scene_radius = len >= 4 ? (int32_t)rd32(buf) : 0;
     m->rally_scene_bias = len >= 0xc8 ? (int16_t)rd16(buf + 0xc4) : 0;
+    if (os_game() == OS_GAME_SCREAMER) {
+        /* Screamer has a kind of object there, each with its own (STARTL 0x8a8d7..0x8a90c) */
+        static const int16_t bias[5] = { 0, 1500, 800, 6000, 200 };
+        const uint32_t kind = len >= 0x330 ? rd32(buf + 0x32c) : 0;
+        m->rally_scene_bias = kind < 5 ? bias[kind] : 0;
+    }
     m->bound_r = m->bound_cx = m->bound_cz = 0.0f;
     if (len >= 0x14) {
         int nf = (int)rd32(buf + 0x10);
@@ -391,7 +410,7 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
 
     memset(m->block, 0, sizeof m->block);
     for (int oi = 0; oi < nobj; oi++) {
-        long off = (long)rd32(buf + 0x18 + 0x34 * bank + 4 * oi);
+        long off = (long)rd32(buf + bank_table(bank) + 4 * oi);
         if (bank && !off) {
             m->block[oi].fbase = m->nface;
             m->nblock = oi + 1;
@@ -491,6 +510,10 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
             for (int f = 0; f < m->nframes; f++)
                 for (int j = 0; j < 12; j++)
                     p->frame[f * 12 + j] = (int16_t)rd16(buf + so + 0x1C + 0x30L * f + 2 * j);
+            p->back = os_game() == OS_GAME_SCREAMER ? malloc(sizeof(int16_t) * 12 * (size_t)m->nframes) : NULL;
+            for (int f = 0; p->back && f < m->nframes; f++)
+                for (int j = 0; j < 12; j++)
+                    p->back[f * 12 + j] = (int16_t)rd16(buf + so + 0x34 + 0x30L * f + 2 * j);
             for (int i = 0; i < a; i++) {
                 const uint8_t *q = buf + vo + 6L * i;
                 p->rest_vert[i].x = (float)rd16(q);
@@ -538,7 +561,8 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
         for (int pi = 0; pi < m->nparts; pi++)
             for (int i = 0; i < m->part[pi].fcount; i++)
                 m->part[pi].rest_normal[i] = m->normal[m->part[pi].fbase + i];
-        if (g_nmoving < 64) g_moving[g_nmoving++] = m;
+        /* (Screamer's versions for a distance take the first one's frames where they are drawn, draw.c) */
+        if (g_nmoving < 64 && !(bank && os_game() == OS_GAME_SCREAMER)) g_moving[g_nmoving++] = m;
         mesh_pose(m, 0);
     } else
         m->nframes = 0;

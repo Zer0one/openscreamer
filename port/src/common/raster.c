@@ -159,7 +159,19 @@ static void rally_raster_columns(const tri_job *j, int rows)
     const rally_soft_face *face = j->soft_face;
     const int shade = j->m->type == 224 || j->m->type == 288 || j->m->type == 208;   /* strengths, not colours */
     const int glass = j->m->type == 256 || shade, reflection = j->m->type == 160, cut_out = j->m->type == 64;
-    const int writer = glass ? SR_COLUMN_GLASS : reflection ? SR_COLUMN_REFLECTION : SR_COLUMN_TEXTURE;
+    /* Screamer has its own writers for what is cut out or seen through, and a reflection as wide as any picture */
+    const int first = os_game() == OS_GAME_SCREAMER;
+    const unsigned wrap = first ? 255 : 127;
+    const int writer = first && (glass || cut_out) ? SR_COLUMN_PLAIN : glass ? SR_COLUMN_GLASS : reflection ? SR_COLUMN_REFLECTION : SR_COLUMN_TEXTURE;
+    if (j->m->type == 128) {
+        int inside = 0, top, bottom;
+        for (int x = face->max_x < FB_W ? face->max_x : FB_W-1; x >= 0 && x >= face->min_x; --x) {
+            if (!sr_flat_column(face->vertex,face->count,x,face->max_x,&inside,&top,&bottom)) continue;
+            for (int y = top < 0 ? 0 : top; y <= bottom && y < g_vh; ++y)
+                if (rows & (1 << (y & 7))) fb[y*FB_W + x] = (os_pixel)j->flat;
+        }
+        return;
+    }
     const material *map = reflection && g_env_mat >= 0 ? &g_mat[g_env_mat] : j->m;
     int frame = reflection ? map->levels * j->env_phase >> 16 : map->levels * (j->tex_phase & 0x3fff) >> 14;
     if (frame < 0 || frame >= map->levels) frame = 0;
@@ -168,7 +180,8 @@ static void rally_raster_columns(const tri_job *j, int rows)
     if (!page) return;
     int start = face->min_x < 0 ? 0 : face->min_x;
     int end = face->max_x >= FB_W ? FB_W-1 : face->max_x;
-    const int tail = shade ? 0 : sr_column_tail(j->m->type,map->highcolor,FB_W == 640);
+    const int tail = shade ? 0 : sr_column_tail(j->m->type,map->highcolor,FB_W == 640) +
+                                 (first && j->m->type == 16 && FB_W == 640);     /* (its STARTH's second: 0xd5d8c) */
     const float zbias = (glass || cut_out ? 1.002f : reflection ? 0.998f : 1.0f) * j->zbias;
     for (int x = start; x <= end; ++x) {
         sr_column_span span;
@@ -179,7 +192,7 @@ static void rally_raster_columns(const tri_job *j, int rows)
         for (int y = top; y < bottom; ++y) {
             if (!(rows & (1 << (y & 7)))) continue;
             int k = (y < span.bottom ? y : span.bottom-1) - span.top;
-            unsigned t = sr_column_texel(&span,k,writer);
+            unsigned t = sr_column_texel(&span,k,writer,wrap);
             int pixel = y*FB_W + x;
             if (t >= map->frame_avail[frame]) continue;
             unsigned index = page[t];

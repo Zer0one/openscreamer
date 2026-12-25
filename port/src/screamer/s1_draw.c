@@ -116,9 +116,9 @@ void s1_cars_load(const char *gfxdir)
     for (int k = 0; k < 7; k++) {
         char file[600];
         snprintf(file, sizeof file, "%s/AUTO%02d.3DX", gfxdir, k);
-        s1_car_mesh_ok[k] = (mesh_load(&s1_car_mesh[k], file) == 0);
+        s1_car_mesh_ok[k] = (mesh_load_versioned(&s1_car_mesh[k], file) == 0);
     }
     char sfile[600];
     snprintf(sfile, sizeof sfile, "%s/SHADOW.3DX", gfxdir);
-    g_shadow_ok = (mesh_load(&g_shadow_mesh, sfile) == 0);
+    g_shadow_ok = (mesh_load_versioned(&g_shadow_mesh, sfile) == 0);
 }

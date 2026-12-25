@@ -54,6 +54,7 @@ set(OS_SOURCES
   src/launcher/launcher_controls.c
   src/screamer/s1_draw.c
   src/screamer/s1_draw_smoke.c
+  src/screamer/s1_draw_world.c
   src/screamer/s1_save.c
   src/screamer/s1_sim_markers.c
   src/screamer/s1_sim_player.c

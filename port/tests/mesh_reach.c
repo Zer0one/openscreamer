@@ -11,6 +11,8 @@ void *os_malloc(size_t size) { return malloc(size); }
 void *os_calloc(size_t count, size_t size) { return calloc(count, size); }
 void os_free(void *ptr) { free(ptr); }
 
+int os_game(void) { return 1; }                     /* (mesh.c asks whose models it reads) */
+
 int main(int argc, char **argv)
 {
     const int eye[8][2] = {{1,2},{1,1},{1,-1},{1,-2},{-1,-2},{-1,-1},{-1,1},{-1,2}};

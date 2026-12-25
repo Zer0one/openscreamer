@@ -38,6 +38,7 @@
 #include "common/viewer.h"
 #include "screamer/s1_draw.h"
 #include "screamer/s1_draw_smoke.h"
+#include "screamer/s1_draw_world.h"
 #include "screamer/s1_hud.h"
 #include "screamer/s1_hud_cockpit.h"
 #include "screamer/s1_menu_intro.h"
@@ -476,7 +477,7 @@ int s1_race(int argc, char **argv)
         camera cam = { 0 };
         viewer_shot_camera(&cam, r, t0, cam_height, base_pitch);
         viewer_shot_turn(&cam);
-        render_frame(&cam, &sk);
+        s1_render_race(&cam, &sk);
         if (getenv("OS_INSPECT")) describe_under_crosshair();
         write_ppm(shot);
         return 0;
@@ -565,7 +566,7 @@ int s1_race(int argc, char **argv)
         g_anim_clock = (int)(g_anim_time * 65535.0f);
         mesh_animate_all(g_anim_clock);
         s1_smoke_dump();
-        render_frame(&view, &sk);
+        s1_render_race(&view, &sk);
         /* the trackside view has no instruments (overlay 0 in the view table) */
         /* 0x1ffec: the whole picture is turned over before the instruments go on */
         picture_turn(g_cheat & 0x10, g_cheat & 0x20);

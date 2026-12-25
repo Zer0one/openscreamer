@@ -19,10 +19,15 @@
 #include "common/track.h"
 #include "common/view.h"
 #include "screamer/s1_draw.h"
+#include "screamer/s1_draw_world.h"
 #include "screamer2/s2_draw.h"
 #include "screamerrally/sr_draw_world.h"
 
 const scene *g_scene;
+
+/* The software race pictures are drawn by the originals' own sums, but for a picture with more rows or
+   columns than they have. */
+int software_draws_as_dos(void) { return !os_renderer() && g_yd == 1 && !g_tall; }
 
 static void render_scene(const camera *cam, const sky *s)
 {
@@ -47,9 +52,11 @@ static void render_scene(const camera *cam, const sky *s)
     if (!g_scene) { raster_flush(); return; }
     g_tri_listing = 1;
 
-    /* (Rally's races, and Screamer 2's in software: the same engine, NOTES2 S2-13) */
+    /* (Rally's races, and Screamer 2's in software: the same engine, NOTES2 S2-13; Screamer's is its
+       forerunner, NOTES 34) */
     g_rally_paint_world = g_rally_race_projection!=RALLY_PROJECT_OFF;
-    if (g_rally_paint_world) sr_draw_world(cam);
+    if (g_rally_paint_world && os_game() == OS_GAME_SCREAMER) s1_draw_world(cam);
+    else if (g_rally_paint_world) sr_draw_world(cam);
     else s1_draw_legacy_scene(cam);
     raster_flush();
     g_tri_listing = 0;

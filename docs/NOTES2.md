@@ -2878,7 +2878,8 @@ Tests: `OS_S2GAME=64` starts such a race with no menu (the second player's car t
 The routines that draw a race in STARTL, STARTH, START65L and START65H are, instruction for
 instruction, the ones in Rally's four software programs (compared with the addresses masked). So
 the race picture of the four software editions goes through the port's Rally software path
-(`s2_draws_as_dos()`), no longer through the depth buffer. Rules, opponents, replays and the 3Dfx
+(`s2_draws_as_dos()`), no longer through the depth buffer. Screamer's own engine is the forerunner of this
+one and has its rules in NOTES 34. Rules, opponents, replays and the 3Dfx
 edition are untouched. The picture sizes the originals do not have (`OS_TALL`, `OS_WIDE`) keep the
 older way with its depth test.
 

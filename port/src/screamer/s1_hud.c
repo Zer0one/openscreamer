@@ -15,6 +15,7 @@
 #include "common/picture.h"
 #include "common/scene.h"
 #include "common/text.h"
+#include "screamer/s1_draw_transform.h"
 #include "screamer/s1_hud.h"
 #include "screamer/s1_hud_cockpit.h"
 #include "screamer/s1_race.h"
@@ -36,31 +37,66 @@
  */
 int g_radar_zoom = 24;       /* 0x20810 starts at 1 = the widest of the three (0x23a85); M steps on */
 
+/* 0x102e4: a line cut to the window (left, right, top, bottom) in whole numbers, the row under the
+   window still drawn, then the needles' own line. */
+static void s1_radar_line(const int window[4], int x0, int y0, int x1, int y1)
+{
+    if (x0 > x1) { int t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; }
+    const int left = window[0], right = window[1], top = window[2], bottom = window[3];
+    if (y0 < top) {
+        if (y1 < top) return;
+        x0 += (x0 - x1) * (top - y0) / (y0 - y1); y0 = top;
+    }
+    if (y1 < top) { x1 += (x1 - x0) * (top - y1) / (y1 - y0); y1 = top; }
+    if (y0 >= bottom) {
+        if (y1 >= bottom) return;
+        x0 += (x0 - x1) * (bottom - y0) / (y0 - y1); y0 = bottom;
+    }
+    if (y1 >= bottom) { x1 += (x1 - x0) * (bottom - y1) / (y1 - y0); y1 = bottom; }
+    if (x1 <= left) return;
+    if (x0 < left) { y0 += (y0 - y1) * (left - x0) / (x0 - x1); x0 = left; }
+    if (x0 >= right) return;
+    if (x1 >= right) { y1 += (y1 - y0) * (right - x1) / (x1 - x0); x1 = right - 1; }
+    dash_line(x0, y0, x1, y1, 255);
+}
+
+/* a product of 14 bits (0x1057c): cut downwards, and one more below zero */
+static int s1_radar_part(int64_t product) { const int v = (int)(product >> 14); return v - (v < 0); }
+
 static void s1_hud_radar(void)
 {
     if (!g_radar_zoom) return;
     const s1_car_state *c = &g_pc;
-    g_clip[0] = 4 * g_s; g_clip[1] = 0x4c * g_s; g_clip[2] = 0x7c * SY + g_oy; g_clip[3] = 0xc4 * SY + g_oy;
+    const int window[4] = { 4 * g_s, 0x4c * g_s, 0x7c * g_s, 0xc4 * g_s };
+    g_clip[0] = window[0]; g_clip[1] = window[1]; g_clip[2] = 0x7c * SY + g_oy; g_clip[3] = 0xc4 * SY + g_oy;
     /* every pixel of the window to the palette's nearest of three quarters of it: the game's
        table, built once a palette (0x25870) */
     const uint8_t *const dark = pal_darker(0.75f);
     for (int y = g_clip[2]; y < g_clip[3]; y++)
         for (int x = g_clip[0]; x < g_clip[1]; x++) fb[y * FB_W + x] = os_pixel_darken(fb[y * FB_W + x], 0.75f, dark);
-    float s = (float)(g_radar_zoom * g_s) / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
+    /* the car's place in whole units and its heading in 2048ths of a turn; the table (0x30190) has 15 bits */
+    const int zoom = g_radar_zoom * g_s, cx = (int)c->x, cy = (int)c->y;
+    const double turn = s1_heading(c->yaw) * (3.141592 / 1024.0);
+    const int sine = (int)(sin(turn) * 32767.0), cosine = (int)(cos(turn) * 32767.0);
     for (int i = 0; g_scene && i < g_scene->nwall; i++) {
         const scene_wall *w = &g_scene->wall[i];
-        float ax = w->x1 - c->x, ay = w->y1 - c->y, bx = w->x2 - c->x, by = w->y2 - c->y;
-        if (fabsf(ax) > 70000.0f || fabsf(ay) > 70000.0f) continue;
-        int x0 = 40 * g_s - (int)floorf((ax * cs + ay * sn) * s), y0 = 160 * g_s + (int)floorf((ay * cs - ax * sn) * s);
-        int x1 = 40 * g_s - (int)floorf((bx * cs + by * sn) * s), y1 = 160 * g_s + (int)floorf((by * cs - bx * sn) * s);
-        int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
-        for (int k = 0; k <= n; k++)
-            hud_put(n ? x0 + (x1 - x0) * k / n : x0, n ? y0 + (y1 - y0) * k / n : y0, 255);
+        const int end[2][2] = { { (int)w->x1 - cx, (int)w->y1 - cy }, { (int)w->x2 - cx, (int)w->y2 - cy } };
+        if (abs(end[0][0]) > 70000 || abs(end[0][1]) > 70000) continue;
+        int at[2][2];
+        for (int k = 0; k < 2; k++) {
+            const int64_t ax = end[k][0] >> 2, ay = end[k][1] >> 2;
+            const int across = s1_radar_part(ax * cosine) + s1_radar_part(ay * sine);
+            const int along = s1_radar_part(ay * cosine - ax * sine);
+            at[k][0] = 40 * g_s - s1_radar_part((int64_t)zoom * across);
+            at[k][1] = 160 * g_s + s1_radar_part((int64_t)zoom * along);
+        }
+        s1_radar_line(window, at[0][0], at[0][1], at[1][0], at[1][1]);
     }
+    const float s = (float)g_radar_zoom / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
     for (int k = 0; k < g_nopp; k++) {
-        float dx = g_opp[k].x - c->x, dy = g_opp[k].y - c->y;
-        hud_sprite_px((int)(39.0f * (float)g_s - (dy * sn + dx * cs) * s),
-                      (int)(159.0f * (float)g_s + (dy * cs - dx * sn) * s), 5);
+        const float dx = (float)((int)g_opp[k].x - cx), dy = (float)((int)g_opp[k].y - cy);
+        hud_sprite_px((int)((39.0f - (float)(int)(dy * sn + dx * cs) * s) * (float)g_s),
+                      (int)((159.0f + (float)(int)(dy * cs - dx * sn) * s) * (float)g_s), 5);
     }
     hud_sprite_draw(0x26, 0x9e, 4);
     g_clip[0] = 0; g_clip[1] = FB_W; g_clip[2] = 0; g_clip[3] = FB_H;
@@ -103,12 +139,14 @@ void s1_hud_draw(int instruments)
 
     LAY_TOP();
     snprintf(buf, sizeof buf, "%d", (int)(g_timer));
-    hud_text_centred(8, buf, 6, 2);
+    hud_text_centred(8 * g_s, buf, 6, 2);           /* (STARTH, 0x234ed, gives 16 to a routine that doubles it again) */
     int lap = g_laps < g_total_laps ? g_laps + 1 : g_laps;
     snprintf(buf, sizeof buf, "%d:", lap);
-    int w = hud_text(8, 0xb, buf, 1, 5, 1);
+    g_hud_native = 1;                                /* (the width is not halved: STARTH 0x23597) */
+    int w = hud_text(8 * g_s, 0xb * g_s, buf, 1, 5, 1);
     snprintf(buf, sizeof buf, "%d", g_total_laps);
-    hud_text(w + 5, 0x14, buf, 4, 5, 1);
+    hud_text(w + 5 * g_s, 0x14 * g_s, buf, 4, 5, 1);
+    g_hud_native = 0;
     snprintf(buf, sizeof buf, "%d", g_player_rank);
     hud_text(0x114, 0xb, buf, 1, 5, 1);
     hud_clock(buf, sizeof buf, g_total_time);

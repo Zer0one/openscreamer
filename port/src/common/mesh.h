@@ -175,6 +175,7 @@ typedef struct mesh {
     int     nframes;
     int     nparts;
     struct mesh_part {
+        int16_t *back;           /* Screamer: each frame's way back, which the engine keeps beside it (STARTL 0x8ad3d) */
         int vbase, vcount, fbase, fcount;
         int16_t *frame;           /* nframes x 12 */
         vec3    *rest_vert;       /* the block's own vertices, before placing */
@@ -192,6 +193,7 @@ int mesh_load(mesh *m, const char *path);
 int mesh_load_ordered(mesh *m, const char *path);        /* with its authored face order, where it has one */
 int mesh_load_race_vehicle(mesh *m, const char *path);
 int mesh_load_rally_vehicle(mesh *m, const char *path);
+int mesh_load_versioned(mesh *m, const char *path);   /* any model, with its order of faces and its three versions */
 int mesh_rally_block_offset(const uint8_t name[4]);
 uint32_t mesh_rally_block_distance(const int center[3], const int matrix[12]);
 int mesh_rally_block_weight(const int center[3], const int matrix[12], int offset);

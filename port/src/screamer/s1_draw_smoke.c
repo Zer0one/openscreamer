@@ -47,7 +47,7 @@ void s1_smoke_init(const char *gfxdir)
 {
     char file[600];
     snprintf(file, sizeof file, "%s/SMOKE.3DX", gfxdir);
-    g_smoke_ok = (mesh_load(&g_smoke_mesh, file) == 0) && !getenv("OS_NOSMOKE");
+    g_smoke_ok = (mesh_load_versioned(&g_smoke_mesh, file) == 0) && !getenv("OS_NOSMOKE");
     for (int i = 0; i < PUFFS && g_smoke_ok && g_ncar < MAX_CARS; i++) {
         scene_object *o = &g_car[g_ncar++];
         memset(o, 0, sizeof *o);

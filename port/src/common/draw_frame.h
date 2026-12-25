@@ -8,6 +8,7 @@
 
 extern const scene *g_scene;
 
+int software_draws_as_dos(void);
 void render_frame(const camera *cam, const sky *s);
 
 #endif

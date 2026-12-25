@@ -16,7 +16,7 @@ enum { SR_CLIP_CAPACITY = 24 };
 
 static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
                                                              sr_screen_vertex inside,
-                                                             int axis, int edge)
+                                                             int axis, int edge, int affine)
 {
     int distance = edge - outside.xy[axis];
     int length = inside.xy[axis] - outside.xy[axis];
@@ -29,6 +29,14 @@ static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
     double a = (double)distance * (128.0 - outside.z);
     double b = (double)(length-distance) * (128.0 - inside.z);
     double t = a / (a + b);
+    if (affine) {
+        /* (Screamer: along the screen, without the depth) */
+        t = (double)distance / length;
+        result.u = (float)((int)outside.u + distance * ((int)inside.u - (int)outside.u) / length);
+        result.v = (float)((int)outside.v + distance * ((int)inside.v - (int)outside.v) / length);
+        result.z = (float)(outside.z + t * ((double)inside.z - outside.z));
+        return result;
+    }
     result.u = (float)(outside.u + t * ((double)inside.u - outside.u));
     result.v = (float)(outside.v + t * ((double)inside.v - outside.v));
     result.z = (float)(outside.z + t * ((double)inside.z - outside.z));
@@ -36,7 +44,7 @@ static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
 }
 
 static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int count,
-                                    int right, int bottom, int flat)
+                                    int right, int bottom, int flat, int affine)
 {
     int edges[4] = {0, 0, right, bottom};
     int crossed[4] = {0};
@@ -60,7 +68,7 @@ static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int
             int b_in = side < 2 ? b.xy[axis] >= edge : b.xy[axis] <= edge;
             if (a_in != b_in) {
                 if (used == SR_CLIP_CAPACITY) return 0;
-                output[used++] = sr_screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge);
+                output[used++] = sr_screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge, affine);
             }
             if (b_in && (!flat || i+1 < count)) {
                 if (used == SR_CLIP_CAPACITY) return 0;

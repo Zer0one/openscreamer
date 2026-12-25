@@ -75,31 +75,35 @@ static inline sr_rotation sr_rotation_inverse(const sr_rotation *rotation)
 
 /* STRT3FX 0x8279f..0x827c9 composes the inverse transforms independently.
  * Camera-to-axle and negative block origin are rounded before addition. */
+static inline void sr_block_eye_by(const sr_rotation *inverse_actor, const sr_rotation *inverse_block,
+                                      const int relative[3], const int origin[3], int eye[3])
+{
+    int negative_relative[3], negative_origin[3], eye_actor[3], offset[3];
+    for (int i=0; i<3; i++) {
+        negative_relative[i] = -relative[i];
+        negative_origin[i] = -origin[i];
+    }
+    sr_rotate_fixed(negative_relative,inverse_actor,eye_actor);
+    sr_rotate_fixed(eye_actor,inverse_block,eye);
+    sr_rotate_fixed(negative_origin,inverse_block,offset);
+    for (int i=0; i<3; i++) eye[i] += offset[i];
+}
+
 static inline void sr_block_eye(const sr_rotation *actor, const int relative[3],
                                    const int origin[3], const int angles[3], int eye[3])
 {
     sr_rotation inverse_actor = sr_rotation_inverse(actor);
     sr_rotation block = sr_rotation_make(angles);
     sr_rotation inverse_block = sr_rotation_inverse(&block);
-    int negative_relative[3], negative_origin[3], eye_actor[3], offset[3];
-    for (int i=0; i<3; i++) {
-        negative_relative[i] = -relative[i];
-        negative_origin[i] = -origin[i];
-    }
-    sr_rotate_fixed(negative_relative,&inverse_actor,eye_actor);
-    sr_rotate_fixed(eye_actor,&inverse_block,eye);
-    sr_rotate_fixed(negative_origin,&inverse_block,offset);
-    for (int i=0; i<3; i++) eye[i] += offset[i];
+    sr_block_eye_by(&inverse_actor,&inverse_block,relative,origin,eye);
 }
 
 /* Model positions are local to the block. The matrix and its origin are
  * composed separately; the translation is truncated at each parent. */
-static inline void sr_body_transform(const sr_rotation *actor,const sr_rotation *view,
-                                        const int32_t relative[3],const int32_t block[3],
-                                        const int angles[3],int32_t out[12])
+static inline void sr_part_transform(const sr_rotation *part,const sr_rotation *actor,const sr_rotation *view,
+                                        const int32_t relative[3],const int32_t block[3],int32_t out[12])
 {
-    sr_rotation part=sr_rotation_make(angles);
-    sr_rotation world=sr_rotation_join(&part,actor);
+    sr_rotation world=sr_rotation_join(part,actor);
     sr_rotation camera=sr_rotation_join(&world,view);
     int32_t offset[3];
     sr_rotate_fixed(block,actor,offset);
@@ -108,5 +112,13 @@ static inline void sr_body_transform(const sr_rotation *actor,const sr_rotation 
         for(int j=0;j<3;j++)out[3*i+j]=camera.axis[i][j];
     }
     sr_rotate_fixed(offset,view,out+9);
+}
+
+static inline void sr_body_transform(const sr_rotation *actor,const sr_rotation *view,
+                                        const int32_t relative[3],const int32_t block[3],
+                                        const int angles[3],int32_t out[12])
+{
+    sr_rotation part=sr_rotation_make(angles);
+    sr_part_transform(&part,actor,view,relative,block,out);
 }
 #endif

@@ -15,14 +15,7 @@
 
 void dash_line(int x0, int y0, int x1, int y1, os_pixel col)
 {
-    if (os_game() == 2) { sr_software_needle_line(x0, y0, x1, y1, sr_needle_put, &col); return; }  /* (the same routine in both games) */
-    int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy;
-    for (int i = 0; i <= n; i++) {
-        int x = n ? x0 + (x1 - x0) * i / n : x0, y = n ? y0 + (y1 - y0) * i / n : y0;
-        if (g_yd == 2) { if (y & 1) continue; y >>= 1; }
-        y += g_oy;
-        if (x >= 0 && y >= 0 && x < FB_W && y < FB_H) fb[y * FB_W + x] = col;
-    }
+    sr_software_needle_line(x0, y0, x1, y1, sr_needle_put, &col);       /* (the same routine in the three games: STARTL 0x104c6) */
 }
 void dash_needle(int px, int py, int len, float angle, int colour)
 {

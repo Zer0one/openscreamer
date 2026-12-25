@@ -115,7 +115,9 @@ static int read_mmp(scene *sc, const char *path, int rally)
                  * join Danik pointed at the sideways miss goes from 25 to 0.1.
                  * OS_NOSNAP=1 gives the headings as stored, and so do the
                  * races drawn as DOS draws them: Rally's, and Screamer 2's in
-                 * software (NOTES2 S2-13).
+                 * software (NOTES2 S2-13).  Screamer's are drawn so too
+                 * (s1_draw_world.c takes `t`), but the ground its cars stand
+                 * on stays turned as here (NOTES 34).
                  */
                 if (os_game() != OS_GAME_RALLY && !(os_game() == OS_GAME_SCREAMER2 && !os_renderer()) && !getenv("OS_NOSNAP")) {
                     const float step = 2048.0f / 72.0f;
@@ -169,7 +171,7 @@ static int load_unr(mesh **out, const char *gfxdir, const char *stem, int *count
         if (!obj) continue;
         int result=rally ? mesh_load_rally_scenery_at(&unr_mesh[k],obj,len)
                                             : mesh_load_at(&unr_mesh[k],obj,len);
-        if (result == 0 && !rally && os_game() == 2) {
+        if (result == 0 && !rally && (os_game() == OS_GAME_SCREAMER2 || os_game() == OS_GAME_SCREAMER)) {
             mesh_load_face_order(&unr_mesh[k],obj,len);
             if (!os_renderer() && mesh_load_scenery_detail(&unr_mesh[k],obj,len))
                 fprintf(stderr, "scene: UNR object %d has no versions for a distance\n", k);

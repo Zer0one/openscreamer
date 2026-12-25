@@ -196,7 +196,7 @@ own (since 2026-10-16; shown through `g_pal` with the fades as palette fades: `s
 (HIGH = 640×400, the game's two sets, both shown 4:3; `OS_TALL` / `OS_WIDE` are the MiSTer's sizes); SDL2, linked **dynamically**
 (the state restore between parts puts the program's `.data` / `.bss` back — a static SDL
 would be inside it; on Windows SDL2 must stay a DLL); a depth buffer, not the engine's
-painter's sort (but Screamer 2's software races: by the engine's own sums, NOTES2 S2-13); fixed 50 Hz physics; triangles filled by two threads.
+painter's sort (but the software races of Screamer and Screamer 2: by the engine's own sums, NOTES 34, NOTES2 S2-13); fixed 50 Hz physics; triangles filled by two threads.
 Lens: `screen = centre + coord × 128 / (depth + 128)` (not Rally's), eye line 65 % down. 1 m = 328 units.
 One process: `main()` has the one loop that shows pictures; behind it (`engine/flow.c`) a game's parts run one after another, and parts hand over with `os_next` / `os_go`.
 Data directory: `-data`, `$OPENSCREAMER_DATA`, `./screamer`, … ; home: `-home`,
@@ -237,7 +237,7 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 | 13 | backdrop | copied 512×256, twice round per turn |
 | 14 | props, moving scenery | props from the mode's layout spline; scenery moves only within 52000 units |
 | 15 | animation | clock 3.33 s; texture frames; car frames (paint / brake / slow); moving parts; wheels, shadow, smoke, lean, reflections, crash |
-| 16 | heading snap | stored `T` slightly short; the port snaps to 5° (its own; not Rally, not Screamer 2 in software) |
+| 16 | heading snap | stored `T` slightly short; the port snaps to 5° (its own; not in the software races, nor in Rally) |
 | 17 | sound | sample = row of `SFXSBASE.DTR`; engine pitch; commentary events and triggers; Doppler; pan; song order from `CD_TRACKS` |
 | 18 | menus | pages, items, assets; mesh limits 2560 / 1792 ("array full" is never harmless) |
 | 19 | gameplay | difficulty = data-file letter (default B); what the cameras follow |
@@ -248,14 +248,14 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 | 24 | reversed tracks | 7–12 = `MAPnI.DAT` + road direction turned |
 | 25 | cheats, menu sounds | TAZOR VTELO INVER ABURN MONTY JOINT CLOCK MIRRO UPDOW; saved replays |
 | 26 | menu scene, intro | one 3D scene, letters are cubes; attract race with credits and per-car cameras |
-| 27 | hi-res, settings | hi-res = low doubled (layout not read from STARTH); `openscreamer.cfg`; crash fall-back |
+| 27 | hi-res, settings | hi-res = low doubled (STARTH read for the race screen only, §34); `openscreamer.cfg`; crash fall-back |
 | 28 | CD player, last pass | every race fades 0.5 s; listener = player's car (camera in the intro); tick = 1/100 s |
 | 29 | one program | state save / restore, directories, developer mode |
 | 30 | the audit | DETAIL = far plane (27808 / 27808 / 43808; ULTRA is the port's); `track_under` = first face in the game's order; running order; lop-sided skid; smoke; props tilt; carpets and same-place objects; HMI mixer read (no filter in it) |
 | 31 | loading, controls | loading screen; `CONTROLS.CFG`; controller layout (port's own); revving on the grid |
 | 32 | music | HMI player in STARTL + `fmmidi.com` from `HMIMDRV.386` → OPL2 register writes; nine voices |
 | 33 | menus beside DOS | lens + 128, STARTH's letter room, fly at the end, replay screen, championship order, what the menu keeps |
-| 34 | race picture beside DOS | measured, nothing changed: 27 to 54 % of the pixels differ on the grid; what is known of why |
+| 34 | race picture as DOS | in software Screamer's races are drawn by STARTL's / STARTH's own sums (`s1_draw_world.c`): what is shared with the sequels, what is its own, 24 moments of 24 the same to the pixel |
 
 ## Hard-won rules — do not rediscover
 
@@ -284,7 +284,7 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 
 ## The port's own (not the game's)
 
-By necessity: depth-buffer renderer, SDL mixer and pan law, the 3.2 kHz output filter on
+By necessity: depth-buffer renderer (menus, 3Dfx, sizes the originals lack), SDL mixer and pan law, the 3.2 kHz output filter on
 effects, chip loudness against effects (2.6 × `OS_MUSICVOL`), 50 Hz step, save formats,
 the CD player's stand-in songs. By decision: heading snap; the wall put-back (30 units
 INSIDE the line, never outwards); ULTRA detail; hi-res layout = low doubled; BACKSPACE;

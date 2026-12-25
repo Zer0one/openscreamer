@@ -73,5 +73,5 @@ int mesh_by_name(mesh *m, const char *gfxdir, const char *name)
     for (; name[i] && i < 23; i++) up[i] = (char)toupper((unsigned char)name[i]);
     up[i] = 0;
     snprintf(file, sizeof file, "%s/%s.3DX", gfxdir, up);
-    return mesh_load(m, file) == 0;
+    return mesh_load_versioned(m, file) == 0;
 }

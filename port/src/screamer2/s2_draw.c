@@ -263,7 +263,7 @@ static void s2_puffs_show(float t)
 /* SCREAMER 2'S SOFTWARE RACE PICTURE IS DRAWN BY RALLY'S SOFTWARE ENGINE (NOTES2 S2-13): in the four
    software programs the engine's machine code is that of Rally's four, but for the addresses.  Not the
    3Dfx program's picture, nor one with more rows or columns than the originals have. */
-int s2_draws_as_dos(void) { return !os_renderer() && g_yd == 1 && !g_tall; }
+int s2_draws_as_dos(void) { return software_draws_as_dos(); }
 
 float s2_half_turn(float a)
 {

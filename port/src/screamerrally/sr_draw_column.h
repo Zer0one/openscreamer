@@ -15,7 +15,9 @@ typedef struct {
 } sr_column_edge;
 
 /* Which of the DOS column writers steps the texture. */
-enum { SR_COLUMN_REFLECTION, SR_COLUMN_GLASS, SR_COLUMN_TEXTURE };
+/* (PLAIN: Screamer's cut-out and see-through writers, STARTL's tables at 0x822e0: the step
+ * is cut downwards also below zero, and no bit of the start is cleared.) */
+enum { SR_COLUMN_REFLECTION, SR_COLUMN_GLASS, SR_COLUMN_TEXTURE, SR_COLUMN_PLAIN };
 
 typedef struct {
     int top, bottom, u, v, du, dv;
@@ -37,7 +39,7 @@ static inline sr_column_edge sr_edge_at(const sr_column_vertex *a,
     int factor = glass ? 32 : 4096;
     int64_t u_step = ((int64_t)(b->u8 - a->u8) * r) >> shift;
     int64_t v_step = ((int64_t)(b->v8 - a->v8) * r) >> shift;
-    if (glass) { u_step += u_step < 0; v_step += v_step < 0; }
+    if (glass && glass != SR_COLUMN_PLAIN) { u_step += u_step < 0; v_step += v_step < 0; }
     return (sr_column_edge){
         a->y + (int)(((int64_t)(b->y - a->y) * r * step) >> 16),
         (int)(a->u8 * factor + u_step * step),
@@ -45,10 +47,9 @@ static inline sr_column_edge sr_edge_at(const sr_column_vertex *a,
     };
 }
 
-static inline int sr_reflection_column(const sr_column_vertex *vertices, int count,
-                                          int x, int last_x, int glass, sr_column_span *out)
+static inline int sr_column_edges(const sr_column_vertex *vertices, int count,
+                                     int x, int last_x, int glass, sr_column_edge edges[2])
 {
-    sr_column_edge edges[2];
     unsigned found = 0;
     for (int i = 0; i < count; ++i) {
         const sr_column_vertex *a = &vertices[i], *b = &vertices[(i + 1) % count];
@@ -58,7 +59,26 @@ static inline int sr_reflection_column(const sr_column_vertex *vertices, int cou
         edges[side] = sr_edge_at(a,b,x,glass);
         found |= 1u << side;
     }
-    if (found != 3) return 0;
+    return found == 3;
+}
+
+/* The flat colour's rows, both ends drawn (STARTL 0xda428..0xda4ca): from the last column back, nothing
+ * until one is more than a row high; after it, one row alone is drawn too.  `inside` keeps that. */
+static inline int sr_flat_column(const sr_column_vertex *vertices, int count, int x, int last_x,
+                                    int *inside, int *top, int *bottom)
+{
+    sr_column_edge edges[2];
+    if (!sr_column_edges(vertices,count,x,last_x,0,edges)) return 0;
+    *top = edges[0].y; *bottom = edges[1].y;
+    *inside |= *bottom > *top;
+    return *inside && *bottom >= *top;
+}
+
+static inline int sr_reflection_column(const sr_column_vertex *vertices, int count,
+                                          int x, int last_x, int glass, sr_column_span *out)
+{
+    sr_column_edge edges[2];
+    if (!sr_column_edges(vertices,count,x,last_x,glass,edges)) return 0;
     sr_column_edge top=edges[0], bottom=edges[1];
     int height = bottom.y - top.y;
     if (height <= 0) return 0;
@@ -83,7 +103,7 @@ static inline int sr_reflection_column(const sr_column_vertex *vertices, int cou
     return 1;
 }
 
-static inline unsigned sr_column_texel(const sr_column_span *s, int row, int glass)
+static inline unsigned sr_column_texel(const sr_column_span *s, int row, int glass, unsigned wrap)
 {
     if (glass) {
         /* The two fractional accumulators share a register. The carry into
@@ -92,8 +112,8 @@ static inline unsigned sr_column_texel(const sr_column_span *s, int row, int gla
         unsigned u = (s->u + (unsigned)row*s->du + (unsigned)(phase >> 32)) & 255;
         return (((unsigned)phase >> 8) & 255)*256 + u;
     }
-    unsigned u = ((s->u + row*s->du) >> 8) & 127;
-    unsigned v = ((s->v + row*s->dv) >> 8) & 127;
+    unsigned u = ((s->u + row*s->du) >> 8) & wrap;
+    unsigned v = ((s->v + row*s->dv) >> 8) & wrap;
     return v*256 + u;
 }
 

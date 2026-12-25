@@ -30,6 +30,12 @@ static inline void sr_project_words(int64_t vx,int64_t vy,int64_t depth,
     xy[1]=(int16_t)(centre+((int32_t)(-vy*reciprocal)>>shift));
 }
 
+/* a vertex's row from the eye line in 320 x 200 (STARTL 0x83428) */
+static inline int sr_low_row(float y,float z)
+{
+    return (int32_t)(-llrintf(y)*(0x800000/(llrintf(z)+128)))>>16;
+}
+
 /* The face test in block space uses the eye shifted by the block's center, so
  * a car seen from its own bonnet lists panels that are turned away on screen.
  * The software span writers leave such a polygon empty. STRT3FX tests vehicle

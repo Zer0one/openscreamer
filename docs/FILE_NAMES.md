@@ -196,8 +196,9 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `common/track_test.c`, `.h` | The track's test reports. Walls, holes, stacked pieces, what is at a point, the materials. |
 | `common/view.c`, `.h` | The camera and the lens. From the world to the view, how far the view reaches, the level of detail. |
 | `common/viewer.c`, `.h` | The look round a track: a ride along the lap and, with `-d`, on foot or flying, from above. The port's own, what is left of the track viewer the port began as; a race of either game runs inside it. Also the camera of a single picture (`--shot`). |
-| `screamer/s1_draw.c`, `.h` | Screamer's walk through the scene, and the cars' models. |
+| `screamer/s1_draw.c`, `.h` | Screamer's walk through the scene with the depth buffer (the picture sizes the original does not have), and the cars' models. |
 | `screamer/s1_draw_smoke.c`, `.h` | The smoke of Screamer's tyres and crashes. |
+| `screamer/s1_draw_world.c`, `.h` | Screamer's walk through the scene as its DOS program does it (NOTES 34): the cells before the eye, the order, the blocks. The rules of the order are in `s1_draw_order.h`, the way back from a turn in `s1_draw_transform.h`. |
 | `screamer/s1_engine.c`, `.h` | Screamer's entries for a host (since A4), and its parts, one after another: the intro or the menu, or a race on the track of the command line. |
 | `screamer/s1_hud.c`, `.h` | Screamer's race screen. |
 | `screamer/s1_hud_cockpit.c`, `.h` | Screamer's dashboard and the cockpit picture. |
