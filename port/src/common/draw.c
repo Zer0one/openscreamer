@@ -455,11 +455,14 @@ void draw_object(const scene_object *so, int id, int pass,
     if (sorted) {
         if (!has[id]) {
             unsigned char h = 1;
-            for (int fi = 0; fi < mm->nface; fi++) {
-                int mi = mm->material[fi] / 16;
-                if (mm->ncorner[fi] < 3 || mi < 0 || mi >= g_nmat) continue;
-                if (!g_mat[mi].page && g_mat[mi].type != 128) continue;
-                h |= material_blends(g_mat[mi].type) ? 4 : 2;
+            for (int far = 0; far < (mm->detail ? 3 : 1); far++) {        /* (and its versions for a distance) */
+                const mesh *version = far ? mm->detail + far - 1 : mm;
+                for (int fi = 0; fi < version->nface; fi++) {
+                    int mi = version->material[fi] / 16;
+                    if (version->ncorner[fi] < 3 || mi < 0 || mi >= g_nmat) continue;
+                    if (!g_mat[mi].page && g_mat[mi].type != 128) continue;
+                    h |= material_blends(g_mat[mi].type) ? 4 : 2;
+                }
             }
             has[id] = h;
         }

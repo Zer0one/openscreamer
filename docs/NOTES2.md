@@ -2986,5 +2986,14 @@ end from outside and, in the last two, the mirror.
 running time too; a few dots on the edges of textures; now and then one far face a step lighter or
 darker at night or in fog.
 
-**In 3Dfx** the same routine chooses the versions (STRT3FX `0x82a04`, S2_3DFX `0x7f148`); the port's
-3Dfx editions still draw the nearest. In the roadmap.
+**In 3Dfx** the same routine chooses the versions (STRT3FX `0x82a04`, table `0x81e0c`; S2_3DFX
+`0x84434`, table `0x8383c`), with the same two distances, the same Z names and the same start from the
+second version in the mirror. The port's 3Dfx editions drew the nearest one everywhere; since
+25 December 2026 they choose too. Rally beside STRT3FX's pictures, with the original's camera, cars and
+clock (640 x 480, pixels more than 24 away in a channel): China by day, four moments, 4.0 to 11.7 %
+before, 0.7 to 1.2 % now; Italy by day, three moments, 1.6 to 2.8 %, now 0.8 to 1.4 %. Screamer 2 beside
+S2_3DFX on England, eight places: the boards and walls in the distance have the original's shapes, but
+the share of different pixels stays at 14 to 24 %, instruments included, because everything on the
+track stands up to a pixel away from the original's place; the sky does not. That is another matter,
+not the versions nor the pieces' headings (as stored, the same share): Screamer 2's 3Dfx picture is
+not made with the program's whole numbers, as Rally's is. In the roadmap.

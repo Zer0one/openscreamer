@@ -172,7 +172,7 @@ static int load_unr(mesh **out, const char *gfxdir, const char *stem, int *count
         int result=rally ? mesh_load_rally_scenery_at(&unr_mesh[k],obj,len)
                                             : mesh_load_at(&unr_mesh[k],obj,len);
         if (result == 0 && !rally) mesh_load_face_order(&unr_mesh[k],obj,len);
-        if (result == 0 && !os_renderer() && mesh_load_scenery_detail(&unr_mesh[k],obj,len))
+        if (result == 0 && mesh_load_scenery_detail(&unr_mesh[k],obj,len))
             fprintf(stderr, "scene: UNR object %d has no versions for a distance\n", k);
         if (result == 0)
             ok++;
