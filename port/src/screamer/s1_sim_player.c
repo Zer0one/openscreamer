@@ -297,8 +297,8 @@ void s1_player_reset(const path *r, int sample)
 {
     int i = (sample % r->count + r->count) % r->count, j = (i + 1) % r->count;
     s1_car_spec keep = g_pc.spec;
-    float wb = g_pc.wheelbase;
-    s1_drive_init(&g_pc, &keep, wb);
+    float wb = g_pc.wheelbase, rear = g_pc.axle_rear;
+    s1_drive_init(&g_pc, &keep, wb, rear);
     g_pc.x = r->p[i][0];
     g_pc.y = r->p[i][1];
     g_pc.yaw = atan2f(r->p[j][0] - r->p[i][0], -(r->p[j][1] - r->p[i][1]));
@@ -335,7 +335,7 @@ void s1_player_car(const path *r, int which)
     const mesh *mm = &s1_car_mesh[model];
     float px = g_pc.x, py = g_pc.y, pz = g_pc.z, pyaw = g_pc.yaw;
     int had = (g_pobj != NULL);
-    s1_drive_init(&g_pc, sp, mm->wheelbase > 0 ? mm->wheelbase : 935.0f);
+    s1_drive_init(&g_pc, sp, mm->wheelbase > 0 ? mm->wheelbase : 935.0f, mm->wheelbase > 0 ? mm->axle_rear : 490.0f);
     if (!g_pobj) {
         g_pobj = &g_car[g_ncar++];
         memset(g_pobj, 0, sizeof *g_pobj);
@@ -410,6 +410,7 @@ static void s1_player_walls(void)
         out[k] = !on_track(px[k], py[k]);
         any |= out[k];
     }
+    c->corner_out[0] = out[0]; c->corner_out[1] = out[2];       /* (the steering's, next step) */
     if (!any) return;
 
     float mx = 0.0f, my = 0.0f;

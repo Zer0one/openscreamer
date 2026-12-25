@@ -76,6 +76,11 @@ static double s1_sqrt0(double x) { return x < 0.0 ? 0.0 : sqrt(x); }   /* 0x22bc
    which the port keeps as it was worked out */
 static double s1_tilt(float a) { return a < 0.0f ? (double)(float)(a + S1_TURN) : (double)a; }
 
+/* The car's place.  The program keeps it in whole units and cuts it after every sum; the port keeps
+   the fraction (ROADMAP: Screamer's whole numbers). */
+#define S1_WHOLE(v) (v)
+static void s1_move(float *place, double by) { *place = (float)(*place + by); }
+
 /* per-gear pull, the table at 0x1d84 in the data segment */
 static const float GEAR_PULL[8] = { 0.0f, 5.0f, 3.5f, 2.0f, 0.95f, 0.78f, 0.72f, 0.0f };
 
@@ -126,11 +131,12 @@ int s1_cars_dtr_load(s1_car_spec *out, int max, const char *path)
 /* ------------------------------------------------------------------ set-up */
 
 /* the tail of 0x136c8: turn the table row into the constants the frame uses */
-void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase)
+void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, float axle_rear)
 {
     memset(c, 0, sizeof *c);
     c->spec = *spec;
     c->wheelbase = wheelbase;
+    c->axle_rear = axle_rear;
     c->surface = 1.0f;
     c->k_rpm          = (float)((double)spec->maxrpm / spec->maxspd * 0.02223);
     c->k_engine_brake = (float)(spec->maxspd * 0.03);
@@ -271,35 +277,53 @@ static void s1_pedals(s1_car_state *c, const s1_drive_input *in)
 
 /* ------------------------------------------------------------------ 0x1628c */
 
+/* 0x2216c: a place on the ground turned by an angle (the program cuts it to whole units) */
+static void s1_turn_place(double out[2], const double in[2], float angle)
+{
+    const float cs = (float)cos(angle), sn = (float)sin(angle);
+    const double x = in[1] * sn + in[0] * cs, y = in[1] * cs - in[0] * sn;
+    out[0] = S1_WHOLE(x); out[1] = S1_WHOLE(y);
+}
+
 static void s1_steering(s1_car_state *c, const s1_drive_input *in)
 {
-    int stiff = c->launch ? 0x58
+    int stiff = c->launch == 1 ? 0x58
               : (c->lock == 0.0f && c->slide_want == 0.0f && !c->spin) ? 0x50 : 0x55;
 
     /* 18 degrees of lock at a standstill, falling to 1 degree at top speed */
-    c->steer_max = (1.0f - s1_sqrt0(c->speed / c->spec.maxspd)) * 0.296706f + 0.0174533f;
+    c->steer_max = (float)((1.0 - s1_sqrt0((double)c->speed / c->spec.maxspd)) * (double)0.296706f + (double)0.017453292f);
 
-    float want = in->steer * c->steer_max;
+    const float want = (float)((double)in->steer * c->steer_max);       /* (parts of 1024: player_input.h) */
     /* 0x163bb: a stick's wheel is where the stick is, unless the car is
        sliding or leaving the line -- then it is eased like the keys' */
     if ((c->analog & 2) && stiff == 0x50) c->steer = want;
     else s1_approach(&c->steer, want, stiff);
-    if (fabsf(c->steer) < 1e-5f) c->steer = 0.0f;
+    if (!(c->analog & 2) && fabs((double)c->steer) < 1e-5) c->steer = 0.0f;
     /* 0x16458: on the grass the wheel is tugged about -- by up to 0.05 rad at a
        crawl, less the faster the car goes, one way or the other from one spot
        to the next -- and held to the lock */
     if (c->rough) {
         int spot = (int)c->x + (int)c->y;
-        float tug = (float)(spot & 0x3f) * 0.0008f * ((spot & 1) ? -1.0f : 1.0f);
-        c->steer += s1_sqrt0(1.0f - c->speed / c->spec.maxspd) * tug;
+        double tug = ((spot & 1) ? -1.0 : 1.0) * ((double)(spot & 0x3f) * 0.0008);
+        c->steer = (float)(s1_sqrt0(1.0 - (double)c->speed / c->spec.maxspd) * tug + c->steer);
         if (fabsf(c->steer) > c->steer_max) c->steer = c->steer < 0.0f ? -c->steer_max : c->steer_max;
     }
+    /* 0x16535: with a front corner in the wall the wheel does not turn towards that side, and not
+       at all in a crash */
+    if ((c->steer > 0.0f && c->corner_out[0]) || (c->steer < 0.0f && c->corner_out[1]) || c->crashed) c->steer = 0.0f;
 
     if (c->steer != 0.0f) {
-        /* the car turns about a point one wheelbase / tan(lock) to its side */
-        c->radius = c->wheelbase / tanf(c->steer);
-        c->turn   = S1_DRIVE_DT * c->speed / c->radius;
-        c->yaw   += c->turn;
+        /* the car turns about a point one wheelbase / tan(lock) to its side, level with the rear
+           axle: its place goes along that circle, with no slip at the rear wheels */
+        c->radius = (float)(c->wheelbase / tan(c->steer));
+        c->turn   = (float)((double)S1_DRIVE_DT * c->speed / c->radius);
+        c->yaw    = (float)((double)c->turn + c->yaw);
+        const double at[2] = { S1_WHOLE((double)c->radius), c->axle_rear };
+        double here[2], there[2];
+        s1_turn_place(here, at, -c->yaw);
+        s1_turn_place(there, here, -c->turn);
+        c->arc_x = (float)(here[0] - there[0]);
+        c->arc_y = (float)(here[1] - there[1]);
     } else {
         c->radius = 0.0f;
         c->turn   = 0.0f;
@@ -388,19 +412,31 @@ static void s1_skid(s1_car_state *c)
 
 static void s1_integrate(s1_car_state *c)
 {
-    const float dt = S1_DRIVE_DT;
-    float cp = cosf(c->pitch);
+    const double dt = S1_DRIVE_DT, roll = s1_tilt(c->roll);
 
-    /* forward */
-    c->x += sinf(c->yaw) * cp * c->speed * dt;
-    c->y -= cosf(c->yaw) * cp * c->speed * dt;
+    if (c->yaw < 0.0f)    c->yaw = (float)(c->yaw + S1_TURN);
+    if (c->yaw > S1_TURN) c->yaw = (float)(c->yaw - S1_TURN);
+
+    /* forward: straight on, or along the circle the steering routine worked out */
+    if (c->crashed || c->launch) {
+        s1_move(&c->x, sin(c->yaw) * c->speed * dt);
+        s1_move(&c->y, -(cos(c->yaw) * c->speed * dt));
+    } else if (c->steer == 0.0f) {
+        const double flat = cos(s1_tilt(c->pitch));
+        const float dx = (float)(sin(c->yaw) * flat), dy = (float)(cos(c->yaw) * -flat);
+        s1_move(&c->x, (double)dx * c->speed * dt);
+        s1_move(&c->y, (double)dy * c->speed * dt);
+    } else {
+        s1_move(&c->x, fabs(cos(roll)) * c->arc_x);
+        s1_move(&c->y, fabs(cos(roll)) * c->arc_y);
+    }
 
     /* shoved off a wall */
-    c->x += c->shove_x * c->shove * dt;
-    c->y += c->shove_y * c->shove * dt;
-    c->yaw_rate *= s1_damp(80);
-    c->yaw += c->yaw_rate * dt;
-    c->shove *= s1_damp(91);
+    s1_move(&c->x, (double)c->shove_x * c->shove * dt);
+    s1_move(&c->y, (double)c->shove_y * c->shove * dt);
+    c->yaw_rate = (float)((double)s1_damp(80) * c->yaw_rate);
+    c->yaw = (float)(c->yaw_rate * dt + c->yaw);
+    c->shove = (float)((double)s1_damp(91) * c->shove);
     if (fabsf(c->shove) < 250.0f) c->shove = 0.0f;
 
     /*
@@ -409,12 +445,9 @@ static void s1_integrate(s1_car_state *c)
      * when the slide starts (0x17f4d) and keeps it; the slide speed is never
      * negative (see the skid routine), so there is one direction only.
      */
-    float k = s1_sqrt0(fabsf(cosf(c->roll)));
-    c->x += k * dt * c->slide * c->slide_dx;
-    c->y += k * dt * c->slide * c->slide_dy;
-
-    while (c->yaw < 0.0f)        c->yaw += 6.2831855f;
-    while (c->yaw > 6.2831855f)  c->yaw -= 6.2831855f;
+    const double k = s1_sqrt0(fabs(cos(roll)) * 2.0) * dt;
+    s1_move(&c->x, k * ((double)c->slide * c->slide_dx));
+    s1_move(&c->y, k * ((double)c->slide * c->slide_dy));
 }
 
 /* 0x16c90: glancing a wall scrubs speed by how squarely it was hit.

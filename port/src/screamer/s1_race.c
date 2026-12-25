@@ -160,8 +160,8 @@ void s1_race_restart(const path *r)
         s1_opp_piece(sp, sp->start, 0, A, B, C);
         opp_curve(A, B, C, 0.0f, pos, der);
         s1_car_spec keep = g_pc.spec;
-        float wb = g_pc.wheelbase;
-        s1_drive_init(&g_pc, &keep, wb);
+        float wb = g_pc.wheelbase, rear = g_pc.axle_rear;
+        s1_drive_init(&g_pc, &keep, wb, rear);
         g_pc.x = (float)n[1]; g_pc.y = (float)n[2];
         g_pc.yaw = atan2f(der[0], -der[1]);
         g_pc.z = r->p[0][2];

@@ -898,7 +898,13 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
     negative way still brakes;
   - states `0x18518`: with the wheels spinning off the line the car turns by 0.3 of the wheel's angle
     every frame. State 6, their grip, ends in the same frame.
-  Steering, movement, skid and wall are still to come.
+  - steering `0x1628c`: the wheel is let go towards a front corner that is in the wall, and in a
+    crash. The car's next step is
+    worked out here, along the circle about a point beside the rear axle (`+0x2b0`): the port moved
+    it along its heading;
+  - movement `0x16f24`: only the straight step has the slope's cosine, and none in states 1, 5 and 6;
+    the step along the circle is times `|cos(roll)|`;
+  Skid, spin and wall are still to come.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;

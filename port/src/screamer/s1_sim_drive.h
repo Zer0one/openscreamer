@@ -62,6 +62,8 @@ typedef struct {
     float steer_max;      /* +0x10c */
     float turn;           /* +0x2f4  heading change this step */
     float radius;         /* +0x2f8  turning radius, 0 = straight */
+    float arc_x, arc_y;   /* +0x1c, +0x24  where turning takes the car next step */
+    int   corner_out[2];  /* +0x6c, +0xc4  the front-left / front-right corner was off the track: set by the caller */
 
     float lock;           /* +0x110  wheels locked / sliding straight on */
     float slip;           /* +0x4f0  how far past the grip limit */
@@ -74,6 +76,7 @@ typedef struct {
     float shove, shove_x, shove_y;   /* +0x54c, +0x550, +0x558 */
 
     float wheelbase;      /* +0x2ec  distance between the axles */
+    float axle_rear;      /* +0x2b0  the rear axle behind the car's place */
     float surface;        /* +0x670  grip of the surface under the car, 1 = tarmac */
     int   rough;          /* +0x2f0  a front wheel is on rough ground (grass) */
     float slide_dx, slide_dy;   /* +0x500, +0x508  which way a slide carries the car */
@@ -94,7 +97,7 @@ typedef struct {
 #define S1_DRIVE_DT 0.02f
 
 int   s1_cars_dtr_load(s1_car_spec *out, int max, const char *path);
-void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase);
+void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, float axle_rear);
 void  s1_drive_step(s1_car_state *c, const s1_drive_input *in);
 /* the car ran into something whose face lies `angle` radians off its heading */
 void  s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
