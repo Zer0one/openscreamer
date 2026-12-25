@@ -85,7 +85,7 @@ void s2_dark_box(int x, int y, int w, int h)
     s2_dark_make();
     x &= ~3; w &= ~3;
     int low = y * SY, high = (y + h) * SY;
-    float keep = 0.67f;
+    float keep = 0.6f;                                   /* (9 fifteenths: Screamer 2's START65L 0xd2e31; in 256 colours the table's 0.67) */
     if (g_rally_glide_hud) {                             /* (0xc25ed: black over it, 0x60 of 255) */
         low = sr_glide_hud_y(low); high = sr_glide_hud_y(high);
         keep = 159.0f / 255.0f;
@@ -93,8 +93,7 @@ void s2_dark_box(int x, int y, int w, int h)
     for (int yy = low + g_oy; yy < high + g_oy && yy < FB_H; yy++)
         for (int xx = x * g_s; xx < (x + w) * g_s && xx < FB_W; xx++) {
             os_pixel *p = &fb[yy * FB_W + xx];
-            if (!os_renderer() && os_game() == OS_GAME_SCREAMER2 && *p & OS_RGB565) *p = os_pixel565(os_mix565((uint16_t)*p, 0, 6));  /* (START65L 0xd2e31) */
-            else *p = os_pixel_darken(*p, keep, dark);
+            *p = os_pixel_darken(*p, keep, dark);
         }
 }
 

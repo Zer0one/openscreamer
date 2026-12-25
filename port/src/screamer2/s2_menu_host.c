@@ -161,7 +161,7 @@ void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' n
     x &= ~3; w &= ~3;
     const int sw = s2_screen_hi() ? ART_W : 320;
     int sh = s2_screen_hi() ? ART_H : 200, high = y + h;
-    float keep = 0.67f;
+    float keep = 0.6f;                               /* (in 65K 9 fifteenths, by the race's routine: START65L 0xd2e31) */
     if (g_rally_glide_hud) {                         /* (S2_3DFX 0xc25ed, as in its race: s2_dark_box) */
         y = sr_glide_hud_y(y); high = sr_glide_hud_y(high); sh = FB_H;
         keep = 159.0f / 255.0f;

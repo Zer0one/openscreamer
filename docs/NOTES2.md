@@ -2930,10 +2930,49 @@ the mirror the body's pitch, which comes to rest at another value in each run of
 65K, where it was not read, 6.8 %; not in the table). In the windscreen the reflection, which
 depends on the pictures drawn before.
 
-**Not compared:** smoke, sparks and cones beside DOS in motion; Finland and the other tracks past
+**Not compared:** sparks and cones beside DOS in motion (the smoke is drawn as Rally's since, S2-14); Finland and the other tracks past
 the first three; the menus' rooms, which keep the port's own way of drawing.
 
 **One thing changed in the rooms too, in 256 colours:** the glass column beside the options' room is
 drawn by routine 208, and through the 224 that stood in for it its frame and its green rail were
 missing. Now they are there, as in STARTH's picture of the same flight (and as the port's 65K always
 had them). It is seen for about half a second as the camera flies in.
+
+## S2-14. Rally's software races: the rules found with Screamer 2 — 2026-12-25
+
+Rally's own software path lacked four rules that S2-13 read in the engine the two games share.
+Since then Rally goes through the same code:
+
+- **Track objects** in three versions by distance (`0x771f8`, table `0x76614`). It was the largest
+  part: the port drew the nearest version everywhere.
+- **Shadow, sparks and smoke** in whole numbers. A puff of smoke is a model turned to the camera
+  by the camera's own angles, as Screamer's (`0x4bca0`, NOTES 34); this holds for Screamer 2 too.
+- **See-through faces** in columns, and routine 208's strengths not darkened at night and in fog
+  (span `0xbdb6b`).
+- **The darkened boxes in 65K** keep 9 fifteenths of each channel (START65L `0xc68f1`, the same as
+  Screamer 2's `0xd2e31`). One routine serves the race, the pause and the menus, so these have it
+  too, in both games; also in STARTL and STARTH, where a menu page is in 65K (`0x457b7`).
+
+**Measured.** Recorded races were played in STARTL, STARTH, START65L and START65H and stopped
+where a picture was whole; the port played the same recording with the original's camera, cars,
+wheels, smoke and shadow angles of that moment, and the numbers of the two pictures (index or 5/6/5)
+were compared. In a replay the original draws the cars at a place between two updates that depends on
+the running time, so without that the cars alone differ, by up to 18 % of the picture.
+
+| Program | Races | Pictures | Before | After |
+|---|---|---|---|---|
+| STARTL | China and Italy by day, Canada at night, Arizona in fog | 36 | 4.2 to 29.0 % | 0 to 0.2 % |
+| STARTH | Wales by day, Sweden at night, Stadium in fog | 27 | 2.0 to 29.9 % | 0 to 0.4 % |
+| START65L | Stadium by day, Sweden at night, Wales in fog | 27 | 13.1 to 39.4 % | 0 to 0.3 % |
+| START65H | Arizona by day, China and Italy at night, Canada in fog | 36 | 14.0 to 42.7 % | 0 to 0.3 % |
+
+Not counted: four pictures of China's start (1.9 to 4.4 %), where a flag of ten texture frames waves
+in the original and stands still in the port. In each race nine moments: the four views, twice the near one, the grid's
+end from outside and, in the last two, the mirror.
+
+**What is left:** the dial's needle and figures and the opponents' marks, which move with the
+running time too; a few dots on the edges of textures; now and then one far face a step lighter or
+darker at night or in fog.
+
+**In 3Dfx** the same routine chooses the versions (STRT3FX `0x82a04`, S2_3DFX `0x7f148`); the port's
+3Dfx editions still draw the nearest. In the roadmap.

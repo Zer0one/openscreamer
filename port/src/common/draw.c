@@ -303,8 +303,8 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
     if ((((m->type == 160 || ((m->type == 16 || m->type == 64) && g_rally_race_projection) ||
          (m->type == 256 && m->highcolor && id >= 0 && g_obj_painter[id].vehicle)) &&
         (os_game() == OS_GAME_RALLY || g_rally_paint_world)) || soft_shadow ||
-        /* (the lamps, beams and smoke of the first two games go through the same column writers) */
-        ((material_blends(m->type) || (m->type == 128 && os_game() == OS_GAME_SCREAMER)) && g_rally_paint_world && os_game() != OS_GAME_RALLY)) && !os_renderer() &&
+        /* (lamps, beams and smoke go through the same column writers) */
+        ((material_blends(m->type) || (m->type == 128 && os_game() == OS_GAME_SCREAMER)) && g_rally_paint_world)) && !os_renderer() &&
         nc <= SR_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
         static rally_soft_face faces[2048];
@@ -549,7 +549,8 @@ void draw_object(const scene_object *so, int id, int pass,
      * Faces are drawn in the same order as below, to the same picture.
      */
     /* (the other actors of the engine's list: shadow, obstacles, sparks, the track's animations: whole numbers throughout) */
-    const int fixed_plain=g_rally_paint_world && os_game()==OS_GAME_SCREAMER2 && !piece && !so->pose && !so->mat && !so->sprite && !mm->nframes;
+    const int fixed_plain=g_rally_paint_world && os_game()!=OS_GAME_SCREAMER && !os_renderer() && !piece && !so->pose && !so->mat && !mm->nframes;
+    const int sprite = so->sprite && !fixed_plain;       /* (a puff of smoke in whole numbers is a model turned to the camera) */
     int plain_piece = !fixed_plain && !ordered_faces && !so->pose && !so->sprite && ((so->pitch == 0.0f && so->roll == 0.0f) || so->mat) && mm->nvert <= MESH_MAX_VERT;
     for (int i = 0; plain_piece && i < mm->nblock && !so->mat; i++) if (mm->block[i].has_vnormal) plain_piece = 0;
     if (plain_piece) {
@@ -701,6 +702,7 @@ void draw_object(const scene_object *so, int id, int pass,
     if(fixed_actor || fixed_scenery || fixed_plain){
         int angles[3]={rally_turn_index(-so->pitch),rally_turn_index(so->yaw),rally_turn_index(so->roll)};
         int camera_angles[3]={rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
+        if(so->sprite){angles[0]=-camera_angles[0]&2047;angles[1]=(camera_angles[1]-1024)&2047;angles[2]=(2047-camera_angles[2])&2047;}
         actor_axes=sr_rotation_make(so->rally_menu_angles?so->rally_menu_angles:angles);
         sr_rotation camera_axes=sr_rotation_make(camera_angles);
         view_axes=sr_rotation_inverse(&camera_axes);
@@ -752,7 +754,7 @@ void draw_object(const scene_object *so, int id, int pass,
         int dos_matrix[12], local_eye[3];
         if(fixed_block){
             rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);
-        }else if (!so->sprite) {
+        }else if (!sprite) {
             static const float unit[4][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
             /* A unit vector translated to a distant world position loses
              * low bits before subtraction. Rotate the three basis vectors
@@ -810,7 +812,7 @@ void draw_object(const scene_object *so, int id, int pass,
             q_eye[bi][0]=local_eye[0]+blk->ox;
             q_eye[bi][1]=local_eye[1]+blk->oy;
             q_eye[bi][2]=local_eye[2]+blk->oz;
-        }else if(!so->sprite){
+        }else if(!sprite){
             /* the eye's place in the block's own frame (the turn undone: its rows are at right angles) */
             for (int a = 0; a < 3; a++)
                 q_eye[bi][a] = -(q_m[bi][a][0] * q_m[bi][3][0] + q_m[bi][a][1] * q_m[bi][3][1] + q_m[bi][a][2] * q_m[bi][3][2]);
@@ -831,7 +833,7 @@ void draw_object(const scene_object *so, int id, int pass,
             block_distance=mesh_rally_block_distance(local,dos_matrix);
             weight=mesh_rally_weight_from_distance(block_distance,blk->painter_offset);
         }
-        if (primary->detail && (so->pose || authored_vehicle) && !so->sprite && os_game() != OS_GAME_SCREAMER) {
+        if (primary->detail && (so->pose || authored_vehicle) && !sprite && os_game() != OS_GAME_SCREAMER) {
             const int far_distance = os_game() == OS_GAME_SCREAMER2 && !os_renderer() ? 6000 : 8000;
             int bank;
             if(ordered_faces) {
@@ -937,7 +939,7 @@ void draw_object(const scene_object *so, int id, int pass,
                units of the body's side and must lose to it */
             if (!authored_vehicle && so->pose && !wheel && mat->type == 128 && g_wheel_bias) g_obj_zbias = 0.96f;
             const int mirror = (mat->type == 160 && blk->has_vnormal);
-            if (!so->sprite) {
+            if (!sprite) {
                 const float (*M)[3] = q_m[bi];
                 if (g_cull) {
                     /* turned away: dropped before anything of it is worked out (half of a car's faces) */
@@ -1050,7 +1052,7 @@ void draw_object(const scene_object *so, int id, int pass,
                     lv.y = y * brc + lv.x * brs - so->pose->body_drop;
                     lv.x = x; lv.z = z;
                 }
-                if (so->sprite) {
+                if (sprite) {
                     /* flat to the screen: the model's x along the picture's
                        right, its y along the picture's up */
                     const float rx = g_vs, ry = -g_vc, ux = -g_vsp * g_vc, uy = -g_vsp * g_vs, uz = g_vcp;
@@ -1101,7 +1103,7 @@ void draw_object(const scene_object *so, int id, int pass,
              * AWAY from the side you can see -- a road tile's reads
              * straight down.
              */
-            if (g_cull && !so->sprite) {
+            if (g_cull && !sprite) {
                 vec3 raw = mm->normal[fi];
                 if (wheel) {
                     float y2 = raw.y * wcs - raw.z * wsn, z2 = raw.z * wcs + raw.y * wsn;

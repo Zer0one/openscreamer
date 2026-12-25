@@ -132,8 +132,9 @@ void sr_hud_shade(int x,int y,int w,int h)
 {
     int low=y*g_s,high=(y+h)*g_s;
     if(g_rally_glide_hud){low=sr_glide_hud_y(low);high=sr_glide_hud_y(high);}
-    /* (STRT3FX 0xc0c34: black over it, 0x60 of 255) */
-    const float keep=g_rally_glide_hud?159.f/255.f:.67f;
+    /* (STRT3FX 0xc0c34: black over it, 0x60 of 255; START65L: 9 fifteenths of each channel, as Screamer 2's;
+     * in 256 colours the table's 0.67) */
+    const float keep=g_rally_glide_hud?159.f/255.f:.6f;
     s2_dark_make();
     for(int row=low;row<high;row++){
         os_pixel *line=fb+(size_t)row*FB_W;
