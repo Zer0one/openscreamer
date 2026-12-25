@@ -237,7 +237,7 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 | 13 | backdrop | copied 512×256, twice round per turn |
 | 14 | props, moving scenery | props from the mode's layout spline; scenery moves only within 52000 units |
 | 15 | animation | clock 3.33 s; texture frames; car frames (paint / brake / slow); moving parts; wheels, shadow, smoke, lean, reflections, crash |
-| 16 | heading snap | stored `T` slightly short; the port snaps to 5° (its own) |
+| 16 | heading snap | stored `T` slightly short; the port snaps to 5° (its own; not Rally, not Screamer 2 in software) |
 | 17 | sound | sample = row of `SFXSBASE.DTR`; engine pitch; commentary events and triggers; Doppler; pan; song order from `CD_TRACKS` |
 | 18 | menus | pages, items, assets; mesh limits 2560 / 1792 ("array full" is never harmless) |
 | 19 | gameplay | difficulty = data-file letter (default B); what the cameras follow |

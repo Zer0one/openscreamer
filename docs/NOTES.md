@@ -1448,7 +1448,7 @@ straight into its sine table (`0x8b287`; the table is in the CODE object at flat
 it in the data object and found zeros). So by its code the original has the same
 25-unit steps; whether they show there is for Danik to say. `scene.c` snaps a heading to
 the nearest multiple of 5° when it is within 2.5 units of one; `OS_NOSNAP=1` turns that
-off. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
+off. Rally's races and Screamer 2's in software use `T` as stored (NOTES2 S2-13). The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
 
 ### 17. SOUND (2026-10-08; `port/src/sound.c`, `sound_*` in main.c, `build/decomp/sound.c`)
 

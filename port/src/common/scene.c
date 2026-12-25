@@ -113,9 +113,11 @@ static int read_mmp(scene *sc, const char *path, int rally)
                  * Measured over every pair of neighbouring road pieces the
                  * mean gap is 18 units as stored and 10 snapped, and at the
                  * join Danik pointed at the sideways miss goes from 25 to 0.1.
-                 * OS_NOSNAP=1 gives the headings as stored.
+                 * OS_NOSNAP=1 gives the headings as stored, and so do the
+                 * races drawn as DOS draws them: Rally's, and Screamer 2's in
+                 * software (NOTES2 S2-13).
                  */
-                if (os_game() != OS_GAME_RALLY && !getenv("OS_NOSNAP")) {
+                if (os_game() != OS_GAME_RALLY && !(os_game() == OS_GAME_SCREAMER2 && !os_renderer()) && !getenv("OS_NOSNAP")) {
                     const float step = 2048.0f / 72.0f;
                     float snapped = floorf((float)so->t / step + 0.5f) * step;
                     if (fabsf(snapped - (float)so->t) <= 2.5f)

@@ -2887,6 +2887,8 @@ older way with its depth test.
   middle is column 159. Textures are drawn in columns without perspective: they wave near the
   camera, as in DOS.
 - **Order.** No depth test: far to near by object, block and face, as the engine lists them.
+- **The track's pieces are turned as stored**, not to the nearest 5 degrees (NOTES 16): on
+  Egypt's grid that alone was 11 % of the picture. Between two pieces there are DOS's own steps.
 - **Track objects** have three versions (blocks at `+0x18`, `+0x4c`, `+0x80`), chosen for each
   block by half its distance at 3000 and 4500 (`0x7eed8`, table `0x7e2f4`); a block whose name
   begins with Z counts as 0x2000 nearer; the mirror starts from the second version.
