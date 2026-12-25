@@ -2566,3 +2566,30 @@ The game is **still sold on GOG and Steam** — it is not abandonware. Follow th
 pattern: publish the reimplementation, never ship game assets or the original binaries.
 Keep the whole of `screamer/` and everything made from it (`build/dec/`, `build/png/`,
 `build/screamer_flat*.bin`, `build/decomp/`) out of any public repository.
+
+### 34. THE RACE PICTURE BESIDE DOS, MEASURED ONLY (2026-12-25)
+
+STARTL and STARTH in DOSBox, stopped on the grid; the port with the same car and the same camera (read
+from `0x110a1c`: position at +0, pitch / heading / lean at +0x30), the nearest moment kept. Pixels
+more than 8 away in a channel, views F1 / F2 / F3 / F4:
+
+| Program, circuit | The port today | Tried through Screamer 2's software path |
+|---|---|---|
+| STARTL, first | 42 / 35 / 50 / 48 % | 26 / 23 / 32 / 29 % |
+| STARTL, second | 29 / 27 / 42 / 31 % | 26 / 18 / 29 / 26 % |
+| STARTH, first | 45 / 33 / 53 / 54 % | 28 / 23 / 33 / 31 % |
+
+Same scene, same colours, same instruments: what differs is where each corner and each texel falls,
+by about a pixel. Nothing was changed; the second column is a trial build, not in the source.
+
+- The backdrop becomes the same when the camera's angles are cut to 2048ths of a turn, as in
+  Screamer 2 (NOTES2 S2-13).
+- The pieces' headings snapped to 5 degrees (section 16) are not the original's.
+- The cut of a face at the near plane (`0x82820`) is Screamer 2's `0x76388`, instruction for instruction:
+  the middle is column 159 here too. The routines that fill the faces (table at
+  `0x822f0`) are close to Screamer 2's (`0x75ef0`) but not the same: of the first 90 instructions of each,
+  58 to 97 % are alike. So its path cannot simply be shared: what is left in the second column is probably
+  there, and is to be read.
+- In the trial the track objects' three versions had to be left out: with Screamer 2's rule the
+  buildings beside the track went missing. Which rule Screamer has is not read.
+- In the trial the player's tyres show through the car's body: Screamer's car needs an order of its own.

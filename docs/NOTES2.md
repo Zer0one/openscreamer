@@ -2931,3 +2931,8 @@ depends on the pictures drawn before.
 
 **Not compared:** smoke, sparks and cones beside DOS in motion; Finland and the other tracks past
 the first three; the menus' rooms, which keep the port's own way of drawing.
+
+**One thing changed in the rooms too, in 256 colours:** the glass column beside the options' room is
+drawn by routine 208, and through the 224 that stood in for it its frame and its green rail were
+missing. Now they are there, as in STARTH's picture of the same flight (and as the port's 65K always
+had them). It is seen for about half a second as the camera flies in.

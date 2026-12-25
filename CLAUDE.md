@@ -255,6 +255,7 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 | 31 | loading, controls | loading screen; `CONTROLS.CFG`; controller layout (port's own); revving on the grid |
 | 32 | music | HMI player in STARTL + `fmmidi.com` from `HMIMDRV.386` → OPL2 register writes; nine voices |
 | 33 | menus beside DOS | lens + 128, STARTH's letter room, fly at the end, replay screen, championship order, what the menu keeps |
+| 34 | race picture beside DOS | measured, nothing changed: 27 to 54 % of the pixels differ on the grid; what is known of why |
 
 ## Hard-won rules — do not rediscover
 
