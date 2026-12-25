@@ -51,7 +51,7 @@ static void deep(int n)
     room[0] = 1; g_after++;
 }
 
-static int part(int argc, char **argv)
+static int loop(int argc, char **argv)
 {
     (void)argv;
     host_present();
@@ -60,6 +60,32 @@ static int part(int argc, char **argv)
     if (g_game == OS_GAME_RALLY) { os_return_to_launcher(); return 0; }         /* the third: another game's part ... */
     os_next(1, NULL, NULL);                                                     /* (one that was named does not follow a failure) */
     deep(20);                                                                   /* ... or the end of it */
+    return 0;
+}
+
+static int part(int argc, char **argv)
+{
+    return os_flow_loop(loop, argc, argv);
+}
+
+/* A part that goes by steps: three pictures and a turn without one, then the second part, which
+   is the loop's (argc 2); from its third picture it leaves by os_go, from inside a step. */
+static int g_steps;
+static os_step_next step(void *state, int *code)
+{
+    int *count = state;
+    if (++*count == 3) return OS_STEP_ON;
+    if (*count == 5 && g_steps == 2) { os_go(2, NULL, NULL); g_after++; }
+    if (*count == 5) { os_next(2, NULL, NULL); *code = 9; return OS_STEP_OVER; }
+    return OS_STEP_PICTURE;
+}
+
+static int stepped(int argc, char **argv)
+{
+    static int count;
+    if (argc != 1) return os_flow_loop(loop, argc, argv);
+    count = 0;
+    os_flow_steps(step, &count);
     return 0;
 }
 
@@ -102,6 +128,18 @@ int main(void)
     assert(pictures == 4 && out.next == OS_FRAME_GAME && out.game == OS_GAME_SCREAMER && g_told == 1);
     os_flow_stop(flow);
     puts("PASS over to another game");
+
+    for (g_steps = 1; g_steps <= 2; g_steps++) {
+        g_next = 0; g_game = OS_GAME_SCREAMER; g_told = 0; g_after = 0;
+        flow = os_flow_start(stepped, 1u << OS_GAME_SCREAMER, &how);
+        os_flow_frame(flow, &out);
+        assert(out.picture && out.next == OS_FRAME_ON);
+        out = run(flow, &pictures);
+        /* two more of the steps (the turn without a picture is not seen from outside), then the loop's parts to their end */
+        assert(pictures == 2 + 3 && out.next == OS_FRAME_END && out.code == 1 && g_told == 1 && !g_after);
+        os_flow_stop(flow);
+    }
+    puts("PASS a part by steps: its pictures, a turn without one, its end and os_go from a step");
 
     g_next = 0; g_game = OS_GAME_RALLY; g_usable = 0;
     flow = os_flow_start(part, 1u << OS_GAME_RALLY, &how);

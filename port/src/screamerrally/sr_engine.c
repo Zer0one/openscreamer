@@ -45,15 +45,20 @@
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_race_order.h"
 
-/* a part as the bridge runs it: the DOS program's two memory switches are taken and dropped,
-   then what every part begins with, then Rally's own */
-static int part(int argc, char **argv)
+/* a part: the DOS program's two memory switches are taken and dropped, then what every part
+   begins with, then Rally's own -- still loops, each on the flow's coroutine (engine/flow.h) */
+static int loop(int argc, char **argv)
 {
     while(argc>1 && (!strcasecmp(argv[1],"/NOCHECKMEM") || !strcasecmp(argv[1],"/8MEGS"))){
         argc--;argv++;
     }
     part_begin(argc, argv);
     return sr_part(argc, argv);
+}
+
+static int part(int argc, char **argv)
+{
+    return os_flow_loop(loop, argc, argv);
 }
 
 static os_instance *start(const os_start *how)

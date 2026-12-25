@@ -332,6 +332,20 @@ Nothing a game does changed, and the calls to SDL come in the order they came be
 reference set records them). The events are still asked for by the loops themselves, and the
 clock is still asked, not told: both wait for the loops to become steps (A5).
 
+**Parts by steps, first of A5** (25 December 2026). The sequence of the parts (a part, the sound
+closed, the program's state put back, the part it named) moved from the coroutine to
+`os_flow_frame` itself, on the host's stack. A part begins there and says how it goes on: by
+steps (`os_flow_steps`: its step is called once a picture and returns, with a picture handed
+over, with none, or with the part over), or as a loop not yet converted (`os_flow_loop`: on a
+coroutine of its own, made for that part and let go at its end). `os_go` and `os_fail` jump to
+whichever is running. So a loop is converted one at a time and by itself, and an engine whose
+loops are all steps makes no coroutine. What a step may not do is wait for the host: where a
+converted loop showed a second picture from inside (a loading picture, a blank one), the step
+returns there and goes on from that place at the next call. A step still asks the clock and the
+events itself, and still waits for its own next tick where the loop did: being told the time
+(`os_frame_in`) comes with the Libretro host, since on the SDL host it would move every reading
+of the clock and with it the reference set.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,
@@ -473,8 +487,9 @@ program in `double` and round it to a float where the program stores one; `commo
 compile under `-ffast-math`.
 
 The bridge is in one file so that it can go: a loop that has become a step returns to the host by
-itself and stops calling `host_present`; when the last one has, `flow.c` and `host_present` are
-removed, and only Screamer 2's own menu keeps a coroutine, inside its engine.
+itself and stops calling `host_present`; when the last one has, `os_flow_loop` and `host_present`
+are removed, and only Screamer 2's own menu keeps a coroutine, inside its engine. What stays of
+`flow.c` is the sequence of a game's parts, until an engine's state is an instance (A6).
 
 Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
 dummy video driver and test switches), later `libretro`, and `mister` if the archived host comes back
@@ -626,7 +641,8 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   runs off the end. The stack therefore ends a little below, and the room above stays zero.
 - The address checker is told of each change of stack.
 - **What runs on it**, since the second step of A4: the parts of the three games and the
-  launcher, behind the bridge of 3.3. Its stack is 8 MB, the size of a program's first thread on
+  launcher, behind the bridge of 3.3 -- since the first of A5 only the parts that are still
+  loops, each on a coroutine of its own. Its stack is 8 MB, the size of a program's first thread on
   macOS and Linux, of which only what is used becomes real memory. Measured with `OS_FLOWLOG=1`
   over twenty seconds of each game's menu and of a race, under the reference set's recorder:
   31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally. In a real window, drawn by Metal: 66 KB

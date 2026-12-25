@@ -39,11 +39,17 @@
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
 
-/* a part as the bridge runs it: what every part begins with, then Screamer's own */
-static int part(int argc, char **argv)
+/* a part: what every part begins with, then Screamer's own -- still loops, each on the flow's
+   coroutine (engine/flow.h) */
+static int loop(int argc, char **argv)
 {
     part_begin(argc, argv);
     return s1_part(argc, argv);
+}
+
+static int part(int argc, char **argv)
+{
+    return os_flow_loop(loop, argc, argv);
 }
 
 static os_instance *start(const os_start *how)

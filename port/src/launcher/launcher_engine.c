@@ -295,10 +295,15 @@ static int launcher_run(void)
     return 0;
 }
 
-static int part(int argc, char **argv)
+static int loop(int argc, char **argv)
 {
     part_begin(argc, argv);
     return launcher_run();
+}
+
+static int part(int argc, char **argv)
+{
+    return os_flow_loop(loop, argc, argv);
 }
 
 static os_instance *start(const os_start *how)
