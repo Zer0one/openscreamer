@@ -3022,12 +3022,16 @@ rows 40 to 439, pixels more than 24 away in a channel, instruments included, who
 | England at night, the start line without and with the mirror | 8.4, 14.5 % | 0.5, 0.3 % |
 | England in fog, the same | 2.2, 7.4 % | 0.3, 0.2 % |
 | two players on the grid, far view | 23.0 % | 1.9 % |
+| the other four circuits, later the same day: three places each, on the start line and further on, views 1 to 3 | | 0.3 to 3.3 % |
+| trackside cameras, California (4) and the sixth circuit (3); the instruments, which the program hides there, left out | | 0.6 to 2.7 % |
 
 The thin dark specks between the road's pieces are the program's: of 11,615 pixels of that kind on the
 road in 18 of the DOS pictures, 10,262 are at the same place in the port, 2,470 before. In the split
-screen the black rows are 237 to 241 and 477 to 479 of 480. Not beside DOS: the other four
-circuits (circuit 7 shows more of the specks than before), the mirror away from the start line, pictures at speed,
-the trackside cameras.
+screen the black rows are 237 to 241 and 477 to 479 of 480. The largest of the later pictures' differences, circuit 7
+in the tunnel, is the reflection on the bonnet, which goes by the way the car has come. The circuits that open with the
+leagues were opened in DOS by their count, `0x14944c` (STARTL `0x128a14`), and the trackside view by the camera's own
+number (`+0xae4` = 1). Not beside DOS: the mirror away from the start line, pictures at speed, the camera that goes
+round the car, thrown cones.
 
 ## S2-15. The race's flow read in its own program — 2026-12-25
 
