@@ -21,11 +21,13 @@
  *
  * THE DAMPING TABLE.  The game smooths values with
  *     v = (v - target) * damp[i] + target                     (0x22b60)
- * where damp[i] comes from a table built at start-up (0x1571c) for every
- * frame rate:
- *     damp[fps][i] = pow(0.5 + i * 0.005, 50 / (fps + 1))
+ * where damp[i] comes from a table built at start-up (0x1571c), fifty rows:
+ *     damp[row][i] = pow(0.5 + i * 0.005, 50 / (row + 1))
  * so `i` is a stiffness from 0.5 (snappy) to 0.995 (lazy), defined at 50
- * frames a second.  The port steps the physics at exactly 50 Hz.
+ * frames a second.  A frame takes the row (int)(1 / its length) (0x1fcc4): at
+ * the shortest, 0.02 s, that is the last one, 49, whose numbers are the plain
+ * 0.5 + i * 0.005 (the length comes to rest at 0.020000007, seen in DOS).  The
+ * port steps the physics at exactly 50 Hz.
  */
 #include "screamer/s1_sim_drive.h"
 
@@ -35,7 +37,7 @@
 #include <string.h>
 #include "host/port.h"
 
-#define FPS 50.0f
+#define S1_DAMP_ROW 49
 
 /* The program works a sum out at 53 bits on the x87 (control word 0x127f) and rounds it to a
    float where it is stored: written so, the table and the two easings below give its numbers to
@@ -45,7 +47,7 @@ static float s1_damp(int i)                                    /* 0x1571c */
     static float table[100];
     if (table[0] == 0.0f)
         for (int n = 0; n < 100; n++)
-            table[n] = (float)pow((double)(float)((double)n * 0.005f + 0.5), 50.0 / ((double)FPS + 1.0));
+            table[n] = (float)pow((double)(float)((double)n * 0.005f + 0.5), 50.0 / (S1_DAMP_ROW + 1.0));
     return table[i];
 }
 

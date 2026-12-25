@@ -871,8 +871,21 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
 
 **The model, as read:**
 - frame time `0x18e00`, clamped to 0.02..0.2 s; smoothing is
-  `v = (v - target) * damp[i] + target` with `damp[fps][i] = pow(0.5 + i*0.005, 50/(fps+1))`
-  (table built at `0x1571c`, pointer at `0xcf04`). The port steps at a fixed 50 Hz.
+  `v = (v - target) * damp[i] + target` with `damp[row][i] = pow(0.5 + i*0.005, 50/(row+1))`
+  (table built at `0x1571c`, fifty rows, pointer at `0xcf04`). The port steps at a fixed 50 Hz: row 49,
+  the last one, whose numbers are the plain `0.5 + i*0.005`. (Until 25 December 2026 it took a row 50 the
+  table does not have, `pow(..., 50/51)`: every easing a little slower than the program's.)
+- **how long a frame is** (`0x1fc28`, read; measured in DOSBox-X, 45 s of a race on Palm Town with the pedal
+  down, the step's words read from the running program): the clock waits for two ticks of 0.01 s and takes the ticks that went by;
+  the step is nine parts of the old one and one of the new, from 0.02 to 0.2 s, and the row is `(int)(1 / step)`.
+  Nothing waits for the screen: the low-resolution picture is copied to `0xa0000` as soon as it is drawn
+  (`0x8bae4`). So the machine's speed decides, down to the two ticks. Frames a second, STARTL / STARTH: 4.6 / not
+  measured at 12,000 cycles, 10.1 / 3.7 at 26,000, 23.6 / 8.9 at 60,000, 40.3 / 14.9 at 100,000, 50.0 / not
+  measured at 200,000 (every frame two ticks, the step at rest at 0.020000007, row 49). At 0.2 s the clamp
+  makes the game slower than the clock. The port's 0.02 is the original on a machine fast enough never to need a third tick.
+  The program's own routines run at other steps (unicorn, a car of 21000 on the flat): 100 / 200 / 300 km/h in
+  4.8 / 10.5 / 14.8 s at 0.02, 4.9 / 10.6 / 14.9 at 0.05, 5.0 / 10.7 / 15.0 at 0.1, 5.4 / 11.0 / 15.2 at 0.2. The cut to
+  whole units takes the car at most 1.5 % off its way at 60 km/h and 0.4 % at 200 with 0.02, 0.6 and 0.2 % with 0.05.
   The program's sums are the x87's at 53 bits (control word 0x127f at `0x60e0`, loaded at
   `0xd7033`), each rounded to a float only where it is stored. Written so (24 December 2026),
   the port's table and its two easings (`0x22b60`, and `0x220fc` for an angle) give the
