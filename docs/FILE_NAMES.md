@@ -156,7 +156,8 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 ## Where the parts of `main.c` went
 
 Stage A2, 24 December 2026. The routines and their variables moved as they were, with their names; `main.c`
-keeps `main` and a `session` that only calls the part of the game in hand. To find a routine of an older
+keeps `main` and a `session` that only calls the part of the game in hand (since 25 December 2026 the file is
+`host/sdl/main.c`: it is the SDL host's own). To find a routine of an older
 note, search its name.
 
 The race loop that Screamer and Screamer 2 shared in `session` was divided by game on the same day. It was one

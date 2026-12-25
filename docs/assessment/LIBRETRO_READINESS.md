@@ -8,8 +8,10 @@ Analysis of 24 December 2026. No code was changed for it and nothing here is imp
 - The staged plan is adopted: the mixed way (C), replay save states first, one core for the three
   DOS games with the game chosen by the content, B1 before the controls page and Screamer 2's two
   players, B2 before network play.
-- **Open:** where the core's repository lives. It is asked after C0, when the trial has shown what
-  the adapter needs from the game code.
+- Where the core lives was left open until the trial. **Decided on 25 December 2026: in this
+  repository**, as one more host, `port/src/host/libretro/`, with shared release tags
+  ([ENGINE_ARCHITECTURE.md](../ENGINE_ARCHITECTURE.md), section 8, decision 6). Section 8 below is
+  the trial's record.
 - Screamer 4x4 was archived on the same day. Its sections (3.10, 5.4) and rows were taken out of this
   document and are in the tag `archive/screamer4x4`. The counts below were taken with its launcher
   still in the tree: two `SDL_` uses, one delay and one `_exit` are its own.
@@ -89,6 +91,7 @@ found here, and its `AGENTS.md` says the standalone comes first.
 
 **`~/dev/open-screamer-libretro` (measured: `ls -la`, `git status`).** An empty folder made on
 15 November 2026. Not a Git repository, no file. Nothing useful in it; nothing was written there.
+Removed on 25 December 2026, when the core's place was decided.
 
 **Upstream (measured: `git ls-remote upstream`, 24 December).** `ItsDanik/openscreamer` `main` and
 `mister` are both still at `96109a8` of 23 October, the fork's merge base. The fork is 41 commits
@@ -332,7 +335,9 @@ B3, B4 and B5 are needed only by the core. They are small and can wait.
    Options: that independent repository; the same name holding only the adapter with the fork as
    a submodule, as the MiSTer core does with upstream; or `port/src/libretro` inside the fork.
    *Recommended: the adapter-only repository with the fork as a submodule. It departs from the
-   letter of the convention, so it needs an explicit yes.* **Open: to be asked after C0.**
+   letter of the convention, so it needs an explicit yes.* **Decided on 25 December 2026: inside
+   the fork, `port/src/host/libretro`, one repository and shared release tags.** By then hosts were
+   folders of one contract, which the recommendation above could not count on.
 4. **One core, which content.** One core for Screamer, Screamer 2 and Rally, the game chosen by
    the content that is loaded, the launcher's page not shown and its options offered as Core
    Options; or the launcher shown inside the core as in the standalone. *Recommended: content per
@@ -350,3 +355,99 @@ B3, B4 and B5 are needed only by the core. They are small and can wait.
 - The MiSTer build, Linux and Windows were read, not built.
 - The coroutine was not tried with this code. C0 exists to find out.
 - Nothing was listened to, played or looked at in a window.
+
+## 8. The trial core (stage C0), 25 December 2026
+
+Made after stages A4 and A5, so not as section 5.3 foresaw it: no substitute `SDL.h` and no
+coroutine around the program. The adapter is a host (`port/src/host/libretro/`,
+[ENGINE_ARCHITECTURE.md](../ENGINE_ARCHITECTURE.md) 3.8) and the engines are compiled as they are.
+One Mac (Apple M4, macOS, arm64), one build, the software editions; the keys came from scripts and
+nobody sat at it.
+
+### 8.1 What was run
+
+| Check | Where | Result |
+| --- | --- | --- |
+| The library | `otool`, `nm` | Depends on the system library alone; exports the 25 `retro_` entries and nothing else |
+| Screamer: intro, menu, name, track, car, a race, PLAY AGAIN? NO, menu, a second race, menu | A test frontend of a few hundred lines, 4,500 calls | Pictures looked at; two runs give the same 4,500 pictures and the same sound |
+| The same, by the RetroPad's buttons alone | Test frontend | Menu, race with the accelerator held, the CD player on START: looked at |
+| The same scenario | RetroArch 1.21.0 with a configuration and folders of its own, nothing installed | The same pictures and sound as in the test frontend, line for line of the core's own log; at RetroArch's fast forward too |
+| RetroArch's RESET during the intro | The same | The game starts again, at its menu |
+| The core beside the program with a window, the same race on the same fixed clock | Screamer: the intro (4,561 pictures) and two races by the robot, low and high resolution. Screamer 2: the attract sequence (4,861) and three races by the robot (256 colours low, 65K high, 65K high with the filler's second thread) | Every picture the same, at the same time of the clock |
+| Screamer 2's own menu by keys into a race; a Rally race by its driver; Rally's menu by keys | Test frontend | Pictures looked at; the races' own clocks count ten seconds in 600 pictures; two Rally runs the same |
+| Load, run, unload three times in one process; the library closed and opened again | Test frontend | See 8.3 |
+
+Rally cannot be compared with the program on the fixed clock: its race and menu wait for their
+next hundredth of a second, the program's fixed clock adds that wait to a picture's time, and the
+core takes it off, as a screen that holds each picture for its turn does.
+
+### 8.2 What was measured
+
+| | Screamer | Screamer 2 | Rally |
+| --- | --- | --- | --- |
+| The program's start inside `retro_load_game` | 0.2 to 0.4 s | 0.4 s | 0.8 to 1.0 s |
+| A call of `retro_run`, mean (test frontend, not held to the rate) | 1.0 to 2.0 ms | 0.6 ms (menu) | 0.7 to 0.9 ms |
+| The longest call | 62 to 77 ms: a race being loaded | 55 ms | 87 to 131 ms |
+| Calls a second, not held | 500 to 1,900 | 1,600 | 1,100 to 1,450 |
+| The frontend's stack used, of 8 MB | 32 KB | 33 KB (and 33 KB of the coroutine's) | 94 KB |
+
+- In RetroArch a frame of the engine took 1.9 ms on average with the picture held to the screen,
+  1.3 ms at fast forward; 4,500 pictures went by in about 21 seconds there, three and a half
+  times the game's speed, which is RetroArch's own pace of showing them.
+- No call showed a picture twice: the only waits met were shorter than a picture's time.
+- A race is loaded inside one call, which then takes three to eight pictures' time. The sound of
+  that call is one picture's; a frontend hears no gap it would not hear from the program.
+- Memory: 140 MB after the first game, the same after unloading it and after closing the library.
+
+### 8.3 What the contract and the host layer still lack
+
+1. **A start that can fail, and an end.** `os_init` is a program's start: it ends the process on
+   a missing folder, a failed check of the files or bad arguments, and it can be made once. The
+   adapter checks the folder itself and can check no more. Nothing gives back what the start
+   took: the kept block, the saved state of 56 MB, what `os_keep_calloc` handed out. On macOS
+   closing the library does not unload it, so a second opening finds the program started; where
+   it is unloaded, the memory is lost each time. This is the roadmap's B4, and a core needs all of
+   it: errors returned, and an end.
+2. **A second game is not a first one.** What the program keeps across its parts also outlives a
+   game unloaded and loaded again: the intro is not shown the second time. From there on every
+   load is the same as every other. A core's load should be the program's start each time.
+3. **The restore between parts covers the host.** In one image the adapter's data are the
+   program's data (ENGINE_ARCHITECTURE 3.8). It holds with one kept block; it ends with A6, when a
+   game's state is an instance and nothing is put back.
+4. **Time is not yet told.** The engines read the clock themselves and ignore the time Frame is
+   given; the adapter leads them by moving the fixed clock under them, and absorbs their waits.
+   It works, to the picture. A contract in which Frame is told the time, and no part waits, would
+   need none of it.
+5. **The controls' rules are in the SDL host.** `host/sdl/controls.c` has the reading of SDL's
+   devices together with what is not SDL's: CONTROLS.CFG and the DOS bindings, the port's
+   controller layout, which button is which key in a menu. The Libretro host repeats the layout
+   with the defaults only. The rules belong in a file of the host layer that both hosts call.
+6. **The host's loop is written twice.** Which engine has the game in hand, the change from the
+   launcher to a game, `OS_RESTART`: `host/sdl/main.c` and `libretro.c` each have them.
+7. **The program writes to the terminal.** Its messages go to standard output and standard error,
+   not through the frontend's log; `host_error` alone reaches it.
+8. **Is a controller there?** The program asks, and shows or hides choices by the answer. A
+   RetroPad is always there; the trial answers yes once a button was pressed.
+9. **The draws by lot follow the clock.** `host_chance` is the clock plus a seed; the trial takes
+   the seed from the time of day unless `OS_SEED` gives one. Network play and repeatable runs want
+   it told at the start.
+
+None of these stopped the trial. 1, 2 and 5 are work before C1; 3 and 4 are what A6 and a later
+contract remove; 6 to 9 are small.
+
+### 8.4 For the maintainer, before C1
+
+- **Content.** The trial starts without content and takes the game from `openscreamer/screamer`
+  in the System directory. One core, content per game, was decided (section 6, decision 4): what
+  file stands for a game -- a small text file beside the game's folder, the folder itself, or one
+  of the game's own files -- and where the three folders are looked for.
+- **What the program writes.** The trial puts it in `openscreamer` inside the frontend's Save
+  directory, under the names the program uses.
+- **Options.** Which of the launcher's choices become Core Options (SCREEN, COLORS, the two turned
+  pictures; RENDER and BACKEND when the 3Dfx editions come), and whether the launcher's own pages
+  are shown at all.
+- **Controls.** The port's layout as the RetroPad's default, the keyboard beside it (in RetroArch
+  the keyboard is the frontend's too: Game Focus), F5, F11 and F12, which are the frontend's keys.
+- **The picture's rate.** The trial declares 59.9988 a second, the fixed clock's step of the
+  reference set. Whether a core offers another (the VGA screen's own was 70 a second) is open.
+

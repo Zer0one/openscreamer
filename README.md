@@ -48,7 +48,10 @@ and the 3Dfx resolution/presentation changes.
 The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
 original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.
 The fixed [R3/R4 scope and completion percentage](docs/assessment/SCREAMER_RALLY_PROGRESS.md) separates the [S2 reuse audit](docs/assessment/SCREAMER_RALLY_REUSE.md) from implementation and game verification.
-No Libretro core is implemented.
+A Libretro core is at its trial stage: `cmake -S port -B build/core -DOS_LIBRETRO=ON` builds
+`openscreamer_libretro` from the same engines, without SDL. It is not released and not for use yet:
+Screamer alone, the default controls, no options and no save states
+([what it is and what it showed](docs/assessment/LIBRETRO_READINESS.md#8-the-trial-core-stage-c0-25-december-2026)).
 
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
 `screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
@@ -98,7 +101,7 @@ On macOS, new settings and saves go to `~/Library/Application Support/openscream
 An existing `~/.config/openscreamer` is retained; `-home`, `OPENSCREAMER_HOME`, the existing
 current-directory save convention, and `XDG_CONFIG_HOME` still take precedence.
 See [macOS implementation and verification](docs/MACOS_ARM64.md) for coverage and remaining
-Libretro boundaries. No Libretro core is included.
+Libretro boundaries. No Libretro core is included in a release.
 
 `openscreamer --help` lists the options, the keys and the game controller's buttons.
 Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).
@@ -142,9 +145,12 @@ code for it: its last state here is the tag `archive/mister`.
 - *Screamer 2*'s music files are read with [stb_vorbis](https://github.com/nothings/stb) by Sean
   Barrett and [dr_mp3 / dr_wav](https://github.com/mackron/dr_libs) by David Reid
   (`port/src/third_party/`, public domain or MIT-0).
+- The Libretro host includes the API's header, `libretro.h`, by the RetroArch team
+  (`port/src/host/libretro/`, MIT).
 
 ## License
 
 GPL-3.0, see `LICENSE`. That covers this source only, not the games or their data.
-`port/src/nuked/` keeps its own licence (LGPL 2.1 or later), and `port/src/third_party/` its
-own (public domain or MIT-0), stated in their files.
+`port/src/nuked/` keeps its own licence (LGPL 2.1 or later), `port/src/third_party/` its
+own (public domain or MIT-0) and `port/src/host/libretro/libretro.h` its own (MIT), stated in
+their files.

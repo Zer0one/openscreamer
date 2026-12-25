@@ -18,9 +18,15 @@ add_compile_options(-ffp-contract=off -fsigned-char)
 # them, and the same instructions took more cycles.  On a boundary of their own they stay equal.
 add_compile_options(-falign-functions=32)
 
-# SDL2, not SDL3
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SDL2 REQUIRED sdl2)
+# TWO HOSTS (docs/ENGINE_ARCHITECTURE.md 3.3).  The program with a window is SDL's (src/host/sdl).
+# -DOS_LIBRETRO=ON builds the Libretro core instead (src/host/libretro): the same engines as one
+# shared library, openscreamer_libretro, which needs no SDL.
+option(OS_LIBRETRO "Build the Libretro core instead of the program with a window" OFF)
+if(NOT OS_LIBRETRO)
+  # SDL2, not SDL3
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(SDL2 REQUIRED sdl2)
+endif()
 
 set(OS_SOURCES
   src/host/sdl/main.c
@@ -155,7 +161,22 @@ set(OS_SOURCES
   src/screamerrally/sr_sound.c
 )
 
-add_executable(openscreamer ${OS_SOURCES})
+if(OS_LIBRETRO)
+  # the core: everything but the SDL host, with the Libretro host in its place; only the API
+  # leaves the library (libretro.h marks it)
+  list(FILTER OS_SOURCES EXCLUDE REGEX "^src/host/sdl/")
+  add_library(openscreamer MODULE ${OS_SOURCES}
+    src/host/libretro/libretro.c src/host/libretro/window.c src/host/libretro/clock.c
+    src/host/libretro/sound.c src/host/libretro/controls.c src/host/libretro/thread.c)
+  set_target_properties(openscreamer PROPERTIES OUTPUT_NAME openscreamer_libretro PREFIX "" C_VISIBILITY_PRESET hidden)
+  if(APPLE)
+    set_target_properties(openscreamer PROPERTIES SUFFIX ".dylib")
+  endif()
+  find_package(Threads REQUIRED)
+  target_link_libraries(openscreamer PRIVATE Threads::Threads)
+else()
+  add_executable(openscreamer ${OS_SOURCES})
+endif()
 
 # the version (../VERSION + commits since, see tools/version.sh), looked up at every build
 add_custom_target(os_version
@@ -171,6 +192,10 @@ target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
 
 # Optional native Glide service. Its C boundary owns no SDL or frontend state.
 option(OS_3DFX "Build Screamer 2's native Glide GPU renderers" ${APPLE})
+if(OS_LIBRETRO AND OS_3DFX)
+  message(STATUS "The Libretro core is built without the 3Dfx renderers (stage C0: software only)")
+  set(OS_3DFX OFF)
+endif()
 if(OS_3DFX AND APPLE)
   enable_language(OBJC)
   set(GLIDE_LAYOUT "${CMAKE_CURRENT_SOURCE_DIR}/src/common/glide/glide_state_layout.h")

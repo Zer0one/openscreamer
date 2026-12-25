@@ -33,6 +33,11 @@ uint32_t host_chance(void);
 void     host_clock_fixed(uint64_t step_us, uint32_t seed);
 int      host_clock_is_fixed(void);
 void     host_clock_shown(void);     /* a picture was shown: the host's present says so */
+/* the fixed clock on by this much: a host that counts a picture's time itself (host/libretro) */
+void     host_clock_on(uint64_t us);
+/* the fixed clock back where it began: a host whose process outlives a game begins each game at
+   the same time, so that a game started twice goes twice the same way */
+void     host_clock_again(void);
 /* the fixed clock's `ms` milliseconds after its start are over: 1 once, when they are (0: no end) */
 void     host_clock_end(uint64_t ms);
 int      host_clock_ended(void);

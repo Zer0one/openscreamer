@@ -702,6 +702,9 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   Metal does when a command queue is made. On a stack that ends where its memory ends the walk
   runs off the end. The stack therefore ends a little below, and the room above stays zero.
 - The address checker is told of each change of stack.
+- **Inside the Libretro core** (3.8) Screamer 2's own menu used 33 KB of the coroutine's stack; the
+  frontend's own stack held 32 KB for Screamer and Screamer 2 and 94 KB for Rally, measured on a
+  painted thread of 8 MB.
 - **What runs on it**, since the second step of A4: the parts of the three games and the
   launcher, behind the bridge of 3.3 -- since A5 only Screamer 2's own menu, on a coroutine
   made for it. Its stack is 8 MB, the size of a program's first thread on
@@ -709,6 +712,44 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   over twenty seconds of each game's menu and of a race, under the reference set's recorder:
   31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally. In a real window, drawn by Metal: 66 KB
   in Screamer and in Screamer 2, 140 KB in Rally.
+
+### 3.8 The Libretro host
+
+`port/src/host/libretro/`, since 25 December 2026, at **stage C0: a trial**. `cmake -DOS_LIBRETRO=ON`
+builds the engines with this host in place of `host/sdl/`, as one shared library
+`openscreamer_libretro` that needs no SDL; without the option the build is the program's, unchanged.
+
+| File | Answers |
+| --- | --- |
+| `libretro.c` | The Libretro API, and the host's one loop cut into the calls a frontend makes: `retro_load_game` is the program's one start and the engine's Start, `retro_run` one picture's worth (inputs, Frame, the picture, that picture's sound), `retro_unload_game` the engine's Stop |
+| `window.c` | `host/host.h`: the picture handed over, the events and the keys held; no window |
+| `clock.c` | The four `host_real_` calls; the program itself runs on the fixed clock |
+| `sound.c` | `host/sound.h`: the frontend's device is always there, the adapter pulls |
+| `controls.c` | `host/controls.h`: the default keys and the RetroPad in the port's layout |
+| `thread.c` | `host/thread.h` by POSIX threads |
+| `core.h` | The one block that holds everything of the adapter's that changes |
+| `libretro.h` | The API's header, copied from libretro-common (MIT, its own notice) |
+
+- **Time.** The program runs on its fixed clock and each `retro_run` moves it by exactly one
+  picture's time, 16,667 microseconds; the core declares that rate (59.9988 pictures a second) and
+  44,100 Hz. A wait a part made on its way to the picture has moved the clock already
+  (`host_wait`): it is taken off the picture's time, and what was waited beyond it is owed -- the
+  next calls show the same picture again without asking the engine. The sound is asked for one
+  picture's time at every call, 735.0147 frames on average, counted from the calls so that none is
+  lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
+  back to its beginning when a game is loaded.
+- **The adapter's own data.** The core is one image, and the restore between a game's parts puts
+  the image's data back: a plain static of the adapter's goes back with it. Everything that changes
+  is therefore in one block from the C library, whose pointer is set before the state is saved. A
+  counter kept on purpose as a plain static shows the restore reaching the adapter: put back six
+  times in a run from the menu through two races.
+- **What stage C0 is not.** Screamer alone is offered (the other two by a check's switch), it is
+  started without content from a folder of the frontend's System directory, with the default keys
+  and controller layout; no Core Options, no save states, no rumble, no 3Dfx editions. Not for
+  release.
+
+What the trial measured, and what it showed the contract and the host layer still lack for a
+core, is in [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), section 8.
 
 ## 4. The Libretro decision, looked at again
 
@@ -772,7 +813,7 @@ shows one picture to everybody; it would fit only the split-screen modes and is 
 | B4 Leave without `exit` | Part of A4: Stop; no `atexit`, no restore of the program's data |
 | B5 Sound per frame | Part of A3: the Sound entry |
 | B6 Resume from controls | Stays, as the first save state of Screamer and as the check of the snapshots |
-| C0 Trial | After A4. No substitute `SDL.h`: the adapter is a host |
+| C0 Trial | After A4. No substitute `SDL.h`: the adapter is a host. Made on 25 December 2026, in the repository (3.8) |
 | C1 Core, software | Smaller: it implements `host.h` |
 | C2 States | From snapshots where they exist, from B6 elsewhere |
 | C3, C4 | Unchanged |
@@ -844,8 +885,14 @@ correction that is ported, since upstream has published nothing after the merge 
    is merged only when it is the same in the original programs and the reference set stays identical.
    **Decided: yes** (24 December 2026). The search for such pieces comes after A4.
 
-Still open from before, and not needed until A4: where the core's adapter lives. With hosts as
-folders, `port/src/host/libretro` inside the fork becomes the natural place.
+6. **Where the core lives.** **Decided on 25 December 2026: in this repository.** One repository,
+   `Zer0one/openscreamer`, for the program and the Libretro core; the adapter is one more host,
+   `port/src/host/libretro/`, beside `host/sdl/`; release tags are shared and each release carries
+   both. This is a reasoned exception to the rule that a core made from a standalone program gets
+   an independent repository: here the adapter is a host among the hosts of one contract, the
+   engines still change every day, and a second repository would either copy them or pin them as a
+   submodule and trail behind. The trial of 3.8 showed the adapter needs nothing of the engines
+   but the contract and the host headers, so nothing in it asks for a place of its own.
 
 ## 9. Limits of this analysis
 

@@ -56,6 +56,20 @@ void host_clock_shown(void)
     if (g_fixed) fixed_on(g_fixed->step_us);
 }
 
+void host_clock_on(uint64_t us)
+{
+    if (g_fixed && us) fixed_on(us);
+}
+
+void host_clock_again(void)
+{
+    if (!g_fixed) return;
+    g_fixed->us = 1000000;
+    g_fixed->asked = 0;
+    g_fixed->end_us = 0;
+    g_fixed->ended = 0;
+}
+
 void host_clock_end(uint64_t ms)
 {
     if (g_fixed) g_fixed->end_us = ms ? g_fixed->us + ms * 1000 : 0;
