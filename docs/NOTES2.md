@@ -2930,8 +2930,16 @@ the mirror the body's pitch, which comes to rest at another value in each run of
 65K, where it was not read, 6.8 %; not in the table). In the windscreen the reflection, which
 depends on the pictures drawn before.
 
-**Not compared:** sparks and cones beside DOS in motion (the smoke is drawn as Rally's since, S2-14); Finland and the other tracks past
-the first three; the menus' rooms, which keep the port's own way of drawing.
+**Compared since** (same day). *Smoke and dust in motion:* the whole memory of the original was kept
+while the car drove on road and grass, the program's own scene routine (`0x2b6b4`) was run on it, and
+the port drew the same state: STARTL by day 0 to 1.3 % of the pixels, START65H by day 0.3 to 1.3 %,
+START65L at night 0.3 to 1.2 %, 17 pictures. The puffs are the same; what differs is the
+windscreen's reflection and a few dots at edges. *Darkened boxes in 65K:* the settings pages and the
+best times of START65L and START65H have no different pixel; in the pause the original darkens the
+picture once, and once more under the list and for the CD player, as the port.
+
+**Not compared:** the smoke in STARTH and in fog; sparks and cones beside DOS in motion; Finland and
+the other tracks past the first three; the menus' rooms, which keep the port's own way of drawing.
 
 **One thing changed in the rooms too, in 256 colours:** the glass column beside the options' room is
 drawn by routine 208, and through the 224 that stood in for it its frame and its green rail were
