@@ -16,6 +16,7 @@
  * font, and only what the port can do is offered as working: NORMAL GAME, and
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
+#include "engine/flow.h"
 #include "common/picture.h"
 #include "screamer/s1_race_order.h"
 
@@ -23,9 +24,12 @@ typedef struct { int line, works, *value, max; } s1_menu_item;
 
 extern char g_menu_text[94][40];
 
-/* the menu, until it is left: 0 = the program is to end, 1 = a race, 2 = the intro (nothing
-   touched for a while).  The order says what was chosen, also for the intro. */
-int s1_menu_run(s1_race_order *order);
+/* the menu, by steps: s1_menu_begin (0: there is none to show, the program is to end), then
+   s1_menu_step for every picture until it answers OS_STEP_OVER with what the menu ends in:
+   0 = the program is to end, 1 = a race, 2 = the intro (nothing touched for a while).  The order
+   says what was chosen, also for the intro. */
+int s1_menu_begin(s1_race_order *order);
+os_step_next s1_menu_step(int *result);
 
 /* the keys of a test's script, once a picture (OS_MENU_KEYS); `shown` is the picture last shown.
    1: the script has ended.  The launcher's pages use it too */

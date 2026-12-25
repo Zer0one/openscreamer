@@ -2,10 +2,10 @@
  * s1_engine.c - Screamer as a host knows it: the entries of the contract (engine/engine.h),
  * and behind them the game's parts, one after another.
  *
- * THE ENTRIES.  The menu (s1_menu_run) and the race (s1_race) are still loops that show their
- * own pictures, so start, frame and stop are the bridge's (engine/flow.h): the parts run on a
- * coroutine and `frame` goes on to the next picture.  When the menu is left for the launcher
- * (launcher/launcher_engine.c), the flow ends and `frame` tells the host.
+ * THE ENTRIES.  The menu (s1_menu.c) and the race (s1_race.c) go by steps, a picture each, so
+ * start, frame and stop are the flow's (engine/flow.h): `frame` goes on to the next picture.
+ * When the menu is left for the launcher (launcher/launcher_engine.c), the flow ends and
+ * `frame` tells the host.
  *
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu, the intro or the race in hand
@@ -39,18 +39,12 @@
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
 
-/* a part: what every part begins with, then Screamer's own.  A race goes by steps
-   (s1_race.c); the menu is still a loop, on a coroutine the flow makes for it (engine/flow.h) */
-static int loop(int argc, char **argv)
+/* a part: what every part begins with, then Screamer's own.  Both go by steps from here: no
+   coroutine is made (engine/flow.h) */
+static int part(int argc, char **argv)
 {
     part_begin(argc, argv);
     return s1_part(argc, argv);
-}
-
-static int part(int argc, char **argv)
-{
-    if (argc >= 2) return loop(argc, argv);      /* (a track on the command line: the race) */
-    return os_flow_loop(loop, argc, argv);
 }
 
 static os_instance *start(const os_start *how)
@@ -92,6 +86,64 @@ const os_engine s1_engine = {
     stop
 };
 
+/* the menu's part from one picture to the next: the menu, then the loading picture */
+static struct {
+    int loading;
+    s1_race_order order;                    /* what the menu, or the intro before it, asks of the race */
+} menu_part;
+
+/* the race is the next part: its track on the command line, its order kept (s1_race_order.h) */
+static void race_next(void)
+{
+    const int track = menu_part.order.track;
+    char dir[64], num[16];
+    /* 0x2a264: a track over 6 is that track less 6 with the reversed option on */
+    snprintf(dir, sizeof dir, "build/dec/MAP%d%s", track > 6 ? track - 6 : track, track > 6 ? "I" : "");
+    snprintf(num, sizeof num, "%d", track > 6 ? track - 6 : track);
+    res_started();           /* handing over is not dying: the mark must not outlive this part */
+    os_next(3, dir, num);
+}
+
+/* what the menu ended in (0 the program's end, 1 a race, 2 the intro).  1: the loading picture
+   is shown before the race; 0: this part is over */
+static int menu_left(int what)
+{
+    s1_race_order *order = &menu_part.order;
+    if (!what) return 0;
+    order->intro = what == 2;
+    if (what == 2) {
+        /* 0x277af: the track goes round the six, one on every time */
+        s1_save_load();
+        g_save.intro = (g_save.intro + 1) % 6;
+        s1_save_write();
+        order->track = g_save.intro + 1;
+    }
+    setenv("OS_INTRO_DONE", "1", 1);
+    s1_race_order_give(order);
+    if (what != 2 && s1_loading_begin(order->track > 6 ? order->track - 6 : order->track, order->cheat)) return 1;
+    race_next();
+    return 0;
+}
+
+/* the step of the menu's part (engine/flow.h) */
+static os_step_next menu_step(void *state, int *code)
+{
+    (void)state;
+    *code = 0;
+    if (!menu_part.loading) {
+        int what = 0;
+        const os_step_next next = s1_menu_step(&what);
+        if (next != OS_STEP_OVER) return next;
+        if (!menu_left(what)) return OS_STEP_OVER;
+        menu_part.loading = 1;
+    }
+    int goes_on = 0;
+    const os_step_next next = s1_loading_step(&goes_on);
+    if (next != OS_STEP_OVER) return next;
+    if (goes_on) race_next();
+    return OS_STEP_OVER;
+}
+
 int s1_part(int argc, char **argv)
 {
     /*
@@ -102,8 +154,7 @@ int s1_part(int argc, char **argv)
      * way when it is left with ESC.
      */
     if (argc < 2) {
-        s1_race_order order;
-        int what = 0;
+        s1_race_order *order = &menu_part.order;
         if (getenv("OS_CYCLETEST")) {            /* a test: menu -> race -> menu ... n times, then how much memory is held */
             int n = getenv("OS_CYCLE_AT") ? atoi(getenv("OS_CYCLE_AT")) : 0;
             char v[16];
@@ -119,30 +170,15 @@ int s1_part(int argc, char **argv)
         if (!getenv("OS_INTRO_DONE") && !getenv("OS_NOINTRO") && !getenv("OS_MENU_SHOT")
             && !getenv("OS_MENU_KEYS") && !getenv("OS_FROM_RACE")
             && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (no game chosen on the launcher: a test's page of the menu) */
-            what = 2;                            /* 0x10092: the intro comes before the menu */
-            s1_race_order_from_options(&order);  /* (no menu says anything now: the run's switches, */
-            s1_menu_settings(&order);            /* and the options page as it was left, if it was) */
-            order.car = 0;
-        } else what = s1_menu_run(&order);
-        if (!what) return 0;
-        order.intro = what == 2;
-        if (what == 2) {
-            /* 0x277af: the track goes round the six, one on every time */
-            s1_save_load();
-            g_save.intro = (g_save.intro + 1) % 6;
-            s1_save_write();
-            order.track = g_save.intro + 1;
+            /* 0x10092: the intro comes before the menu */
+            s1_race_order_from_options(order);   /* (no menu says anything now: the run's switches, */
+            s1_menu_settings(order);             /* and the options page as it was left, if it was) */
+            order->car = 0;
+            menu_left(2);
+            return 0;
         }
-        setenv("OS_INTRO_DONE", "1", 1);
-        s1_race_order_give(&order);
-        const int track = order.track;
-        char dir[64], num[16];
-        /* 0x2a264: a track over 6 is that track less 6 with the reversed option on */
-        snprintf(dir, sizeof dir, "build/dec/MAP%d%s", track > 6 ? track - 6 : track, track > 6 ? "I" : "");
-        snprintf(num, sizeof num, "%d", track > 6 ? track - 6 : track);
-        if (what != 2 && !s1_loading_show(track > 6 ? track - 6 : track, order.cheat)) return 0;
-        res_started();           /* handing over is not dying: the mark must not outlive this part */
-        os_next(3, dir, num);
+        if (!s1_menu_begin(order)) return 0;
+        os_flow_steps(menu_step, NULL);          /* a picture a call from here on */
         return 0;
     }
     return s1_race(argc, argv);

@@ -2,6 +2,9 @@
 #ifndef OPENSCREAMER_S1_RACE_LOADING_H
 #define OPENSCREAMER_S1_RACE_LOADING_H
 
-int s1_loading_show(int track, int cheat);
+#include "engine/flow.h"
+
+int s1_loading_begin(int track, int cheat);
+os_step_next s1_loading_step(int *goes_on);
 
 #endif

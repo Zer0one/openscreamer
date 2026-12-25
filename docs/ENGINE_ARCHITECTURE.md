@@ -377,6 +377,16 @@ pieces as loops, for Screamer 2's race until it is a step too. The set-up runs o
 stack where the part begins; the menu, and the loading picture it shows before a race, are
 still a loop on a coroutine.
 
+**Screamer's menu by steps** (25 December 2026, `screamer/s1_menu.c`). The loop had five
+places that show a picture -- a screen going dark, the name and the records, a championship
+stage, the pages, the tracks and the cars -- each followed by its keys and the loop's next
+round. So a step is: the keys of the picture that was shown (`s1_menu_keys_...`), then the turn
+up to the next picture (`s1_menu_turn`, which says which of the five it is). The loop's
+variables and the function's static pictures are one record, `s1_menu_state`, the program's
+own data. The part around it is a step too (`s1_engine.c`): the menu, then the loading picture
+(`s1_loading_begin`, `s1_loading_step`: held for a second, a picture a call), then the race
+named as the next part. Screamer now makes no coroutine either.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,

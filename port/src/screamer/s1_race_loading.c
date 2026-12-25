@@ -29,33 +29,49 @@
  *
  * Port: setting a race up takes a tenth of a second here, so the picture is
  * held for a second first (OS_LOADHOLD=<seconds>) -- the port's own, or it
- * would be a flicker.  OS_LOAD_SHOT=<file> saves it.  Returns 0 when the
- * window was closed meanwhile.
+ * would be a flicker.  OS_LOAD_SHOT=<file> saves it.
+ *
+ * By steps: s1_loading_begin draws it (0: there is nothing to show, the race
+ * follows at once), then s1_loading_step for every picture until it answers
+ * OS_STEP_OVER -- with 0 when the window was closed meanwhile.
  */
-int s1_loading_show(int track, int cheat)
+static struct {
+    int shown;                  /* a picture was handed over: the window's events come first */
+    float hold;
+    uint32_t from;
+} load;
+
+int s1_loading_begin(int track, int cheat)
 {
     static uint8_t pic[FB_MAXW * FB_MAXH];
     uint32_t pal[256];
     char file[64];
     const int shown = host_window_there() && host_picture(FB_W, FB_H);
-    if (!fb || !g_nfont) return 1;
+    if (!fb || !g_nfont) return 0;
     snprintf(file, sizeof file, "build/dec/GRAF/LOAD%dL.PCX", track);
-    if (!pcx_load(file, pic, pal)) return 1;
+    if (!pcx_load(file, pic, pal)) return 0;
     memcpy(g_pal, pal, sizeof g_pal);
     pic_put(pic, 0);
     picture_turn(cheat & 0x10, cheat & 0x20);
     hud_text_centred(0x50, g_menu_text[47], 3, 0);
     if (getenv("OS_LOAD_SHOT")) { write_ppm(getenv("OS_LOAD_SHOT")); printf("saved %s\n", getenv("OS_LOAD_SHOT")); }
-    if (!shown) return 1;
-    float hold = getenv("OS_LOADHOLD") ? (float)atof(getenv("OS_LOADHOLD")) : 1.0f;
-    uint32_t t0 = (uint32_t)host_ms();
-    do {
-        fps_draw();
-        show_picture();
-        host_present();
-        os_event ev;
-        while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) return 0;
-        host_wait(5);
-    } while ((float)((uint32_t)host_ms() - t0) < hold * 1000.0f);
+    if (!shown) return 0;
+    load.hold = getenv("OS_LOADHOLD") ? (float)atof(getenv("OS_LOADHOLD")) : 1.0f;
+    load.from = (uint32_t)host_ms();
+    load.shown = 0;
     return 1;
+}
+
+os_step_next s1_loading_step(int *goes_on)
+{
+    if (load.shown) {
+        os_event ev;
+        while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) { *goes_on = 0; return OS_STEP_OVER; }
+        host_wait(5);
+        if (!((float)((uint32_t)host_ms() - load.from) < load.hold * 1000.0f)) { *goes_on = 1; return OS_STEP_OVER; }
+    }
+    fps_draw();
+    show_picture();
+    load.shown = 1;
+    return OS_STEP_PICTURE;
 }
