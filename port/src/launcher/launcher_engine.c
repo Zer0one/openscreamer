@@ -3,21 +3,21 @@
  * (engine/engine.h), and behind them its one part, the pages that choose the game and set its
  * options and controls.  The port's own.
  *
- * THE ENTRIES are the bridge's (engine/flow.h), as the games' are while their menus are loops.
- * The launcher has one part and no part of a game: a game chosen on its first page is another
+ * THE ENTRIES are the flow's (engine/flow.h), as the games' are.  The launcher has one part,
+ * which goes by steps, and no part of a game: a game chosen on its first page is another
  * engine's, so the flow ends there and `frame` tells the host which.
  *
  *   start   nothing runs yet; the first frame begins the pages
  *   frame   to the next picture of the page in hand
  *   sound   the mixer's frames: the menu's sounds and song
  *   save    nothing to take
- *   stop    the bridge's
+ *   stop    the flow's
  *
  * THE ROOM IS SCREAMER'S.  The pages stand in the room of letters of Screamer's menu, before
  * its picture, with its song and its sounds, read from Screamer's files: the launcher asks
  * Screamer's menu for them as services (screamer/s1_menu_scene.h, s1_sound.h) and is offered
  * only where Screamer is there.  What the pages say, where their lines stand and what a choice
- * on them does is launcher_pages.c; this file is their loop.  Nothing of Screamer's game is
+ * on them does is launcher_pages.c; this file is their step.  Nothing of Screamer's game is
  * touched from here: a word typed on these pages is no longer taken as one of Screamer's.
  *
  * The song plays unless Screamer's own options page has it off (the menu's memory, or the
@@ -82,6 +82,7 @@ typedef struct {
     const s1_menu_item *items;          /* the page as it was drawn: its keys are read after it is shown */
     int      n;
     int      drawn;                     /* a page was shown, and its keys are still to be read */
+    int      shown;                     /* a picture was handed over to the host */
 } launcher;
 
 static uint8_t  g_room[FB_MAXW * FB_MAXH];           /* the room's still picture */
@@ -279,31 +280,30 @@ static void closing(launcher *l)
     while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) { l->result = 0; l->fade = 0.0f; }
 }
 
-/* THE PAGES, until they are left: 0, the program is to end.  A game chosen does not come back
-   here (launcher_enter: os_go). */
-static int launcher_run(void)
+/* THE STEP of the pages (engine/flow.h), until they are left: the program is to end then.  A
+   game chosen does not come back here (launcher_enter: os_go). */
+static os_step_next pages(void *state, int *code)
 {
-    static launcher l;
-    if (!begin(&l)) return 0;
-    while (picture(&l)) {
-        host_present(); res_started();
-        if (l.items) l.drawn = 1; else closing(&l);
+    launcher *l = state;
+    *code = 0;
+    if (l->shown) {                              /* after the picture that was shown */
+        l->shown = 0;
+        res_started();
+        if (l->items) l->drawn = 1; else closing(l);
     }
+    if (picture(l)) { l->shown = 1; return OS_STEP_PICTURE; }
     /* the settings file is written when the pages are left, as when they were pages of Screamer's menu */
-    if (!l.shotfile[0] && !getenv("OS_MENU_KEYS")) cfg_save();
+    if (!l->shotfile[0] && !getenv("OS_MENU_KEYS")) cfg_save();
     snd_close();
-    return 0;
-}
-
-static int loop(int argc, char **argv)
-{
-    part_begin(argc, argv);
-    return launcher_run();
+    return OS_STEP_OVER;
 }
 
 static int part(int argc, char **argv)
 {
-    return os_flow_loop(loop, argc, argv);
+    static launcher l;
+    part_begin(argc, argv);
+    if (begin(&l)) os_flow_steps(pages, &l);
+    return 0;
 }
 
 static os_instance *start(const os_start *how)
@@ -313,7 +313,7 @@ static os_instance *start(const os_start *how)
 
 static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
 {
-    (void)in;                               /* (the loop asks the clock itself and always draws: engine.h) */
+    (void)in;                               /* (the pages ask the clock themselves and always draw: engine.h) */
     os_flow_frame((os_flow *)game, out);
 }
 

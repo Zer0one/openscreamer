@@ -400,6 +400,10 @@ left, the page's keys go on with what is still waiting, as they did when the cal
 Screamer 2 makes a coroutine for one part only: the game's own menu (`s2_menu3d`), which
 shows its pictures from inside the program's converted routines.
 
+**The launcher by steps** (25 December 2026, `launcher/launcher_engine.c`). Its loop was
+already "a picture, then its keys at the next call" (`picture`); the loop round it is the
+flow's step now (`pages`), and the launcher makes no coroutine.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,
