@@ -2966,8 +2966,12 @@ the running time, so without that the cars alone differ, by up to 18 % of the pi
 | START65L | Stadium by day, Sweden at night, Wales in fog | 27 | 13.1 to 39.4 % | 0 to 0.3 % |
 | START65H | Arizona by day, China and Italy at night, Canada in fog | 36 | 14.0 to 42.7 % | 0 to 0.3 % |
 
-Not counted: four pictures of China's start (1.9 to 4.4 %), where a flag of ten texture frames waves
-in the original and stands still in the port. In each race nine moments: the four views, twice the near one, the grid's
+China's start showed a fifth fault, 1.9 to 4.4 % of four pictures: a flag that waves in the original
+stood still in the port. The original has one clock (`0x1371e0`, moved on by `0x3e5ea`) for the moving
+models and for the textures of several frames (`0x76ce9`); the port's Rally gave it to the models
+only. Now to both, in 3Dfx too, where the routines are the same (STRT3FX `0x4f89a`, `0x824ed`). In
+Rally's tracks only China's library has such textures (two, ten frames each). With the original's
+clock of that moment the four pictures differ by 0 to 0.1 %. In each race nine moments: the four views, twice the near one, the grid's
 end from outside and, in the last two, the mirror.
 
 **What is left:** the dial's needle and figures and the opponents' marks, which move with the

@@ -872,7 +872,9 @@ int sr_viewer(int argc,char **argv)
             }
         }
         if(getenv("OS_OVERHEAD")){cam.x=point.x;cam.y=point.y;cam.z=point.z+(float)atof(getenv("OS_OVERHEAD"));cam.pitch=-1.5f;}
-        mesh_animate_all(sr_session_on?(int)((double)*mesh_phase*65535.):shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333);
+        /* one clock for the moving models and the textures of several frames (STARTL 0x3e5ea, read by 0x76ce9) */
+        g_anim_clock=sr_session_on?(int)((double)*mesh_phase*65535.):shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333;
+        mesh_animate_all(g_anim_clock);
         if(sr_session_on)sr_effects_show(shot || paused || timed?1.f:(float)(accumulator/.04));
         if(drive_mode){
             int actors=sr_session_on?sr_race_session.count+sr_attack.active:1;
