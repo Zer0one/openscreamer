@@ -774,11 +774,18 @@ the option the build is the program's, unchanged.
 | `libretro.h` | The API's header, copied from libretro-common (MIT, its own notice) |
 
 - **Time.** The program runs on its fixed clock and each `retro_run` moves it by exactly one
-  picture's time, 16,667 microseconds; the core declares that rate (59.9988 pictures a second) and
-  44,100 Hz. A wait a part made on its way to the picture has moved the clock already
+  picture's time, 20,000 microseconds; the core declares that rate (50 pictures a second) and
+  44,100 Hz. Fifty is the most the originals show: each takes a picture's time from a clock of
+  1/100 s (an event of the sound library's timer) and first waits for ticks of it, two in Screamer
+  (`0x1fc30`: race, introduction and menu) and in Screamer 2 (`0x4cd24`, in its 3Dfx program too),
+  one in Screamer Rally (`0x400a4`), whose step is never under 0.02 s; none waits for the screen.
+  At fifty a picture is one step of Screamer's race (3,000 pictures of 3,000 measured), and
+  Rally's race goes at 1.10 times the clock, as on a machine of its day -- at 59.9988, the rate
+  until 25 December 2026, Screamer drew one picture in six without a step and Rally went at
+  1.21. Screamer 2's race, 17.7 frames a second drawn in between, is the same at both. A wait a part made on its way to the picture has moved the clock already
   (`host_wait`): it is taken off the picture's time, and what was waited beyond it is owed -- the
   next calls show the same picture again without asking the engine. The sound is asked for one
-  picture's time at every call, 735.0147 frames on average, counted from the calls so that none is
+  picture's time at every call, 882 frames, counted from the calls so that none is
   lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
   back to its beginning when a game is loaded.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts

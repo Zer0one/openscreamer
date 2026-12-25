@@ -26,4 +26,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   a state: loading a state writes none of them, and rewind does not take a save back. A state
   is 12.5 MB; for rewind, set RetroArch's Rewind Buffer Size to 30 MB or more.
   Screamer 2 and Screamer Rally have no states yet.
+- The core runs at 50 pictures a second (it was 59.9988): the most the original programs show,
+  and the rate at which the three go as they did. Screamer's race gets one step of its physics a
+  picture, where one picture in six had none; Screamer Rally's race no longer goes a tenth too
+  fast. On a screen of 60 Hz a frontend shows one picture in five twice.
 - `openscreamer_libretro.info` is written beside the built core.

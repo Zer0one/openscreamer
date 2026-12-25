@@ -326,7 +326,7 @@ static void stats(core *c)
 {
     if (!c->frame_calls) return;
     core_log(RETRO_LOG_INFO, "pictures asked %llu of %llu calls (%llu shown again); a frame of the engine: mean %.2f ms, longest %.1f ms; "
-             "over 4 ms %llu, over 8 ms %llu, over 16.7 ms %llu, over 33 ms %llu; plain statics put back %llu times\n",
+             "over 4 ms %llu, over 8 ms %llu, over 20 ms %llu, over 40 ms %llu; plain statics put back %llu times\n",
              (unsigned long long)c->frames_asked, (unsigned long long)c->runs, (unsigned long long)c->frames_skipped,
              (double)c->frame_ns_sum / (double)c->frame_calls / 1e6, (double)c->frame_ns_max / 1e6,
              (unsigned long long)c->slow[0], (unsigned long long)c->slow[1], (unsigned long long)c->slow[2], (unsigned long long)c->slow[3],
@@ -358,7 +358,7 @@ static void engine_frame(core *c)
     const uint64_t took = now_ns() - t0;
     c->frame_ns_sum += took; c->frame_calls++;
     if (took > c->frame_ns_max) c->frame_ns_max = took;
-    static const uint64_t over[4] = { 4000000, 8000000, 16667000, 33333000 };
+    static const uint64_t over[4] = { 4000000, 8000000, 20000000, 40000000 };
     for (int i = 0; i < 4; i++) if (took > over[i]) c->slow[i]++;
     if (c->on) return;
     core_log(RETRO_LOG_INFO, "the game is over (%d)\n", session_code());

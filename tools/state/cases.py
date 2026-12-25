@@ -3,7 +3,7 @@ cases.py - the cases of tools/state_check.py.
 
   name, what    the case, and what it is in words
   game          1 Screamer, 2 Screamer 2, 3 Screamer Rally
-  keys          the frontend's keys, "picture:key[:pictures held],..."
+  keys          the frontend's keys, "picture:key[:pictures held],..." (the core's pictures: fifty a second)
   env           switches of the program for the run (OS_...), and of the core (OS_CORE_START)
   other         switches more, for the process that loads a state: it begins somewhere else
   frames        the last picture
@@ -14,46 +14,46 @@ cases.py - the cases of tools/state_check.py.
   short         1: in the short check too
 """
 
-S1_ROUND = "100:enter,300:enter,500:enter,700:enter,900:enter,1100:up:700,1500:left:40,1900:esc,2050:down,2100:enter,2500:enter,2700:enter,2900:enter,3100:enter,3300:up:500,3900:esc,4050:down,4100:enter"
-S1_TO_RACE = "100:enter,300:enter,500:enter,700:enter,900:enter"
+S1_ROUND = "83:enter,250:enter,417:enter,583:enter,750:enter,917:up:583,1250:left:33,1583:esc,1708:down,1750:enter,2083:enter,2250:enter,2417:enter,2583:enter,2750:up:417,3250:esc,3375:down,3417:enter"
+S1_TO_RACE = "83:enter,250:enter,417:enter,583:enter,750:enter"
 
 CASES = [
     dict(name='s1-round', what='the intro, the menu, a race by keys, PLAY AGAIN?, the menu, another race, the menu', game=1, short=1,
          other_size='openscreamer_resolution=640x400',
-         keys=S1_ROUND, frames=4400, at=[60, 400, 950, 1300, 1700, 1950, 2300, 3000, 3600, 4000, 4200],
+         keys=S1_ROUND, frames=3667, at=[50, 333, 792, 1083, 1417, 1625, 1917, 2500, 3000, 3333, 3500],
          other={'OS_CORE_START': 'build/dec/MAP3 3'}),
     dict(name='s1-intro', what='the intro left alone to its end, the menu, the next intro', game=1,
-         keys='', frames=8100, at=[300, 1500, 3000, 4500, 5650, 5750, 6500, 7900, 8050],
+         keys='', frames=6750, at=[250, 1250, 2500, 3750, 4708, 4792, 5417, 6583, 6708],
          other={'OS_CORE_START': 'build/dec/MAP3 3'}),
     dict(name='s1-championship', what='a championship: its pages, a race that runs out of time, the replay behind PLAY AGAIN?, the table, the loser', game=1,
-         keys='100:enter,300:down,350:enter,550:enter,750:enter,950:enter,1150:enter,2900:down,2950:enter,3300:enter,3500:enter,3700:enter',
-         frames=4000, at=[450, 650, 850, 1050, 1200, 1400, 2000, 2660, 2800, 2930, 3100, 3400, 3600, 3800],
+         keys='83:enter,250:down,292:enter,458:enter,625:enter,792:enter,958:enter,2417:down,2458:enter,2750:enter,2917:enter,3083:enter',
+         frames=3333, at=[375, 542, 708, 875, 1000, 1167, 1667, 2217, 2333, 2442, 2583, 2833, 3000, 3167],
          other={'OS_CORE_START': 'build/dec/MAP2 2'}),
     dict(name='s1-time-attack', what='time attack: a run, PLAY AGAIN? yes, the second run, the menu', game=1,
-         keys='100:enter,300:down,330:down,360:enter,500:enter,700:enter,900:enter,1100:enter,1300:enter,1600:up:900,2600:esc,2700:enter,2900:up:500,3500:esc,3600:down,3650:enter',
-         frames=4000, at=[450, 600, 800, 1150, 1250, 1400, 1700, 2200, 2650, 2800, 3100, 3550, 3700, 3900],
+         keys='83:enter,250:down,275:down,300:enter,417:enter,583:enter,750:enter,917:enter,1083:enter,1333:up:750,2167:esc,2250:enter,2417:up:417,2917:esc,3000:down,3042:enter',
+         frames=3333, at=[375, 500, 667, 958, 1042, 1167, 1417, 1833, 2208, 2333, 2583, 2958, 3083, 3250],
          other={'OS_CORE_START': 'build/dec/MAP4 4'}),
     dict(name='s1-cones', what='the name and the options changed, cone carnage with the car thrown about, the menu', game=1,
-         keys='100:enter,300:down,320:down,340:down,360:down,380:enter,500:right,550:down,600:right,650:down,700:right,750:down,800:left,850:down,900:right,'
-              '1000:esc,1150:up,1170:up,1200:enter,1350:down,1400:enter,1600:enter,1800:enter,2000:enter,2300:up:900,2600:left:60,3000:right:80,3300:esc,3400:down,3450:enter',
-         frames=3800, at=[450, 620, 950, 1100, 1300, 1500, 1700, 1900, 2150, 2400, 2700, 3100, 3350, 3500, 3700],
+         keys='83:enter,250:down,267:down,283:down,300:down,317:enter,417:right,458:down,500:right,542:down,583:right,625:down,667:left,708:down,750:right,'
+              '833:esc,958:up,975:up,1000:enter,1125:down,1167:enter,1333:enter,1500:enter,1667:enter,1917:up:750,2167:left:50,2500:right:67,2750:esc,2833:down,2875:enter',
+         frames=3167, at=[375, 517, 792, 917, 1083, 1250, 1417, 1583, 1792, 2000, 2250, 2583, 2792, 2917, 3083],
          other={'OS_CORE_START': 'build/dec/MAP1 1'}),
     dict(name='s1-race-keys', what='a race begun by the frontend: the views, the radar, the CD player, the gears, a crash, back on the road, PLAY AGAIN? yes', game=1,
          env={'OS_CORE_START': 'build/dec/MAP2 2', 'OS_CRASHAT': '22'},
-         keys='300:up:1500,500:c,600:c,700:f1,800:f3,900:m,1000:p,1100:right,1150:right,1200:enter,1300:left,1350:esc,1500:a,1550:z,1600:left:70,1900:backspace,'
-              '2100:esc,2250:enter,2500:up:300,2900:esc,3000:down',
-         frames=3040, at=[200, 450, 650, 850, 950, 1050, 1250, 1340, 1450, 1650, 1800, 2000, 2150, 2400, 2950, 3020],
+         keys='250:up:1250,417:c,500:c,583:f1,667:f3,750:m,833:p,917:right,958:right,1000:enter,1083:left,1125:esc,1250:a,1292:z,1333:left:58,1583:backspace,'
+              '1750:esc,1875:enter,2083:up:250,2417:esc,2500:down',
+         frames=2533, at=[167, 375, 542, 708, 792, 875, 1042, 1117, 1208, 1375, 1500, 1667, 1792, 2000, 2458, 2517],
          other={'OS_CORE_START': None}),
     dict(name='s1-robot', what='a race begun by the frontend and driven by the robot to its finish, its laps kept as records', game=1,
          env={'OS_CORE_START': 'build/dec/MAP1 1', 'OS_DRIVE_DEMO': '100000', 'OS_NOTIMER': '1', 'OS_LAPS': '1', 'OS_RECORDTEST': '1'},
-         keys='3600:c', frames=3900, at=[200, 600, 1500, 2500, 3000, 3200, 3400, 3550, 3700, 3850],
+         keys='3000:c', frames=3250, at=[167, 500, 1250, 2083, 2500, 2667, 2833, 2958, 3083, 3208],
          other={'OS_CORE_START': 'build/dec/MAP5 5'}),
     dict(name='s1-high', what='640 x 400: the menu, a race, the menu', game=1, opt='openscreamer_resolution=640x400',
          other_size='openscreamer_resolution=320x200',
-         keys=S1_ROUND, frames=2400, at=[400, 950, 1300, 1700, 1950, 2300],
+         keys=S1_ROUND, frames=2000, at=[333, 792, 1083, 1417, 1625, 1917],
          other={'OS_CORE_START': 'build/dec/MAP3 3'}),
     dict(name='s1-pad', what='a controller: the menu, a race with the stick and the buttons, PLAY AGAIN? no', game=1,
-         pad='100-104:3,300-304:3,500-504:3,700-704:3,900-904:3,1150-2000:0,1300-1400:100:0:-20000,1500-1600:100:0:15000,1700-1705:9,1800-1900:8,2100-2104:2,2250-2254:5,2300-2304:3',
-         frames=2600, at=[400, 950, 1200, 1350, 1550, 1750, 1850, 2050, 2150, 2280, 2400, 2550],
+         pad='83-87:3,250-253:3,417-420:3,583-587:3,750-753:3,958-1667:0,1083-1167:100:0:-20000,1250-1333:100:0:15000,1417-1421:9,1500-1583:8,1750-1753:2,1875-1878:5,1917-1920:3',
+         frames=2167, at=[333, 792, 1000, 1125, 1292, 1458, 1542, 1708, 1792, 1900, 2000, 2125],
          other={'OS_CORE_START': 'build/dec/MAP3 3'}),
 ]

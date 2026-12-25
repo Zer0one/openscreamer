@@ -125,8 +125,9 @@ into its cores and info folders yourself.
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
-- The picture is 59.9988 a second with the sound of each picture; fast forward, reset and closing
-  the content are the frontend's.
+- The picture is 50 a second, the most the originals show, with the sound of each picture: on a
+  screen of 60 Hz a frontend shows one picture in five twice. Fast forward, reset and closing the
+  content are the frontend's.
 
 ## Download
 

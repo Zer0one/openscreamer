@@ -215,7 +215,7 @@ def check_case(case, args, front, core, fill, allowed, top):
     last = case['frames']
     said, told = [], []
     states = ','.join('%d:%s' % (n, work / ('state-%d' % n)) for n in case['at'])
-    gap = case.get('gap', 180)
+    gap = case.get('gap', 150)
     seen_at = {n: min(n + gap, last) for n in case['at']}
     a, code = run(front, core, work, 'run', case, content, last, ['--save-at', states],
                   {'OS_IMAGE': ','.join('%d:%s' % (m, work / ('image-run-%d' % n)) for n, m in seen_at.items())})
@@ -263,7 +263,7 @@ def check_case(case, args, front, core, fill, allowed, top):
         if d:
             said.append('forget: a picture that is not said to stand is read back: picture or sound differs from %d on' % d)
     if not args.short and not said:
-        back = case.get('back', 150)
+        back = case.get('back', 125)
         far = [0] + [n for n in case['at'] if n + back < last]      # (0: the state from before the first picture)
         c, code = run(front, core, work, 'back', case, content, last, ['--rewind', ','.join('%d:%d' % (n, back) for n in far)])
         passes = sums(c)

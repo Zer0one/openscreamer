@@ -24,7 +24,11 @@
 #include "engine/keys.h"
 #include "host/input.h"
 
-enum { CORE_STEP_US = 16667 };          /* a picture's time: the identity set's fixed clock */
+/* A picture's time: fifty a second.  It is the most the originals show -- each waits for ticks of its
+   clock of 1/100 s before a picture, two in Screamer and Screamer 2 -- and the one rate at which the three
+   go as on a machine of their day: a step of Screamer's race a picture, Rally's step at 1.1 times the
+   clock (at sixty a second it was 1.2).  Decided on 25 December 2026. */
+enum { CORE_STEP_US = 20000 };
 enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18, CORE_SCRIPT = 48 };
 
 /* the Core Options, as numbers (options.c) */

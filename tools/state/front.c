@@ -20,7 +20,7 @@
  *   --fresh   before every load but the first, empty what the core wrote in <save>/openscreamer
  *   --reopen  ... and the whole of it again with the library closed and opened (1)
  *   --stack   everything runs on a thread whose stack is this big and painted: its use is printed
- *   --pace    sleep to 60 pictures a second (without it: as fast as the computer, a fast forward)
+ *   --pace    sleep to the core's pictures a second (without it: as fast as the computer, a fast forward)
  *   --content FILE   what is loaded (without it: nothing, the core's start without content)
  *   --opt "KEY=VALUE,..."       Core Options as the core finds them at the start (else its defaults)
  *   --opt-at "F:KEY=VALUE,..."  ... changed before picture F
