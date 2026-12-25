@@ -5,6 +5,17 @@
  * at least one tick has arrived. Filtering precedes the elapsed-time cap. */
 typedef struct { float step,elapsed; } sr_clock_sample;
 
+/* How many ticks the port waits for before a frame of the race or of the menu.  STARTL waits for
+ * one (0x400a4), and the step is never under 0.02 s: a machine that draws more than fifty
+ * pictures a second runs the original faster than its makers saw it, 1.2 times the clock at
+ * sixty a second and twice at a hundred, where a machine of its day gave 1.1 in the race and
+ * 1 in the menu.  The port waits for two, as Screamer and Screamer 2 do (0x1fc30, 0x4cd24):
+ * fifty frames a second at most, on any screen.  The port's own (25 December 2026).
+ * The first frame after a clock is set waits for one, as it always did: under fifty pictures a
+ * second, where no later frame comes sooner than two ticks after the last, nothing changes. */
+enum { SR_CLOCK_WAIT=2 };
+static inline unsigned sr_clock_wait(int first) { return first?1:SR_CLOCK_WAIT; }
+
 static inline sr_clock_sample sr_race_clock(float previous,unsigned ticks)
 {
     float elapsed=(float)(.01*ticks);

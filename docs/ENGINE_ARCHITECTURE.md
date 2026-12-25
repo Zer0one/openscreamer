@@ -782,7 +782,9 @@ the option the build is the program's, unchanged.
   At fifty a picture is one step of Screamer's race (3,000 pictures of 3,000 measured), and
   Rally's race goes at 1.10 times the clock, as on a machine of its day -- at 59.9988, the rate
   until 25 December 2026, Screamer drew one picture in six without a step and Rally went at
-  1.21. Screamer 2's race, 17.7 frames a second drawn in between, is the same at both. A wait a part made on its way to the picture has moved the clock already
+  1.21. Screamer 2's race, 17.7 frames a second drawn in between, is the same at both. With a window
+  Rally would go faster still on a faster screen, twice at a hundred pictures a second; there the
+  port waits for two ticks, as the other two originals do (`SR_CLOCK_WAIT`). A wait a part made on its way to the picture has moved the clock already
   (`host_wait`): it is taken off the picture's time, and what was waited beyond it is owed -- the
   next calls show the same picture again without asking the engine. The sound is asked for one
   picture's time at every call, 882 frames, counted from the calls so that none is

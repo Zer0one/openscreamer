@@ -259,6 +259,7 @@ typedef struct {
  float sprite_x[7],sprite_y[7],picture_x;
  /* the clock */
  uint64_t menu_ticks;
+ int clock_first; /* no frame yet since menu_ticks was set (sr_clock_wait) */
  float menu_step;
  /* the turn in hand: what its later pieces take from the earlier ones */
  unsigned elapsed_ticks;
@@ -301,8 +302,9 @@ static int sr_menu_turn(sr_menu_state *m)
  uint64_t next_tick;
  if(m->script || m->shot)next_tick=m->menu_ticks+2;
  else{
-  while((next_tick=host_ms()/10)==m->menu_ticks)host_wait(1);
+  while((next_tick=host_ms()/10)<m->menu_ticks+sr_clock_wait(m->clock_first))host_wait(1);
  }
+ m->clock_first=0;
  m->elapsed_ticks=(unsigned)(next_tick-m->menu_ticks);
  m->menu_step=sr_menu_clock_step(m->menu_step,m->elapsed_ticks);
  m->menu_ticks=next_tick;
@@ -1086,7 +1088,7 @@ int sr_menu(void)
  m->last_player=m->battle_player;
  m->sprite_page=m->sprite_selection=-1;
  m->picture_x=120;
- m->menu_ticks=m->script || m->shot?0:host_ms()/10;
+ m->menu_ticks=m->script || m->shot?0:host_ms()/10;m->clock_first=1;
 
  os_flow_steps(sr_menu_step,m);
  return 0;

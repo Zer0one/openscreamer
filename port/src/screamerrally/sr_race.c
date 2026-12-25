@@ -291,6 +291,7 @@ typedef struct {
     /* the race's clocks */
     int timed;
     uint64_t last,race_ticks;
+    int clock_first;                    /* no frame yet since race_ticks was set (sr_clock_wait) */
     double accumulator;
     float replay_target,replay_step,attract_step;
     uint32_t effect_origin;
@@ -580,7 +581,7 @@ static int sr_race_ready(sr_race *r)
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
     r->timed=sr_session_on && !r->shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
-    r->last=host_fine(),r->race_ticks=r->window?host_ms()/10:0;
+    r->last=host_fine(),r->race_ticks=r->window?host_ms()/10:0;r->clock_first=1;
     r->replay_target=sr_race_session.clock;
 
     return SR_GO;
@@ -598,8 +599,9 @@ static int sr_race_turn(sr_race *r)
         uint64_t now=r->race_ticks+4;
         if(r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
         else if(!r->demo_script && !r->capture_headless && r->window){
-            while((now=host_ms()/10)==r->race_ticks)host_wait(1);
+            while((now=host_ms()/10)<r->race_ticks+sr_clock_wait(r->clock_first))host_wait(1);
         }
+        r->clock_first=0;
         uint64_t delta=now-r->race_ticks;
         r->ticks=delta>UINT32_MAX?UINT32_MAX:(unsigned)delta;
         r->race_ticks=now;

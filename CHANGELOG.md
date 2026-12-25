@@ -5,6 +5,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ## Unreleased
 
+### The games
+
+- Screamer Rally keeps its pace on a fast screen. Its race and its menus went faster the more
+  pictures a second the screen showed: 1.21 times the clock at 60 Hz and twice at 100 Hz and
+  above, where the original on a machine of its day goes at 1.10 in the race and at 1 in the
+  menus. They now make fifty frames a second at most, on any screen.
+
 ### Libretro core (in development, not in a release)
 
 - The core plays Screamer, Screamer 2 and Screamer Rally in software. Content is an empty file with
