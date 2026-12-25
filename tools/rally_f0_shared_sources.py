@@ -13,7 +13,7 @@ file_groups={
     'codec and FM device implementation':('common/third_party/dr_mp3.h','common/third_party/dr_wav.h','common/third_party/stb_vorbis.c','common/nuked/opl3.c','common/fmchip.c'),
     'standalone filesystem, content or configuration':('host/port.c','engine/content_profile.h'),
     'audio event, mixing and transport contract':('common/sound.c','common/cdaudio.c','common/music.c'),
-    'input sampling and player bindings':('host/sdl/controls.c','host/sdl/keys.c'),
+    'input sampling and player bindings':('host/controls.c','host/sdl/controls.c','host/sdl/keys.c'),
     'render backend and GPU state contract':('common/glide/glide_metal.m','common/glide/glide_opengl.c','common/glide/render_3dfx.c','common/glide/glide_gpu.c'),
     'geometry, transform and resource contract':('common/scene.c','common/scene.h','common/unr.c','common/mesh.c','common/mesh.h'),
     'pixel and reflection contract':('engine/render_format.h','common/reflection_uv.h','common/series/shadow.h'),

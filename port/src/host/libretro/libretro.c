@@ -128,6 +128,8 @@ void retro_set_environment(retro_environment_t env)
     env(RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME, &no_game);
     struct retro_log_callback logging;
     if (env(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &logging)) c->logger = logging.log;
+    struct retro_rumble_interface motors;
+    if (env(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &motors)) c->rumble = motors.set_rumble_state;
 }
 
 void retro_set_video_refresh(retro_video_refresh_t cb)           { core_get()->video = cb; }
@@ -258,6 +260,7 @@ void retro_unload_game(void)
 {
     core *c = core_get();
     session_close();
+    core_rumble_off();
     stats(c);
     core_empty(c);
 }

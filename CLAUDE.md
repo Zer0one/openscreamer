@@ -173,7 +173,8 @@ port/src/common/maths.h   sin, cos, pow ... of the program's own, in place of <m
 port/src/host/host.h controls.h frame.h  window, picture, events, keys held; the car's controls; a race picture's turn: no SDL
 port/src/host/clock.h sound.h log.h thread.h   the one clock (fixed with OS_CLOCK), the sound device, OS_HOSTLOG, the filler's second thread: no SDL
 port/src/host/message.h  what the code prints (printf, fprintf(stderr ...)) goes to the host: the terminal, or a frontend's log
-port/src/host/sdl/   window.c keys.c controls.c clock.c sound.c thread.c: SDL's answer to them (controls.c: keys, CONTROLS.CFG, controllers)
+port/src/host/controls.c  the controls' rules, for every host: CONTROLS.CFG, the CONTROLS page, the controller's layout, which button is which menu key, the two players; a host only says what is held (input.h)
+port/src/host/sdl/   window.c keys.c controls.c clock.c sound.c thread.c: SDL's answer to them (controls.c: its game controllers)
 port/src/host/libretro/  the Libretro core's answer to them, and the API (libretro.c): a trial, cmake -DOS_LIBRETRO=ON, no SDL
 port/src/engine/options.h  the switches of a run, a table filled from the environment at the start (getenv / setenv in the code)
 port/src/engine/keys.h    the keys and events the games know (OS_KEY_, os_event)

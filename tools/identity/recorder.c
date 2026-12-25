@@ -344,6 +344,7 @@ static SDL_GameController *my_GameControllerOpen(int i) { return i >= 0 && i < n
 static void my_GameControllerClose(SDL_GameController *c) { (void)c; }
 static SDL_Joystick *my_GameControllerGetJoystick(SDL_GameController *c) { return (SDL_Joystick *)c; }
 static SDL_JoystickID my_JoystickInstanceID(SDL_Joystick *j) { return pad_of(j); }
+static SDL_GameController *my_GameControllerFromInstanceID(SDL_JoystickID id) { return my_GameControllerOpen(id); }
 static void my_GameControllerUpdate(void) { script_run(); }
 static Sint16 my_GameControllerGetAxis(SDL_GameController *c, SDL_GameControllerAxis a) { return a < 0 || !c ? 0 : pad_axis[pad_of(c)][a]; }
 static Uint8 my_GameControllerGetButton(SDL_GameController *c, SDL_GameControllerButton b) { return b < 0 || !c ? 0 : pad_button[pad_of(c)][b]; }
@@ -430,5 +431,6 @@ SWAP(my_JoystickGetDeviceGUID, SDL_JoystickGetDeviceGUID);
 SWAP(my_JoystickGetDeviceInstanceID, SDL_JoystickGetDeviceInstanceID); SWAP(my_IsGameController, SDL_IsGameController);
 SWAP(my_GameControllerOpen, SDL_GameControllerOpen); SWAP(my_GameControllerClose, SDL_GameControllerClose);
 SWAP(my_GameControllerGetJoystick, SDL_GameControllerGetJoystick); SWAP(my_JoystickInstanceID, SDL_JoystickInstanceID);
+SWAP(my_GameControllerFromInstanceID, SDL_GameControllerFromInstanceID);
 SWAP(my_GameControllerUpdate, SDL_GameControllerUpdate); SWAP(my_GameControllerGetAxis, SDL_GameControllerGetAxis);
 SWAP(my_GameControllerGetButton, SDL_GameControllerGetButton); SWAP(my_GameControllerRumble, SDL_GameControllerRumble);

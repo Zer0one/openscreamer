@@ -477,6 +477,16 @@ unload. Two things a second start showed:
   when it is closed, and its data stay with it. Rally's table of easing curves was the only one; it is
   a plain static now. The sources must have none.
 
+**The controls' rules are the program's** (the same day). `host/controls.c` answers `host/controls.h`
+for every host: the keys of CONTROLS.CFG and of `openscreamer.cfg`, Rally's DOS joystick bindings, the
+port's controller layout, the choices of the CONTROLS page, which button is which key in a menu, who
+has which controller. A host answers `host/input.h` -- is this key held, this button, where is this
+axis, which controllers are there -- and tells it what happened to a controller, getting back the keys
+that go down or come up with it. A key is its place (`OS_KEY_`), an input one of `OS_PAD_`, a
+controller a number it keeps while it is connected. The two versions of the SDL host were given the
+same 120,000 random steps of keyboards, controllers coming and going, files and calls: every answer
+the same.
+
 A folder that holds another of the three games than the one asked for (`-game 1 -data screamer2`) is
 said as such, not as a list of files missing. A window that nothing can be drawn in is an error too,
 told with its cause and the other backend's name, where the game ended without a word or, in the
@@ -752,7 +762,7 @@ builds the engines with this host in place of `host/sdl/`, as one shared library
 | `window.c` | `host/host.h`: the picture handed over, the events and the keys held; no window |
 | `clock.c` | The four `host_real_` calls; the program itself runs on the fixed clock |
 | `sound.c` | `host/sound.h`: the frontend's device is always there, the adapter pulls |
-| `controls.c` | `host/controls.h`: the default keys and the RetroPad in the port's layout |
+| `controls.c` | `host/input.h`: the RetroPads, their motors and the keys' names; the rules are `host/controls.c`, the program's |
 | `thread.c` | `host/thread.h` by POSIX threads |
 | `core.h` | The one block that holds everything of the adapter's that changes |
 | `libretro.h` | The API's header, copied from libretro-common (MIT, its own notice) |
@@ -771,9 +781,12 @@ builds the engines with this host in place of `host/sdl/`, as one shared library
   counter kept on purpose as a plain static shows the restore reaching the adapter: put back six
   times in a run from the menu through two races.
 - **What stage C0 is not.** Screamer alone is offered (the other two by a check's switch), it is
-  started without content from a folder of the frontend's System directory, with the default keys
-  and controller layout; no Core Options, no save states, no rumble, no 3Dfx editions. Not for
-  release.
+  started without content from a folder of the frontend's System directory; no Core Options, no save
+  states, no 3Dfx editions. Not for release.
+- **The controllers.** A frontend does not say whether anybody holds one: a port counts as connected
+  from the first time something is pressed on it, with the ports before it, so that port 1 is always
+  the first player's. A motor goes on until the frontend is told otherwise: the core stops it when
+  the game has said nothing for a second, and when the game is unloaded.
 
 What the trial measured, and what it showed the contract and the host layer still lack for a
 core, is in [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), section 8.

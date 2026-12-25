@@ -20,6 +20,10 @@ static Uint8 keys[SDL_NUM_SCANCODES];
 const Uint8 *test_keyboard(int *n){if(n)*n=SDL_NUM_SCANCODES;return keys;}
 FILE *os_config_open(const char *s){(void)s;return fopen(getenv("RALLY_TEST_BINDINGS"),"rb");}
 int os_game(void){return OS_GAME_RALLY;}
+FILE *os_game_config_open(int game,const char *s){(void)game;return os_config_open(s);}
+int os_both_games(void){return 0;}
+const char *os_home_dir(void){return "/nonexistent";}
+void cfg_key_names(int game,char key[6][40]){(void)game;memset(key,0,6*sizeof *key);}
 static player_input players[2];
 void start(void){memset(players,0,sizeof players);controls_init(NULL);}
 void read_player(int player,controls_state *out){controls_read(player,&players[player],out);}
@@ -79,7 +83,7 @@ def main():
         dylib=directory/'bindings.dylib'
         flags=shlex.split(subprocess.check_output(['sdl2-config','--cflags','--libs'],text=True))
         subprocess.run(['cc','-shared','-O2','-DOS_PORT_IMPL','-DSDL_GetKeyboardState=test_keyboard','-Iport/src',
-                        'port/src/host/sdl/controls.c','port/src/host/sdl/keys.c',str(source),*flags,'-o',str(dylib)],check=True)
+                        'port/src/host/controls.c','port/src/host/control_choice.c','port/src/host/sdl/controls.c','port/src/host/sdl/keys.c',str(source),*flags,'-o',str(dylib)],check=True)
         native=C.CDLL(str(dylib))
         os.environ['RALLY_TEST_BINDINGS']=str(directory/'CONTROLS.CFG')
         cases={'installed':bindings}

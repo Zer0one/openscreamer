@@ -304,11 +304,6 @@ int host_gui_held(void)
     return (SDL_GetModState() & KMOD_GUI) != 0;
 }
 
-int host_key_held(int place)
-{
-    return SDL_GetKeyboardState(NULL)[sdl_place_of(place)] != 0;
-}
-
 void host_mouse_capture(int on)
 {
     SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);

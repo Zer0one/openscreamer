@@ -117,6 +117,14 @@ void core_key(int down, int key, int gui)
     if (key <= 0 || key >= CORE_KEYS) return;
     e.repeat = down && c->held[key];
     c->held[key] = (unsigned char)down;
+    if (down) controls_key_made(key, host_event_time());
+    core_event(&e);
+}
+
+void core_made_key(int down, int key)
+{
+    const os_event e = { .type = down ? OS_EVENT_KEY_DOWN : OS_EVENT_KEY_UP, .key = key, .place = key };
+    if (down) controls_key_made(key, host_event_time());
     core_event(&e);
 }
 
@@ -147,11 +155,7 @@ int host_poll_all(os_event *e) { return next_event(e); }
 void host_idle(void)           { }
 int host_closing(void)         { return 0; }
 
-void host_post_key(int key)
-{
-    const os_event e = { .type = OS_EVENT_KEY_DOWN, .key = key, .place = key };
-    core_event(&e);
-}
+void host_post_key(int key) { core_made_key(1, key); }
 
 void host_post_click(int x, int y)
 {

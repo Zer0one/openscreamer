@@ -411,9 +411,9 @@ core takes it off, as a screen that holds each picture for its turn does.
    start answers, and has an end". Each game loaded and unloaded twenty times in one process, from its
    menu and from a race, the library closed and opened again half way: every load gives the same
    pictures and sound, no thread and no block of the core's is left, and the library is unloaded when
-   it is closed. After a game is unloaded 76 to 137 MB of the process stay until the library is
-   closed (its own 54 MB of data, and what the C library keeps for a next asking) and 25 to 84 MB
-   after; neither grows from load to load. A missing folder, a missing or damaged file and another
+   it is closed. After a game is unloaded 76 to 144 MB of the process stay until the library is
+   closed (its own 54 MB of data, and what the C library keeps for a next asking) and 38 to 90 MB
+   after; they grow by some megabytes over the first few loads and then stay, over twenty. A missing folder, a missing or damaged file and another
    game's folder are told in the frontend's log and answered as a load that failed; the next good
    load is as the first. The words of these messages still speak of the program's arguments (`-data`):
    with the choice of the content files (C1) they get the core's own.*
@@ -431,7 +431,10 @@ core takes it off, as a screen that holds each picture for its turn does.
 5. **The controls' rules are in the SDL host.** `host/sdl/controls.c` has the reading of SDL's
    devices together with what is not SDL's: CONTROLS.CFG and the DOS bindings, the port's
    controller layout, which button is which key in a menu. The Libretro host repeats the layout
-   with the defaults only. The rules belong in a file of the host layer that both hosts call.
+   with the defaults only. The rules belong in a file of the host layer that both hosts call. *Done
+   since (25 December 2026): `host/controls.c`. The core has with it what the program has: CONTROLS.CFG,
+   `openscreamer.cfg`'s keys, the CONTROLS page's file, the second player, the rumble. The same races
+   driven by keys and by a RetroPad give the same pictures in the three games.*
 6. **The host's loop is written twice.** Which engine has the game in hand, the change from the
    launcher to a game, `OS_RESTART`: `host/sdl/main.c` and `libretro.c` each have them. *Done since
    (25 December 2026): the loop is `host/session.h`, a picture a call; what each host keeps is its clock,
@@ -441,7 +444,7 @@ core takes it off, as a screen that holds each picture for its turn does.
    the code prints goes to the host, `host/message.h`, and the core gives it to the frontend's log a
    line at a time.*
 8. **Is a controller there?** The program asks, and shows or hides choices by the answer. A
-   RetroPad is always there; the trial answers yes once a button was pressed.
+   RetroPad is always there; the core answers yes once something was pressed on it.
 9. **The draws by lot follow the clock.** `host_chance` is the clock plus a seed; the trial takes
    the seed from the time of day unless `OS_SEED` gives one. Network play and repeatable runs want
    it told at the start.

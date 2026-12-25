@@ -6,6 +6,8 @@
  * numbering: a place is named by the key an American keyboard has there.
  */
 
+#include "host/host.h"
+#include "host/input.h"
 #include "host/sdl/keys.h"
 
 static const struct { int key; SDL_Keycode sdl; SDL_Scancode place; } g_keys[] = {
@@ -71,7 +73,29 @@ SDL_Scancode sdl_place_of(int place)
 {
     for (int i = 0; i < KEYS; i++) if (g_keys[i].key == place) return g_keys[i].place;
     for (int i = 0; i < RUNS; i++) if (place >= g_runs[i].key && place < g_runs[i].key + g_runs[i].count) return (SDL_Scancode)((int)g_runs[i].place + (place - g_runs[i].key));
-    return SDL_SCANCODE_UNKNOWN;
+    return place >= OS_KEY_HOST && place < OS_KEY_HOST + SDL_NUM_SCANCODES ? (SDL_Scancode)(place - OS_KEY_HOST) : SDL_SCANCODE_UNKNOWN;
+}
+
+/* ---- the keyboard, for the rules of host/controls.c (host/input.h) ---- */
+
+int host_key_held(int place)
+{
+    return SDL_GetKeyboardState(NULL)[sdl_place_of(place)] != 0;
+}
+
+int host_key_named(const char *name)
+{
+    const SDL_Scancode at = SDL_GetScancodeFromName(name);
+    const int place = os_place_of(at);
+    return place == OS_KEY_OTHER ? OS_KEY_HOST + (int)at : place;
+}
+
+const char *host_key_name(int place) { return SDL_GetScancodeName(sdl_place_of(place)); }
+
+int host_key_print(int place)
+{
+    const SDL_Keycode key = SDL_GetKeyFromScancode(sdl_place_of(place));
+    return key > 0 && key < 256 ? key : 0;
 }
 
 void os_event_of(const SDL_Event *from, os_event *to)

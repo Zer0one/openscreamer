@@ -18,12 +18,10 @@
 
 #include "libretro.h"
 #include "engine/keys.h"
+#include "host/input.h"
 
 enum { CORE_STEP_US = 16667 };          /* a picture's time: the identity set's fixed clock */
 enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 14, CORE_SCRIPT = 48 };
-/* a controller's switches, in the port's own layout (host/sdl/controls.c) */
-enum { PAD_ACCEL, PAD_BRAKE, PAD_LEFT, PAD_RIGHT, PAD_UP, PAD_DOWN, PAD_GEAR_UP, PAD_GEAR_DOWN,
-       PAD_START, PAD_BACK, PAD_VIEW, PAD_MAP, PAD_OK, PAD_NO, PAD_BUTTONS };
 
 typedef struct {
     /* the frontend */
@@ -33,6 +31,7 @@ typedef struct {
     retro_input_poll_t          poll;
     retro_input_state_t         input;
     retro_log_printf_t          logger;
+    retro_set_rumble_state_t    rumble;
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
     char              *argv[CORE_ARGS];
@@ -57,13 +56,12 @@ typedef struct {
     int                f5_game;
     struct { int at, key, hold; } script[CORE_SCRIPT];   /* OS_CORE_KEYS */
     int                scripted;
-    /* controllers */
-    int                pad_seen[CORE_PADS];          /* something was ever pressed on it */
-    unsigned char      pad[CORE_PADS][PAD_BUTTONS], pad_was[PAD_BUTTONS];
-    int                pad_key[PAD_BUTTONS];         /* the key a button went down as */
-    int                stick[CORE_PADS], gas[CORE_PADS], stop[CORE_PADS];   /* raw, +-32767 */
-    int                stick_was[2], stick_key[2];
-    int                menu, start_key, back_key, players;
+    /* controllers, as host/input.h names what is on them */
+    int                pads;                         /* so many ports count as connected (controls.c) */
+    unsigned char      button[CORE_PADS][OS_PAD_LT];
+    int                axis[CORE_PADS][OS_AXES];
+    int                motor[2];                     /* the first one's two motors, as the frontend was told last */
+    uint64_t           rumbled;                      /* the call it was told at */
     /* measures, logged when the game is unloaded */
     uint64_t           frame_ns_sum, frame_ns_max, frame_calls;
     uint64_t           slow[4];         /* calls of frame over 4, 8, 16.7 and 33 ms */
@@ -73,7 +71,9 @@ typedef struct {
 core *core_get(void);
 void  core_log(enum retro_log_level level, const char *format, ...);
 void  core_event(const os_event *e);                 /* one more for host_poll */
-void  core_key(int down, int key, int gui);          /* a key, from the keyboard or made of a button */
+void  core_key(int down, int key, int gui);          /* a key of the keyboard */
+void  core_made_key(int down, int key);              /* one made of a controller's button: it happens, and is not held */
 void  core_pads(void);                               /* the controllers as they are now, and the keys their buttons make */
+void  core_rumble_off(void);
 
 #endif

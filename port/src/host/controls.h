@@ -1,6 +1,7 @@
 /*
  * controls.h - what the player's hands are doing: the six controls of a race.  Keys are the
- * engines' (engine/keys.h); host/sdl/controls.c answers it.
+ * engines' (engine/keys.h); host/controls.c answers it, for every host, from the keys and the
+ * controllers a host tells it of (host/input.h).
  *
  * The game (0x24d40) fills six words once a frame, each 0..0x3ff -- accelerate,
  * brake, left, right, gear up, gear down (0x1987c..0x19890) -- from six

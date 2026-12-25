@@ -14,7 +14,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | --- | --- |
 | `cdaudio.c` | `common/cdaudio.c` |
 | `content_profile.h` | `engine/content_profile.h` |
-| `controls.c` | `host/sdl/controls.c` |
+| `controls.c` | `host/controls.c`, the rules; `host/sdl/controls.c`, SDL's controllers (until 25 December 2026 all in the second) |
 | `controls.h` | `host/controls.h` (until stage A3 `host/sdl/controls.h`) |
 | `drive.c` | `screamer/s1_sim_drive.c` |
 | `drive.h` | `screamer/s1_sim_drive.h` |
