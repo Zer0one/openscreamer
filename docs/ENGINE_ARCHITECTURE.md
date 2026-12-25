@@ -459,10 +459,28 @@ told, the part is left as `os_go` leaves one, and `frame` answers `OS_FRAME_END`
 host then stops the game as any other, so nothing is left to be done at the program's end and
 the last two `atexit` are gone. What a player must be told goes through one service of the host,
 `host_error`: on the terminal as before, and on Windows, where a program started from its icon
-has no terminal, in a box; until now only two of these messages had one. `exit` is left in three
-kinds of places: in `os_init`, before there is a game (the command line, no game found, no
-memory); in `os_state_save`, the same; and in `os_fail` itself for a check that runs a piece of
-the program without the bridge.
+has no terminal, in a box; until now only two of these messages had one. `exit` is left in one
+place: in `os_fail` itself, for a check that runs a piece of the program without the bridge.
+
+**The start answers, and has an end** (25 December 2026, B4). `os_init` returns whether there is a
+game to run; what cannot be is told by `host_error` and leaves nothing behind. `session_open` and
+`session_close` (`host/session.h`) are the program's start and end for every host: the end stops the
+engine wherever it stands, ends the filler's thread, closes the window, puts the program's data back
+as they were saved and gives back everything the start took -- the options with every value they had,
+what `os_keep_calloc` handed out, the containers, the copy of the data. Then `session_open` may come
+again in the same process and begins as if for the first time. The core does so at every load and
+unload. Two things a second start showed:
+
+- the copy of the program's data (54 MB on macOS) is asked of the system, not of `malloc`, which keeps
+  blocks of that size for itself after they are freed;
+- a shared library that has a variable of a thread's own (`_Thread_local`) is never let go by macOS
+  when it is closed, and its data stay with it. Rally's table of easing curves was the only one; it is
+  a plain static now. The sources must have none.
+
+A folder that holds another of the three games than the one asked for (`-game 1 -data screamer2`) is
+said as such, not as a list of files missing. A window that nothing can be drawn in is an error too,
+told with its cause and the other backend's name, where the game ended without a word or, in the
+launcher and Screamer's menu, went on unseen; a test that asks for no screen keeps its window.
 
 **What these steps cost, and where a routine begins** (15 to 25 alternated runs of a race a game on
 a quiet machine, programs in a new order each round). The two tables: nothing that can be

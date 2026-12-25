@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 void host_log_open(const char *path);    /* before the program's first part */
+void host_log_close(void);               /* the program's end */
 void host_log_picture(const uint32_t *pixels, int width, int height);   /* handed over ... */
 void host_log_shown(void);                                             /* ... and shown */
 void host_log_sound(const int16_t *frames, int count);                 /* stereo, as the device gets them */

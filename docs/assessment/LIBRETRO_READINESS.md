@@ -407,10 +407,20 @@ core takes it off, as a screen that holds each picture for its turn does.
    took: the kept block, the saved state of 56 MB, what `os_keep_calloc` handed out. On macOS
    closing the library does not unload it, so a second opening finds the program started; where
    it is unloaded, the memory is lost each time. This is the roadmap's B4, and a core needs all of
-   it: errors returned, and an end.
+   it: errors returned, and an end. *Done since (25 December 2026): ENGINE_ARCHITECTURE 3.3, "The
+   start answers, and has an end". Each game loaded and unloaded twenty times in one process, from its
+   menu and from a race, the library closed and opened again half way: every load gives the same
+   pictures and sound, no thread and no block of the core's is left, and the library is unloaded when
+   it is closed. After a game is unloaded 76 to 137 MB of the process stay until the library is
+   closed (its own 54 MB of data, and what the C library keeps for a next asking) and 25 to 84 MB
+   after; neither grows from load to load. A missing folder, a missing or damaged file and another
+   game's folder are told in the frontend's log and answered as a load that failed; the next good
+   load is as the first. The words of these messages still speak of the program's arguments (`-data`):
+   with the choice of the content files (C1) they get the core's own.*
 2. **A second game is not a first one.** What the program keeps across its parts also outlives a
    game unloaded and loaded again: the intro is not shown the second time. From there on every
-   load is the same as every other. A core's load should be the program's start each time.
+   load is the same as every other. A core's load should be the program's start each time. *Done
+   since, with 1: every load begins with the intro.*
 3. **The restore between parts covers the host.** In one image the adapter's data are the
    program's data (ENGINE_ARCHITECTURE 3.8). It holds with one kept block; it ends with A6, when a
    game's state is an instance and nothing is put back.

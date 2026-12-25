@@ -12,7 +12,7 @@
  *                       then the engine started
  *   retro_run           one picture's worth: the keys and controllers read, the engine's frame,
  *                       the picture and that picture's sound handed to the frontend
- *   retro_unload_game   the engine stopped
+ *   retro_unload_game   the engine stopped, and the program ended: nothing of it stays
  *
  * TIME.  The program runs on its fixed clock (host/clock.h), which a call of retro_run moves by
  * exactly one picture's time, CORE_STEP_US -- as a screen that holds each picture for its turn
@@ -31,10 +31,10 @@
  */
 
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 
 #include "core.h"
@@ -69,6 +69,13 @@ void core_log(enum retro_log_level level, const char *format, ...)
     va_end(ap);
     if (c->logger) c->logger(level, "[OpenScreamer] %s", text);
     else fprintf(stderr, "[OpenScreamer] %s", text);
+}
+
+/* the adapter as it was before a game: what the frontend gave stays, all else is nothing */
+static void core_empty(core *c)
+{
+    (free)(c->rgb);
+    memset((char *)c + offsetof(core, data), 0, sizeof *c - offsetof(core, data));
 }
 
 static uint64_t now_ns(void)
@@ -133,20 +140,14 @@ void retro_init(void)   { core_get(); }
 
 void retro_deinit(void)
 {
-    core *c = core_get();
-    (free)(c->rgb);
-    c->rgb = NULL;
+    if (g_core) core_empty(g_core);
+    (free)(g_core);
+    g_core = NULL;
 }
 
 void retro_set_controller_port_device(unsigned port, unsigned device) { (void)port; (void)device; }
 
 /* ---- the game ---- */
-
-static int is_dir(const char *path)
-{
-    struct stat st;
-    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
-}
 
 /* OS_CORE_KEYS: the names are the keys a menu and a race are led with */
 static int script_key(const char *name)
@@ -178,10 +179,13 @@ static void script_play(core *c)
     }
 }
 
+/* EVERY LOAD IS A START, AND EVERY UNLOAD AN END (host/session.h): what one game left in the
+   process is nothing to the next, and a game loaded twice begins twice the same way. */
 bool retro_load_game(const struct retro_game_info *info)
 {
     core *c = core_get();
     (void)info;
+    core_empty(c);
     enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
     if (!c->env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
         core_log(RETRO_LOG_ERROR, "the frontend has no 32-bit picture\n");
@@ -197,43 +201,31 @@ bool retro_load_game(const struct retro_game_info *info)
     const char *system = NULL, *save = NULL;
     c->env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system);
     c->env(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save);
-    if (!c->started) {
-        if (!system || !save) { core_log(RETRO_LOG_ERROR, "the frontend names no System or Save directory\n"); return false; }
-        static const char *const folder[] = { "screamer", "screamer2", "screamerrally" };
-        const char *which = (getenv)("OS_CORE_GAME");
-        const int number = which && (which[0] == '2' || which[0] == '3') ? which[0] - '0' : OS_GAME_SCREAMER;
-        c->number[0] = (char)('0' + number);
-        snprintf(c->data, sizeof c->data, "%s/openscreamer/%s", system, folder[number - 1]);
-        snprintf(c->home, sizeof c->home, "%s/openscreamer", save);
-        if (!is_dir(c->data)) {             /* (os_init would end the process: host/port.c) */
-            core_log(RETRO_LOG_ERROR, "no game at \"%s\": the game's own folder belongs there\n", c->data);
-            return false;
-        }
-        static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game";
-        char *argv[] = { name, data, c->data, home, c->home, game, c->number };
-        int argc = 7;
-        memcpy(c->argv, argv, sizeof argv);
-        /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
-           (engine/engine.h): a check's race.  Without it the game's first screen. */
-        const char *start = (getenv)("OS_CORE_START");
-        if (start) {
-            snprintf(c->start, sizeof c->start, "%s", start);
-            for (char *word = strtok(c->start, " "); word && argc < CORE_ARGS; word = strtok(NULL, " ")) c->argv[argc++] = word;
-        }
-        script_read(c, (getenv)("OS_CORE_KEYS"));
-        if (!session_open(argc, c->argv)) return false;
-        c->started = 1;
-        core_log(RETRO_LOG_INFO, "OpenScreamer %s, Libretro core at stage C0 (a trial); data \"%s\", home \"%s\"\n", OS_VERSION, c->data, c->home);
+    if (!system || !save) { core_log(RETRO_LOG_ERROR, "the frontend names no System or Save directory\n"); return false; }
+    static const char *const folder[] = { "screamer", "screamer2", "screamerrally" };
+    const char *which = (getenv)("OS_CORE_GAME");
+    const int number = which && (which[0] == '2' || which[0] == '3') ? which[0] - '0' : OS_GAME_SCREAMER;
+    c->number[0] = (char)('0' + number);
+    snprintf(c->data, sizeof c->data, "%s/openscreamer/%s", system, folder[number - 1]);
+    snprintf(c->home, sizeof c->home, "%s/openscreamer", save);
+    static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game";
+    char *argv[] = { name, data, c->data, home, c->home, game, c->number };
+    int argc = 7;
+    memcpy(c->argv, argv, sizeof argv);
+    /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
+       (engine/engine.h): a check's race.  Without it the game's first screen. */
+    const char *start = (getenv)("OS_CORE_START");
+    if (start) {
+        snprintf(c->start, sizeof c->start, "%s", start);
+        for (char *word = strtok(c->start, " "); word && argc < CORE_ARGS; word = strtok(NULL, " ")) c->argv[argc++] = word;
     }
-    /* every game from the same beginning: the clock, the sound's count, the measures */
-    host_clock_again();
-    c->put = 0; c->ahead_us = 0; c->first = c->count = 0;
-    c->runs = c->sound_done = c->frames_asked = c->frames_skipped = 0;
-    c->frame_ns_sum = c->frame_ns_max = c->frame_calls = c->resets = 0;
-    memset(c->slow, 0, sizeof c->slow);
-    memset(c->held, 0, sizeof c->held);
+    script_read(c, (getenv)("OS_CORE_KEYS"));
     g_plain = 0;
-    return c->on = session_start();
+    if (!session_open(argc, c->argv)) return false;
+    core_log(RETRO_LOG_INFO, "OpenScreamer %s, Libretro core at stage C0 (a trial); data \"%s\", home \"%s\"\n", OS_VERSION, c->data, c->home);
+    c->on = session_start();
+    if (!c->on) session_close();
+    return c->on;
 }
 
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t count)
@@ -265,9 +257,9 @@ static void stats(core *c)
 void retro_unload_game(void)
 {
     core *c = core_get();
-    if (c->started) session_stop();
-    c->on = 0;
+    session_close();
     stats(c);
+    core_empty(c);
 }
 
 void retro_reset(void)

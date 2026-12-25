@@ -16,6 +16,7 @@
 #ifdef __APPLE__
 #include <mach-o/getsect.h>
 #include <mach-o/dyld.h>
+#include <sys/mman.h>
 extern const struct mach_header_64 __dso_handle;
 #endif
 #ifdef _WIN32
@@ -50,6 +51,8 @@ typedef struct block { struct block *prev, *next; size_t size; uint64_t magic; }
 #define PACKS 6          /* containers kept in memory at once */
 
 /* everything that must outlive os_state_restore() lives in this one block */
+typedef struct kept { struct kept *next; void *memory; } kept;     /* what os_keep_calloc gave */
+
 typedef struct {
     char   data[768], home[768];
     int    dev, argc, has_next, next_argc;
@@ -57,6 +60,7 @@ typedef struct {
     char   next_store[3][768];
     char  *next_argv[4];
     block *blocks;
+    kept  *kept;
 #ifdef __APPLE__
     /* Only this image's game state; never dyld bindings or another library. */
     struct { unsigned char *at, *copy; size_t len; } sections[3];
@@ -642,21 +646,29 @@ static void options_from_environment(void)
 /* an option, asked now: of the table, or of the environment by a part that runs without os_init */
 const char *os_option_now(const char *name) { return K ? os_option(name) : getenv(name); }
 
-void os_init(int argc, char **argv)
+/* the start cannot go on: `text` (NULL: it was told already), and what it had begun given back */
+static int init_failed(const char *text)
+{
+    if (text) host_error(text, NULL);
+    os_end();
+    return OS_INIT_FAILED;
+}
+
+int os_init(int argc, char **argv)
 {
 #ifdef _WIN32
     win_attach();
 #endif
     for (int i = 1; i < argc; i++)
-        if (!strcmp(argv[i], "--version")) { printf("OpenScreamer %s\n", OS_VERSION); exit(0); }
+        if (!strcmp(argv[i], "--version")) { printf("OpenScreamer %s\n", OS_VERSION); return OS_INIT_ANSWERED; }
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h") || !strcmp(argv[i], "-help")) {
             const char *me = strrchr(argv[0], '/');
             os_help(me ? me + 1 : argv[0]);
-            exit(0);
+            return OS_INIT_ANSWERED;
         }
     K = calloc(1, sizeof *K);
-    if (!K) exit(1);
+    if (!K) return init_failed("openscreamer: no memory\n");
     options_from_environment();
     const char *data = os_option("OPENSCREAMER_DATA"), *home = os_option("OPENSCREAMER_HOME");
     int game = os_option("OPENSCREAMER_GAME") ? atoi(os_option("OPENSCREAMER_GAME")) : 0;    /* 0: whichever is found */
@@ -668,18 +680,18 @@ void os_init(int argc, char **argv)
         else if (!strcmp(argv[i], "-home") && i + 1 < argc) home = argv[++i];
         else if (!strcmp(argv[i], "-colors") && i + 1 < argc) {
             const char *v = argv[++i];
-            if (strcmp(v, "256") && strcmp(v, "65k")) { fprintf(stderr, "-colors needs 256 or 65k\n"); exit(1); }
+            if (strcmp(v, "256") && strcmp(v, "65k")) return init_failed("-colors needs 256 or 65k\n");
             K->colors = !strcmp(v, "65k");
         }
         else if (!strcmp(argv[i], "-backend") && i + 1 < argc) {
             const char *v=argv[++i];
             int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:-1;
-            if(!os_gpu_backend_available(b)) { fprintf(stderr,"-backend needs an available metal or opengl backend\n");exit(1); }
+            if(!os_gpu_backend_available(b)) return init_failed("-backend needs an available metal or opengl backend\n");
             K->backend=b;K->backend_cli=1;
         }
         else if (!strcmp(argv[i], "-renderer") && i + 1 < argc) {
             const char *v = argv[++i];
-            if (strcmp(v, "software") && strcmp(v, "3dfx")) { fprintf(stderr, "-renderer needs software or 3dfx\n"); exit(1); }
+            if (strcmp(v, "software") && strcmp(v, "3dfx")) return init_failed("-renderer needs software or 3dfx\n");
             K->renderer = !strcmp(v, "3dfx");
             if (K->renderer) K->colors = 1;
         }
@@ -709,7 +721,15 @@ void os_init(int argc, char **argv)
     if (game < 1 || game > OS_GAME_RALLY) game = 0;
     if (data) {
         snprintf(K->data, sizeof K->data, "%s", data);
-        if (!game) game = which_game(K->data);
+        const int holds = which_game(K->data);
+        if (!game) game = holds;
+        else if (holds && holds != game) {          /* another of the three is in that folder: said as it is, not as a list of files missing */
+            char text[1200];
+            snprintf(text, sizeof text, "openscreamer: \"%s\" holds %s, not %s.\n"
+                     "Leave -game out to play what the folder holds, or say where %s is with -data DIR.\n",
+                     K->data, os_content_name(holds), os_content_name(game), os_content_name(game));
+            return init_failed(text);
+        }
     } else {
         /* a copy of the game first, then files already unpacked; Screamer 2's are
            the same places with a 2 at the end of the name */
@@ -784,13 +804,12 @@ void os_init(int argc, char **argv)
                  "GFX folders), or put it next to the program as \"screamer\".\n", K->data);
         host_error(text, "The game was not found.\n\nOpenScreamer needs a copy of the original Screamer: put the game's folder "
                          "(the one that holds DATA and GFX) next to the program, named \"screamer\".");
-        exit(1);
+        return init_failed(NULL);
     }
     if (K->renderer) K->colors = 1;
-    if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY))) {
-        fprintf(stderr, "3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n"); exit(1);
-    }
-    if (!game_check()) exit(1);
+    if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY)))
+        return init_failed("3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n");
+    return game_check() ? OS_INIT_READY : init_failed(NULL);
 }
 
 int os_backend(void) { return K ? K->backend : OS_BACKEND_DEFAULT; }
@@ -932,10 +951,27 @@ void *os_malloc(size_t n)
 }
 
 /* memory that outlives the parts (what an os_slot points at): the C library's own, which
-   os_state_restore() does not free */
+   os_state_restore() does not free.  It is noted, for os_end */
 void *os_keep_calloc(size_t n, size_t each)
 {
-    return calloc(n, each);
+    void *p = calloc(n, each);
+    if (!p || !K) return p;
+    kept *note = malloc(sizeof *note);
+    if (!note) { free(p); return NULL; }
+    note->memory = p; note->next = K->kept; K->kept = note;
+    return p;
+}
+
+void os_keep_free(void *p)
+{
+    for (kept **at = K ? &K->kept : NULL; p && at && *at; at = &(*at)->next)
+        if ((*at)->memory == p) {
+            kept *note = *at;
+            *at = note->next;
+            free(note);
+            break;
+        }
+    free(p);
 }
 
 void *os_calloc(size_t n, size_t each)
@@ -993,7 +1029,7 @@ static void state_copy(void *to, const void *from, size_t bytes)
 #define state_copy memcpy
 #endif
 
-void os_state_save(void)
+int os_state_save(void)
 {
     keep *k = K;
 #ifdef __APPLE__
@@ -1005,16 +1041,21 @@ void os_state_save(void)
         unsigned char *at = getsectiondata(&__dso_handle, "__DATA", names[i], &len);
         k->sections[i].at = at;
         k->sections[i].len = len;
-        k->sections[i].copy = len ? malloc(len) : NULL;
+        /* (54 MB, from the system and not from malloc: malloc keeps blocks this big for itself when they are freed) */
+        void *copy = len ? mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0) : NULL;
+        k->sections[i].copy = copy == MAP_FAILED ? NULL : copy;
         if (len && (!at || !k->sections[i].copy)) {
-            fprintf(stderr, "openscreamer: cannot save initial game state (%s)\n", names[i]);
-            exit(1);
+            char text[100];
+            snprintf(text, sizeof text, "openscreamer: cannot save initial game state (%s)\n", names[i]);
+            host_error(text, NULL);
+            return 0;
         }
         if (len) state_copy(k->sections[i].copy, at, len);
     }
 #else
     k->data_len = (size_t)(_edata - __data_start);
     k->data_copy = malloc(k->data_len ? k->data_len : 1);
+    if (!k->data_copy) { host_error("openscreamer: no memory for the initial game state\n", NULL); return 0; }
     memcpy(k->data_copy, __data_start, k->data_len);
     /* the zero-filled statics: a handful of words are not zero already (the
        C library's stdout / stderr, and this file's own K) -- note which */
@@ -1034,6 +1075,7 @@ void os_state_save(void)
     }
     k->bss_n = n;
 #endif
+    return 1;
 }
 
 void os_state_restore(void)
@@ -1092,4 +1134,35 @@ int os_unsetenv(const char *name)
     if (!K) return unsetenv(name);
     os_option_set(name, NULL);
     return 0;
+}
+
+/* ---- the end (port.h) ---- */
+
+void os_end(void)
+{
+    if (!K) return;
+    keep *k = K;
+    while (k->blocks) {
+        block *b = k->blocks;
+        k->blocks = b->next;
+        b->magic = 0;
+        free(b);
+    }
+    while (k->kept) {
+        kept *note = k->kept;
+        k->kept = note->next;
+        free(note->memory);
+        free(note);
+    }
+    for (int i = 0; i < PACKS; i++) free(k->pack[i].bytes);
+#ifdef __APPLE__
+    for (size_t i = 0; i < 3; ++i) if (k->sections[i].copy) munmap(k->sections[i].copy, k->sections[i].len);
+#else
+    free(k->data_copy); free(k->bss_at); free(k->bss_val);
+#endif
+    os_options_end();
+    memset(env_slot, 0, sizeof env_slot);        /* (the answers remembered are the table's own text) */
+    env_age = 1;
+    free(k);
+    K = NULL;
 }

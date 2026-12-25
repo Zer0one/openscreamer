@@ -26,6 +26,13 @@ void     host_real_wait(unsigned ms) { SDL_Delay(ms); }
  *   OS_CLOCK_END=<ms>         with it: the window is closed when that much has passed
  *   OS_HOSTLOG=<file>         every picture shown and the sound played, a line each (host/log.h)
  */
+/* (SDL lets go of the controllers and its threads itself) */
+void host_end(void)
+{
+    host_window_close();
+    SDL_Quit();
+}
+
 void host_begin(void)
 {
     const char *step = getenv("OS_CLOCK");

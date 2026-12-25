@@ -1063,7 +1063,7 @@ int sr_menu(void)
  memset(sr_strings,0,sizeof sr_strings);sr_load_local_text("build/dec/LOCAL/STRINGS.TXT",sr_strings,260);
  g_fnt_file="build/dec/GRAF2/MENUL.FNT";g_spr_file="build/dec/GRAF2/MENUL.SPR";hud_load_format(1);if(!g_nfont)return 1;
  m->shot=getenv("OS_RALLY_MENU_SHOT")!=NULL;m->headless=getenv("OS_RALLY_MENU_SCRIPT") && host_no_screen_asked();
- if(!m->shot && !m->headless){if(!host_window() || !host_window_there())return 1;m->shown=host_picture(FB_W,FB_H);if(!m->shown)return 1;host_title("OpenScreamer - Screamer Rally - Menu");}
+ if(!m->shot && !m->headless){if(!host_window())os_fail(NULL);if(!host_window_there())return 1;m->shown=host_picture(FB_W,FB_H);if(!m->shown)return 1;host_title("OpenScreamer - Screamer Rally - Menu");}
  controls_init(NULL);controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
  m->script=getenv("OS_RALLY_MENU_SCRIPT");
  m->menu_audio=!m->shot && (!m->script || getenv("OS_SNDWAV"));

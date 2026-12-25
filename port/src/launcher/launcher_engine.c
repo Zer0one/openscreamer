@@ -128,7 +128,7 @@ static int begin(launcher *l)
     int screen, pick;
     if (!shot || sscanf(shot, "%d,%d,%255s", &screen, &pick, l->shotfile) != 3) l->shotfile[0] = 0;
     if (!l->shotfile[0]) {
-        if (!host_window()) return 0;
+        if (!host_window()) os_fail(NULL);
         host_title("OpenScreamer");
         if (!host_picture(FB_W, FB_H) && g_s == 2) res_fail("the window for it could not be made");
         snd_init("build/dec/SOUND", "build/dec/GEN/MENU.DTR");       /* the menu's nine samples */

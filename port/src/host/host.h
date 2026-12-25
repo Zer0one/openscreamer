@@ -28,6 +28,8 @@ extern int g_window_closed;
 
 /* once, before the program's first part: what the run asks of the host itself (host/clock.h) */
 void host_begin(void);
+/* the program's end: the window and whatever else the host opened are let go (host_begin may follow) */
+void host_end(void);
 
 /* what the machine is: its memory in megabytes, 0 if it does not say */
 int  host_memory_mb(void);
@@ -36,8 +38,10 @@ int  host_memory_mb(void);
 int  host_no_screen_asked(void);
 int  host_no_screen(void);
 
-/* The window is made once and outlives the parts of the program.  1: it is there -- but on a
-   machine that cannot draw in it nothing is seen, and only host_window_there says so. */
+/* The window is made once and outlives the parts of the program.  1: it is there.  0: there can
+   be none, or nothing can draw in it, and the player was told why: the game cannot go on
+   (os_fail(NULL)).  A test that asked for no screen has a window nothing is seen in, and only
+   host_window_there says so. */
 int  host_window(void);
 int  host_window_there(void);           /* there is one that shows pictures (it is not made here) */
 void host_window_close(void);

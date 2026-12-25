@@ -325,7 +325,7 @@ int s2_menu_begin(void)
     pg->sel = 0; pg->pal_of = -1;
     s2_splits_forget();                              /* (0x3f7a3: a free run's best lap is this visit's) */
 
-    if (!host_window()) return 0;
+    if (!host_window()) os_fail(NULL);
     host_title("OpenScreamer");
     const int shown = host_picture(FB_W, FB_H);
     if (!fb) fb = malloc(sizeof *fb * FB_MAXW * (FB_MAXH + TALL_ROWS));

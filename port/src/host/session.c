@@ -8,7 +8,9 @@
 #include "engine/content_profile.h"
 #include "engine/engine.h"
 #include "engine/flow.h"
+#include "host/clock.h"
 #include "host/host.h"
+#include "host/log.h"
 #include "host/port.h"
 #include "host/session.h"
 #include "host/sound.h"
@@ -37,6 +39,7 @@ typedef struct {
     int              every, times, shown;       /* OS_RESTART */
 } session;
 static session *g_session;
+static int g_code;                      /* the session's, once it is closed */
 
 void session_sound(int16_t *frames, int count)
 {
@@ -45,15 +48,27 @@ void session_sound(int16_t *frames, int count)
     else memset(frames, 0, (size_t)count * 2 * sizeof *frames);
 }
 
+/* what session_open took, given back; the program's state is as it was saved, or was not saved yet */
+static void session_let_go(void)
+{
+    host_end();
+    host_log_close();
+    host_clock_let_go();
+    host_sound_from(NULL);
+    os_end();                                   /* (the session's own memory with it) */
+    g_session = NULL;
+}
+
 int session_open(int argc, char **argv)
 {
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
-    os_init(argc, argv);
+    const int began = os_init(argc, argv);
+    g_code = began == OS_INIT_FAILED;
+    if (began != OS_INIT_READY) return 0;
     host_begin();
     g_session = os_keep_calloc(1, sizeof *g_session);
-    if (!g_session) return 0;
     host_sound_from(session_sound);
-    os_state_save();
+    if (!g_session || !os_state_save()) { session_let_go(); g_code = 1; return 0; }
     if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &g_session->every, &g_session->times);
     return 1;
 }
@@ -106,13 +121,18 @@ int session_frame(uint32_t elapsed_us)
     return out.next == OS_FRAME_GAME && start(out.game);
 }
 
-int session_code(void) { return g_session ? g_session->code : 1; }
+int session_code(void) { return g_session ? g_session->code : g_code; }
 
-void session_stop(void)
+void session_close(void)
 {
     session *s = g_session;
     if (!s) return;
     if (s->game) s->engine->stop(s->game);
     s->game = NULL;
     raster_end();
+    const int code = s->code;
+    host_window_close();                        /* (what the host remembers of it is put back below) */
+    os_state_restore();
+    session_let_go();
+    g_code = code;
 }

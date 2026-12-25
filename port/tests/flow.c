@@ -22,6 +22,7 @@ static char *g_args[4] = { "flow", "one", "two", NULL };
 static char g_said[200];
 
 void *os_keep_calloc(size_t n, size_t each) { return (calloc)(n, each); }
+void os_keep_free(void *p) { (free)(p); }
 int  os_game(void) { return g_game; }
 int  os_argc(void) { return g_next ? g_next_argc : 1; }
 char **os_argv(void) { return g_args; }

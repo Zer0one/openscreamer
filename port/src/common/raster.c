@@ -674,7 +674,7 @@ static void tri_helper_free(tri_helper *h)
 {
     if (h->wake) host_signal_free(h->wake);
     if (h->done) host_signal_free(h->done);
-    (free)(h);
+    os_keep_free(h);
 }
 
 static tri_helper *tri_helper_get(void)

@@ -17,9 +17,10 @@
 #ifndef OPENSCREAMER_OPTIONS_H
 #define OPENSCREAMER_OPTIONS_H
 
-typedef struct os_options { struct os_option *first; } os_options;
+typedef struct os_options { struct os_option *first; struct os_option_old *old; } os_options;
 
 void        os_options_begin(os_options *kept);         /* once, before the first asking: an empty root, kept by the host */
+void        os_options_end(void);                       /* the table is given back, and every value it ever had */
 const char *os_option(const char *name);                /* NULL: not given */
 void        os_option_set(const char *name, const char *value);    /* NULL: taken away */
 

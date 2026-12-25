@@ -18,10 +18,11 @@ int sr_easing_row(float step)
 int sr_easing_coefficients(int row,float out[100])
 {
  if(!out || row<0 || row>=50)return 0;
- /* STARTL 0x25fca builds each immutable row once. Independent callers
-  * can populate their first-use rows without sharing mutable state. */
- static _Thread_local float rows[50][100];
- static _Thread_local unsigned char ready[50];
+ /* STARTL 0x25fca builds each immutable row once.  The simulation and the menu run on the
+  * program's one thread; a variable of a thread's own would keep a shared library (the Libretro
+  * core) in the process after it is closed: macOS never lets go of a library that has one. */
+ static float rows[50][100];
+ static unsigned char ready[50];
  if(!ready[row]){
   for(int j=0;j<100;j++)rows[row][j]=(float)pow(.5+(double)j*(double).005f,50./(row+1));
   ready[row]=1;

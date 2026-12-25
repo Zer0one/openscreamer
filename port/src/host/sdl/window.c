@@ -99,11 +99,23 @@ int host_no_screen(void)
     return driver && !strcmp(driver, "dummy");
 }
 
+/* there is no window to play in: why, and what else can be tried */
+static void no_window(const char *what)
+{
+    const int backend = os_backend(), other = backend == OS_BACKEND_OPENGL ? OS_BACKEND_METAL : OS_BACKEND_OPENGL;
+    char text[700], more[200] = "";
+    if (os_gpu_backend_available(backend) && os_gpu_backend_available(other))
+        snprintf(more, sizeof more, "This run asked for %s; -backend %s asks for the other one.\n",
+                 os_gpu_backend_name(backend), other == OS_BACKEND_OPENGL ? "opengl" : "metal");
+    snprintf(text, sizeof text, "openscreamer: no picture can be shown (%s): %s\n%s", what, SDL_GetError(), more);
+    host_error(text, NULL);
+}
+
 int host_window(void)
 {
     SDL_Window *win = os_slot(0);
     if (!win) {
-        if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "SDL_Init: %s\n", SDL_GetError()); return 0; }
+        if (SDL_Init(SDL_INIT_VIDEO) != 0) { no_window("SDL_Init"); return 0; }
         /* 4:3, as 320x200 was always meant to be shown; resizable, letterboxed */
         win = SDL_CreateWindow("OpenScreamer", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                HOST_SCREEN_W, HOST_SCREEN_H, SDL_WINDOW_RESIZABLE);
@@ -118,7 +130,12 @@ int host_window(void)
         }
         if(driver==-2)SDL_SetError("%s display backend unavailable",os_gpu_backend_name(os_backend()));
         SDL_Renderer *r = win && driver!=-2 ? SDL_CreateRenderer(win,driver,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC) : NULL;
-        if (!r) fprintf(stderr, "no %s: %s\n", win ? "renderer" : "window", SDL_GetError());
+        if (!r && host_no_screen_asked()) fprintf(stderr, "no %s: %s\n", win ? "renderer" : "window", SDL_GetError());
+        else if (!r) {                          /* nothing would ever be seen */
+            no_window(win ? "renderer" : "window");
+            if (win) SDL_DestroyWindow(win);
+            return 0;
+        }
         SDL_RendererInfo info;
         if (r && SDL_GetRendererInfo(r, &info) == 0)
             printf("display: %s, vsync %s\n", info.name,
@@ -136,7 +153,9 @@ int host_window_there(void)
 
 void host_window_close(void)
 {
-    SDL_DestroyTexture(os_slot(2)); SDL_DestroyRenderer(os_slot(1)); SDL_DestroyWindow(os_slot(0));
+    if (os_slot(2)) SDL_DestroyTexture(os_slot(2));
+    if (os_slot(1)) SDL_DestroyRenderer(os_slot(1));
+    if (os_slot(0)) SDL_DestroyWindow(os_slot(0));
     os_slot_set(2, NULL); os_slot_set(1, NULL); os_slot_set(0, NULL);
 }
 

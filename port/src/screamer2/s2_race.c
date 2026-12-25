@@ -663,7 +663,8 @@ int s2_race(int argc, char **argv)
 
     if (shot) return s2_race_shot(shot, r, &run.sk, t0, cam_height, base_pitch);
 
-    if (!host_window() || !host_window_there()) return 1;
+    if (!host_window()) os_fail(NULL);
+    if (!host_window_there()) return 1;
     host_picture(FB_W, FB_H);
 
     viewer_help_drive();

@@ -78,7 +78,7 @@ int main(void)
     int *persistent = os_keep_calloc(1, sizeof *persistent);
     *persistent = 73;
     os_slot_set(5, persistent);
-    os_state_save();
+    assert(os_state_save());
     for (int cycle = 0; cycle < 20; ++cycle) {
         initialized = 999; zeroed = 888; common_value = 777;
         void *allocation = os_malloc(4096);
@@ -91,5 +91,22 @@ int main(void)
     puts("PASS Mach-O reset: 20 cycles, initialized/zero/common globals, tracked allocations, persistent slot");
     printf("long double: size=%zu mantissa=%d; double mantissa=%d\n", sizeof(long double), LDBL_MANT_DIG, DBL_MANT_DIG);
     for (size_t i = 0; i < 3; ++i) printf("section %zu: %zu bytes\n", i, K->sections[i].len);
+    /* the end, and a second start in the same process */
+    os_options_begin(&K->options);
+    os_setenv("OS_PROBE", "one", 1); os_setenv("OS_PROBE", "two", 1);
+    assert(!strcmp(os_getenv("OS_PROBE"), "two"));
+    os_keep_free(persistent);
+    assert(os_keep_calloc(1, 10) && os_malloc(10));
+    os_end();
+    assert(!K && !os_getenv("OS_PROBE"));
+    os_end();
+    char *wrong[] = { "openscreamer", "-colors", "17", NULL }, *none_there[] = { "openscreamer", "-data", "/nowhere", "-home", "/private/tmp", NULL };
+    char *version[] = { "openscreamer", "--version", NULL };
+    for (int again = 0; again < 3; again++) {
+        assert(os_init(3, wrong) == OS_INIT_FAILED && !K);
+        assert(os_init(5, none_there) == OS_INIT_FAILED && !K);
+        assert(os_init(2, version) == OS_INIT_ANSWERED && !K);
+    }
+    puts("PASS end and start again: nothing kept, options gone, a start that fails leaves nothing and can be made again");
     return 0;
 }

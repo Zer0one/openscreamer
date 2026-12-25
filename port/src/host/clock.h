@@ -32,6 +32,7 @@ uint32_t host_chance(void);
    called before the program's first part (it outlives the parts only then). */
 void     host_clock_fixed(uint64_t step_us, uint32_t seed);
 int      host_clock_is_fixed(void);
+void     host_clock_let_go(void);    /* the program's end: the computer's clock again */
 void     host_clock_shown(void);     /* a picture was shown: the host's present says so */
 /* the fixed clock on by this much: a host that counts a picture's time itself (host/libretro) */
 void     host_clock_on(uint64_t us);

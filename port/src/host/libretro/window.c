@@ -64,6 +64,7 @@ int host_no_screen(void)       { return 0; }
 int host_window(void)          { return 1; }
 int host_window_there(void)    { return 1; }
 void host_window_close(void)   { }
+void host_end(void)            { }
 void host_title(const char *text) { (void)text; }
 void host_full_screen(void)    { }
 

@@ -33,13 +33,12 @@ typedef struct {
     retro_input_poll_t          poll;
     retro_input_state_t         input;
     retro_log_printf_t          logger;
-    char                        line[2][1000];   /* what was printed of a line not yet ended (host_message) */
-    /* the program */
-    int                started;         /* its one start was made in this process (os_init) */
+    /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
     char              *argv[CORE_ARGS];
     char               start[256];      /* OS_CORE_START, cut into arguments */
     char               number[2];       /* the game's, as the program's -game takes it */
+    char               line[2][1000];   /* what was printed of a line not yet ended (host_message) */
     int                on;              /* a game is in hand (host/session.h); 0 again when it is over: the frontend was asked to close */
     /* the picture */
     uint32_t          *rgb;             /* FB_MAXW x (FB_MAXH + 40), as host/sdl has it */

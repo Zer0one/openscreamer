@@ -44,8 +44,9 @@ void *os_malloc(size_t n);
 void *os_calloc(size_t n, size_t each);
 void *os_realloc(void *p, size_t n);
 void  os_free(void *p);
-/* memory that outlives the parts -- for what an os_slot keeps; never freed */
+/* memory that outlives the parts -- for what an os_slot keeps; freed by os_keep_free, or all of it by os_end */
 void *os_keep_calloc(size_t n, size_t each);
+void  os_keep_free(void *p);
 
 /*
  * ONE PROGRAM, SEVERAL PARTS.  The menu, a race and the intro each expect to
@@ -54,7 +55,15 @@ void *os_keep_calloc(size_t n, size_t each);
  * own untouched state once (os_state_save) and puts it back between parts
  * (os_state_restore), keeping its window, its arguments and its directories.
  */
-void os_init(int argc, char **argv);    /* reads -d, -data, -home; the rest are the part's own arguments */
+/* THE START: the options, the arguments (-d, -data, -home ...; the rest are the part's own), the
+   directories, the check of the game's files.  What cannot be is told (host_error) and answered,
+   and then nothing of the start is left: the caller ends, or tries again. */
+enum { OS_INIT_FAILED, OS_INIT_READY, OS_INIT_ANSWERED };        /* the last: --help or --version was all that was asked */
+int  os_init(int argc, char **argv);
+/* THE END of what os_init began: everything this file holds is given back, and what was kept with
+   os_keep_calloc.  The program's state must be as it was saved (os_state_restore); then os_init
+   may follow, in the same process, as if for the first time. */
+void os_end(void);
 struct os_content;
 /* a game's files, as its engine lists them (engine/engine.h); told before os_init, which checks
    those of the game it begins with.  A game nobody spoke for is not checked */
@@ -77,7 +86,7 @@ int  os_select_game(int g);             /* both found: from now on game g (its f
 const char *os_startup_argument(void);
 int  os_argc(void);
 char **os_argv(void);
-void os_state_save(void);
+int  os_state_save(void);               /* 0: no memory for it (the player was told) */
 void os_state_restore(void);
 void os_next(int argc, const char *a1, const char *a2);   /* arguments of the part to run next */
 int  os_has_next(void);

@@ -361,7 +361,8 @@ static int sr_race_begin(sr_race *r)
     if(!fb||!zb||!idb)return 1;
     g_focal_x=112.f*g_s;g_focal_y=g_focal_x/g_yd*video_y_scale();
     if(!r->shot && !r->demo_headless && !r->capture_headless && !(sr_ui && sr_ui->order.from_menu && !r->demo && !r->battle && getenv("OS_RALLY_FAST_RACE"))){
-        r->window=host_window() && host_window_there();
+        if(!host_window())os_fail(NULL);
+        r->window=host_window_there();
         if(!r->window)return 1;
     }
     const char *loading_capture=getenv("OS_RALLY_LOADING_CAPTURE");

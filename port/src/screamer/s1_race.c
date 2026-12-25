@@ -626,7 +626,8 @@ int s1_race(int argc, char **argv)
         return 0;
     }
 
-    if (!host_window() || !host_window_there()) return 1;
+    if (!host_window()) os_fail(NULL);
+    if (!host_window_there()) return 1;
     host_picture(FB_W, FB_H);
 
     viewer_help_drive();

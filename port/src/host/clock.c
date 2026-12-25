@@ -37,6 +37,12 @@ void host_clock_fixed(uint64_t step_us, uint32_t seed)
     g_fixed->seed = seed;
 }
 
+void host_clock_let_go(void)
+{
+    os_keep_free(g_fixed);
+    g_fixed = NULL;
+}
+
 int host_clock_is_fixed(void) { return g_fixed != NULL; }
 
 static void fixed_on(uint64_t us)

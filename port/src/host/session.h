@@ -18,7 +18,8 @@
 
 /* The program's one start: the arguments, the directories, the check of the game's files, what
    the run asks of the host itself (host_begin), and the program's state kept as it is now.
-   0: it cannot be (the player was told). */
+   0: there is nothing to run -- it cannot be, and the player was told, or --help was all that was
+   asked: session_code has which -- and nothing of it is left. */
 int  session_open(int argc, char **argv);
 
 /* the first engine is started, the launcher's or a game's.  0: it could not be (the player was told) */
@@ -28,7 +29,7 @@ int  session_start(void);
    engine says another one's turn has come -- the launcher a game, a game the launcher -- it is
    stopped and the other one started.  0: the game is over, and stopped; session_code has why. */
 int  session_frame(uint32_t elapsed_us);
-int  session_code(void);                /* 0, or what went wrong, as a program ends */
+int  session_code(void);                /* 0, or what went wrong, as a program ends: also after session_close */
 
 /* the engine in hand from its beginning again.  0: it could not be started */
 int  session_again(void);
@@ -36,7 +37,9 @@ int  session_again(void);
 /* the next frames of what the game in hand plays; silence when there is none */
 void session_sound(int16_t *frames, int count);
 
-/* the engine in hand stopped, wherever it stands, and the filler's second thread ended; session_start may follow */
-void session_stop(void);
+/* The end, wherever the game stands: the engine in hand stopped, the filler's second thread
+   ended, the window closed, and all that the start took given back.  session_open may follow in
+   the same process, and begins as if for the first time. */
+void session_close(void);
 
 #endif

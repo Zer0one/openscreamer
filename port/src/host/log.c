@@ -48,6 +48,14 @@ void host_log_open(const char *path)
     if (g_log) g_log->file = f;
 }
 
+void host_log_close(void)
+{
+    if (!g_log) return;
+    fclose(g_log->file);
+    os_keep_free(g_log);
+    g_log = NULL;
+}
+
 void host_log_picture(const uint32_t *pixels, int width, int height)
 {
     if (!g_log) return;

@@ -13,9 +13,8 @@
 
 int main(int argc, char **argv)
 {
-    if (!session_open(argc, argv) || !session_start()) return 1;
-    while (session_frame(0)) { }           /* (the time is the clock's here: nothing is told) */
-    const int code = session_code();
-    session_stop();
-    return code;
+    if (session_open(argc, argv) && session_start())
+        while (session_frame(0)) { }       /* (the time is the clock's here: nothing is told) */
+    session_close();
+    return session_code();
 }

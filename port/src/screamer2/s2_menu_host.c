@@ -486,7 +486,8 @@ int s2_menu3d(void)
     if (!fb || !zb || !idb) return 0;
     static scene empty;                      /* (draw_object looks at the scene's count) */
     g_scene = &empty;
-    if (!host_window() || !host_window_there()) return 0;
+    if (!host_window()) os_fail(NULL);
+    if (!host_window_there()) return 0;
     host_title("OpenScreamer");
     /* A TALLER PICTURE (240 rows): the menu is the game's 200 rows (400 in the H set), drawn as
        they are, and shown in the middle of the screen with black rows above and below (s2_menu_show_frame;

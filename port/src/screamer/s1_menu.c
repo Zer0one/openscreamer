@@ -378,7 +378,7 @@ int s1_menu_begin(s1_race_order *order)
     }
 
     if (!m->shotfile[0]) {
-        if (!host_window()) return 0;
+        if (!host_window()) os_fail(NULL);
         host_title("OpenScreamer");
         if (!host_picture(FB_W, FB_H) && g_s == 2) res_fail("the window for it could not be made");
         /* the menu has its own nine samples, MENU.DTR's SOUND_FX (smenu1..9); the

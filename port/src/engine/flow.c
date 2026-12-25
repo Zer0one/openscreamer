@@ -246,7 +246,7 @@ void os_flow_stop(os_flow *flow)
     if (getenv("OS_FLOWLOG")) { printf("flow: %zu bytes of stack used\n", os_flow_stack_used(flow)); fflush(stdout); }
     const int other = flow->other;
     part_gone(flow);                         /* (a part left in the middle is not unwound: what it held goes below) */
-    (free)(flow);
+    os_keep_free(flow);
     g_flow = NULL;
     if (other < 0) res_started();            /* an orderly end: the mark of a start in high resolution does not stay
                                                 (a part that hands over has seen to it, as between two parts) */
