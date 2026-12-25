@@ -88,7 +88,7 @@ int frame_shots(void)
     return end;
 }
 
-/* the picture is ready for the screen: a race by steps hands it to the host here, and calls
+/* the picture is ready for the screen: the race's step hands it to the host here, and calls
    frame_shown when it is asked for the next */
 static double g_frame_worked;
 
@@ -126,14 +126,6 @@ void frame_shown(void)
     }
 }
 
-/* the picture to the screen, and the wait for it: a race that is still a loop */
-void frame_show(void)
-{
-    frame_picture();
-    host_present();
-    frame_shown();
-}
-
 /* a race is left: picture and sound down in half a second, the picture standing as it is
    (Screamer's 0x21d8c).  frame_fade_out_begin, then a picture for every frame_fade_out_turn
    that answers 1, and host_idle after each was shown */
@@ -152,16 +144,6 @@ int frame_fade_out_turn(void)
     volumes_apply(f);
     show_picture();
     return 1;
-}
-
-/* the same as a loop */
-void frame_fade_out(void)
-{
-    frame_fade_out_begin();
-    while (frame_fade_out_turn()) {
-        host_present();
-        host_idle();
-    }
 }
 
 /*

@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/flow.h"
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
@@ -383,6 +384,15 @@ void s2_race_again(void)
  * to a race.
  */
 
+/* what the flow keeps from one picture to the next */
+static struct {
+    int running;
+    int first;                  /* the race's first frame is still due */
+    int shown;                  /* a picture was handed over: the wait for the screen comes first */
+    sky sk;
+    viewer v;
+} run;
+
 static float owed;              /* time the race's steps have not had yet */
 
 /* --shot: one picture into a file, no window */
@@ -478,162 +488,121 @@ static int s2_race_key(viewer *v, int k)
     return 0;
 }
 
-int s2_race(int argc, char **argv)
+/* a picture of the race; 0: the race ends without one */
+static int s2_race_turn(void)
 {
-    const char *data  = (argc > 1) ? argv[1] : "build/dec/MAP1";
-    int track         = (argc > 2) ? atoi(argv[2]) : 1;
-    const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
-                        ? argv[4] : NULL;
-    float t0          = (argc > 5) ? (float)atof(argv[5]) : 0.0f;
-    float cam_height  = (argc > 6) ? (float)atof(argv[6]) : 600.0f;
-    if (argc > 7) g_layer = atoi(argv[7]);
+    viewer *v = &run.v;
+    float dt = frame_time();
 
-    path *r = NULL;
-    sky sk = { 0 };
-    if (!s2_race_setup(data, track, &r, &sk)) return 1;
-    if (g_scene && getenv("OS_S2PHYS")) return s2_test_phys(track);
+    viewer_picture(v);
+    dt = frame_bench(dt, NULL);
+    dt = viewer_walk_test(v, dt);
+    /* the controller's buttons are the car's while it is being driven, the menus' otherwise:
+       a race is driven while it runs -- not the attract race, the pause screen, a replay or
+       once it is over.  (It was the menus' all along: X and Y did nothing, Menu Back paused
+       -- on Circle, the accelerate button too; Danik, 2026-10-17.) */
+    {
+        const int s2_driving = g_s2_on && !(s2_mode & 0x80) && !g_s2_pz.on && !s2_replaying() && !g_s2_end_t;
+        controls_menu_mode(!s2_driving);
+        host_f5_game(s2_driving && s2_two_players());        /* (0x132b4: the second player's run.first view) */
+        /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
+           out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
+        if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving ? 0 : OS_KEY_ESCAPE);
+        else controls_start_back(OS_KEY_RETURN, OS_KEY_ESCAPE);
+    }
+    os_event ev;
+    while (host_poll(&ev)) {
+        if (ev.type == OS_EVENT_QUIT) { run.running = 0; g_window_closed = 1; }
+        viewer_event(v, &ev);
+        if (ev.type != OS_EVENT_KEY_DOWN) continue;
+        if (s2_race_key(v, ev.key)) run.running = 0;
+    }
+    viewer_keys(v, dt);
 
-    lens_set(1, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
-    g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
-    float base_pitch = -0.10f;
-
-    fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
-    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
-
-    track_tests(r);
-
-    if (shot) return s2_race_shot(shot, r, &sk, t0, cam_height, base_pitch);
-
-    if (!host_window() || !host_window_there()) return 1;
-    host_picture(FB_W, FB_H);
-
-    viewer_help_drive();
-    if (os_once(5))
-        printf("SCREAMER 2\n"
-               "  M (or R)        the mirror\n"
-               "  in a replay:    F9 the trackside cameras, F11 the next car, ESC its end\n\n");
-    viewer_help_dev();
-    fflush(stdout);
-
-    viewer v;
-    viewer_start(&v, r, t0, cam_height, base_pitch, 0);
-    int running = 1;
-    /* the program draws only what a frame of the race has left (0x2b4c5), never the state
-       before the first, whose camera stands elsewhere: that frame is due at once */
-    int first = g_s2_on > 0;
-    owed = first ? s2_every() : 0.0f;
-
-    frame_clock();
-    while (running) {
-        float dt = frame_time();
-
-        viewer_picture(&v);
-        dt = frame_bench(dt, NULL);
-        dt = viewer_walk_test(&v, dt);
-        /* the controller's buttons are the car's while it is being driven, the menus' otherwise:
-           a race is driven while it runs -- not the attract race, the pause screen, a replay or
-           once it is over.  (It was the menus' all along: X and Y did nothing, Menu Back paused
-           -- on Circle, the accelerate button too; Danik, 2026-10-17.) */
-        {
-            const int s2_driving = g_s2_on && !(s2_mode & 0x80) && !g_s2_pz.on && !s2_replaying() && !g_s2_end_t;
-            controls_menu_mode(!s2_driving);
-            host_f5_game(s2_driving && s2_two_players());        /* (0x132b4: the second player's first view) */
-            /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
-               out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
-            if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving ? 0 : OS_KEY_ESCAPE);
-            else controls_start_back(OS_KEY_RETURN, OS_KEY_ESCAPE);
-        }
-        os_event ev;
-        while (host_poll(&ev)) {
-            if (ev.type == OS_EVENT_QUIT) { running = 0; g_window_closed = 1; }
-            viewer_event(&v, &ev);
-            if (ev.type != OS_EVENT_KEY_DOWN) continue;
-            if (s2_race_key(&v, ev.key)) running = 0;
-        }
-        viewer_keys(&v, dt);
-
-        if (v.mode == VIEWER_RIDE && g_s2_on) {
-            /* the game's own race, 50 steps a second; the keys are the port's
-               six controls; the view is the game's (F1-F4, C) */
-            controls_state ct, ct2;
-            const int two = s2_two_players();
-            controls_read(0, &g_player[0], &ct);
-            if (two) controls_read(1, &g_player[1], &ct2);
-            owed += v.paused || g_s2_pz.on ? 0.0f : dt;
-            if (owed > 0.25f) owed = 0.25f;
-            while (owed >= s2_every()) {
-                if (getenv("OS_S2REPLAYTEST") && !s2_replaying()) {    /* a test: a pattern of controls, then the race kept and its replay started */
-                    static int f;
-                    const int part = f / 23 % 4;
-                    ct.throttle = 1.0f; ct.brake = (f / 61 % 5 == 4) ? 1.0f : 0.0f; ct.steer = part == 1 ? 1.0f : part == 3 ? -1.0f : 0.0f; ct.shift = 0; ct.up_held = ct.down_held = 0;
-                    if (++f == atoi(getenv("OS_S2REPLAYTEST"))) { s2_replay_keep(); s2_replay_take(1); if (getenv("OS_S2REPLAYFILE")) s2_replay_from_file(); printf("s2: replay\n"); fflush(stdout); s2_race_again(); }
-                }
-                /* (the gear controls as HELD: the game changes one gear a press itself -- 0x1f756 reads
-                   the key's word and waits for it to be let go, car +0x140 -- and a press handed on
-                   for one picture only was lost whenever that picture ran no race step) */
-                /* (a mirrored picture: the wheel reversed, here where the player's controls go in, so
-                   that the race and what a replay keeps of it are as with any other driving) */
-                s2_controls_pad(ct.throttle, ct.brake, g_s2_turns & 0x10 ? -ct.steer : ct.steer, ct.up_held, ct.down_held);
-                if (two) s2_controls_player(1, ct2.throttle, ct2.brake, g_s2_turns & 0x10 ? -ct2.steer : ct2.steer, ct2.up_held, ct2.down_held);
-                s2_race_step();
-                if (first) { first = 0; s2_race_read(); }        /* (nothing to draw between) */
-                owed -= s2_every();
+    if (v->mode == VIEWER_RIDE && g_s2_on) {
+        /* the game's own race, 50 steps a second; the keys are the port's
+           six controls; the view is the game's (F1-F4, C) */
+        controls_state ct, ct2;
+        const int two = s2_two_players();
+        controls_read(0, &g_player[0], &ct);
+        if (two) controls_read(1, &g_player[1], &ct2);
+        owed += v->paused || g_s2_pz.on ? 0.0f : dt;
+        if (owed > 0.25f) owed = 0.25f;
+        while (owed >= s2_every()) {
+            if (getenv("OS_S2REPLAYTEST") && !s2_replaying()) {    /* a test: a pattern of controls, then the race kept and its replay started */
+                static int f;
+                const int part = f / 23 % 4;
+                ct.throttle = 1.0f; ct.brake = (f / 61 % 5 == 4) ? 1.0f : 0.0f; ct.steer = part == 1 ? 1.0f : part == 3 ? -1.0f : 0.0f; ct.shift = 0; ct.up_held = ct.down_held = 0;
+                if (++f == atoi(getenv("OS_S2REPLAYTEST"))) { s2_replay_keep(); s2_replay_take(1); if (getenv("OS_S2REPLAYFILE")) s2_replay_from_file(); printf("s2: replay\n"); fflush(stdout); s2_race_again(); }
             }
-            if (getenv("OS_S2AGAINTEST")) {              /* a test: RACE AGAIN taken by itself after so many pictures */
-                static int n;
-                if (++n == atoi(getenv("OS_S2AGAINTEST"))) { unsetenv("OS_S2AGAINTEST"); printf("s2: race again\n"); fflush(stdout); s2_race_again(); }
-            }
-            s2_race_show(owed / s2_every());
-            s2_camera_show(&v.cam, owed / s2_every());
-        } else viewer_move(&v, dt);
-
-        camera view;
-        viewer_view(&v, &view);
-
-        if (frame_title_turn()) {
-            char title[160];
-            if (g_s2_on && !g_dev)
-                snprintf(title, sizeof title, "OpenScreamer - Screamer 2%s%s",
-                    os_renderer() ? " (3DFX)" : os_highcolor() ? " (65K)" : "",
-                    (s2_mode & 0x80) ? " - DEMO" : "");
-            else viewer_title(&v, title, sizeof title);
-            host_title(title);
+            /* (the gear controls as HELD: the game changes one gear a press itself -- 0x1f756 reads
+               the key's word and waits for it to be let go, car +0x140 -- and a press handed on
+               for one picture only was lost whenever that picture ran no race step) */
+            /* (a mirrored picture: the wheel reversed, here where the player's controls go in, so
+               that the race and what a replay keeps of it are as with any other driving) */
+            s2_controls_pad(ct.throttle, ct.brake, g_s2_turns & 0x10 ? -ct.steer : ct.steer, ct.up_held, ct.down_held);
+            if (two) s2_controls_player(1, ct2.throttle, ct2.brake, g_s2_turns & 0x10 ? -ct2.steer : ct2.steer, ct2.up_held, ct2.down_held);
+            s2_race_step();
+            if (run.first) { run.first = 0; s2_race_read(); }        /* (nothing to draw between) */
+            owed -= s2_every();
         }
-
-        /* the animations' clock is the race's own (0x4aed1): it goes with the race's frames and
-           their step, so it stands still in the pause; without a race, 0.3 a second */
-        if (g_s2_on) {
-            float on = g_s2_anim_is_t - g_s2_anim_was_t;
-            if (on < 0.0f) on += 1.0f;
-            g_anim_time = g_s2_anim_was_t + on * (v.mode == VIEWER_RIDE ? owed / s2_every() : 1.0f);
-        } else g_anim_time += dt * 0.3f;
-        if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
-        g_anim_clock = (int)(g_anim_time * 65535.0f);
-        mesh_animate_all(g_anim_clock);
-        s2_render(&view, &sk);
-        /* (the picture's turns, s2_race.h: the bends' arrow is drawn between the two, so that it
-           is mirrored with the scene and stays at the top and upright) */
-        if (g_s2_turns) {
-            picture_turn(0, g_s2_turns & 0x20);
-            if ((g_s2_turns & 0x10) && v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))
-                s2_flat_rows(s2_hud_bend_draw, 0.0f);
-            picture_turn(g_s2_turns & 0x10, 0);
+        if (getenv("OS_S2AGAINTEST")) {              /* a test: RACE AGAIN taken by itself after so many pictures */
+            static int n;
+            if (++n == atoi(getenv("OS_S2AGAINTEST"))) { unsetenv("OS_S2AGAINTEST"); printf("s2: race again\n"); fflush(stdout); s2_race_again(); }
         }
-        if (v.mode == VIEWER_RIDE && g_s2_on && (s2_mode & 0x80))
-            { s2_flat_rows(s2_attract_draw, v.paused ? 0.0f : dt); if (g_s2_att.end == 2) running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
-        else if (v.mode == VIEWER_RIDE && g_s2_on && !v.overhead && !getenv("OS_NOHUD"))
-            s2_flat_rows(s2_hud_draw, v.paused || g_s2_pz.on ? 0.0f : dt);
-        if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
-        if (g_s2_on) rumble_show(!s2_replaying() && !(s2_mode & 0x80) && !g_s2_feel_finished && !g_s2_pz.on);   /* (s2_rumble_step) */
-        else rumble_show(1);
-        fps_draw();
-        if (viewer_walk_test_done(&v)) break;
-        if (frame_shots()) running = 0;
-        frame_show();
+        s2_race_show(owed / s2_every());
+        s2_camera_show(&v->cam, owed / s2_every());
+    } else viewer_move(v, dt);
+
+    camera view;
+    viewer_view(v, &view);
+
+    if (frame_title_turn()) {
+        char title[160];
+        if (g_s2_on && !g_dev)
+            snprintf(title, sizeof title, "OpenScreamer - Screamer 2%s%s",
+                os_renderer() ? " (3DFX)" : os_highcolor() ? " (65K)" : "",
+                (s2_mode & 0x80) ? " - DEMO" : "");
+        else viewer_title(v, title, sizeof title);
+        host_title(title);
     }
 
+    /* the animations' clock is the race's own (0x4aed1): it goes with the race's frames and
+       their step, so it stands still in the pause; without a race, 0.3 a second */
+    if (g_s2_on) {
+        float on = g_s2_anim_is_t - g_s2_anim_was_t;
+        if (on < 0.0f) on += 1.0f;
+        g_anim_time = g_s2_anim_was_t + on * (v->mode == VIEWER_RIDE ? owed / s2_every() : 1.0f);
+    } else g_anim_time += dt * 0.3f;
+    if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
+    g_anim_clock = (int)(g_anim_time * 65535.0f);
+    mesh_animate_all(g_anim_clock);
+    s2_render(&view, &run.sk);
+    /* (the picture's turns, s2_race.h: the bends' arrow is drawn between the two, so that it
+       is mirrored with the scene and stays at the top and upright) */
+    if (g_s2_turns) {
+        picture_turn(0, g_s2_turns & 0x20);
+        if ((g_s2_turns & 0x10) && v->mode == VIEWER_RIDE && g_s2_on && !v->overhead && !getenv("OS_NOHUD"))
+            s2_flat_rows(s2_hud_bend_draw, 0.0f);
+        picture_turn(g_s2_turns & 0x10, 0);
+    }
+    if (v->mode == VIEWER_RIDE && g_s2_on && (s2_mode & 0x80))
+        { s2_flat_rows(s2_attract_draw, v->paused ? 0.0f : dt); if (g_s2_att.end == 2) run.running = 0; }   /* (the attract race: its own screen, 0x37ea9) */
+    else if (v->mode == VIEWER_RIDE && g_s2_on && !v->overhead && !getenv("OS_NOHUD"))
+        s2_flat_rows(s2_hud_draw, v->paused || g_s2_pz.on ? 0.0f : dt);
+    if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
+    if (g_s2_on) rumble_show(!s2_replaying() && !(s2_mode & 0x80) && !g_s2_feel_finished && !g_s2_pz.on);   /* (s2_rumble_step) */
+    else rumble_show(1);
+    fps_draw();
+    if (viewer_walk_test_done(v)) return 0;
+    if (frame_shots()) run.running = 0;
+    frame_picture();
+    return 1;
+}
+
+/* the race is over: what it leaves for the menu */
+static void s2_race_close(void)
+{
     host_f5_game(0);
     if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
     if (g_s2_on && s2_race_order_now()->own_menu && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
@@ -652,5 +621,67 @@ int s2_race(int argc, char **argv)
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(1, NULL, NULL);                  /* the menu next */
     }
+}
+
+/* THE STEP the flow calls for every picture (engine/flow.h): after the picture that was shown
+   the wait for the screen, then the race's turn up to its next picture */
+static os_step_next s2_race_flow(void *state, int *code)
+{
+    (void)state;
+    if (run.shown) { frame_shown(); run.shown = 0; }
+    if (run.running && s2_race_turn()) { run.shown = 1; return OS_STEP_PICTURE; }
+    s2_race_close();
+    *code = 0;
+    return OS_STEP_OVER;
+}
+
+/* a race begins: made ready here, on the flow's turn, then on by steps */
+int s2_race(int argc, char **argv)
+{
+    const char *data  = (argc > 1) ? argv[1] : "build/dec/MAP1";
+    int track         = (argc > 2) ? atoi(argv[2]) : 1;
+    const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
+                        ? argv[4] : NULL;
+    float t0          = (argc > 5) ? (float)atof(argv[5]) : 0.0f;
+    float cam_height  = (argc > 6) ? (float)atof(argv[6]) : 600.0f;
+    if (argc > 7) g_layer = atoi(argv[7]);
+
+    path *r = NULL;
+    if (!s2_race_setup(data, track, &r, &run.sk)) return 1;
+    if (g_scene && getenv("OS_S2PHYS")) return s2_test_phys(track);
+
+    lens_set(1, getenv("OS_FOCAL") ? (float)atof(getenv("OS_FOCAL")) : GAME_FOCAL);
+    g_focal_y = g_focal_x / (float)g_yd * video_y_scale();
+    float base_pitch = -0.10f;
+
+    fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
+    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
+    idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
+    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+
+    track_tests(r);
+
+    if (shot) return s2_race_shot(shot, r, &run.sk, t0, cam_height, base_pitch);
+
+    if (!host_window() || !host_window_there()) return 1;
+    host_picture(FB_W, FB_H);
+
+    viewer_help_drive();
+    if (os_once(5))
+        printf("SCREAMER 2\n"
+               "  M (or R)        the mirror\n"
+               "  in a replay:    F9 the trackside cameras, F11 the next car, ESC its end\n\n");
+    viewer_help_dev();
+    fflush(stdout);
+
+    viewer_start(&run.v, r, t0, cam_height, base_pitch, 0);
+    run.running = 1;
+    /* the program draws only what a frame of the race has left (0x2b4c5), never the state
+       before the first, whose camera stands elsewhere: that frame is due at once */
+    run.first = g_s2_on > 0;
+    owed = run.first ? s2_every() : 0.0f;
+
+    frame_clock();
+    os_flow_steps(s2_race_flow, &run);       /* a picture a call from here on */
     return 0;
 }
