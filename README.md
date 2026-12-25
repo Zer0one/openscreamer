@@ -13,8 +13,8 @@ original programs.
   damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200
   or 640 x 400. In software its races are drawn by the original's own sums, wavering textures
   included. This fork also reads the original RGB565 assets for the 65K software renderer
-  and provides an experimental native 3Dfx-style renderer using Metal or OpenGL on macOS, with
-  640 x 480 high-resolution races. Two players on one screen (MULTIPLAYER, first row) race as
+  and provides an experimental native 3Dfx-style renderer using Metal or OpenGL on macOS, at
+  640 x 480, the one size of the original 3Dfx program, for its menus and its races. Two players on one screen (MULTIPLAYER, first row) race as
   in the original: the first with the arrow keys, the second with W, X, A, D and 2 / 1 for the
   gears, or each with a game controller; views on F1, F3, F4 and F5, F7, F8. The network game
   is not implemented.
@@ -178,9 +178,11 @@ Libretro boundaries. No Libretro core is included in a release.
 `openscreamer --help` lists the options, the keys and the game controller's buttons.
 Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).
 
-The picture's size is SCREEN in the launcher's OPTIONS (320 x 200 or 640 x 400, both shown 4:3;
-3Dfx races 640 x 480). It also applies to a game or a race started from the command line;
-`-res low|high` sets it for one run.
+The picture's size is SCREEN in the launcher's OPTIONS: 320 x 200 or 640 x 400 in software, both
+shown 4:3, the two sizes of the original programs. It also applies to a game or a race started from
+the command line; `-res low|high` sets it for one run. 3Dfx has one size, 640 x 480, as the
+original 3Dfx programs have: with RENDER on 3DFX the row shows it and is not a choice, and a
+setting or a `-res low` that asks for 320 x 200 starts at 640 x 480 and says so.
 
 CONTROLS, on the launcher's first page, changes the keys and the game controller's buttons of the
 six driving controls, for one or two players and for the three games together: ENTER, then the new

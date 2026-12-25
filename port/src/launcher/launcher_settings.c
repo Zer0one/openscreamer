@@ -80,7 +80,10 @@ void launcher_res_low(void)
 }
 void launcher_options_text(void)
 {
- snprintf(g_menu_text[74],40,"SCREEN %8s",g_launch.res?"640X400":"320X200");
+ /* 3Dfx has one size, 640 x 480, and no setting for it (S2_3DFX, STRT3FX): the row says so and
+    is not a choice while RENDER is 3DFX.  The software size stays kept under it -- it is the
+    launcher's own and Screamer's, which has no 3Dfx program. */
+ snprintf(g_menu_text[74],40,"SCREEN %8s",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
  snprintf(g_menu_text[75],40,"COLORS %8s",g_launch.colors?"65K":"256");
  snprintf(g_menu_text[76],40,"RENDER %8s",g_launch.renderer?"3DFX":"SOFTWARE");
  snprintf(g_menu_text[77],40,"BACKEND%8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");

@@ -28,8 +28,10 @@ See [original 3Dfx arithmetic and measured limits](assessment/SCREAMER_RALLY_3DF
 `-game 3` discovers `screamerrally` beside the executable; `-data` also recognizes
 Rally automatically. Configuration uses `openscreamer.rally.cfg`; `-home DIR`
 isolates it. A fresh Rally profile defaults to high resolution; an existing
-configuration or explicit `-res low|high` still takes precedence. High 3Dfx
-races render at 640x480; high software/menu artwork is 640x400. `-colors 65k` selects RGB565 software rendering; `-renderer 3dfx
+configuration or explicit `-res low|high` still takes precedence, in software.
+3Dfx has one size, 640x480, for menus and races, as STRT3FX has (`grSstWinOpen`
+at 0x55077); a request for 320x200 starts at 640x480 and the log says so.
+Software is 320x200 or 640x400. `-colors 65k` selects RGB565 software rendering; `-renderer 3dfx
 -backend metal|opengl` selects the native GPU adapter.
 
 | Key | Action |

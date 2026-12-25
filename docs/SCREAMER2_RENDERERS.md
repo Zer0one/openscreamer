@@ -17,10 +17,14 @@ With both game folders present, the launcher includes the following entries and 
 | SCREAMER RALLY (3DFX) | Original Rally texture/state/fog arithmetic on Metal/OpenGL |
 | BACKEND: METAL / OPENGL | Enter, Right or Space cycles the backend and stays on this row |
 
-Selection is remembered. Both Screamer 2 resolutions remain selectable in GAME
-SETTINGS. High software mode is 640x400; high 3DFX races now render at 640x480,
-matching the original patch's video mode. Menu artwork remains at its native
-640x400 size. TAB is the standalone viewer's camera-mode shortcut, not a renderer or
+Selection is remembered. Software has the two sizes of the original programs,
+320x200 and 640x400. 3DFX has one, 640x480, the only video mode S2_3DFX opens
+(`grSstWinOpen` at 0x56aa3, resolution 7), for menus and races alike, and no
+setting for it: the launcher shows the size in place of a choice, and a request
+for 320x200 starts at 640x480 with a line in the log. The menu's 400-row
+layout fills the 480 rows as the original's does: on the team page a picture of
+the port and one of S2_3DFX in DOSBox-X are the same in title, name and
+backdrop, and differ only where the badges turn. TAB is the standalone viewer's camera-mode shortcut, not a renderer or
 colour-depth selector. Normal Screamer 2 windows identify the variant and demo
 state rather than advertising the viewer camera mode.
 
@@ -160,8 +164,8 @@ The high-resolution race raster is 640x480, rather than stretching 640x400 to a
 4:3 window. Vertical projection/backdrop sampling follow the square-pixel video
 mode. HUD sprites and cockpit artwork retain their native dimensions and edge
 anchors; the cockpit viewport extends to the shifted dashboard. The fixed-size
-mirror retains its own projection. The source setting label reports 640X480 for
-3DFX high mode. Low mode remains the custom 320x200 variant.
+mirror retains its own projection. The launcher's SCREEN row reports 640X480 for
+3DFX. The port's own 3DFX picture of 320x200 is no longer drawn (25 December 2026).
 
 Texture bilinear filtering is retained, as confirmed by DOSBox-X's original
 Voodoo TMU state. The complete framebuffer is presented with nearest scaling;

@@ -150,6 +150,15 @@ void res_init(void)
     if (getenv("OS_TALL")) g_tall = atoi(getenv("OS_TALL")) ? TALL_ROWS : 0;
     if (getenv("OS_WIDE")) wide = atoi(getenv("OS_WIDE")) != 0;
     int hi = getenv("OS_RES") ? !strcmp(getenv("OS_RES"), "high") : launcher_res();
+    /* 3Dfx has one size.  S2_3DFX and STRT3FX open the card at 640 x 480 and nothing else, for
+       their menus and for their races (grSstWinOpen, 0x56aa3 and 0x55077), and neither has a
+       setting for it: a 3Dfx picture of 320 x 200 was the port's own and is no longer drawn.  A
+       settings file or a command line that asks for it gets the one size, and is told so. */
+    if (os_renderer() && !hi) {
+        fprintf(stderr, "3Dfx: 640 x 480 is its one size -- the 320 x 200 that was asked for is not drawn\n");
+        setenv("OS_RES", "high", 1);         /* (for the parts that follow, which are told nothing more) */
+        hi = 1;
+    }
     if (hi) { g_tall = 0; wide = 0; }
     if (wide) {
         /* (the high set's flat artwork must be there) */
@@ -167,7 +176,7 @@ void res_init(void)
             if (!os_exists(list[i])) { fprintf(stderr, "a wide picture needs %s: not there\n", list[i]); wide = 0; break; }
     }
     if (wide) { g_s = 2; g_yd = 2; FB_W = 640; FB_H = 200; }
-    if (hi && g_cfg.starting && !getenv("OS_RES"))
+    if (hi && g_cfg.starting && !getenv("OS_RES") && !os_renderer())
         res_fail("the last start in it did not get as far as a picture");
     if (hi) {
         static const char *need[] = {
@@ -181,6 +190,10 @@ void res_init(void)
         size_t nlist = os_game() == OS_GAME_RALLY ? 1 : os_game() == 2 ? sizeof need2 / sizeof need2[0] : sizeof need / sizeof need[0];
         for (size_t i = 0; i < nlist; i++)
             if (!os_exists(list[i]) || getenv("OS_RES_TESTFAIL")) {      /* the second: a test of the fall-back */
+                if (os_renderer()) {         /* (3Dfx has no low picture to go back to) */
+                    fprintf(stderr, "3Dfx: %s is not there, and 3Dfx has no other size than 640 x 480\n", list[i]);
+                    os_fail("3Dfx needs the game's high-resolution files, and they are not there.");
+                }
                 if (getenv("OS_RES")) unsetenv("OS_RES");
                 res_fail("its files are not there");
             }

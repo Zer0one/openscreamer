@@ -11,6 +11,11 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   pictures a second the screen showed: 1.21 times the clock at 60 Hz and twice at 100 Hz and
   above, where the original on a machine of its day goes at 1.10 in the race and at 1 in the
   menus. They now make fifty frames a second at most, on any screen.
+- 3Dfx (Screamer 2, Screamer Rally) has one picture size, 640 x 480, for menus and races, as the
+  original 3Dfx programs have. The port's own 3Dfx picture of 320 x 200 is gone: the launcher's
+  SCREEN row shows 640X480 and is not a choice while RENDER is 3DFX, and a setting or `-res low`
+  that asks for 320 x 200 starts at 640 x 480 with a line in the log. In software the sizes stay
+  the originals' two, 320 x 200 and 640 x 400.
 
 ### Libretro core (in development, not in a release)
 

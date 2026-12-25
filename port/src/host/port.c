@@ -551,8 +551,9 @@ static void os_help(const char *me)
 "  -colors 256|65k  Screamer 2 / Rally software colour depth (default: 256)\n"
 "  -renderer software|3dfx  Screamer 2 / Rally rendering mode\n"
 "  -backend metal|opengl    Native GPU and display backend (saved by launcher)\n"
-"  -res low|high  320 x 200 or 640 x 400 (3DFX races: 640 x 480) for this run;\n"
-"                 the one kept is SCREEN in the launcher's OPTIONS, in launcher.cfg\n"
+"  -res low|high  320 x 200 or 640 x 400 for this run, in software; 3Dfx has one\n"
+"                 size, 640 x 480. The one kept is SCREEN in the launcher's OPTIONS,\n"
+"                 in launcher.cfg\n"
 "  -home DIR      where settings and saves are kept\n"
 "                 default: $OPENSCREAMER_HOME, this directory if it already holds them,\n"
 #ifdef __APPLE__

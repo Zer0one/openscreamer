@@ -164,6 +164,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     if(page==PAGE_LAUNCH_CONTROLS)return page;          /* (launcher_event and the click take them all) */
     if(page==PAGE_LAUNCH_OPTIONS) {
         if(row==LAUNCH_OPTIONS_LINES-1)return PAGE_GAME;
+        if(row==0 && g_launch.renderer)return page;   /* (3Dfx: one size, launcher_options_text) */
         if(row==0)g_launch.res=!g_launch.res;
         if(row==1)g_launch.colors=!g_launch.colors;
         if(row==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
@@ -188,7 +189,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     setenv("OS_GAME_CHOSEN", "1", 1);
     unsetenv("OS_INTRO_DONE");
     launcher_settings_save();
-    setenv("OS_RES",g_launch.res?"high":"low",1);
+    setenv("OS_RES",g_launch.res || (g_launch.renderer && profile->game!=OS_GAME_SCREAMER)?"high":"low",1);
     launcher_picture_options();
     os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
                        profile->game==OS_GAME_SCREAMER?0:g_launch.colors);

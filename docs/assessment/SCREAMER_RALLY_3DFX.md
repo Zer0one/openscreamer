@@ -6,8 +6,9 @@ BACKEND: METAL / OPENGL selector. Saved IDs 5, 6 and 7 are independent of row
 order. Letter height is retained; eight rows use the available horizontal space
 and smaller vertical gaps. Indexed races are restored after the RGB565 menus. Fresh Rally configurations
 default to high resolution (640x480 3Dfx races, 640x400 software/menus), while
-existing settings and explicit overrides are respected. The optional native
-low-resolution 3Dfx mode is an adaptation, not the original patch's video mode.
+existing settings and explicit overrides are respected. The native
+low-resolution 3Dfx mode, an adaptation that the original patch does not have,
+was removed on 25 December 2026: 3Dfx is 640x480 for menus and races.
 
 ## Original implementation and runtime boundary
 
