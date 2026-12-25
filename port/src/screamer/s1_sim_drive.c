@@ -334,20 +334,20 @@ static void s1_steering(s1_car_state *c, const s1_drive_input *in)
 
 static void s1_skid(s1_car_state *c)
 {
-    const float dt = S1_DRIVE_DT;
+    const double dt = S1_DRIVE_DT;
 
-    if (!c->spin) {
-        if (c->lock == 0.0f) {
+    if (!c->spin && !c->launch && !c->crashed) {
+        if (c->lock == 0.0f || c->time_out) {
             /* cornering force: speed squared times how fast the heading turns,
                and more for every wheel that is on the grass -- 1000 a front
                wheel, 600 a rear one (0x17e5c) */
-            float f = c->speed * c->speed * c->turn * 0.0001f / dt * c->surface
-                    + (float)((c->grass[0] + c->grass[2]) * 1000 + (c->grass[1] + c->grass[3]) * 600)
-                      * (c->turn < 0.0f ? -1.0f : 1.0f);
-            if (fabsf(f) <= c->grip_slide) {
+            const int grass = (c->grass[0] + c->grass[2]) * 1000 + (c->grass[1] + c->grass[3]) * 600;
+            float f = (float)((c->turn < 0.0f ? -grass : grass)
+                              + (double)c->speed * c->speed * c->turn * 0.0001 / dt * c->surface);
+            if (!(fabs((double)f) > c->grip_slide)) {
                 c->slide_want = 0.0f;
                 c->slip = 0.0f;
-            } else if ((c->brake + 0.5f) * f <= c->grip_spin) {
+            } else if (!((float)((c->brake + 0.5) * f) > c->grip_spin)) {
                 /*
                  * Past the limit: the body swings out (slip), and the car is
                  * to run wide at  surface * 0.2 * speed^2 / radius.
@@ -365,25 +365,28 @@ static void s1_skid(s1_car_state *c)
                  * 2026-10-11 the port made both directions alike ("always
                  * outward"), which the game's code does not do.
                  */
-                f += (f <= 0.0f) ? c->grip_slide : -c->grip_slide;
-                c->slip = f * 0.00015f;
-                if (fabsf(c->slip) > 1.53938f)
-                    c->slip = (f < 0.0f ? -1.0f : 1.0f) * 1.53938f;
+                f = (float)(f > 0.0f ? (double)f - c->grip_slide : (double)f + c->grip_slide);
+                const float side = (float)(c->yaw - S1_QUARTER);
+                c->slip = (float)(f * 0.00015);
+                if (fabs((double)c->slip) > (double)1.5393804f)
+                    c->slip = (f < 0.0f ? -1.0f : 1.0f) * 1.5393804f;
                 c->slide_want = c->radius != 0.0f
-                              ? c->surface * 0.2f * (c->speed * c->speed / c->radius) : 0.0f;
-                c->slide_dx = sinf(c->yaw - 1.5707964f);
-                c->slide_dy = -cosf(c->yaw - 1.5707964f);
+                              ? (float)((double)c->speed * c->speed / c->radius * (c->surface * 0.2)) : 0.0f;
+                c->slide_dx = (float)sin(side);
+                c->slide_dy = (float)-cos(side);
             } else {
                 c->spin = 1;                     /* too much, especially braking */
             }
         } else {
-            /* wheels locked: slide straight on until the speed comes down */
-            c->lock *= s1_damp(98);
-            if (c->lock * c->speed < 2000.0f) c->lock = 0.0f;
-            s1_approach(&c->slip, 0.0f, 7);
-            c->yaw += c->slip * 0.2f;
+            /* wheels locked: slide straight on until the speed comes down, the nose drifting the
+               way it was turning, seven times the part of the top speed */
+            c->lock = (float)((double)s1_damp(98) * c->lock);
+            if ((double)c->lock * c->speed < 2000.0) c->lock = 0.0f;
+            const float part = (float)((double)c->lock * c->speed / c->spec.maxspd);
+            s1_approach(&c->slip, (float)((c->turn < 0.0f ? -1.0 : 1.0) * part * dt * 7.0), 7);
+            c->yaw = (float)(c->slip * 0.2 + c->yaw);
         }
-        s1_approach_angle(&c->drift, s1_sqrt0(fabsf(cosf(c->roll)) * 2.0f) * c->slip, 0x5a);
+        s1_approach_angle(&c->drift, (float)(s1_sqrt0(fabs(cos(s1_tilt(c->roll))) * 2.0) * c->slip), 0x5a);
     }
     s1_approach(&c->slide, c->slide_want, 0x50);
     if (c->slide < 10.0f) c->slide = 0.0f;
@@ -396,14 +399,14 @@ static void s1_skid(s1_car_state *c)
     /* 0x188a8: a spin throws the tail round once and then settles */
     if (c->spin == 1) {
         float dir = (c->turn < 0.0f) ? 1.0f : -1.0f;
-        c->spin = (int)lroundf(dir + 3.0f);              /* 2 or 4 */
-        c->drift += dir * 6.2831855f;
+        c->spin = (int)(dir + 3.0f);                     /* 2 or 4 */
+        c->drift = (float)(dir * S1_TURN + c->drift);
     } else if (c->spin > 1) {
-        float dir = (float)(c->spin - 3);
-        float rate = (fabsf(c->drift) + 0.2f) / 3.1415927f * 3.0f * dt;
+        const int dir = c->spin - 3;
+        const float rate = (float)((fabs((double)c->drift) + 0.2) / S1_HALF);
         int done = 0;
-        if (dir > 0.0f) { c->drift -= rate; if (c->drift < 0.0f) done = 1; }
-        if (dir < 0.0f) { c->drift += rate; if (c->drift > 0.0f) done = 1; }
+        if (dir > 0) { c->drift = (float)(c->drift - dt * rate * 3.0); if (c->drift < 0.0f) done = 1; }
+        if (dir < 0) { c->drift = (float)(c->drift + dt * rate * 3.0); if (c->drift > 0.0f) done = 1; }
         if (done) { c->drift = 0.0f; c->spin = 0; }
     }
 }
@@ -456,20 +459,20 @@ static void s1_integrate(s1_car_state *c)
 void s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
                     float wall_angle)
 {
-    float len = sqrtf(push_x * push_x + push_y * push_y);
+    const float len = (float)sqrt((double)push_x * push_x + (double)push_y * push_y);
     if (len < 1e-3f) return;
     /* how squarely the wall was hit: |sin(heading + wall angle)| (0x16cec) */
-    float square = fabsf(sinf(c->yaw + wall_angle));
-    c->shove_x = push_x / len;
-    c->shove_y = push_y / len;
+    const float square = (float)fabs(sin((double)c->yaw + wall_angle));
+    c->shove_x = (float)((double)push_x / len);
+    c->shove_y = (float)((double)push_y / len);
     /* 0x16df4: square^4 * speed * 2 + 2000, at most 5000 -- so a glancing
        scrape gets little more than the flat 2000, and only a square hit the
        full shove */
-    c->shove = square * square * square * square * c->speed * 2.0f + 2000.0f;
+    c->shove = (float)(pow(square, 4.0) * (c->speed * 2.0) + 2000.0);
     if (c->shove > 5000.0f) c->shove = 5000.0f;
-    c->speed -= c->speed * 0.9f * square;
-    if (c->speed < 0.0f) c->speed = 0.0f;
-    c->yaw_rate = side * 5.0f * square;        /* the nose is turned along the wall */
+    c->speed = (float)(c->speed - c->speed * 0.9 * square);
+    if (c->speed <= 0.0f) c->speed = 0.0f;
+    c->yaw_rate = (float)((double)side * square * 5.0);        /* the nose is turned along the wall */
     c->lock = 0.0f;
     c->slip = 0.0f;
     c->slide_want = 0.0f;

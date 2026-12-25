@@ -904,7 +904,12 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
     it along its heading;
   - movement `0x16f24`: only the straight step has the slope's cosine, and none in states 1, 5 and 6;
     the step along the circle is times `|cos(roll)|`;
-  Skid, spin and wall are still to come.
+  - skid `0x17d04`: not run in states 1, 5 and 6; with the wheels locked the body goes towards seven
+    times the part of the top speed on the side it was turning to (the port eased it to nothing);
+  - wall `0x16c90` and spin `0x188a8`: the port's rules were right, the sums were in floats.
+  Now 0 of 500,000 runs of each routine are apart (0 of 1,812 for the wall). Left out: the frame a crash
+  starts, which the port begins one frame sooner (`0x18518` finds state 2 in the next one), and the cut to whole
+  units, put into the port's sums for the comparison only.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;

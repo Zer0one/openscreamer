@@ -458,10 +458,11 @@ static void s1_player_walls(void)
     {
         /* 0x16c90: a crash, or only a knock? */
         const scene_dir *d = nearest_dir(c->x, c->y);
-        float off = d ? fabsf(c->yaw - d->angle) : 0.0f;
-        while (off > 3.1415927f) off -= 3.1415927f;
-        if (off > 1.5707964f) off = 3.1415927f - off;
-        if (c->speed * (off / 1.5707964f) > c->k_wall && !getenv("OS_NOCRASH")) { s1_crash_start(); return; }
+        float off = d ? (float)fabs((double)c->yaw - d->angle) : 0.0f;
+        while (off > 3.1415927f) off = (float)((double)off - 3.1415927f);
+        if (off > 1.5707964f) off = (float)((double)3.1415927f - off);
+        off = (float)((double)off / 1.5707964f);
+        if ((double)c->speed * off > c->k_wall && !getenv("OS_NOCRASH")) { s1_crash_start(); return; }
     }
     {
         const float before = c->speed;
