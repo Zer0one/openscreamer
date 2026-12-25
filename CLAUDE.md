@@ -162,7 +162,7 @@ read; unread: the network code's insides, the 3D engine / drivers the port repla
 port/src/main.c      main(): the start and the host's one loop (a picture's worth of the game in hand through its table, the picture shown)
                      (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`;
                      what a menu tells a race: `<game>_race_order.c`, docs/ENGINE_ARCHITECTURE.md 3.3)
-port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, on a coroutine (coroutine.c), until they are steps
+port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, by steps (Rally) or still loops on a coroutine (coroutine.c)
 port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
                      (what came from main.c and where it is: the second table of `docs/FILE_NAMES.md`)
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP

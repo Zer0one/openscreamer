@@ -24,11 +24,11 @@ def measured(build,tmp):
         if(stream)printf("bank %s\\n",path+10);
         return stream;
     }''')
-    anchor='  if(page==6 && k->order.choice.mode!=SR_CHAMPIONSHIP){'
-    tree.replace(anchor,'''  printf("page-palette %d %08x\\n",page,sr_crc32(0,g_pal,sizeof g_pal));
+    anchor=' if(m->page==6 && k->order.choice.mode!=SR_CHAMPIONSHIP){'
+    tree.replace(anchor,''' printf("page-palette %d %08x\\n",m->page,sr_crc32(0,g_pal,sizeof g_pal));
 '''+anchor)
-    anchor='   const sr_page_banks *next=sr_banks_for_page(owner);'
-    tree.replace(anchor,'   printf("resource-page %d\\n",owner);\n'+anchor)
+    anchor='  const sr_page_banks *next=sr_banks_for_page(owner);'
+    tree.replace(anchor,'  printf("resource-page %d\\n",owner);\n'+anchor)
     anchor='  *active^=bit;'
     tree.replace(anchor,'  printf("geometry %d\\n",acquire?bank:-bank);\n'+anchor)
     anchor='   eye[0]=0;eye[1]=800;eye[2]=-1100;'

@@ -358,6 +358,14 @@ without a screen (a test's) is a turn with no picture, and the step says so. Wha
 needs on the way to steps, as this one showed: its variables in a record; each place a picture
 is shown, a return; each way out, the same clean-up as before.
 
+**Rally's menu by steps** (25 December 2026, `screamerrally/sr_menu.c`), the same way: the
+record `sr_menu_state`, and the turn cut at its pictures -- the black ones between two pages
+(one, or two in 3Dfx, as the original clears both buffers), the name's page going white and
+then black, the page fading out, the page as it is -- into pieces that each name the next
+(`stage`). The pieces keep the loop's text inside a `do { } while (0)`, so that its `continue`
+still ends the turn. A menu without a screen (a test's script) is a turn with no picture. Rally
+now makes no coroutine: both its parts begin and go on the host's stack.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,

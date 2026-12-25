@@ -128,10 +128,10 @@ def measured(build,tmp):
    printf("\\n");
   }
 '''+at)
-    a='   hud_sprite_draw(216,0,87+sel);'
-    tree.replace('   hud_sprite_draw(4,2,10);\n'+a,
-                      '   printf("PREVIEW-UI %u %d\\n",circuit_ticks,n);\n   observe_preview_sprites=1;\n   hud_sprite_draw(4,2,10);\n'+a)
-    tree.replace('if(sel+1<n)hud_sprite_draw(298,172,137);\n   }','if(sel+1<n)hud_sprite_draw(298,172,137);\n   }\n   observe_preview_sprites=0;')
+    a='  hud_sprite_draw(216,0,87+m->sel);'
+    tree.replace('  hud_sprite_draw(4,2,10);\n'+a,
+                      '  printf("PREVIEW-UI %u %d\\n",m->circuit_ticks,m->n);\n  observe_preview_sprites=1;\n  hud_sprite_draw(4,2,10);\n'+a)
+    tree.replace('if(m->sel+1<m->n)hud_sprite_draw(298,172,137);\n  }','if(m->sel+1<m->n)hud_sprite_draw(298,172,137);\n  }\n  observe_preview_sprites=0;')
     tree.prepend(a,'extern int observe_preview_sprites;\n')
     tree.enter_function('hud_sprite_px','\n    if(observe_preview_sprites)printf("PREVIEW-SPRITE %d %d %d\\n",x,y,n);')
     tree.before_function('hud_sprite_px','int observe_preview_sprites;\n')

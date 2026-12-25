@@ -29,22 +29,22 @@ SELECTORS={
 
 def instrument(build,root):
     tree=SourceTree(root)
-    point='   float shade=sr_menu_fade_step(&exit_opacity,menu_step,rate,'
+    point='  float shade=sr_menu_fade_step(&m->exit_opacity,m->menu_step,rate,'
     tree.replace(point,'''   static FILE *audit_clock;
    float required_shade=0;int required_done=0;
    const char *clock_path=getenv("RALLY_AUDIT_CLOCK");
    if(clock_path){
     if(!audit_clock)audit_clock=fopen(clock_path,"r");
     int from,to;
-    if(!audit_clock || fscanf(audit_clock,"%d %d %a %a %d",&from,&to,&menu_step,&required_shade,&required_done)!=5
-       || from!=scene || to!=next_scene){fprintf(stderr,"Unexpected fade %d -> %d\\n",scene,next_scene);abort();}
+    if(!audit_clock || fscanf(audit_clock,"%d %d %a %a %d",&from,&to,&m->menu_step,&required_shade,&required_done)!=5
+       || from!=scene || to!=m->next_scene){fprintf(stderr,"Unexpected fade %d -> %d\\n",scene,m->next_scene);abort();}
    }
 '''+point)
-    point='   if(immediate)exit_opacity=1.f;'
+    point='  if(immediate)m->exit_opacity=1.f;'
     tree.replace(point,point+'''
    if(clock_path){
-    if(shade!=required_shade || (exit_opacity>=1)!=required_done){
-     fprintf(stderr,"Fade %d -> %d got %a/%d expected %a/%d\\n",scene,next_scene,shade,exit_opacity>=1,required_shade,required_done);
+    if(shade!=required_shade || (m->exit_opacity>=1)!=required_done){
+     fprintf(stderr,"Fade %d -> %d got %a/%d expected %a/%d\\n",scene,m->next_scene,shade,m->exit_opacity>=1,required_shade,required_done);
      abort();
     }
     puts("MATCHED DOS FADE");
