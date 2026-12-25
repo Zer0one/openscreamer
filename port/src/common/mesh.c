@@ -402,7 +402,7 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
     m->axle_front = m->axle_rear = 468.0f;
     m->track_half = 0.0f;
     float axle_lo = 0.0f, axle_hi = 0.0f;
-    int axles = 0;
+    int axles = 0, tyre_front = 0, tyre_rear = 0;
 
     if (len < 0x1C) return -1;
     int nobj = (int)rd32(buf + 0x14);
@@ -465,9 +465,14 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
             if (!axles || tz < axle_lo) axle_lo = tz;
             if (!axles || tz > axle_hi) axle_hi = tz;
             axles = 1;
-            m->wheelbase = axle_hi - axle_lo;
-            m->axle_front = -axle_lo;
-            m->axle_rear  =  axle_hi;
+            /* the axles are where the LEFT TYRES are, by name (Screamer, 0x136c8 and 0x142e8):
+               AUTO04's rear hubs lie one unit further back */
+            const char *name = off + 0x6c <= len ? (const char *)buf + off + 0x68 : "";
+            if (!strncmp(name, "flx", 4)) { tyre_front = 1; m->axle_front = -tz; }
+            if (!strncmp(name, "blx", 4)) { tyre_rear = 1; m->axle_rear = tz; }
+            if (!tyre_front) m->axle_front = -axle_lo;
+            if (!tyre_rear)  m->axle_rear  =  axle_hi;
+            m->wheelbase = m->axle_front + m->axle_rear;
             if (fabsf(tx) > m->track_half) m->track_half = fabsf(tx);
         }
 

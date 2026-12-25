@@ -70,6 +70,7 @@ typedef struct {
     float shown_yaw;        /* +0x4bc */
     float shadow;           /* +0x2c4  the shadow's height */
     float body_pitch, body_roll;     /* +0x4b0, +0x4b8  the body's lean in a bend */
+    float circle[2][2];     /* +0x434, +0x440  its two circles */
     int   full;             /* +0x414  near enough to lean, touch and overtake */
     int   mark_at;          /* +0x320  marker last reached: how far it has got */
     float pace;             /* +0x3fc  that marker's PACE */

@@ -3,9 +3,13 @@
 #define OPENSCREAMER_S1_SIM_COLLISION_H
 
 #include "common/mesh.h"
+#include "screamer/s1_sim_ai.h"
 
-void s1_car_circles(const mesh *mm, float x, float y, float yaw, float cx[2], float cy[2], float *radius);
-void s1_cars_collide(void);
+int  s1_car_radius(const mesh *mm);
+void s1_car_circles(const mesh *mm, float x, float y, float yaw, float circle[2][2]);
+void s1_player_collide(void);
+void s1_opponents_collide(int k);
+void s1_opponent_overtakes(s1_opponent *o);
 void s1_player_wheels(void);
 void s1_player_height(void);
 

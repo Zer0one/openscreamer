@@ -168,16 +168,17 @@ void s1_props_step(void)
 {
     const float dt = S1_DRIVE_DT, frames = S1_DRIVE_DT * 30.0f;
     const s1_car_state *c = &g_pc;
-    float cx[2], cy[2], rad = 0.0f;
-    if (g_pobj && g_pobj->m) s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, cx, cy, &rad);
+    float circle[2][2];
+    int rad = 0;
+    if (g_pobj && g_pobj->m) { s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, circle); rad = s1_car_radius(g_pobj->m); }
     for (int i = 0; i < g_nprop; i++) {
         prop *q = &g_prop[i];
         if (!q->flying && g_pobj && !g_crash.on && !c->launch && /* (0x15b0c: nothing is touched in a crash or off the line) */
             fabsf(c->x - q->x) < 1500.0f &&
             fabsf(c->y - q->y) < 1500.0f && fabsf(c->z - q->z) < 1500.0f)
             for (int k = 0; k < 2 && !q->flying; k++) {
-                float dx = cx[k] - q->x, dy = cy[k] - q->y;
-                if (sqrtf(dx * dx + dy * dy) - (rad + 100.0f) >= 100.0f) continue;
+                const double dx = (double)circle[k][0] - (int)q->x, dy = (double)circle[k][1] - (int)q->y;
+                if ((int)sqrt(dx * dx + dy * dy) - (rad + 100) >= 100) continue;
                 q->dx = sinf(c->yaw); q->dy = -cosf(c->yaw);
                 q->vz = c->speed * 0.02f;
                 q->v  = c->speed * 1.4f;

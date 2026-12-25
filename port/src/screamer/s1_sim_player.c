@@ -512,7 +512,7 @@ void s1_player_env(const path *r)
     if (g_pobj) s1_player_wheels();
     s1_player_wall_hit();
     if (g_pobj) s1_player_height();
-    s1_cars_collide();
+    s1_player_collide();
     s1_attack_step();
     s1_player_sync();
     if (g_pshadow && g_contact.ready && !g_crash.on) g_pshadow->z = g_contact.ground + 4.0f;

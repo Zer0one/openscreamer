@@ -22,6 +22,7 @@
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_sim_ai.h"
+#include "screamer/s1_sim_collision.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
 #include "screamer/s1_sim_player.h"
@@ -341,6 +342,12 @@ static void s1_opp_markers(s1_opponent *o)
     o->progress = s1_marker_progress(o->mark_at, o->mk_laps, o->x, o->y);
 }
 
+/* 0x1ce28: the two circles a car is to the others */
+static void s1_opp_circles(s1_opponent *o)
+{
+    if (o->obj) s1_car_circles(o->obj->m, o->x, o->y, o->yaw, o->circle);
+}
+
 /* 0x1491b: on the grid, at the start node of its spline */
 void s1_opponent_start(s1_opponent *o, int k)
 {
@@ -475,16 +482,18 @@ void s1_opponents_step(void)
         if (o->full) s1_opp_lean(o, sp);                        /* 0x1c800 */
         s1_opp_crash(o);
         s1_opp_markers(o);                                      /* 0x1c78c */
+        if (o->full) s1_opp_circles(o);
         s1_opp_stand(o);
     }
 }
 
-/* 0x1c7c0: when the player has moved and all have touched whom they touch */
+/* 0x1c7c0: when the player has moved and touched whom it touches, each opponent against the ones after it, and round the player */
 void s1_opponents_contact(void)
 {
     for (int k = 0; k < g_nopp; k++) {
         s1_opponent *o = &g_opp[k];
         if (o->crash || !o->full) continue;
+        s1_opponents_collide(k);
         /*
          * 0x1cffc: AN OPPONENT CRASHES when it has lost more than
          * 5000 units/s of speed in this frame (a collision did that, or the edge of the road).
@@ -494,6 +503,7 @@ void s1_opponents_contact(void)
             o->crash = ((((int)o->x + (int)o->y) >> 2) & 1) ? S1_OPP_SPIN_DUE : S1_OPP_TUMBLE_DUE;
             if (getenv("OS_OPPDUMP")) printf("opponent %d %s\n", k, o->crash == S1_OPP_SPIN_DUE ? "spins" : "tumbles");
         }
+        s1_opponent_overtakes(o);
     }
 }
 

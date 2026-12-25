@@ -23,51 +23,84 @@
  * CAR AGAINST CAR, from the game (0x12378 / 0x173f8 / 0x17818 for the player,
  * 0x126e4 / 0x1cffc / 0x1d1f0 between opponents, 0x1e404 for overtaking).
  *
- * Every car is TWO CIRCLES on its centre line, a quarter of the wheelbase in
- * from each axle, each a quarter of the wheelbase in radius (0x136c8 builds
- * them).  Two cars touch when a circle of one overlaps a circle of the other.
+ * Every car is TWO CIRCLES on its centre line, built (0x136c8, 0x142e8) from the BODY's
+ * corners, not from the axles: the nose is 250 units ahead of the front
+ * wheels and the tail 150 behind the rear ones (the same corners the wall
+ * test uses).  With L that whole length, the two circles sit a quarter of
+ * L in from each end and are a quarter of L in radius -- 334 units on
+ * AUTO00, against a half-width of 364.  Two cars touch when a circle of one overlaps a circle of the other.
+ *
+ * Whole numbers all of it: the circles' places, the distances, how far a car is moved.
  */
-void s1_car_circles(const mesh *mm, float x, float y, float yaw,
-                        float cx[2], float cy[2], float *radius)
+#define S1_WHOLE(v) ((float)(int)(v))          /* cut, as the program cuts (0x4d7b4) */
+#define S1_TOUCHING 1500                        /* cars further apart than this, along either axis, are not looked at */
+
+static void s1_circle_places(const mesh *mm, int *front, int *rear)
 {
-    /*
-     * 0x136c8 (player) and 0x142e8 (opponents) build them from the BODY's
-     * corners, not from the axles: the nose is 250 units ahead of the front
-     * wheels and the tail 150 behind the rear ones (the same corners the wall
-     * test uses).  With L that whole length, the two circles sit a quarter of
-     * L in from each end and are a quarter of L in radius -- 334 units on
-     * AUTO00, against a half-width of 364.
-     *
-     * The port first took a quarter of the WHEELBASE in from each axle (234
-     * units): circles a third too small and 250 short of the nose, so a car
-     * could put its nose or its flank well inside another before anything
-     * happened (Danik).
-     */
-    float nose = mm->axle_front + 250.0f, tail = mm->axle_rear + 150.0f;
-    float quarter = (nose + tail) * 0.25f;
-    float fx = sinf(yaw), fy = -cosf(yaw);
-    float zf = nose - quarter, zr = -(tail - quarter);       /* distances ahead of the car's origin */
-    cx[0] = x + fx * zf; cy[0] = y + fy * zf;
-    cx[1] = x + fx * zr; cy[1] = y + fy * zr;
-    *radius = quarter;
+    const int nose = -(int)(mm->axle_front + 250.0f), tail = (int)(mm->axle_rear + 150.0f);
+    *front = nose + (tail - nose) / 4;
+    *rear  = tail + (nose - tail) / 4;
 }
 
+int s1_car_radius(const mesh *mm)
+{
+    int front, rear;
+    s1_circle_places(mm, &front, &rear);
+    return abs((front - rear) / 2);
+}
+
+/* 0x17c5c, 0x1ce28 */
+void s1_car_circles(const mesh *mm, float x, float y, float yaw, float circle[2][2])
+{
+    int along[2];
+    s1_circle_places(mm, &along[0], &along[1]);
+    for (int k = 0; k < 2; k++) {
+        s1_drive_turn(circle[k], 0.0f, (float)along[k], -yaw);
+        circle[k][0] += x; circle[k][1] += y;
+    }
+}
+
+/* how one circle lies from another: from b to a, and how far */
+typedef struct { int x, y, far; } s1_apart;
+
+static s1_apart s1_circles_apart(const float a[2], const float b[2])
+{
+    s1_apart d = { (int)a[0] - (int)b[0], (int)a[1] - (int)b[1], 0 };
+    d.far = (int)sqrt((double)d.x * d.x + (double)d.y * d.y);
+    return d;
+}
+
+static int s1_near(float ax, float ay, float bx, float by)
+{
+    return abs((int)ax - (int)bx) < S1_TOUCHING && abs((int)ay - (int)by) < S1_TOUCHING;
+}
+
+/* 0x224bc: on which side of a car something is.  Bit 0: to its left; bit 1: behind it */
+static int s1_side(float x, float y, float yaw, float to_x, float to_y)
+{
+    float at[2];
+    s1_drive_turn(at, to_x - x, to_y - y, yaw);
+    return (at[0] > 0.0f ? 1 : 0) | (at[1] > 0.0f ? 2 : 0);
+}
+
+static float   g_player_circle[2][2];              /* +0x52c, +0x538 */
+static int     g_player_radius;                    /* +0x544 */
+
 /*
- * The player touches an opponent (0x17818).  `nx, ny` points from the
- * opponent's circle to the player's, `pen` is how far they overlap.
+ * The player touches an opponent (0x17818).  `d` lies from the
+ * opponent's circle to the player's, `reach` is the two radii.
  *
  *  - It is the OPPONENT that is moved out of the way -- unless that would put
- *    it off the track, in which case the player is moved instead.
+ *    it off the track, in which case the player is moved instead, and that is all.
  *  - Opponent in front (the player ran into it): it is shoved on at half the
  *    player's speed and knocked round by speed/10000 radians; the player
  *    loses 5% of its speed for every frame of contact, is shoved back at
  *    0.21 of its speed and has its nose pushed away from the other car.
  *  - Opponent behind (it ran into the player): it drops to 70% of its speed.
  */
-static void s1_player_hits(s1_opponent *o, float nx, float ny, float pen)
+static void s1_player_hits(s1_opponent *o, s1_apart d, int reach)
 {
     s1_car_state *c = &g_pc;
-    float px = nx * pen, py = ny * pen;
     g_car_contact = 1;
     /* 0x17818 opens with the CRASH sample, started afresh on every frame of
        contact; the port steps 50 times a second, so at the game's 30 */
@@ -79,118 +112,103 @@ static void s1_player_hits(s1_opponent *o, float nx, float ny, float pen)
             last = g_race_clock;
         }
     }
-    if (!on_track(o->x - px, o->y - py)) {
-        c->x = (float)(int)(c->x + px); c->y = (float)(int)(c->y + py);      /* 0x17adc: whole units */
+    if (!d.far) d.far = 1;
+    const float nx = (float)((double)d.x / d.far), ny = (float)((double)d.y / d.far);
+    const double by_x = (double)reach * nx - d.x, by_y = (double)reach * ny - d.y;
+    if (!on_track(S1_WHOLE(o->x - by_x), S1_WHOLE(o->y - by_y))) {
+        c->x = S1_WHOLE(c->x + by_x);
+        c->y = S1_WHOLE(c->y + by_y);
         return;
     }
-    float fx = sinf(c->yaw), fy = -cosf(c->yaw);
-    float ahead = (o->x - c->x) * fx + (o->y - c->y) * fy;
-    if (ahead >= 0.0f) {
-        float ofx = sinf(o->yaw), ofy = -cosf(o->yaw);
-        float orx = -cosf(o->yaw), ory = -sinf(o->yaw);          /* its right */
-        float rel_x = c->x - o->x, rel_y = c->y - o->y;
-        int player_left   = (rel_x * orx + rel_y * ory) < 0.0f;
-        int player_behind = (rel_x * ofx + rel_y * ofy) < 0.0f;
-        o->shove = c->speed * 0.5f;
-        float turn = c->speed * 0.0001f;
+    if (s1_side(c->x, c->y, c->yaw, o->x, o->y) & 2)
+        o->speed = (float)(o->speed * 0.7);
+    else {
+        const int side = s1_side(o->x, o->y, o->yaw, c->x, c->y);
+        float turn = (float)(c->speed * 0.0001);
         if (turn > 1.5707964f) turn = 1.5707964f;
-        o->spin = (player_behind ? 1.0f : -1.0f) * (player_left ? 1.0f : -1.0f) * turn;
-        c->shove = c->speed * 0.21f;
+        o->shove = (float)(c->speed * 0.5);
+        o->spin = (side & 2 ? 1.0f : -1.0f) * (side & 1 ? 1.0f : -1.0f) * turn;
+        c->shove = (float)(c->speed * 0.21);
         c->shove_x = nx; c->shove_y = ny;
-        c->yaw_rate = c->speed * (player_left ? 0.0002f : -0.0002f);
-        c->speed *= s1_drive_damp(90);
+        c->yaw_rate = (float)(c->speed * (side & 1 ? 0.0002 : -0.0002));
+        c->speed = (float)((double)s1_drive_damp(90) * c->speed);
         g_wall_hits++;
-    } else {
-        o->speed *= 0.7f;
     }
     o->shove_x = -nx; o->shove_y = -ny;
-    o->offx -= px; o->offy -= py;
-    o->off_age = 0.0f;
+    o->offx = S1_WHOLE(o->offx - by_x);
+    o->offy = S1_WHOLE(o->offy - by_y);
 }
 
-void s1_cars_collide(void)
+/* 0x17c5c, 0x12378, 0x173f8: the player against every opponent, and not while it is in a crash or its wheels spin off the line */
+void s1_player_collide(void)
 {
-    s1_car_state *c = &g_pc;
+    const s1_car_state *c = &g_pc;
     if (!g_pobj) return;
-    float pcx[2], pcy[2], pr;
-    s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, pcx, pcy, &pr);
-    /* 0x175aa / 0x177f7: +0x7c4 eases to 1 while touching a car, to 0 when
-       not (stiffness 0x32); the commentator speaks when it is over 0.8 */
-    {
-        float kk = s1_drive_damp(0x32);
-        g_hitcar = (g_hitcar - (float)g_car_contact) * kk + (float)g_car_contact;
-        g_car_contact = 0;
-    }
-
+    s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, g_player_circle);
+    g_player_radius = s1_car_radius(g_pobj->m);
+    if (g_crash.on || c->launch) return;
+    int near_by[S1_OPP_MAX];                       /* (from where the player is before any of them moves it) */
+    for (int k = 0; k < g_nopp; k++) near_by[k] = g_opp[k].obj && g_opp[k].full && s1_near(c->x, c->y, g_opp[k].x, g_opp[k].y);
+    g_car_contact = 0;
     for (int k = 0; k < g_nopp; k++) {
         s1_opponent *o = &g_opp[k];
-        if (!o->obj) continue;
-        float ocx[2], ocy[2], orad;
-        s1_car_circles(o->obj->m, o->x, o->y, o->yaw, ocx, ocy, &orad);
-
-        /* the player and this opponent (0x12378: only within 1500 of each other; 0x1740d: and not
-           while the player is in a crash or its wheels spin off the line) */
-        if (!g_crash.on && !c->launch && fabsf(c->x - o->x) < 1500.0f && fabsf(c->y - o->y) < 1500.0f &&
-            fabsf(c->z - o->z) < 600.0f) {
-            for (int a = 0; a < 2; a++)
-                for (int b = 0; b < 2; b++) {
-                    float dx = pcx[a] - ocx[b], dy = pcy[a] - ocy[b];
-                    float dist = sqrtf(dx * dx + dy * dy);
-                    if (dist < 1.0f) dist = 1.0f;
-                    if (dist < pr + orad) {
-                        s1_player_hits(o, dx / dist, dy / dist, pr + orad - dist);
-                        s1_car_circles(o->obj->m, o->x + 0, o->y + 0, o->yaw, ocx, ocy, &orad);
-                        break;
-                    }
-                }
-        }
-
-        /*
-         * 0x1e404: OVERTAKING.  The opponent looks three radii ahead of
-         * itself; if the player is there and going slower, it moves its line
-         * over by just enough to clear -- that is all its steering is.
-         */
-        {
-            float fx = sinf(o->yaw), fy = -cosf(o->yaw);
-            float qx = o->x + fx * orad * 3.0f, qy = o->y + fy * orad * 3.0f;
-            if (fabsf(qx - c->x) < 5000.0f && fabsf(qy - c->y) < 5000.0f &&
-                c->speed < o->speed && fabsf(c->z - o->z) < 600.0f) {
-                float thr = orad * 2.0f + pr;
-                for (int a = 0; a < 2; a++) {
-                    float dx = qx - pcx[a], dy = qy - pcy[a];
-                    float dist = sqrtf(dx * dx + dy * dy);
-                    if (dist < thr) {
-                        dist += 1.0f;
-                        o->offx += thr * dx / dist - dx;
-                        o->offy += thr * dy / dist - dy;
-                        o->off_age = 0.0f;
-                    }
-                }
+        if (!near_by[k] || o->crash) continue;
+        const int reach = g_player_radius + s1_car_radius(o->obj->m);
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                const s1_apart d = s1_circles_apart(g_player_circle[a], o->circle[b]);
+                if (d.far >= reach) continue;
+                s1_player_hits(o, d, reach);
+                break;
             }
-        }
+    }
+    /* +0x7c4 eases to 1 while touching a car, to 0 when not; the commentator speaks when it is over 0.8 */
+    s1_drive_approach(&g_hitcar, (float)g_car_contact, 0x32);
+}
 
-        /* this opponent and the ones after it (0x1cffc / 0x1d1f0): the faster
-           of the two drops to their average speed, the other is moved over */
-        for (int j = k + 1; j < g_nopp; j++) {
-            s1_opponent *q = &g_opp[j];
-            if (!q->obj) continue;
-            if (fabsf(o->x - q->x) >= 1500.0f || fabsf(o->y - q->y) >= 1500.0f) continue;
-            float qcx[2], qcy[2], qrad;
-            s1_car_circles(q->obj->m, q->x, q->y, q->yaw, qcx, qcy, &qrad);
-            for (int a = 0; a < 2; a++)
-                for (int b = 0; b < 2; b++) {
-                    float dx = ocx[a] - qcx[b], dy = ocy[a] - qcy[b];
-                    float dist = sqrtf(dx * dx + dy * dy);
-                    if (dist < 1.0f) dist = 1.0f;
-                    if (dist >= orad + qrad) continue;
-                    float avg = (o->speed + q->speed) * 0.5f;
-                    if (q->speed <= o->speed) o->speed = avg; else q->speed = avg;
-                    float pen = orad + qrad - dist;
-                    q->offx -= dx / dist * pen;
-                    q->offy -= dy / dist * pen;
-                    q->off_age = 0.0f;
-                }
-        }
+/* 0x126e4, 0x1cffc, 0x1d1f0: opponent k and the ones after it: at every meeting of two circles the faster
+   of the two drops to their average speed, and the other is moved over */
+void s1_opponents_collide(int k)
+{
+    s1_opponent *o = &g_opp[k];
+    if (!o->obj) return;
+    for (int j = k + 1; j < g_nopp; j++) {
+        s1_opponent *q = &g_opp[j];
+        if (!q->obj || !q->full || !s1_near(o->x, o->y, q->x, q->y)) continue;
+        const int reach = s1_car_radius(o->obj->m) + s1_car_radius(q->obj->m);
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                s1_apart d = s1_circles_apart(o->circle[a], q->circle[b]);
+                if (d.far >= reach) continue;
+                if (!d.far) d.far = 1;
+                const float average = (float)(((double)o->speed + q->speed) * 0.5);
+                if (q->speed <= o->speed) o->speed = average; else q->speed = average;
+                const float nx = (float)((double)d.x / d.far), ny = (float)((double)d.y / d.far);
+                q->offx = S1_WHOLE(q->offx - ((double)reach * nx - d.x));
+                q->offy = S1_WHOLE(q->offy - ((double)reach * ny - d.y));
+            }
+    }
+}
+
+/*
+ * 0x1e404: OVERTAKING.  The opponent looks three radii ahead of
+ * itself; if the player is there and going slower, it moves its line
+ * over by just enough to clear -- that is all its steering is.
+ */
+void s1_opponent_overtakes(s1_opponent *o)
+{
+    const s1_car_state *c = &g_pc;
+    if (!g_pobj || !o->obj) return;
+    const int radius = s1_car_radius(o->obj->m), reach = radius * 2 + g_player_radius;
+    const float ahead[2] = { S1_WHOLE(sin(o->yaw) * (radius * 3) + o->x), S1_WHOLE(o->y - cos(o->yaw) * (radius * 3)) };
+    if (abs((int)ahead[0] - (int)c->x) >= 5000 || abs((int)ahead[1] - (int)c->y) >= 5000) return;
+    for (int a = 0; a < 2; a++) {
+        s1_apart d = s1_circles_apart(ahead, g_player_circle[a]);
+        if (d.far >= reach || c->speed >= o->speed) continue;
+        d.far++;
+        const float nx = (float)((double)d.x / d.far), ny = (float)((double)d.y / d.far);
+        o->offx = S1_WHOLE(o->offx + ((double)reach * nx - d.x));
+        o->offy = S1_WHOLE(o->offy + ((double)reach * ny - d.y));
     }
 }
 

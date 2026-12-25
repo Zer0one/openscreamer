@@ -900,7 +900,7 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   (`0x2216c`). The port does the same at its fixed 0.02 s, the program's fastest frame; a longer frame
   is cut less often. At that step the cut costs up to 1.5 % of the way at 60 km/h and 0.4 % at
   200 km/h, depending on where on the map the car is and which way it goes. Left with their fractions: the
-  circles that decide a contact between cars, and the opponents.
+  circles that decide a contact between cars, and the opponents, until later the same day (section 11).
   Corners, wheels and wall pushes beside the program's routines: 0 of 80,000 apart, 0 of 80,000 twice, 0 of 20,000.
 - **the driving's routines beside the port's** (25 December 2026): each routine of the program, run
   under unicorn, and the port's from the same record, in made-up races of three cars and a one-gear
@@ -1220,7 +1220,8 @@ moves the end screen on to the replay / the question.) The running order is the 
 Every car is **two circles** on its centre line, built from the BODY's corners
 (`0x136c8`, `0x142e8`): the nose is 250 ahead of the front wheels, the tail 150 behind
 the rear ones; with L that whole length each circle sits L/4 in from its end and has
-radius L/4 (334 on AUTO00, whose half-width is 376). *The port first used a quarter of
+radius L/4 (334 on AUTO00, whose half-width is 376), in whole numbers. The axles are where the LEFT
+TYRES are, by the blocks' names (`flx`, `blx`): AUTO04's rear hubs lie one unit further back. *The port first used a quarter of
 the wheelbase from each axle — a third too small and 250 short of the nose — and cars
 visibly passed through each other (Danik, 2026-10-08).* What the game's own circles
 still leave uncovered: 25–130 units at the nose and tail, ~40 at the flanks. Pairs are only tested within 1500 units
@@ -1233,6 +1234,10 @@ still leave uncovered: 25–130 units at the nose and tail, ~40 at the flanks. P
   away at speed × 0.0002 rad/s. Opponent behind: its speed × 0.7.
 - *Opponent against opponent* (`0x1cffc` → `0x1d1f0`): the faster one drops to their
   average speed, the higher-numbered one is moved over.
+- Everything in whole numbers since 25 December 2026, and by the program's rules where the port had its own: the
+  player's move when the other cannot give way ends it there (no shove, no loss of speed); the shove's direction is each car's own way out;
+  heights are not looked at (the port left out cars more than 600 apart in height); cars too far to be
+  simulated in full, or in a crash, touch nobody first; the circles stay where they were until the next frame.
 - *Overtaking* (`0x1e404`): an opponent looks three radii ahead of itself; if the player
   is within `2·r + r_player` of that point and going slower, it shifts its line by just
   enough to clear. That is all the steering an opponent has.
