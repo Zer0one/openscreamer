@@ -54,9 +54,9 @@ static void deep(int n)
 static int loop(int argc, char **argv)
 {
     (void)argv;
-    host_present();
+    os_flow_present();
     if (argc == 1) { os_go(2, NULL, NULL); g_after++; }                         /* the first: on to the second, from inside */
-    if (argc == 2) { host_present(); os_next(3, NULL, NULL); return 5; }        /* the second names the third and ends */
+    if (argc == 2) { os_flow_present(); os_next(3, NULL, NULL); return 5; }        /* the second names the third and ends */
     if (g_game == OS_GAME_RALLY) { os_return_to_launcher(); return 0; }         /* the third: another game's part ... */
     os_next(1, NULL, NULL);                                                     /* (one that was named does not follow a failure) */
     deep(20);                                                                   /* ... or the end of it */

@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "engine/flow.h"
 #include "engine/key_state.h"
 #include "engine/keys.h"
 #include "engine/render_format.h"
@@ -400,7 +401,7 @@ int s2_menu_show_frame(void)
     if (g_s2m_shown) {
         show_pixels(all, FB_H + 2 * g_s2m_band);
         g_show_src = g_s2m_hw;
-        host_present();
+        os_flow_present();
         res_started();                       /* (a picture shown: this size starts -- the mark for the next start goes) */
     }
     if (getenv("OS_S2MSHOT")) {                       /* a test: OS_S2MSHOT=<frame>,<file>: that frame written, and the end */

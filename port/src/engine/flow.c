@@ -7,7 +7,7 @@
  *
  *   by steps (os_flow_steps)   its step is called from here, once a picture, and returns
  *   as a loop (os_flow_loop)   its routine runs on a coroutine of its own and stops where it
- *                              presents a picture (host_present): a loop not yet made a step
+ *                              presents a picture (os_flow_present): Screamer 2's own menu
  *   not at all                 it returns its answer at once
  *
  * os_go still leaves a part from anywhere inside it -- a longjmp to the turn below, or to the
@@ -109,12 +109,11 @@ void os_return_to_launcher(void)
 }
 
 /*
- * A picture is finished.  A loop on its coroutine stops here until the host has shown it and
- * asks for the next; the host's loop does the showing (host_show).  A part that somebody runs
- * without a flow -- a check that links it by itself -- has it shown from where it stands, and
- * so has a step that still presents a picture of its own from inside.
+ * A loop's picture is finished.  On its coroutine the loop stops here until the host has shown
+ * it and asks for the next; the host's loop does the showing (host_show).  A loop that somebody
+ * runs without a flow -- a check that links it by itself -- has it shown from where it stands.
  */
-void host_present(void)
+void os_flow_present(void)
 {
     os_flow *flow = g_flow;
     if (flow && flow->loop && os_coroutine_inside(flow->loop)) {

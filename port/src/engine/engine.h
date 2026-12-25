@@ -17,10 +17,11 @@
  * host/port.h.  These are services and not arguments of the entries, for the reasons the
  * document gives; a host that is called once a picture has them ready before it calls frame.
  *
- * WHILE THE LOOPS ARE LOOPS.  A game's menu or race is still a loop that shows a picture and
- * goes round again.  Until it is a step (stage A5) the engine answers `frame` by going on with
- * that loop up to its next picture (engine/flow.h).  Such an engine reads the clock itself and
- * draws every time: what the comments below call "a step" is what holds from A5 on.
+ * STEPS, SINCE STAGE A5.  A game's menu and its race go on by one picture a call of `frame`
+ * (engine/flow.h); one part, Screamer 2's own menu, is a loop that `frame` goes on with up to
+ * its next picture.  The steps still read the clock themselves and draw every time: what the
+ * comments below say of the clock and of a frame without a picture holds from the first host
+ * that tells them (the Libretro core).
  *
  * Nothing here names SDL, a window or a file.
  */

@@ -4,13 +4,14 @@
  *
  * The game's parts -- a menu, a race -- follow one another, each begun from the program's
  * untouched state as before.  A part goes on by steps, one picture a call, and the host has the
- * one loop.  A part that is still a loop of its own runs on a coroutine (engine/coroutine.h):
- * where it has a picture ready (host_present, below) it stops; `frame` returns to the host,
- * which shows the picture, and the next `frame` goes on from there.
+ * one loop.
  *
- * The loops are a bridge and meant to go (stage A5): when the last has become a step,
- * os_flow_loop and host_present go with it, and only Screamer 2's own menu keeps a coroutine,
- * inside its engine.
+ * One part cannot: Screamer 2's own menu shows its pictures from inside the routines converted
+ * from the program.  It stays a loop and runs on a coroutine (engine/coroutine.h): where it has
+ * a picture ready (os_flow_present) it stops; `frame` returns to the host, which shows the
+ * picture, and the next `frame` goes on from there.  The coroutine is the flow's, because what
+ * goes with it is: the jump of os_go from inside the loop, and the loop's end when the game is
+ * stopped in the middle.
  */
 #ifndef OPENSCREAMER_FLOW_H
 #define OPENSCREAMER_FLOW_H
@@ -34,9 +35,10 @@ typedef os_step_next os_step(void *state, int *code);
 void     os_flow_steps(os_step *step, void *state);
 
 /* Called by a part before it returns, as `return os_flow_loop(...)`: the rest of it is a loop
-   not yet made a step.  `loop` runs on a coroutine and stops at each picture it presents; what
-   it returns is the part's answer. */
+   that cannot be a step.  `loop` runs on a coroutine and stops at each picture it presents
+   (os_flow_present); what it returns is the part's answer. */
 int      os_flow_loop(os_part *loop, int argc, char **argv);
+void     os_flow_present(void);
 
 typedef struct os_flow os_flow;
 

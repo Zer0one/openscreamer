@@ -544,10 +544,14 @@ What rule to follow in new code: include `common/maths.h`, never `<math.h>`; wri
 program in `double` and round it to a float where the program stores one; `common/maths.h` refuses to
 compile under `-ffast-math`.
 
-The bridge is in one file so that it can go: a loop that has become a step returns to the host by
-itself and stops calling `host_present`; when the last one has, `os_flow_loop` and `host_present`
-are removed, and only Screamer 2's own menu keeps a coroutine, inside its engine. What stays of
-`flow.c` is the sequence of a game's parts, until an engine's state is an instance (A6).
+The bridge was in one file so that it could go, and with A5 it went (25 December 2026): every
+menu, every race and the launcher return to the host by themselves, a picture a call, and no
+longer call `host_present`, which is removed from the host's services. One thing of the plan
+changed here: Screamer 2's own menu keeps its coroutine as written, but as a service of the flow
+with that one user (`os_flow_loop`, `os_flow_present`), not inside its engine -- what goes with
+the coroutine is the flow's own business: where `os_go` jumps to from inside the loop, and the
+loop's end when the game is stopped in its middle. What stays of `flow.c` is the sequence of a
+game's parts, until an engine's state is an instance (A6).
 
 Hosts: `sdl` (the standalone on macOS, Windows, Linux), a headless one for the checks (today's
 dummy video driver and test switches), later `libretro`, and `mister` if the archived host comes back
@@ -699,8 +703,8 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
   runs off the end. The stack therefore ends a little below, and the room above stays zero.
 - The address checker is told of each change of stack.
 - **What runs on it**, since the second step of A4: the parts of the three games and the
-  launcher, behind the bridge of 3.3 -- since the first of A5 only the parts that are still
-  loops, each on a coroutine of its own. Its stack is 8 MB, the size of a program's first thread on
+  launcher, behind the bridge of 3.3 -- since A5 only Screamer 2's own menu, on a coroutine
+  made for it. Its stack is 8 MB, the size of a program's first thread on
   macOS and Linux, of which only what is used becomes real memory. Measured with `OS_FLOWLOG=1`
   over twenty seconds of each game's menu and of a race, under the reference set's recorder:
   31 KB in Screamer, 31 KB in Screamer 2, 140 KB in Rally. In a real window, drawn by Metal: 66 KB
@@ -728,7 +732,8 @@ game's own routines need it.** In detail:
 - Real steps: the three races, the launcher, Screamer's and Rally's menus. Each of these is
   already one loop that shows one picture a turn (LIBRETRO_READINESS 3.1), so the change is
   "locals into the instance, the loop's body becomes Frame", not a redesign.
-- Coroutine for good: Screamer 2's own menu, inside its engine.
+- Coroutine for good: Screamer 2's own menu, as a service of the flow that it alone uses
+  (`os_flow_loop`).
 - Coroutine for a while: any loop not converted yet. This keeps the early core of way C: once
   every engine answers the contract (stage A4), a core can be tried even if some of them still
   switch into their old loop.

@@ -49,10 +49,8 @@ void host_full_screen(void);            /* to the full screen, or back from it *
    screen has a palette can keep the two apart (show_pixel puts one through it). */
 int  host_picture(int width, int height);
 void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_t *palette);
-/* The picture handed over is finished.  A game says so, and stands still there until the host
-   has shown it and asks for the next (engine/flow.c: a game's loops are not steps yet). */
-void host_present(void);
-/* The host's own loop shows it: on the screen, with whatever wait the screen asks for. */
+/* The host's own loop shows the picture handed over: on the screen, with whatever wait the
+   screen asks for. */
 void host_show(void);
 /* where the picture is in the window: x, y, width, height; 0: the host cannot tell */
 int  host_picture_place(int window[2], int picture[4]);

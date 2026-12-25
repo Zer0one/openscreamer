@@ -4,9 +4,9 @@
  *
  * Why it is here: a game's loop that shows a picture and goes round again cannot return to a
  * host that wants one picture a call.  Run as a coroutine it stops where the picture is ready
- * and goes on from there at the next call (engine/flow.h).  It is a bridge: a loop that has
- * become a step needs none, and in the end only Screamer 2's own menu, whose routines show
- * pictures from inside, keeps one (docs/ENGINE_ARCHITECTURE.md, section 4).
+ * and goes on from there at the next call (engine/flow.h).  A part that goes by steps needs
+ * none: since stage A5 only Screamer 2's own menu, whose routines show pictures from inside,
+ * has one (docs/ENGINE_ARCHITECTURE.md, section 4).
  *
  * Nothing but this file knows how the stacks are changed (coroutine.c: the system's own calls,
  * nothing of another project).  No thread is made: the coroutine runs on the thread that

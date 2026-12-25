@@ -154,7 +154,7 @@ const uint32_t *show_palette(void)
 }
 
 /* the picture (`rows` of fb's width from `pixels`) to the host, through the palette as shown
-   (show_palette); the fades asked for are put back after it.  host_present shows it */
+   (show_palette); the fades asked for are put back after it.  The host shows it (host_show) */
 void show_pixels(const os_pixel *pixels, int rows)
 {
     host_picture_put(pixels, FB_W, rows, show_palette());
