@@ -1,0 +1,22 @@
+# Changelog
+
+What changes for someone who uses OpenScreamer, newest first. The work in hand and what is still
+open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's history.
+
+## Unreleased
+
+### Libretro core (in development, not in a release)
+
+- The core plays Screamer, Screamer 2 and Screamer Rally in software. Content is an empty file with
+  the extension `.openscreamer`, made in the installed game's folder and named after the game
+  (`Screamer 2.openscreamer`); or keep one game in `openscreamer/` of the System directory and
+  start the core without content.
+- Settings, records, ghosts and replays are kept per game in `openscreamer/` of the Save directory;
+  the game's folder is only read.
+- Core Options: Resolution (Restart), Screamer 2/Screamer Rally: Colors (Restart),
+  Screamer/Screamer 2: Mirrored Picture and Upside-Down Picture, Gamepad Rumble. A choice the game's
+  files cannot give is said in a notice.
+- RetroPad for two players with every button described, analogue steering and triggers, rumble;
+  the games' keyboard keys, with RetroArch's Game Focus.
+- Reset starts the game again with the options as they are now.
+- `openscreamer_libretro.info` is written beside the built core.
