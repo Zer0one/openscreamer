@@ -22,7 +22,7 @@
 #include "host/port.h"
 #include "host/sound.h"
 
-static host_sound_source *g_source;
+static host_sound_source *g_source;           /* (named before the program's state is saved: the restore between parts keeps it) */
 static int               g_open;              /* 1: the callback's device, 2: the fixed clock's */
 static SDL_AudioDeviceID g_queue;             /* the fixed clock's device, 0 if none would open */
 static uint64_t          g_from, g_done;      /* the fixed clock when it opened; frames made since */
@@ -35,8 +35,14 @@ static void callback(void *user, Uint8 *stream, int len)
     host_log_sound((const int16_t *)stream, len / 4);
 }
 
-int host_sound_open(host_sound_source *source)
+void host_sound_from(host_sound_source *source)
 {
+    g_source = source;
+}
+
+int host_sound_begin(void)
+{
+    if (!g_source || g_open) return g_open != 0;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "sound: %s\n", SDL_GetError());
         return 0;
@@ -47,7 +53,6 @@ int host_sound_open(host_sound_source *source)
     want.samples = 1024;                    /* (the PC's 512 at 22050 before: the same time) */
     want.format = AUDIO_S16SYS;
     want.channels = 2;
-    g_source = source;
     if (host_clock_is_fixed()) {
         g_queue = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
         if (!g_queue) fprintf(stderr, "sound: %s\n", SDL_GetError());
@@ -69,7 +74,7 @@ int host_sound_open(host_sound_source *source)
     return 1;
 }
 
-void host_sound_close(void)
+void host_sound_end(void)
 {
     if (g_open == 1) SDL_CloseAudio();
     if (g_open == 2 && g_queue) SDL_CloseAudioDevice(g_queue);

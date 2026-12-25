@@ -197,7 +197,7 @@ they stand (**read**; the counts are **measured** on `1c29ce3`, lines of `port/s
 | **Frame**: picture | Handed over with its palette, `host_picture_put`, at 6 places | 2 places, and the 26 inside its own menu's routines that come to one of them | 4 places; none without a window (the checks' captures) | `os_frame_out.picture`: one was handed over, or none. The picture itself and its size stay with `host_picture` and `host_picture_put` |
 | **Frame**: drawing left out | Possible once the race is a step | Not in its own menu, which draws from inside its routines | Possible | A switch of `frame` (`os_frame_in.draw`), not an entry of its own: an entry "draw" that every engine must answer apart from "go on" cannot be met by Screamer 2's menu |
 | **Frame**: what next | A part ends with nothing (the program ends), or names the next part, of this game or -- from the launcher's pages -- of another | The same; back to the launcher from its menus | The same; back to the launcher from its first page | `os_frame_out.next`: go on, the end with its code, or another game. The part that follows inside a game is the engine's own matter |
-| **Sound** | The common mixer | The common mixer | The common mixer, its Sound Blaster voices | One routine for the three, `snd_frames`; the entry hands it over. A device that plays by itself asks from its own thread while `frame` runs, so the entry says who keeps the order (the mixer, with `host_sound_lock`) |
+| **Sound** | The common mixer | The common mixer | The common mixer, its Sound Blaster voices | One routine for the three, `snd_frames`; the entry hands it over, and the host's device asks the entry of the engine in hand and nothing else. A device that plays by itself asks from its own thread while `frame` runs, so the entry says who keeps the order (the mixer, with `host_sound_lock`) |
 | **Stop** | `atexit` for the sound; the mark of a start in high resolution | The same | `atexit` for the sound | Lets go from anywhere. Until the state is an instance (A6) that is: the sound closed, the 3Dfx pictures let go, the program's data put back |
 
 Where the plan above was wrong or said too little, and is corrected by this:
@@ -272,6 +272,14 @@ The only code that includes SDL or a system header:
   asks for 1024 frames at a time, as before. On the fixed clock the program's own thread makes, each time the
   clock moves, exactly the frames of the time gone by (or whole blocks with `OS_SOUND_BLOCK`), so a picture's
   sound is a known piece of the stream: what a Libretro core hands over once a frame.
+  Since 25 December 2026 the host alone opens the device, and what it plays is the Sound entry of
+  the engine in hand, named once at the host's start (`host_sound_from`); the mixer hands it
+  nothing and only says when the game in hand begins to have sound and when it has none
+  (`host_sound_begin`, `host_sound_end`). The SDL host keeps its device open between the two
+  and closed otherwise. A device open for the whole program was tried on paper and left: the
+  frames are counted from the device's opening, so every recorded stream would begin elsewhere
+  and with silence before it, and a thread would ask for silence while a game loads. A host
+  whose device is always there does nothing at either call.
 - **The options of a run**, `engine/options.h`: a table of names and values. The standalone fills it once from
   the environment variables that begin with `OS_` or `OPENSCREAMER_` and from the command line; the code's
   `getenv`, `setenv` and `unsetenv` read and write the table and nothing reaches the process around the program.
@@ -424,7 +432,7 @@ shown), `OS_GAME_CHOSEN` (the launcher's page has been left), `OS_CYCLE_AT` (a t
 The putting back of the program's data between menu and race stays in any case until an engine's
 state is an instance (A6).
 
-Still open in A4: the sound device opened by the host instead of by the game's first sound.
+Nothing of A4 is still open here: what follows is A5 (the loops into steps).
 
 **Under the address checker** (clang's, macOS arm64, the whole program built with it) the short
 reference set and the twenty stops and starts of each game, from the menu and from a race,

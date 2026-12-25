@@ -316,7 +316,7 @@ static int sound_init(const char *sound_dir, const char *list_file, int rally_sb
         }
         return g_nsample;
     }
-    g_open = host_sound_open(snd_frames);    /* (RATE_OUT * 2: see snd_frames) */
+    g_open = host_sound_begin();             /* (the host's device asks the engine's sound entry, which is snd_frames) */
     return g_nsample;
 }
 
@@ -360,7 +360,7 @@ void snd_close(void)
         fclose(g_wav);
         g_wav = NULL;
     }
-    if (g_open) { host_sound_close(); g_open = 0; }
+    if (g_open) { host_sound_end(); g_open = 0; }
     cd_audio_stop();
 }
 

@@ -13,6 +13,7 @@
 #include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/sound.h"
 #include "launcher/launcher_engine.h"
 #include "screamer/s1_engine.h"
 #include "screamer2/s2_engine.h"
@@ -24,6 +25,20 @@ static const os_engine *engine_of(int game)
 {
     return game == OS_GAME_RALLY ? &sr_engine : game == OS_GAME_SCREAMER2 ? &s2_engine
          : game == OS_GAME_SCREAMER ? &s1_engine : &launcher_engine;
+}
+
+/*
+ * THE SOUND DEVICE is this host's, and what it plays is the `sound` entry of the engine in hand.
+ * Which engine that is must outlive the putting back of the program's data between a game's
+ * parts (host/port.h), so it is kept outside that data: the pointer is set before the state is
+ * saved and stays, what it points at is memory that is kept (os_keep_calloc).
+ */
+typedef struct { const os_engine *engine; os_instance *game; } in_hand;
+static in_hand *g_hand;
+
+static void sound_in_hand(int16_t *frames, int count)
+{
+    g_hand->engine->sound(g_hand->game, frames, count);
 }
 
 /*
@@ -45,6 +60,9 @@ int main(int argc, char **argv)
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
     os_init(argc, argv);
     host_begin();
+    g_hand = os_keep_calloc(1, sizeof *g_hand);
+    if (!g_hand) return 1;
+    host_sound_from(sound_in_hand);
     os_state_save();
     int every = 0, times = 0, shown = 0;
     if (getenv("OS_RESTART")) sscanf(getenv("OS_RESTART"), "%d,%d", &every, &times);
@@ -52,6 +70,7 @@ int main(int argc, char **argv)
     const os_engine *engine = engine_of(os_flow_due());
     os_start how = { os_argc(), os_argv() };
     os_instance *game = engine->start(&how);
+    *g_hand = (in_hand){ engine, game };
     const os_frame_in in = { 0, 1 };            /* (the time is still asked by the loops themselves: engine.h) */
     os_frame_out out;
     for (;;) {
@@ -73,6 +92,7 @@ int main(int argc, char **argv)
         engine = engine_of(out.game);
         how = (os_start){ os_argc(), os_argv() };
         game = engine->start(&how);
+        *g_hand = (in_hand){ engine, game };
     }
     return out.code;
 }
