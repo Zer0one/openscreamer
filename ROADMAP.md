@@ -120,7 +120,7 @@ The register has 88 mandatory requirements, all accepted earlier. The checks it 
 | 🟢 | **Rally: solid and cut-out textures in software** | Drawn by the column writers of the four software programs: 480 random polygons, every pixel equal (`verify_rally_texture_columns`). In a replayed DOS race the share of equal pixels rose, for example from 52 to 83 in 100 in STARTH. |
 | 🟢 | **Rally: car panels turned away** | The bonnet view and the near view no longer show strips of the hidden panels. Looked at beside DOS on China in the four views. |
 | 🟢 | **Rally: place over the leader** | "1ST" is drawn over the leader at the original's distance and height, in four editions looked at beside DOS. |
-| 🟢 | **Rally: replay instruments** | F follows another car and the instruments follow it, as in DOS. Looked at beside STARTL in one position. |
+| 🟢 | **Rally: replay instruments** | F follows another car and the instruments follow it, as in DOS. Looked at beside STARTL in one position. As there, no bend arrows during a replay. |
 | 🟢 | **Rally: menus** | The pages were walked beside DOS, some of them in one edition only; the arcade result was reached in 3Dfx alone. The Battle result, the fades and the sounds were compared with the original's code, not by picture. Corrected: letter spacing, room camera, garage lists, icons, shadows, 3Dfx pages on 480 lines, pause and CD player, loading texts, the network and serial failure texts, the next demo circuit kept between sessions. |
 | 🟢 | **Rally: league prizes** | 32 outcomes and unlocks of 32: four leagues, won and lost, three editions, OpenGL too. |
 | 🟢 | **Rally: menu sounds and fades** | Order and samples of the cues, five fading routes on six profiles, against the original's code. Not listened to. |

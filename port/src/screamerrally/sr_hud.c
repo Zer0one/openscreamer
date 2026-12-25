@@ -189,9 +189,10 @@ sr_champ_standings sr_champ_live_table(const sr_session *s)
 static void sr_hud_direction(const sr_session *s,int player,float elapsed)
 {
  const int *position=s->car[player].body.position;
+ const unsigned mode=s->mode|(sr_ui && sr_ui->order.replay?0x100u:0);   /* (a replay has no arrows: STARTL 0x3a1eb) */
  int sprite,y;
  if(sr_direction_step(&sr_signs,sr_direction_state+player,position[0],position[2],
-                         elapsed,s->mode,player,&sprite,&y))
+                         elapsed,mode,player,&sprite,&y))
   s2_sprite_centred(y,sprite);
 }
 
