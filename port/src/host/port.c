@@ -380,13 +380,15 @@ static int pack_whole(const char *path, int *files)
 
 /* the game itself (its DATA and GFX folders, whatever their letters' case), or files unpacked
    from it? */
-static void game_dirs(void)
+static void game_dirs_of(keep *k)
 {
-    K->packed = ci_find(K->data, "DATA", K->dir_data, sizeof K->dir_data)
-             && ci_find(K->data, "GFX", K->dir_gfx, sizeof K->dir_gfx)
-             && is_dir(K->dir_data) && is_dir(K->dir_gfx);
-    if (!K->packed || !ci_find(K->data, "ANIMS", K->dir_anims, sizeof K->dir_anims) || !is_dir(K->dir_anims)) K->dir_anims[0] = 0;
+    k->packed = ci_find(k->data, "DATA", k->dir_data, sizeof k->dir_data)
+             && ci_find(k->data, "GFX", k->dir_gfx, sizeof k->dir_gfx)
+             && is_dir(k->dir_data) && is_dir(k->dir_gfx);
+    if (!k->packed || !ci_find(k->data, "ANIMS", k->dir_anims, sizeof k->dir_anims) || !is_dir(k->dir_anims)) k->dir_anims[0] = 0;
 }
+
+static void game_dirs(void) { game_dirs_of(K); }
 
 
 /*
@@ -406,84 +408,95 @@ static const char *const folder[] = { "DATA", "GFX", "GFX", "ANIMS", "GFX" };
 static const int whole[] = { 1, 1, 0, 0, 1 };
 
 
-/* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
-static int game_check(void)
+/* What a look at a game's files found: how many cannot be used and which (a line each, as the
+   player is told them), whether the high-resolution ones are all there, and what was counted. */
+typedef struct { char bad[2400]; int nbad, hi, packs, files; } content_state;
+
+/* One pass over the lists of a game in the folder `k` names: the lists as they are (`second` 0),
+   or, for the 65K-colour form, every name of the four lists after `data` that ends in 1 with a 2
+   in its place (`second` 1).  `whole` 0: a container is only looked for, not read through. */
+static void content_scan(const keep *k, const os_content *content, int second, int whole_too, content_state *s)
 {
-    char bad[2400] = "", path[1024], file[32];
-    int files = 0, nbad = 0, hi = 1, packs = 0;
-    const os_content *content = g_content[K->game];
-    if (!content) return 1;
+    char path[1024], file[32];
     const char *const *const sets[5] = { content->data ? content->data : none, content->gfx ? content->gfx : none,
         content->there ? content->there : none, content->anims ? content->anims : none, content->high ? content->high : none };
-    printf("OpenScreamer %s\n", OS_VERSION);
-    printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
-    fflush(stdout);
-    for (int set = 0; set < 5; set++) {             /* DATA, GFX, more GFX, ANIMS, the optional high-resolution files */
+    if (!second) for (int set = 0; set < 5; set++) {             /* DATA, GFX, more GFX, ANIMS, the optional high-resolution files */
         const char *const *list = sets[set];
-        const char *dir = set == 0 ? K->dir_data : set == 3 ? K->dir_anims : K->dir_gfx;
-        if (K->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
-            size_t at = strlen(bad);
-            snprintf(bad + at, sizeof bad - at, "\n  %s/  missing (the whole folder)", folder[set]);
-            nbad++;
+        const char *dir = set == 0 ? k->dir_data : set == 3 ? k->dir_anims : k->dir_gfx;
+        if (k->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
+            size_t at = strlen(s->bad);
+            snprintf(s->bad + at, sizeof s->bad - at, "\n  %s/  missing (the whole folder)", folder[set]);
+            s->nbad++;
             continue;
         }
         for (int i = 0; list[i]; i++) {
             int ok;
             const char *what = "missing";
-            if (K->packed) {
+            if (k->packed) {
                 snprintf(file, sizeof file, "%s.DAT", list[i]);
                 ok = ci_find(dir, file, path, sizeof path);
-                if (ok && whole[set] && !pack_whole(path, &files)) { ok = 0; what = "damaged"; }
+                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files)) { ok = 0; what = "damaged"; }
             } else {                                /* files unpacked by tools/extract.sh: the folder must be there */
-                snprintf(path, sizeof path, "%s/%s", K->data, list[i]);
+                snprintf(path, sizeof path, "%s/%s", k->data, list[i]);
                 ok = is_dir(path);
             }
-            if (ok) { packs++; continue; }
-            if (set == 4) { hi = 0; continue; }
-            size_t at = strlen(bad);
-            snprintf(bad + at, sizeof bad - at, "\n  %s/%s%s  %s", folder[set], list[i],
-                     K->packed ? ".DAT" : " (unpacked folder)", what);
-            nbad++;
+            if (ok) { s->packs++; continue; }
+            if (set == 4) { s->hi = 0; continue; }
+            size_t at = strlen(s->bad);
+            snprintf(s->bad + at, sizeof s->bad - at, "\n  %s/%s%s  %s", folder[set], list[i],
+                     k->packed ? ".DAT" : " (unpacked folder)", what);
+            s->nbad++;
         }
     }
-    if (content->second_set && K->colors) {
-        for (int set = 1; set < 5; ++set) {
-            const char *const *list = sets[set];
-            const char *dir = set == 3 ? K->dir_anims : K->dir_gfx;
-            for (int i = 0; list[i]; ++i) {
-                char name2[32]; snprintf(name2, sizeof name2, "%s", list[i]);
-                size_t len = strlen(name2); if (!len || name2[len - 1] != '1') continue;
-                name2[len - 1] = '2'; int ok;
-                if (K->packed) {
-                    snprintf(file, sizeof file, "%s.DAT", name2);
-                    ok = ci_find(dir, file, path, sizeof path);
-                    if (ok && whole[set]) ok = pack_whole(path, &files);
-                } else {
-                    snprintf(path, sizeof path, "%s/%s", K->data, name2); ok = is_dir(path);
-                }
-                if (ok) { ++packs; continue; }
-                if (set == 4) { hi = 0; continue; }
-                size_t at = strlen(bad);
-                snprintf(bad + at, sizeof bad - at, "\n  %s/%s  missing or damaged (65K colours)", folder[set], name2);
-                ++nbad;
+    else for (int set = 1; set < 5; ++set) {
+        const char *const *list = sets[set];
+        const char *dir = set == 3 ? k->dir_anims : k->dir_gfx;
+        for (int i = 0; list[i]; ++i) {
+            char name2[32]; snprintf(name2, sizeof name2, "%s", list[i]);
+            size_t len = strlen(name2); if (!len || name2[len - 1] != '1') continue;
+            name2[len - 1] = '2'; int ok;
+            if (k->packed) {
+                snprintf(file, sizeof file, "%s.DAT", name2);
+                ok = ci_find(dir, file, path, sizeof path);
+                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files);
+            } else {
+                snprintf(path, sizeof path, "%s/%s", k->data, name2); ok = is_dir(path);
             }
+            if (ok) { ++s->packs; continue; }
+            if (set == 4) { s->hi = 0; continue; }
+            size_t at = strlen(s->bad);
+            snprintf(s->bad + at, sizeof s->bad - at, "\n  %s/%s  missing or damaged (65K colours)", folder[set], name2);
+            ++s->nbad;
         }
     }
-    if (nbad) {
+}
+
+/* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
+static int game_check(void)
+{
+    content_state s = { .hi = 1 };
+    const os_content *content = g_content[K->game];
+    if (!content) return 1;
+    printf("OpenScreamer %s\n", OS_VERSION);
+    printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
+    fflush(stdout);
+    content_scan(K, content, 0, 1, &s);
+    if (content->second_set && K->colors) content_scan(K, content, 1, 1, &s);
+    if (s.nbad) {
         printf("FAILED\n");
         fflush(stdout);
         char text[2800], window[2600];
         snprintf(text, sizeof text, "openscreamer: %d of the game's files cannot be used:%s\n"
                  "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
-                 "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad, os_content_slug(K->game));
+                 "DATA and GFX folders), or put it next to the program as \"%s\".\n", s.nbad, s.bad, os_content_slug(K->game));
         snprintf(window, sizeof window, "%d of the game's files are missing or damaged:%.1800s\n\nPut a complete copy of the "
-                 "original Screamer (the folder that holds DATA and GFX) next to the program, named \"%s\".", nbad, bad, os_content_slug(K->game));
+                 "original Screamer (the folder that holds DATA and GFX) next to the program, named \"%s\".", s.nbad, s.bad, os_content_slug(K->game));
         host_error(text, window);
         return 0;
     }
-    if (K->packed) printf("OK (%d containers, %d files", packs, files);
+    if (K->packed) printf("OK (%d containers, %d files", s.packs, s.files);
     else           printf("OK (unpacked files");
-    printf("%s)\n", hi ? "" : "; no high-resolution files: low resolution only");
+    printf("%s)\n", s.hi ? "" : "; no high-resolution files: low resolution only");
     fflush(stdout);
     return 1;
 }
@@ -620,6 +633,36 @@ static int which_game(const char *dir)
     if (ci_find(dir, "MAP1L01", path, sizeof path) && is_dir(path)) return 2;
     if (ci_find(dir, "MAP1L", path, sizeof path) && is_dir(path)) return 1;
     return 0;
+}
+
+/* WHAT A FOLDER HOLDS (port.h), asked without a start: nothing of this stays */
+int os_look(const char *dir, int whole_too, os_found *found)
+{
+    memset(found, 0, sizeof *found);
+    found->game = which_game(dir);
+    const os_content *content = found->game ? g_content[found->game] : NULL;
+    keep *k = content ? calloc(1, sizeof *k) : NULL;
+    if (!k) return found->game;
+    snprintf(k->data, sizeof k->data, "%s", dir);
+    k->game = found->game;
+    game_dirs_of(k);
+    content_state s = { .hi = 1 }, second = { .hi = 1 };
+    content_scan(k, content, 0, whole_too, &s);
+    found->packed = k->packed;
+    found->bad = s.nbad;
+    found->high = s.hi;
+    snprintf(found->list, sizeof found->list, "%s", s.bad);
+    if (content->second_set) {
+        content_scan(k, content, 1, whole_too, &second);
+        found->colors65 = !second.nbad;
+        found->high65 = second.hi;
+        snprintf(found->list65, sizeof found->list65, "%s", second.bad);
+    } else if (found->game != OS_GAME_SCREAMER) {       /* (Rally lists both sets as the game) */
+        found->colors65 = !s.nbad;
+        found->high65 = s.hi;
+    }
+    free(k);
+    return found->game;
 }
 
 /* The options of the run, from the environment as the program finds it: every variable that

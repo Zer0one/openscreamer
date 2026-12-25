@@ -59,9 +59,21 @@ static void session_let_go(void)
     g_session = NULL;
 }
 
-int session_open(int argc, char **argv)
+/* the three games' lists of files, where host/port.c looks for them */
+static void contents_tell(void)
 {
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
+}
+
+int session_look(const char *dir, int whole, struct os_found *found)
+{
+    contents_tell();
+    return os_look(dir, whole, found);
+}
+
+int session_open(int argc, char **argv)
+{
+    contents_tell();
     const int began = os_init(argc, argv);
     g_code = began == OS_INIT_FAILED;
     if (began != OS_INIT_READY) return 0;

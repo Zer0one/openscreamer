@@ -68,6 +68,19 @@ struct os_content;
 /* a game's files, as its engine lists them (engine/engine.h); told before os_init, which checks
    those of the game it begins with.  A game nobody spoke for is not checked */
 void os_content_tell(int game, const struct os_content *files);
+/* WHAT A FOLDER HOLDS, asked without starting anything (after os_content_tell): which game, by
+   its files and not by the folder's name, and which of its forms can be played.  With `whole`
+   every container is read through as the start does; without it the files are only looked for.
+   The lists are a line a file, as the player is told them ("\n  DATA/GEN.DAT  missing"). */
+typedef struct os_found {
+    int  game;                  /* OS_GAME_*; 0: none of the three */
+    int  packed;                /* it is the game itself, with its DATA and GFX folders (0: files unpacked) */
+    int  bad;                   /* so many files of the game cannot be used: it cannot be played */
+    int  high;                  /* the high-resolution files are there */
+    int  colors65, high65;      /* the 65K-colour form is whole (Screamer 2, Rally), and its high resolution */
+    char list[2400], list65[1200];      /* what cannot be used, and what the 65K-colour form lacks */
+} os_found;
+int  os_look(const char *dir, int whole, os_found *found);     /* the game, as in `found` */
 #ifdef _WIN32
 int  os_console(void);                  /* what is printed can be read: a terminal, a file or a pipe */
 #endif

@@ -16,6 +16,12 @@
 
 #include <stdint.h>
 
+/* A LOOK AT A FOLDER, without a start (host/port.h, os_look): which of the three games it holds and
+   which of its forms are whole.  For a host that must decide before the start -- a frontend that
+   loads a game by one of its files.  Returns the game, 0 for none. */
+struct os_found;
+int  session_look(const char *dir, int whole, struct os_found *found);
+
 /* The program's one start: the arguments, the directories, the check of the game's files, what
    the run asks of the host itself (host_begin), and the program's state kept as it is now.
    0: there is nothing to run -- it cannot be, and the player was told, or --help was all that was
