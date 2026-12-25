@@ -10,6 +10,10 @@
  * of the adapter's would go back to what it was when the state was saved.  The block is the C
  * library's memory; the one static pointer to it is set before the state is saved, so the
  * restore writes the same value over it.
+ *
+ * ITS FILES: libretro.c the API and the loop, content.c what was loaded (the one place that
+ * decides it), options.c the Core Options, window.c the picture, the events and the messages,
+ * controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
  */
 #ifndef OPENSCREAMER_HOST_LIBRETRO_CORE_H
 #define OPENSCREAMER_HOST_LIBRETRO_CORE_H
@@ -21,7 +25,15 @@
 #include "host/input.h"
 
 enum { CORE_STEP_US = 16667 };          /* a picture's time: the identity set's fixed clock */
-enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 14, CORE_SCRIPT = 48 };
+enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18, CORE_SCRIPT = 48 };
+
+/* the Core Options, as numbers (options.c) */
+typedef struct {
+    int high;               /* 640 x 400 */
+    int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
+    int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
+    int rumble;             /* the controllers' motors are told */
+} core_choice;
 
 typedef struct {
     /* the frontend */
@@ -32,13 +44,22 @@ typedef struct {
     retro_input_state_t         input;
     retro_log_printf_t          logger;
     retro_set_rumble_state_t    rumble;
+    unsigned                    messages;       /* its message interface: 0 is the old one */
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
+    char               content[1024];   /* what the frontend loaded: a file's path, or nothing */
     char              *argv[CORE_ARGS];
     char               start[256];      /* OS_CORE_START, cut into arguments */
     char               number[2];       /* the game's, as the program's -game takes it */
     char               line[2][1000];   /* what was printed of a line not yet ended (host_message) */
+    int                opening;         /* the program's start is on its way: what it cannot do is told by content.c */
+    char               refused[1400];   /* ... from this, the program's own words (host_error) */
     int                on;              /* a game is in hand (host/session.h); 0 again when it is over: the frontend was asked to close */
+    /* the game and its forms (content.c), the options (options.c) */
+    int                game;            /* OS_GAME_ */
+    struct { int high, colors65, high65; } has;   /* what the game's files have: 640 x 400, 65K colours, both */
+    core_choice        chosen;          /* as the frontend has them now */
+    core_choice        running;         /* as the program was told: what the files lack and what waits for a restart is not in it */
     /* the picture */
     uint32_t          *rgb;             /* FB_MAXW x (FB_MAXH + 40), as host/sdl has it */
     int                width, height;   /* of the picture handed over last */
@@ -59,9 +80,11 @@ typedef struct {
     /* controllers, as host/input.h names what is on them */
     int                pads;                         /* so many ports count as connected (controls.c) */
     unsigned char      button[CORE_PADS][OS_PAD_LT];
+    unsigned char      quiet[CORE_PADS][OS_PAD_LT];  /* its key was the keyboard's already: not made twice */
     int                axis[CORE_PADS][OS_AXES];
-    int                motor[2];                     /* the first one's two motors, as the frontend was told last */
-    uint64_t           rumbled;                      /* the call it was told at */
+    int                shake[CORE_PADS][2];          /* the two motors as the game wants them */
+    int                motor[CORE_PADS][2];          /* ... and as the frontend was told last */
+    uint64_t           shaken;                       /* the call the game spoke of them at */
     /* measures, logged when the game is unloaded */
     uint64_t           frame_ns_sum, frame_ns_max, frame_calls;
     uint64_t           slow[4];         /* calls of frame over 4, 8, 16.7 and 33 ms */
@@ -70,10 +93,30 @@ typedef struct {
 
 core *core_get(void);
 void  core_log(enum retro_log_level level, const char *format, ...);
+/* A SHORT NOTICE ON THE FRONTEND'S SCREEN, and a line of its log: what the player must know and
+   would not see -- a choice the game's files cannot give, a game that cannot be loaded. */
+void  core_notice(enum retro_log_level level, const char *format, ...);
+
+/* content.c -- WHAT WAS LOADED: `path` is the frontend's content (NULL or "": none).  1: c->game,
+   c->data (the game's folder), c->home (where the program writes) and c->has are set.  0: there is
+   no game to play there, and the player was told why. */
+#define CORE_CONTENT_EXTENSION "openscreamer"      /* the placeholder a game is loaded by (content.c) */
+int   core_content(core *c, const char *path);
+void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
+
+/* options.c */
+void  core_options_declare(retro_environment_t env);  /* the frontend is told the Core Options */
+void  core_options_read(core *c);                     /* c->chosen, from the frontend */
+int   core_options_changed(core *c);                  /* the frontend says one was changed */
+/* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
+void  core_options_fit(core *c, core_choice *want);
+
 void  core_event(const os_event *e);                 /* one more for host_poll */
 void  core_key(int down, int key, int gui);          /* a key of the keyboard */
 void  core_made_key(int down, int key);              /* one made of a controller's button: it happens, and is not held */
 void  core_pads(void);                               /* the controllers as they are now, and the keys their buttons make */
+void  core_pads_tell(core *c);                       /* the frontend is told what each button does in the game in hand */
+void  core_rumble(void);                             /* the motors as the game wants them and the option lets them */
 void  core_rumble_off(void);
 
 #endif

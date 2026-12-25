@@ -170,20 +170,24 @@ if(OS_LIBRETRO)
   list(FILTER OS_SOURCES EXCLUDE REGEX "^src/host/sdl/")
   add_library(openscreamer MODULE ${OS_SOURCES}
     src/host/libretro/libretro.c src/host/libretro/window.c src/host/libretro/clock.c
-    src/host/libretro/sound.c src/host/libretro/controls.c src/host/libretro/thread.c)
+    src/host/libretro/sound.c src/host/libretro/controls.c src/host/libretro/thread.c
+    src/host/libretro/content.c src/host/libretro/options.c)
   set_target_properties(openscreamer PROPERTIES OUTPUT_NAME openscreamer_libretro PREFIX "" C_VISIBILITY_PRESET hidden)
   if(APPLE)
     set_target_properties(openscreamer PROPERTIES SUFFIX ".dylib")
   endif()
   find_package(Threads REQUIRED)
   target_link_libraries(openscreamer PRIVATE Threads::Threads)
+  # the core's info file is written beside it with the version, at every build (os_version below)
+  set(OS_INFO -DINFO_IN=${CMAKE_CURRENT_SOURCE_DIR}/src/host/libretro/openscreamer_libretro.info.in
+              -DINFO_OUT=${CMAKE_CURRENT_BINARY_DIR}/openscreamer_libretro.info)
 else()
   add_executable(openscreamer ${OS_SOURCES})
 endif()
 
 # the version (../VERSION + commits since, see tools/version.sh), looked up at every build
 add_custom_target(os_version
-  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/os_version.h
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/os_version.h ${OS_INFO}
           -P ${CMAKE_CURRENT_SOURCE_DIR}/version.cmake
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/os_version.h)
 add_dependencies(openscreamer os_version)
@@ -198,7 +202,7 @@ target_compile_definitions(openscreamer PRIVATE OS_HOST_MESSAGES)
 # Optional native Glide service. Its C boundary owns no SDL or frontend state.
 option(OS_3DFX "Build Screamer 2's native Glide GPU renderers" ${APPLE})
 if(OS_LIBRETRO AND OS_3DFX)
-  message(STATUS "The Libretro core is built without the 3Dfx renderers (stage C0: software only)")
+  message(STATUS "The Libretro core is built without the 3Dfx renderers (software only until stage C3)")
   set(OS_3DFX OFF)
 endif()
 if(OS_3DFX AND APPLE)

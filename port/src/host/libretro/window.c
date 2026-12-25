@@ -31,10 +31,14 @@ int host_memory_mb(void)
     return (int)(bytes >> 20);
 }
 
-/* What must be told, a line of the log each. */
+/* What must be told, a line of the log each.  At the program's start it is kept instead: its words
+   are the program's with a window ("say where the game is with -data"), and content.c says the
+   same thing as a core does. */
 void host_error(const char *text, const char *window)
 {
+    core *c = core_get();
     (void)window;
+    if (c->opening) { snprintf(c->refused, sizeof c->refused, "%s", text); return; }
     while (*text) {
         const int n = (int)strcspn(text, "\n");
         if (n) core_log(RETRO_LOG_ERROR, "%.*s\n", n, text);
@@ -110,11 +114,13 @@ void core_event(const os_event *e)
     c->queue[(c->first + c->count++) % CORE_EVENTS] = *e;
 }
 
+/* F11 and F12 are the program's full screen and its picture into a file: both are the frontend's
+   here, and the keys do not reach the games. */
 void core_key(int down, int key, int gui)
 {
     core *c = core_get();
     os_event e = { .type = down ? OS_EVENT_KEY_DOWN : OS_EVENT_KEY_UP, .key = key, .place = key, .gui = gui };
-    if (key <= 0 || key >= CORE_KEYS) return;
+    if (key <= 0 || key >= CORE_KEYS || key == OS_KEY_F11 || key == OS_KEY_F12) return;
     e.repeat = down && c->held[key];
     c->held[key] = (unsigned char)down;
     if (down) controls_key_made(key, host_event_time());
@@ -140,14 +146,14 @@ static int next_event(os_event *e)
 
 void host_f5_game(int on) { core_get()->f5_game = on; }
 
-/* F5 is the program's own count of pictures a second, as with a window, unless a race has the key */
+/* F5 is a race's key where a race has it.  Elsewhere it is the program's count of pictures a
+   second with a window: here the count is the frontend's, and the key does nothing. */
 int host_poll(os_event *e)
 {
     core *c = core_get();
     for (;;) {
         if (!next_event(e)) return 0;
         if (c->f5_game || e->key != OS_KEY_F5 || (e->type != OS_EVENT_KEY_DOWN && e->type != OS_EVENT_KEY_UP)) return 1;
-        if (e->type == OS_EVENT_KEY_DOWN && !e->repeat) fps_toggle();
     }
 }
 

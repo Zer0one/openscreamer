@@ -752,9 +752,11 @@ picture a call. Written on 24 December 2026, with the system's own calls and not
 
 ### 3.8 The Libretro host
 
-`port/src/host/libretro/`, since 25 December 2026, at **stage C0: a trial**. `cmake -DOS_LIBRETRO=ON`
+`port/src/host/libretro/`, since 25 December 2026; at **stage C1: the three games in software**,
+in development. `cmake -DOS_LIBRETRO=ON`
 builds the engines with this host in place of `host/sdl/`, as one shared library
-`openscreamer_libretro` that needs no SDL; without the option the build is the program's, unchanged.
+`openscreamer_libretro` that needs no SDL, with its `openscreamer_libretro.info` beside it; without
+the option the build is the program's, unchanged.
 
 | File | Answers |
 | --- | --- |
@@ -764,7 +766,10 @@ builds the engines with this host in place of `host/sdl/`, as one shared library
 | `sound.c` | `host/sound.h`: the frontend's device is always there, the adapter pulls |
 | `controls.c` | `host/input.h`: the RetroPads, their motors and the keys' names; the rules are `host/controls.c`, the program's |
 | `thread.c` | `host/thread.h` by POSIX threads |
+| `content.c` | What was loaded, and which game it is: the one place that decides it |
+| `options.c`, `libretro_core_options.h` | The Core Options: from the frontend's values to what the program is told; the definitions and the standard template's registration |
 | `core.h` | The one block that holds everything of the adapter's that changes |
+| `openscreamer_libretro.info.in` | The core's info file, written beside the core with the source's version |
 | `libretro.h` | The API's header, copied from libretro-common (MIT, its own notice) |
 
 - **Time.** The program runs on its fixed clock and each `retro_run` moves it by exactly one
@@ -780,16 +785,49 @@ builds the engines with this host in place of `host/sdl/`, as one shared library
   is therefore in one block from the C library, whose pointer is set before the state is saved. A
   counter kept on purpose as a plain static shows the restore reaching the adapter: put back six
   times in a run from the menu through two races.
-- **What stage C0 is not.** Screamer alone is offered (the other two by a check's switch), it is
-  started without content from a folder of the frontend's System directory; no Core Options, no save
-  states, no 3Dfx editions. Not for release.
+- **Content** (`content.c`). An empty file with the extension `.openscreamer`, made in the installed
+  game's folder and named as its owner likes (`Screamer 2.openscreamer`), is what is loaded: the way
+  of other cores whose games are folders, such as Cannonball with `.game` and EasyRPG with
+  `.easyrpg`, with an extension no other core has. A frontend names a playlist's line, the saves,
+  the save states and a game's own options after the content's file, and no file of the three games
+  has a name that tells them apart (`DATA/GEN.DAT` is in all three), so no file of a game is
+  content. The core reads neither the placeholder's name nor what is in it: the folder it is in is
+  looked at for what it holds: the containers that tell a game apart are the engines' own lists (`os_content`, through
+  `session_look`), so a folder's name says nothing and an unusual one works. Nothing loaded: the one
+  game found in `openscreamer/screamer`, `screamer2` or `screamerrally` of the System directory; none
+  or more than one is said, since the program's launcher is not in the core. A CD image or an
+  archive is refused in words of its own. What the choice is lives in that one file: another rule
+  (a text file, the launcher) replaces `core_content` and nothing else.
+- **The program's start in the core's words.** The start's messages are the program's ("-data
+  DIR"); while it starts the adapter keeps them from the notices (`host_error`), and a refusal is
+  told again as the core's: which files are missing or damaged goes to the log, one line to the
+  screen.
+- **Files.** `<Save>/openscreamer/<game>` is the program's home for the game in hand; nothing is
+  written in the game's folder, and the screenshot key is not passed on.
+- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, MIRROR and UPDOWN lines, and the
+  motors. Resolution and colours are a start's, as in the program, and wait for a restart: the games
+  read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,
+  over a race. The picture's turns are read by the next race. What a game's files cannot give is
+  said in a notice at the start, and the game runs with what it has; nothing changes in silence.
+- **Reset** is the game closed and opened again with the same content and the options as they are
+  now; closing and opening again leaves the process as it was (memory level after a few cycles).
+- **What stage C1 is not.** No save states (C2), no 3Dfx editions (C3), no launcher, no mirrored
+  picture in Rally. Not released.
 - **The controllers.** A frontend does not say whether anybody holds one: a port counts as connected
   from the first time something is pressed on it, with the ports before it, so that port 1 is always
   the first player's. A motor goes on until the frontend is told otherwise: the core stops it when
-  the game has said nothing for a second, and when the game is unloaded.
+  the game has said nothing for a second, and when the game is unloaded. With the Gamepad Rumble
+  option off the motors are told nothing but to stop, and the game goes on as before. Each button's
+  meaning is told for two ports (`core_pads_tell`).
+- **The keyboard twice.** A frontend's default keyboard binds make RetroPad buttons of keys the
+  games use themselves (Z, X, A, S, Enter ...): the game would get the key and the button's key.
+  A key the keyboard already holds is not made again by a button; the rest is the frontend's Game
+  Focus, which the registered keyboard callback lets it turn on by itself. F5, F11 and F12 are the
+  frontend's.
 
 What the trial measured, and what it showed the contract and the host layer still lack for a
-core, is in [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), section 8.
+core, is in [LIBRETRO_READINESS.md](assessment/LIBRETRO_READINESS.md), section 8; stage C1's
+checks are its section 9.
 
 ## 4. The Libretro decision, looked at again
 

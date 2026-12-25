@@ -1,17 +1,20 @@
 /*
  * libretro.c - the Libretro core: the Libretro API over the engines' contract.
  *
- * STAGE C0 (ROADMAP.md): a trial.  Screamer alone, drawn in software, started without content
- * from a folder of the frontend's System directory; the default keys and controller layout; no
- * Core Options, no save states, no rumble.  What it is for is to show what the contract and the
- * host layer still lack for a core (docs/assessment/LIBRETRO_READINESS.md).
+ * STAGE C1 (ROADMAP.md): the three games drawn in software.  A game is loaded by the placeholder
+ * in its folder (content.c), the launcher's choices are Core Options (options.c), two RetroPads
+ * and the keyboard play (controls.c, window.c), what the program writes goes to the frontend's
+ * Save directory.  No save states yet (C2), no 3Dfx (C3).
  *
  * What the program with a window does in one loop is cut here into the calls a frontend makes:
  *
- *   retro_load_game     the program's one start (directories, the files check, the state saved),
- *                       then the engine started
- *   retro_run           one picture's worth: the keys and controllers read, the engine's frame,
- *                       the picture and that picture's sound handed to the frontend
+ *   retro_load_game     the content looked at, the options read, the program's one start
+ *                       (directories, the files check, the state saved), then the engine started
+ *   retro_run           one picture's worth: the options if one was changed, the keys and
+ *                       controllers read, the engine's frame, the picture and that picture's sound
+ *                       handed to the frontend
+ *   retro_reset         the game ended and loaded again, with the options as they are now: what
+ *                       waits for a restart is taken here
  *   retro_unload_game   the engine stopped, and the program ended: nothing of it stays
  *
  * TIME.  The program runs on its fixed clock (host/clock.h), which a call of retro_run moves by
@@ -20,11 +23,15 @@
  * has moved the clock already: what it waited is taken off the picture's time, and what it
  * waited beyond that is owed -- the next calls show the same picture again and do not ask the
  * engine, until the frontend's pictures have caught up with the game's clock.  The sound is
- * asked for one picture's time every call, whether the engine was asked or not.
+ * asked for one picture's time every call, whether the engine was asked or not.  A frontend that
+ * calls faster (fast forward) gets the same pictures and sound sooner: nothing here asks the
+ * computer for the time.
+ *
+ * WHEN THE GAME ENDS ITSELF (its menu's way out), the frontend is asked to close the content.
  *
  * A CHECK'S SWITCHES, read from the environment at the program's start, beside the program's own
  * (OS_SEED, OS_HOSTLOG, OS_RESTART ...):
- *   OS_CORE_GAME=2|3                         Screamer 2 or Screamer Rally in Screamer's place
+ *   OS_CORE_GAME=1|2|3                       nothing loaded: which game of the System directory
  *   OS_CORE_START="build/dec/MAP1 1"         where to begin, as the program's arguments say it
  *   OS_CORE_KEYS="100:enter,300:up:40,..."   keys by the call of retro_run they go down at, and
  *                                            for how many calls (2): a frontend nobody sits at
@@ -78,6 +85,24 @@ static void core_empty(core *c)
     memset((char *)c + offsetof(core, data), 0, sizeof *c - offsetof(core, data));
 }
 
+void core_notice(enum retro_log_level level, const char *format, ...)
+{
+    core *c = core_get();
+    char text[512];
+    va_list ap;
+    va_start(ap, format);
+    vsnprintf(text, sizeof text, format, ap);
+    va_end(ap);
+    if (c->env && c->messages >= 1) {           /* (the frontend writes it into its log too) */
+        struct retro_message_ext message = { text, 4000, 3, level, RETRO_MESSAGE_TARGET_ALL, RETRO_MESSAGE_TYPE_NOTIFICATION, -1 };
+        if (c->env(RETRO_ENVIRONMENT_SET_MESSAGE_EXT, &message)) return;
+    }
+    core_log(level, "%s\n", text);
+    if (!c->env) return;
+    struct retro_message message = { text, 240 };
+    c->env(RETRO_ENVIRONMENT_SET_MESSAGE, &message);
+}
+
 static uint64_t now_ns(void)
 {
     struct timespec t;
@@ -94,7 +119,7 @@ void retro_get_system_info(struct retro_system_info *info)
     memset(info, 0, sizeof *info);
     info->library_name = "OpenScreamer";
     info->library_version = OS_VERSION;
-    info->valid_extensions = "";
+    info->valid_extensions = CORE_CONTENT_EXTENSION;    /* the game's placeholder: content.c */
     info->need_fullpath = true;
     info->block_extract = true;
 }
@@ -103,7 +128,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
 {
     core *c = core_get();
     memset(info, 0, sizeof *info);
-    if (!c->told_w) { c->told_w = 320; c->told_h = 200; }      /* the size the games begin with */
+    if (!c->told_w) { c->told_w = c->running.high ? 640 : 320; c->told_h = c->running.high ? 400 : 200; }   /* the size the game begins with */
     info->geometry.base_width = (unsigned)c->told_w;
     info->geometry.base_height = (unsigned)c->told_h;
     info->geometry.max_width = FB_MAXW;
@@ -128,8 +153,7 @@ void retro_set_environment(retro_environment_t env)
     env(RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME, &no_game);
     struct retro_log_callback logging;
     if (env(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &logging)) c->logger = logging.log;
-    struct retro_rumble_interface motors;
-    if (env(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &motors)) c->rumble = motors.set_rumble_state;
+    core_options_declare(env);
 }
 
 void retro_set_video_refresh(retro_video_refresh_t cb)           { core_get()->video = cb; }
@@ -181,38 +205,26 @@ static void script_play(core *c)
     }
 }
 
-/* EVERY LOAD IS A START, AND EVERY UNLOAD AN END (host/session.h): what one game left in the
-   process is nothing to the next, and a game loaded twice begins twice the same way. */
-bool retro_load_game(const struct retro_game_info *info)
+/* the picture's two turns, where a race asks for them (the launcher's: launcher_picture_options) */
+static void picture_turns(const core_choice *as)
 {
-    core *c = core_get();
-    (void)info;
-    core_empty(c);
-    enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
-    if (!c->env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
-        core_log(RETRO_LOG_ERROR, "the frontend has no 32-bit picture\n");
-        return false;
-    }
-    struct retro_keyboard_callback keys = { keyboard };
-    c->env(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keys);
+    if (as->mirror) setenv("OS_MIRROR", "1", 1); else unsetenv("OS_MIRROR");
+    if (as->updown) setenv("OS_UPDOWN", "1", 1); else unsetenv("OS_UPDOWN");
+}
 
-    /* STAGE C0'S PLACES (the maintainer decides them before C1): a game's folder is
-       `openscreamer/screamer` (`screamer2`, `screamerrally`) in the frontend's System directory,
-       what the program writes goes to `openscreamer` in its Save directory.  The game is Screamer;
-       the other two by a check's switch, until the maintainer has said how a game is chosen. */
-    const char *system = NULL, *save = NULL;
-    c->env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system);
-    c->env(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save);
-    if (!system || !save) { core_log(RETRO_LOG_ERROR, "the frontend names no System or Save directory\n"); return false; }
-    static const char *const folder[] = { "screamer", "screamer2", "screamerrally" };
-    const char *which = (getenv)("OS_CORE_GAME");
-    const int number = which && (which[0] == '2' || which[0] == '3') ? which[0] - '0' : OS_GAME_SCREAMER;
-    c->number[0] = (char)('0' + number);
-    snprintf(c->data, sizeof c->data, "%s/openscreamer/%s", system, folder[number - 1]);
-    snprintf(c->home, sizeof c->home, "%s/openscreamer", save);
-    static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game";
-    char *argv[] = { name, data, c->data, home, c->home, game, c->number };
-    int argc = 7;
+/* The game of c->content, started from its beginning with the options as the frontend has them. */
+static int game_open(core *c)
+{
+    if (!core_content(c, c->content)) return 0;
+    core_options_read(c);
+    c->running = c->chosen;
+    core_options_fit(c, &c->running);
+
+    static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game", res[] = "-res", colors[] = "-colors";
+    static char low[] = "low", high[] = "high", few[] = "256", many[] = "65k";
+    char *argv[] = { name, data, c->data, home, c->home, game, c->number, res, c->running.high ? high : low,
+                     colors, c->running.colors65 ? many : few };
+    int argc = c->game == OS_GAME_SCREAMER ? 9 : 11;       /* (Screamer has its 256 colours and no word for them) */
     memcpy(c->argv, argv, sizeof argv);
     /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
        (engine/engine.h): a check's race.  Without it the game's first screen. */
@@ -223,11 +235,75 @@ bool retro_load_game(const struct retro_game_info *info)
     }
     script_read(c, (getenv)("OS_CORE_KEYS"));
     g_plain = 0;
-    if (!session_open(argc, c->argv)) return false;
-    core_log(RETRO_LOG_INFO, "OpenScreamer %s, Libretro core at stage C0 (a trial); data \"%s\", home \"%s\"\n", OS_VERSION, c->data, c->home);
+    c->opening = 1;
+    const int opened = session_open(argc, c->argv);
+    c->opening = 0;
+    if (!opened) { core_content_refused(c); return 0; }
+    picture_turns(&c->running);
+    core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
+             os_content_name(c->game), c->data, c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256", c->home);
     c->on = session_start();
-    if (!c->on) session_close();
+    if (!c->on) {
+        session_close();
+        core_notice(RETRO_LOG_ERROR, "%s could not be started (the log says why).", os_content_name(c->game));
+    }
     return c->on;
+}
+
+static void stats(core *c);
+
+/* the game ended wherever it stands; the adapter as before a game, but for what the frontend
+   was told of the picture's size */
+static void game_close(core *c)
+{
+    const int w = c->told_w, h = c->told_h;
+    session_close();
+    core_rumble_off();
+    stats(c);
+    core_empty(c);
+    c->told_w = w; c->told_h = h;
+}
+
+/* AN OPTION WAS CHANGED WHILE A GAME RUNS.  The picture's turns are taken by the next race.  The
+   resolution and the colours are a start's, as in the program, whose launcher asks for them before
+   a game: they wait for a restart (retro_reset).  The games read the size at every part they begin,
+   and Screamer and Screamer Rally were seen to take another at their next screen; Screamer 2's own
+   menu keeps its whole memory, made for one size, over a race, and comes back broken to another. */
+static void options_live(core *c)
+{
+    const core_choice before = c->chosen;
+    core_options_read(c);
+    core_choice now = c->chosen;
+    now.high = c->running.high;                 /* the two of a start: as the game runs */
+    now.colors65 = c->running.colors65;
+    core_options_fit(c, &now);
+    if (c->game == OS_GAME_RALLY && ((c->chosen.mirror && !before.mirror) || (c->chosen.updown && !before.updown)))
+        core_notice(RETRO_LOG_WARN, "Screamer Rally has no mirrored or upside-down picture.");
+    if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
+    c->running = now;
+}
+
+/* EVERY LOAD IS A START, AND EVERY UNLOAD AN END (host/session.h): what one game left in the
+   process is nothing to the next, and a game loaded twice begins twice the same way. */
+bool retro_load_game(const struct retro_game_info *info)
+{
+    core *c = core_get();
+    core_empty(c);
+    c->told_w = c->told_h = 0;
+    c->env(RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION, &c->messages);
+    enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
+    if (!c->env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
+        core_notice(RETRO_LOG_ERROR, "The frontend has no 32-bit picture.");
+        return false;
+    }
+    struct retro_keyboard_callback keys = { keyboard };
+    c->env(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keys);
+    struct retro_rumble_interface motors;
+    c->rumble = c->env(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &motors) ? motors.set_rumble_state : NULL;
+    if (info && info->path) snprintf(c->content, sizeof c->content, "%s", info->path);
+    if (!game_open(c)) return false;
+    core_pads_tell(c);
+    return true;
 }
 
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t count)
@@ -258,17 +334,19 @@ static void stats(core *c)
 
 void retro_unload_game(void)
 {
-    core *c = core_get();
-    session_close();
-    core_rumble_off();
-    stats(c);
-    core_empty(c);
+    game_close(core_get());
 }
 
+/* THE FRONTEND'S RESTART: the game ended and loaded again, as it was loaded the first time but
+   with the Core Options as they are now. */
 void retro_reset(void)
 {
     core *c = core_get();
-    if (c->on) c->on = session_again();
+    char content[sizeof c->content];
+    memcpy(content, c->content, sizeof content);
+    game_close(c);
+    memcpy(c->content, content, sizeof content);
+    if (!game_open(c)) c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
 }
 
 /* one picture's worth of the game, and how long it took */
@@ -295,6 +373,7 @@ void retro_run(void)
     c->runs++;
     g_plain = c->runs;
 
+    if (c->on && core_options_changed(c)) options_live(c);
     c->poll();
     core_pads();
     script_play(c);
@@ -328,9 +407,10 @@ void retro_run(void)
     if (c->put) c->video(c->rgb, (unsigned)c->width, (unsigned)c->height, (size_t)c->width * sizeof(uint32_t));
     else c->video(NULL, (unsigned)(c->told_w ? c->told_w : 320), (unsigned)(c->told_h ? c->told_h : 200), 0);
     c->put = 0;
+    core_rumble();
 }
 
-/* ---- not at stage C0 ---- */
+/* ---- not at stage C1: save states are C2's ---- */
 
 size_t retro_serialize_size(void)                         { return 0; }
 bool   retro_serialize(void *data, size_t size)           { (void)data; (void)size; return false; }

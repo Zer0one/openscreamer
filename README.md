@@ -48,14 +48,69 @@ and the 3Dfx resolution/presentation changes.
 The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
 original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.
 The fixed [R3/R4 scope and completion percentage](docs/assessment/SCREAMER_RALLY_PROGRESS.md) separates the [S2 reuse audit](docs/assessment/SCREAMER_RALLY_REUSE.md) from implementation and game verification.
-A Libretro core is at its trial stage: `cmake -S port -B build/core -DOS_LIBRETRO=ON` builds
-`openscreamer_libretro` from the same engines, without SDL. It is not released and not for use yet:
-Screamer alone, the default controls, no options and no save states
-([what it is and what it showed](docs/assessment/LIBRETRO_READINESS.md#8-the-trial-core-stage-c0-25-december-2026)).
+A [Libretro core](#libretro-core) plays the three games in software from the same engines. It is
+in development and not released.
 
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
 `screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
 `track_03.ogg` ... (`.ogg`, `.mp3` or `.wav`). Without them the game plays without music.
+
+## Libretro core
+
+`openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
+([how it is made](docs/ENGINE_ARCHITECTURE.md#38-the-libretro-host),
+[what was measured](docs/assessment/LIBRETRO_READINESS.md#9-the-core-for-the-three-games-stage-c1-25-december-2026)).
+It is in development: software renderers only, no save states yet, not in a release, and tried
+only with scripted input on macOS ARM64.
+
+```sh
+cmake -S port -B build/core -DOS_LIBRETRO=ON
+cmake --build build/core -j
+```
+
+writes `openscreamer_libretro.dylib` (`.so` on Linux) and `openscreamer_libretro.info` in
+`build/core`. Nothing is installed: name the core to RetroArch with `-L`, or copy the two files
+into its cores and info folders yourself.
+
+- **Content.** In the installed game's folder, beside `DATA` and `GFX`, make an empty file with the
+  extension `.openscreamer` and the name the game should have in RetroArch -- `Screamer.openscreamer`,
+  `Screamer 2.openscreamer`, `Screamer Rally.openscreamer` -- and load it. It is the way of other
+  cores whose games are folders (Cannonball's `.game`). RetroArch names a playlist's line, the saves,
+  the save states and a game's own options after that file; the core reads neither its name nor
+  what is in it. Two copies of a game are kept apart there by two names; the game's own records
+  and settings are one set a game. No other file of a game loads.
+  The game is known by what the folder holds, not by its name, and the folder is only read. A CD
+  image or an archive is not read: the core says so. Without content the core starts the one game it
+  finds in `openscreamer/screamer`, `openscreamer/screamer2` or `openscreamer/screamerrally` of the
+  frontend's System directory. The program's launcher is not in the core yet.
+- **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
+  `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory.
+- **Core Options.** *Resolution (Restart)*: 320x200 or 640x400, both 4:3. *Screamer 2/Screamer
+  Rally: Colors (Restart)*: 256 or 65K. *Screamer/Screamer 2: Mirrored Picture* and *Upside-Down
+  Picture*, from the next race. *Gamepad Rumble*. A choice the game's files cannot give is said in
+  a notice and the game starts with what it has; Screamer Rally has no turned picture.
+- **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):
+
+  | RetroPad | In a race | In a menu |
+  | --- | --- | --- |
+  | D-pad, left stick | steer (the stick by degrees) | move |
+  | B | accelerate | choose |
+  | A | brake | back |
+  | R2, L2 | accelerate, brake, by degrees | |
+  | R, L | gear up, gear down | |
+  | X | change view | |
+  | Y | radar zoom (Screamer), mirror (Screamer 2, Screamer Rally) | |
+  | Start | Enter | choose |
+  | Select | Esc: pause, leave | back |
+
+- **Keyboard.** The games' own keys work (`openscreamer --help` lists them), names and menus too.
+  RetroArch's default keyboard binds are on the same keys: Z, X, A, S, Q, W and Enter are also
+  RetroPad buttons, and Space, P, M, N, F1 and others are its hotkeys. Turn on *Game Focus*
+  (Scroll Lock by default) to give the keyboard to the game alone; the core registers a keyboard
+  callback, so *Auto Enable 'Game Focus' Mode: Detect* turns it on by itself. F5, F11 and F12 are
+  left to the frontend.
+- The picture is 59.9988 a second with the sound of each picture; fast forward, reset and closing
+  the content are the frontend's.
 
 ## Download
 

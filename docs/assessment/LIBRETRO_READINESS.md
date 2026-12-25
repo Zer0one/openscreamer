@@ -468,3 +468,76 @@ contract remove; 6 to 9 are small.
 - **The picture's rate.** The trial declares 59.9988 a second, the fixed clock's step of the
   reference set. Whether a core offers another (the VGA screen's own was 70 a second) is open.
 
+
+## 9. The core for the three games (stage C1), 25 December 2026
+
+What the core is at this stage is in [ENGINE_ARCHITECTURE.md 3.8](../ENGINE_ARCHITECTURE.md#38-the-libretro-host)
+and, for someone who uses it, in the [README](../../README.md#libretro-core). This section is what
+was run and what it showed. Everything was driven by scripts on macOS ARM64: no hand held a
+controller, nobody listened.
+
+### 9.1 What was run
+
+- **A test frontend** of a few hundred lines (kept outside the repository): content, Core Options
+  at the start and changed at a chosen picture, reset, keys and two RetroPads at chosen pictures,
+  every picture's sum, the notices, the button descriptions, the stack and the memory.
+- **RetroArch 1.21.0** apart from the user's: its own configuration and folders, the core named
+  by `-L`, commands over its network port (screenshot, fast forward, reset).
+- **The standalone's own checks**, since `host/port.c`, `host/session.c` and the version header
+  are shared.
+
+### 9.2 What it showed
+
+- **Content.** An empty file `<name>.openscreamer` in the game's folder loads each of the three
+  games, in a folder with any name; a second copy of Screamer 2 with another name and text in
+  its placeholder loads as well. RetroArch names the save file and the save state after the
+  placeholder (`Screamer 2`, `Screamer 2 (second copy)`), and its history list keeps the four paths
+  apart; the game's own records and settings are one folder a game, whichever copy is played. A
+  placeholder in a folder that is no game, one in a game's folder with a container taken away, a
+  file of the game itself, the folder and a CD image's name are each refused with a notice of
+  their own. No content: one game in the System directory starts, none or three are said. Missing
+  files and a damaged file are named in the log. A start costs 0.2 s (Screamer), 0.4 s (Screamer 2)
+  and 0.8 s (Rally): the files are read through once.
+- **The games.** Each went from its first screen through the menu, a race to its end (Screamer by
+  its clock, the other two by their robot drivers), the results, back to the menu and into a second
+  race. Screamer's 4,500 pictures of menu, race, menu, race, menu are the same in RetroArch and in
+  the test frontend, and Screamer 2's 10,794 at 640x400 in 65K colours with fast forward on for the
+  second half. Rally in RetroArch was started, reset and run to the end of its race under fast forward.
+  The core beside the program on the same clock: four races of Screamer and Screamer 2 the same
+  to the picture. Rally cannot be lined up that way ([section 8.2](#82-what-was-measured)).
+- **Options.** 640x400 and 65K colours at the start in each game that has them; without the files
+  a notice and the game in what it has. The two turned pictures set during a race show in the next
+  race of Screamer and Screamer 2; in Rally a notice. A reset takes the colours and the resolution
+  chosen meanwhile and begins the game again.
+- **The resolution cannot change while Screamer 2 runs.** Tried first as "from the next screen":
+  Screamer and Rally took it, Screamer 2's menu came back from a race with its memory broken and the
+  process fell. The menu keeps the game's whole memory over a race, made for one size. Resolution
+  is a start's choice in the three games, as in the program.
+- **Controls.** Screamer by keys, by the first RetroPad's buttons, by its analogue trigger, and by
+  keys and buttons together: the same pictures and sound. Screamer 2's second player by keys, by the
+  second RetroPad's buttons and by its trigger and stick: the same. Rally by key, button and
+  trigger: the same. The motors were told 48 times in Screamer's two races and not once with the
+  option off, with the same pictures.
+- **Twenty times.** Each game loaded, played for 700 pictures and unloaded ten times, the library
+  closed, and ten times more: with the Save folder emptied every run is the same, and the memory
+  is level from the fifth cycle (94, 113 and 149 MB).
+- **Nothing written where the game is**; the Save directory holds a folder a game.
+- **The standalone.** Builds with and without 3Dfx, its tests, the 222 scenarios of the reference
+  set the same, the launcher's options and controls checks.
+
+### 9.3 Found on the way
+
+- **Rally's results at 60 pictures a second** show a still, far view with a flat band under the
+  table; the reference set, at 30, shows the camera turning round the car. The standalone at 60
+  shows the band too, so it is the race's and not the core's
+  ([roadmap](../../ROADMAP.md)).
+- **The Save directory** RetroArch names may already end in the core's name (its sorting of save
+  files): the games' folders are then `OpenScreamer/openscreamer/<game>` in the Save folder.
+- **The picture's size at the start** is told with the answer about the picture and sound, so that a
+  game at 640x400 needs no change of geometry at its first picture.
+
+### 9.4 Not tried
+
+A person at the keyboard or with a controller; listening; changing options from RetroArch's own
+menu (no command does it); Game Focus itself; Windows and Linux; the frontend's rewind, run-ahead
+and save states, which wait for C2.

@@ -175,7 +175,7 @@ port/src/host/clock.h sound.h log.h thread.h   the one clock (fixed with OS_CLOC
 port/src/host/message.h  what the code prints (printf, fprintf(stderr ...)) goes to the host: the terminal, or a frontend's log
 port/src/host/controls.c  the controls' rules, for every host: CONTROLS.CFG, the CONTROLS page, the controller's layout, which button is which menu key, the two players; a host only says what is held (input.h)
 port/src/host/sdl/   window.c keys.c controls.c clock.c sound.c thread.c: SDL's answer to them (controls.c: its game controllers)
-port/src/host/libretro/  the Libretro core's answer to them, and the API (libretro.c): a trial, cmake -DOS_LIBRETRO=ON, no SDL
+port/src/host/libretro/  the Libretro core's answer to them, and the API (libretro.c): the three games in software (stage C1), cmake -DOS_LIBRETRO=ON, no SDL; content.c what was loaded, options.c the Core Options
 port/src/engine/options.h  the switches of a run, a table filled from the environment at the start (getenv / setenv in the code)
 port/src/engine/keys.h    the keys and events the games know (OS_KEY_, os_event)
 port/src/engine/player_input.h  from what is held to the six controls; no SDL, no state of its own (NOTES 31)
@@ -368,7 +368,7 @@ Watching a replay must never award progression/records. Backend choices made in
 the launcher must survive per-game defaults (persistent keep.backend_selected).
 Original Rally data uses 4/5/6/7 league races, six entrants and 10/6/3/1/0/0 points; do not reuse
 S2's different tables. CD music maps through Rally MISC.DTR; media stays private.
-No Libretro core is released; retain caller ownership and opaque boundaries. A trial core (stage C0, 25 December 2026) is one more host, `port/src/host/libretro/`, built with `-DOS_LIBRETRO=ON` (docs/ENGINE_ARCHITECTURE.md 3.8).
+No Libretro core is released; retain caller ownership and opaque boundaries. The core (stage C1, 25 December 2026: the three games in software, content = an empty `.openscreamer` file in the installed game's folder, Core Options, two RetroPads; no save states, no 3Dfx) is one more host, `port/src/host/libretro/`, built with `-DOS_LIBRETRO=ON` (docs/ENGINE_ARCHITECTURE.md 3.8, README "Libretro core").
 
 
 Rally's 3DFX profile is separate from S2: `sr_draw_glide.c` reconstructs original
