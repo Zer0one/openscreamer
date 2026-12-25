@@ -292,12 +292,13 @@ void s1_player_sync(void)
         int kind = g_nmark ? g_mark[g_mark_at].kind : 0;
         g_ppose.env = kind == 0 ? 0 : kind == 1 ? 0x8000 : 0xff00;
     }
+    const float pitch = g_pshadow ? g_pshadow->pitch : 0.0f, roll = g_pshadow ? g_pshadow->roll : 0.0f;
     shadow_follow(g_pshadow, g_pobj);
-    if (g_crash.on) {                   /* thrown up and tumbling; the shadow stays put */
+    if (g_crash.on) {                   /* 0x15c0c: thrown up and tumbling, nose up first; the shadow keeps the tilt it had */
         g_pobj->z += g_crash.height;
-        g_pobj->pitch += g_crash.pitch;
+        g_pobj->pitch -= g_crash.pitch;
         g_pobj->roll += g_crash.roll;
-        if (g_pshadow) { g_pshadow->pitch = -g_pc.pitch; g_pshadow->roll = -g_pc.roll; }
+        if (g_pshadow) { g_pshadow->pitch = pitch; g_pshadow->roll = roll; }
     }
 }
 

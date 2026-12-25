@@ -1526,9 +1526,10 @@ used exactly. Nothing is open against the hi-res build.
   `OPPONENTS` row;
 - crash (`0x1cffc`, states at `+0x2f8`, handlers `0x1d824`): when its speed is more than
   5000 below what it was at the start of the frame, state = 2 or 3 by `((x + z) >> 2) &
-  1`. 2 → 1 is the player's tumble with the same numbers (up 3000, gravity 6000, 12
-  rad/s pitch and 12 rad/s yaw, ×0.4 bounce, four landings); 3 → 4 is a spin on the
-  road from 24 rad/s until it has turned 4π. `OS_OPPCRASH=car,seconds,kind` forces one;
+  1`. (Both tumble nose UP first, `0x15c0c` / `0x1c83c`: the angle is added to the car's own pitch; drawn the other way round until
+  25 December 2026. The shadow keeps the tilt it had when the car left the road.) 2 → 1 is the player's tumble with the same numbers (up 3000, gravity 6000, 12
+  rad/s pitch and 12 rad/s yaw, ×0.4 bounce, four landings; from the first one it leans a little to one side and the
+  other); 3 → 4 is a spin on the road from 24 rad/s until it has turned 4π. `OS_OPPCRASH=car,seconds,kind` forces one;
 - engine sound (`0x1dffc`): only cars within 35000 and only THREE voices, a nearer car
   taking a farther one's; pitch `speed × 2.4 + 13568 + 9 × (units nearer this frame)`;
   loudness `((35000 − d)/35000)² × 23552`; panned (port: mono). Car 12 uses the other
