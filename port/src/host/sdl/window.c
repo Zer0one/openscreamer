@@ -68,6 +68,12 @@ int host_memory_mb(void)
     return megabytes > 0 ? megabytes : 0;
 }
 
+/* what the program prints: on the terminal, or wherever its two streams go (host/port.c, Windows) */
+void host_message(int error, const char *format, va_list values)
+{
+    (vfprintf)(error ? stderr : stdout, format, values);
+}
+
 /* On the terminal; on Windows, where a program started from its icon has none, in a box too. */
 void host_error(const char *text, const char *window)
 {

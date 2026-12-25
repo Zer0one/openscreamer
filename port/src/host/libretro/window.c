@@ -17,6 +17,7 @@
 #include "host/clock.h"
 #include "host/host.h"
 #include "host/log.h"
+#include "host/message.h"
 #include "common/picture.h"
 
 player_input g_player[OS_PLAYERS];       /* what each player's controls keep from step to step */
@@ -30,10 +31,32 @@ int host_memory_mb(void)
     return (int)(bytes >> 20);
 }
 
+/* What must be told, a line of the log each. */
 void host_error(const char *text, const char *window)
 {
     (void)window;
-    core_log(RETRO_LOG_ERROR, "%s", text);
+    while (*text) {
+        const int n = (int)strcspn(text, "\n");
+        if (n) core_log(RETRO_LOG_ERROR, "%.*s\n", n, text);
+        text += n + (text[n] == '\n');
+    }
+}
+
+/* What the program prints, into the frontend's log.  The program prints a line in pieces ("Checking
+   ... " and then "OK"), the log takes whole ones: a line waits until its end has come. */
+void host_message(int error, const char *format, va_list values)
+{
+    core *c = core_get();
+    char text[2048];
+    vsnprintf(text, sizeof text, format, values);
+    char *line = c->line[error != 0];
+    for (const char *p = text; *p; p++) {
+        size_t n = strlen(line);
+        if (*p != '\n') { line[n] = *p; line[n + 1] = 0; n++; }
+        if (*p != '\n' && n < sizeof c->line[0] - 1) continue;
+        if (n) core_log(error ? RETRO_LOG_WARN : RETRO_LOG_INFO, "%s\n", line);
+        line[0] = 0;
+    }
 }
 
 int host_no_screen_asked(void) { return 0; }

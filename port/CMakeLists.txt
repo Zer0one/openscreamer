@@ -33,6 +33,7 @@ set(OS_SOURCES
   src/host/clock.c
   src/host/frame.c
   src/host/log.c
+  src/host/message.c
   src/host/sdl/clock.c
   src/host/sdl/sound.c
   src/host/sdl/thread.c
@@ -189,6 +190,8 @@ add_dependencies(openscreamer os_version)
 target_include_directories(openscreamer PRIVATE src ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_link_directories(openscreamer PRIVATE ${SDL2_LIBRARY_DIRS})
 target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
+# what the code prints goes to the host (src/host/message.h); the checks below print by themselves
+target_compile_definitions(openscreamer PRIVATE OS_HOST_MESSAGES)
 
 # Optional native Glide service. Its C boundary owns no SDL or frontend state.
 option(OS_3DFX "Build Screamer 2's native Glide GPU renderers" ${APPLE})

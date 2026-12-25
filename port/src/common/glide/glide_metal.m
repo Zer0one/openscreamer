@@ -8,6 +8,7 @@
 #include <string.h>
 #include "common/maths.h"
 #include "common/glide/glide_gpu_internal.h"
+#include "host/message.h"
 #include "glide_shaders.h"
 _Static_assert(sizeof(os_glide_state)==448,"Glide state ABI");
 _Static_assert(sizeof(os_glide_vertex)==48,"Glide vertex ABI");

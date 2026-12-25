@@ -425,7 +425,9 @@ core takes it off, as a screen that holds each picture for its turn does.
 6. **The host's loop is written twice.** Which engine has the game in hand, the change from the
    launcher to a game, `OS_RESTART`: `host/sdl/main.c` and `libretro.c` each have them.
 7. **The program writes to the terminal.** Its messages go to standard output and standard error,
-   not through the frontend's log; `host_error` alone reaches it.
+   not through the frontend's log; `host_error` alone reaches it. *Done since (25 December 2026): what
+   the code prints goes to the host, `host/message.h`, and the core gives it to the frontend's log a
+   line at a time.*
 8. **Is a controller there?** The program asks, and shows or hides choices by the answer. A
    RetroPad is always there; the trial answers yes once a button was pressed.
 9. **The draws by lot follow the clock.** `host_chance` is the clock plus a seed; the trial takes

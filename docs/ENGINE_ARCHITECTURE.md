@@ -293,6 +293,13 @@ The only code that includes SDL or a system header:
   needs a library put under the program for its clock and its sound, only for the keys and for a renderer where
   there is no screen.
 
+- **What the program prints goes to the host** (25 December 2026, `host/message.h`). The code keeps its
+  `printf`, `fprintf`, `fputs` and `perror`; in the program and the core (`OS_HOST_MESSAGES`) those names
+  are the host's one way out, `host_message`. The SDL host puts the text on the terminal, on the stream it was
+  written for, as before; the Libretro host gathers it into lines for the frontend's log: information for
+  standard output, a warning for the error stream, an error for `host_error`. A file written to, and a part
+  built into a check by itself, print with the C library.
+
 Three traps met on the way, for whoever goes on:
 
 - What must outlive the parts and is small must come from `os_keep_calloc` or from the host's kept block. A small

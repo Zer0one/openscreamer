@@ -34,6 +34,7 @@ typedef struct {
     retro_input_poll_t          poll;
     retro_input_state_t         input;
     retro_log_printf_t          logger;
+    char                        line[2][1000];   /* what was printed of a line not yet ended (host_message) */
     /* the program */
     int                started;         /* its one start was made in this process (os_init) */
     char               data[768], home[768];

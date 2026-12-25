@@ -9,6 +9,7 @@
 
 #include "engine/keys.h"
 #include "host/control_choice.h"
+#include "host/message.h"
 
 static const char *const g_word[OS_CONTROLS] = { "accelerate", "brake", "left", "right", "gear_up", "gear_down" };
 

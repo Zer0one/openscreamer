@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include "engine/content_profile.h"
 #include "engine/options.h"
+#include "host/message.h"
 
 /*
  * PATHS.  The code names its files as it always has -- "build/dec/..." for

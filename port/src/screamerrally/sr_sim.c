@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "host/message.h"
 static int sr_reject(int line){if(getenv("OS_RALLY_DEBUG"))fprintf(stderr,"Rally session rejection at source line %d\n",line);return 0;}
 static int sr_local_slots(const sr_session *s){return (s->mode&SR_RACE_SPLIT_SCREEN)?2:1;}
 static int sr_competition(sr_session*s)
