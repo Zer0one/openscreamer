@@ -39,8 +39,8 @@
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
 
-/* a part: what every part begins with, then Screamer's own -- still loops, each on the flow's
-   coroutine (engine/flow.h) */
+/* a part: what every part begins with, then Screamer's own.  A race goes by steps
+   (s1_race.c); the menu is still a loop, on a coroutine the flow makes for it (engine/flow.h) */
 static int loop(int argc, char **argv)
 {
     part_begin(argc, argv);
@@ -49,6 +49,7 @@ static int loop(int argc, char **argv)
 
 static int part(int argc, char **argv)
 {
+    if (argc >= 2) return loop(argc, argv);      /* (a track on the command line: the race) */
     return os_flow_loop(loop, argc, argv);
 }
 

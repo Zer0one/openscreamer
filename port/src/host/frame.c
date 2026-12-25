@@ -88,12 +88,21 @@ int frame_shots(void)
     return end;
 }
 
-/* the picture to the screen, and the wait for it */
-void frame_show(void)
+/* the picture is ready for the screen: a race by steps hands it to the host here, and calls
+   frame_shown when it is asked for the next */
+static double g_frame_worked;
+
+void frame_picture(void)
 {
     show_picture();
-    const double worked = (double)(host_fine() - g_frame_began) * g_frame_tick;
-    host_present(); res_started();
+    g_frame_worked = (double)(host_fine() - g_frame_began) * g_frame_tick;
+}
+
+/* after the picture was shown: the wait for the screen */
+void frame_shown(void)
+{
+    const double worked = g_frame_worked;
+    res_started();
     /* no vsync (software renderer, some drivers)?  do not spin flat out.  (This was "under
        4 ms: wait 8", made with 60 Hz screens in mind: on a 180 Hz one a frame is 5.6 ms
        and any that came back a little early was made to miss the next one or two -- the
@@ -117,17 +126,39 @@ void frame_show(void)
     }
 }
 
+/* the picture to the screen, and the wait for it: a race that is still a loop */
+void frame_show(void)
+{
+    frame_picture();
+    host_present();
+    frame_shown();
+}
+
 /* a race is left: picture and sound down in half a second, the picture standing as it is
-   (Screamer's 0x21d8c) */
+   (Screamer's 0x21d8c).  frame_fade_out_begin, then a picture for every frame_fade_out_turn
+   that answers 1, and host_idle after each was shown */
+static uint32_t g_fade_out_from;
+
+void frame_fade_out_begin(void)
+{
+    g_fade_out_from = (uint32_t)host_ms();
+}
+
+int frame_fade_out_turn(void)
+{
+    float f = 1.0f - (float)((uint32_t)host_ms() - g_fade_out_from) / 500.0f;
+    if (f <= 0.0f) return 0;
+    g_show_fade = f;                             /* (the palette's: the picture stands as it is) */
+    volumes_apply(f);
+    show_picture();
+    return 1;
+}
+
+/* the same as a loop */
 void frame_fade_out(void)
 {
-    uint32_t t0 = (uint32_t)host_ms();
-    for (;;) {
-        float f = 1.0f - (float)((uint32_t)host_ms() - t0) / 500.0f;
-        if (f <= 0.0f) break;
-        g_show_fade = f;                         /* (the palette's: the picture stands as it is) */
-        volumes_apply(f);
-        show_picture();
+    frame_fade_out_begin();
+    while (frame_fade_out_turn()) {
         host_present();
         host_idle();
     }

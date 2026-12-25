@@ -366,6 +366,17 @@ then black, the page fading out, the page as it is -- into pieces that each name
 still ends the turn. A menu without a screen (a test's script) is a turn with no picture. Rally
 now makes no coroutine: both its parts begin and go on the host's stack.
 
+**Screamer's race by steps** (25 December 2026, `screamer/s1_race.c`). Its loop already kept
+what it needed in one record (`run`), so the change is small: the viewer, the sky and the order
+join that record, the loop's body is `s1_race_turn` (a picture; 0 where a test leaves without
+one), and `s1_race_flow` is the step -- turn, picture, the wait for the screen, turn -- then the
+half second in which picture and sound go down, a picture a call too, then the result for the
+menu. `host/frame.c` is cut at the picture for it: `frame_picture` before, `frame_shown` after;
+`frame_fade_out_begin` and `frame_fade_out_turn`. `frame_show` and `frame_fade_out` are the same
+pieces as loops, for Screamer 2's race until it is a step too. The set-up runs on the host's
+stack where the part begins; the menu, and the loading picture it shows before a race, are
+still a loop on a coroutine.
+
 **The first game behind its table: Rally, third step of A4** (24 December 2026). The host no
 longer calls the bridge; it holds the game in hand by its table (`os_engine`) and calls `start`,
 `frame`, `stop`. `screamerrally/sr_engine.c` has Rally's: the three entries are the bridge's,
