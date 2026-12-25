@@ -46,7 +46,7 @@ float frame_bench(float dt, float *fade)
 {
     static int bench = -1, pictures;
     if (bench < 0) bench = getenv("OS_BENCH") ? atoi(getenv("OS_BENCH")) : 0;
-    if (bench && ++pictures >= bench) { dt = 0.0f; *fade = 1.0f; }      /* (OS_BENCH=n: from the n-th picture on, */
+    if (bench && ++pictures >= bench) { dt = 0.0f; if (fade) *fade = 1.0f; }      /* (OS_BENCH=n: from the n-th picture on, */
     else if (bench) dt = 1.0f / 60.0f;                                    /*  each before it 1/60 s: the same place every time) */
     return dt;
 }

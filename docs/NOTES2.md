@@ -2997,3 +2997,36 @@ the share of different pixels stays at 14 to 24 %, instruments included, because
 track stands up to a pixel away from the original's place; the sky does not. That is another matter,
 not the versions nor the pieces' headings (as stored, the same share): Screamer 2's 3Dfx picture is
 not made with the program's whole numbers, as Rally's is. In the roadmap.
+
+## S2-15. The race's flow read in its own program — 2026-12-25
+
+Until 24 December 2026 one loop ran Screamer's and Screamer 2's races, and the second had from it what
+had been read in the first's program. Each point was read in STARTL (the 3Dfx program has the same
+clock routine) and, where it can be seen, beside DOS.
+
+- **No fade.** The race's set-up (`0x2e1f3`) clears the screen, shows it, writes the palette once
+  (`0x2ead0` → `0x515c4`) and goes on to the first picture; at the end (`0x2b448`) the screen is
+  cleared, the S2 logo is drawn in the middle (sprite `0x70`, row `0x28`), and the menu is loaded. The
+  routine that fades a palette (`0x51251`) is called by the menu and the attract race's screen
+  (`0x37e4c`: out of white, to black), never by a race; nothing moves the volumes. The port brought
+  picture and sound up and down in half a second, as Screamer does (its `0x21e50`, `0x21d8c`).
+  After the attract race's own fade to black its picture came back in full and went down once more. Seen
+  in STARTL and START65L: 0.1 and 0.2 s after the set-up ended the grid had its full colours, the lap's
+  clock at 0; the picture after the pause's last line (ESCI) was the logo on black.
+- **The first picture** is of the state after the race's first frame (`0x2b4c5`: keys, frame, picture).
+  The port drew the state before it too, for two or three pictures: the camera stood on the ground
+  ahead of the grid. The fade had hidden it. The first frame is now run at once.
+- **The animations' clock** (`0x133358`, `0x4aed1`; S2_3DFX `0x50d3d`) goes on by 0.3 of the *race's step*
+  (`0x133350`, eased and a tenth longer than the time that went by, S2-5w), in the race's frame: a tenth
+  faster than the port's, and still while the pause screen is up. The port's hand-written routine kept
+  it already; the drawing takes it from there now, between two frames like everything else that moves.
+- **How far the track is drawn** is TRACK_DATA's number, × 0.8 below the top detail (`0x2ef7e`), and
+  nothing else. Screamer's 27808 and 43808 were set first and stayed where the file could not be read;
+  the race could not start without it anyway. It now says what is missing. No picture changes.
+- **P** is not a key of the race: `0x2d7c0` takes M, F11 and ESC, `0x132b4` the views, `0x3183c` the
+  controls. The port stopped the race on P, without a word on the screen. In a race it does nothing now;
+  ESC, START and the Pause key open the game's pause. In the look round a track without a race (a test)
+  P still stops the picture.
+
+**Left different:** the S2 logo on black while the menu loads: the port's menu is there in a few
+hundredths of a second.

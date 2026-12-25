@@ -2217,6 +2217,7 @@ void s2_go(void) { U32(0x11f0a8) |= 0x20; }               /* the lights are out 
 static float s2_raw_step = -1.0f;
 void s2_frame_times(float raw) { s2_raw_step = raw; }
 void s2_clock_set(float clock) { F32(0x13335c) = clock; }
+float s2_anim_phase(void) { return F32(0x133358); }        /* the animations' clock, 0 to 1 (0x4aed1: on by 0.3 of the eased step in every frame) */
 
 /*
  * THE BENDS' ARROWS (0x454fc, from the race screen 0x45882 while the player's car has not

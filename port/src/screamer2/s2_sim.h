@@ -27,6 +27,7 @@ void s2_controls_pad(float throttle, float brake, float steer, int gear_up, int 
 void s2_go(void);                            /* the start: before it the cars are held */
 void s2_frame(float step);
 void s2_frame_times(float raw);              /* a test: the next frames' unsmoothed time (0x133354) */
+float s2_anim_phase(void);                   /* the animations' clock (0x133358), 0 to 1 */
 void s2_clock_set(float clock);              /* a test: the race's clock */                   /* one frame of the game's race routine, `step` seconds */
 typedef struct {
     int   x, height, y;                      /* car +0x4d8.. : the game's world */

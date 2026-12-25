@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
@@ -55,19 +56,29 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
         snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c%d1", track, set, g_s2_cond & 1);
     }
 
-    /* (the two depths of the next lines are Screamer's: they stand until the track's own
-       has been read from TRACK_DATA, further down -- and for good where that cannot be read) */
-    /* how far the DETAIL draws; OS_DRAWDIST=<units> the old test switch (no far plane, pieces
-       out to that distance) */
-    if (g_detail == 3) { g_far_z = 0.0f; g_drawdist = DRAWDIST_FAR; }
-    else { g_far_z = g_detail == 2 ? 43808.0f : 27808.0f; g_drawdist = DRAWDIST_ORIGINAL; }
-    if (getenv("OS_DRAWDIST")) { g_far_z = 0.0f; g_drawdist = (float)atof(getenv("OS_DRAWDIST")); }
+    /* how far the DETAIL draws: TRACK_DATA's depth at the top detail, 0.8 of it below (0x2ef7e).
+       ULTRA, the port's own, has no far plane; nor has OS_DRAWDIST=<units>, the old test switch
+       (pieces out to that distance) */
+    int td[11];
+    char path_[600];
+    snprintf(path_, sizeof path_, "%s/MAP%dDAT.DTR", data, track);
+    if (!s2_track_data(path_, td)) {
+        char text[700];
+        snprintf(text, sizeof text, "Screamer 2: no TRACK_DATA in %s\n", path_);
+        host_error(text, NULL);
+        return 0;
+    }
+    g_far_z = 0.0f; g_drawdist = DRAWDIST_FAR;
+    if (getenv("OS_DRAWDIST")) g_drawdist = (float)atof(getenv("OS_DRAWDIST"));
+    else if (g_detail != 3) {
+        g_far_z = (float)(int)((float)-td[0] * (g_detail == 2 ? 1.0f : 0.8f));
+        g_drawdist = g_far_z * 1.2f > DRAWDIST_ORIGINAL ? g_far_z * 1.2f : DRAWDIST_ORIGINAL;   /* (the port's: pieces looked at) */
+    }
     printf("detail %d: drawn to a depth of %.0f, pieces within %.0f\n", g_detail, g_far_z, g_drawdist);
     if (getenv("OS_FOG"))      g_fog      = (float)atof(getenv("OS_FOG"));
     if (getenv("OS_CULL"))     g_cull     = atoi(getenv("OS_CULL"));
     if (getenv("OS_SHOWEDGES")) g_show_edges = 1;
 
-    char path_[600];
     snprintf(path_, sizeof path_, "%s/MAP%dOPP.SPL", data, track);
     path *r = calloc(1, sizeof(path));
     if (path_build(r, path_) != 0) return 0;
@@ -111,26 +122,16 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
         if (!g_have_smg) fprintf(stderr, "note: no blend table at %s\n", path_);
     }
 
-    int td[11];
-    snprintf(path_, sizeof path_, "%s/MAP%dDAT.DTR", data, track);
-    if (s2_track_data(path_, td)) {
-        /* how far: TRACK_DATA's depth at the top detail, 0.8 of it below (0x2efca) */
-        if (g_detail != 3 && !getenv("OS_DRAWDIST")) {
-            g_far_z = (float)(int)((float)-td[0] * (g_detail == 2 ? 1.0f : 0.8f));
-            g_drawdist = g_far_z * 1.2f > DRAWDIST_ORIGINAL ? g_far_z * 1.2f : DRAWDIST_ORIGINAL;   /* (the port's: pieces looked at) */
-            printf("Screamer 2 track %d: drawn to a depth of %.0f\n", track, g_far_z);
-        }
-        g_ground_colour = g_s2_cond == 0 ? td[4] & 255 : g_s2_cond == 1 ? 0 : 0x13;
-        if (os_highcolor()) {
-            /* START65H 0x30476/0x30484: night clears to black, fog to
-             * RGB565 0xbdf7. TRACK_DATA's RGB triplet is the day clear. */
-            const uint16_t clear = g_s2_cond == 1 ? 0 : g_s2_cond == 2 ? 0xbdf7 :
-                os_pack565(0xff000000u | (unsigned)(td[1] & 255) << 16 |
-                    (unsigned)(td[2] & 255) << 8 | (unsigned)(td[3] & 255));
-            g_ground_colour = (int)os_pixel565(clear);
-        }
-        if (!getenv("OS_S2SMGFILE")) { s2_blend_make(td + 5, td + 8); g_have_smg = 1; }   /* (the test switch: the file's table, as before) */
+    g_ground_colour = g_s2_cond == 0 ? td[4] & 255 : g_s2_cond == 1 ? 0 : 0x13;
+    if (os_highcolor()) {
+        /* START65H 0x30476/0x30484: night clears to black, fog to
+         * RGB565 0xbdf7. TRACK_DATA's RGB triplet is the day clear. */
+        const uint16_t clear = g_s2_cond == 1 ? 0 : g_s2_cond == 2 ? 0xbdf7 :
+            os_pack565(0xff000000u | (unsigned)(td[1] & 255) << 16 |
+                (unsigned)(td[2] & 255) << 8 | (unsigned)(td[3] & 255));
+        g_ground_colour = (int)os_pixel565(clear);
     }
+    if (!getenv("OS_S2SMGFILE")) { s2_blend_make(td + 5, td + 8); g_have_smg = 1; }   /* (the test switch: the file's table, as before) */
     g_fade_on = 0;
     if (track != 7 && (g_s2_cond == 2 || (g_s2_cond == 1 && track != 4))) {
         g_fade_on = !getenv("OS_NOFADE");
