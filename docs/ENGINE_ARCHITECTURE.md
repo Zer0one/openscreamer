@@ -1203,7 +1203,13 @@ menu and in a race, run-ahead of two pictures from the menu through a race and b
 show the pictures of a run without them. With RetroArch's own rewind buffer (20 MB) rewind
 went back 9 s of a race, and with 60 MB the 125 s that were asked: a state of 9.3 MB leaves
 little of 20 MB, and a picture adds 8.5 KB to the history (roadmap, "Smaller states, a longer
-rewind").
+rewind"). Looked at again the same day: the reach is not one number. Asked at 45 s, 90 s and
+130 s of one race, rewind went back 12.8 s, 27.2 s and 9.0 s: the buffer keeps the room of a
+whole state free and begins again when full. Over a race of three laps (6,410 pictures) a
+picture adds 8.8 KB on average and 12.7 KB at most; by piece, the race's record about 6 KB,
+the objects 1.4 KB, the race part 1 KB, the other cars 0.3 KB, the sound 0.2 KB. Of the
+state's 9.3 MB, 5.4 MB are the race's recordings in both forms, 2.4 MB the ghost's room and
+1.2 MB the picture's (640 x 480 always).
 
 The check's cases for Rally are eleven: a race the frontend starts (`sr-race`) and the menus
 with their pages (`sr-menu`), which are also the short form's; a race from the menus

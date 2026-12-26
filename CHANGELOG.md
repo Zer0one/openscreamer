@@ -24,8 +24,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer Rally has save states, rewind and run-ahead, anywhere in the game: its menus and
   garage, a race, two players on one screen, a league, time attack with its ghost, the pause,
   the results, a replay. A state is 9.3 MB. With it the three games have them. With RetroArch's
-  own Rewind Buffer Size (20 MB) rewind goes back 9 seconds of a race of Rally's (52 in Screamer
-  2); with 60 MB it went back two minutes.
+  own Rewind Buffer Size (20 MB) rewind goes back from a few seconds to half a minute of a race
+  of Rally's, by where the buffer stands; with 60 MB it went back two minutes.
 - Screamer's state is 8.2 MB, where it was 12.5: a frame of a time attack's recording keeps six
   numbers of how the car stood, not the whole record of it. Recordings are as long as before.
   States made by an earlier build are refused with a notice.
