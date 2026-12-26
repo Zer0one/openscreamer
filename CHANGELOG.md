@@ -24,6 +24,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The core takes nothing from the environment of the frontend's process: the test switches
   (`OS_...`) that the program with a window reads there reach the core only from a check's file,
   `openscreamer/check.txt` of the System directory. `OS_CORE_GAME` and `OS_CORE_KEYS` are gone.
+- States made by an earlier build are refused with a notice: the format's version is 4.
 - Screamer Rally has save states, rewind and run-ahead, anywhere in the game: its menus and
   garage, a race, two players on one screen, a league, time attack with its ghost, the pause,
   the results, a replay. A state is 9.3 MB. With it the three games have them. With RetroArch's

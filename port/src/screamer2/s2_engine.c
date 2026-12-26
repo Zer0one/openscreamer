@@ -117,7 +117,7 @@ static const os_state_piece state_pieces[] = {
     { NULL, NULL }
 };
 /* the options the parts themselves set for each other (the rest of the table is the host's) */
-static const char *const state_marks[] = { "OS_FROM_RACE", "OS_GAME_CHOSEN", "OS_FPS", NULL };
+static const char *const state_marks[] = { "OS_GAME_CHOSEN", "OS_FPS", NULL };
 
 /* the picture's size (1: 320 x 200, 2: 640 x 400) and its colours (256, or 65 thousand) */
 static uint32_t state_edition(void) { return (uint32_t)g_s | (os_highcolor() ? 0x100u : 0u); }
@@ -231,7 +231,6 @@ int s2_part(int argc, char **argv)
         }
         if (straight) {                     /* no menu: the race makes its order from the options, and so is its track */
             s2_race_order order;
-            if (getenv("OS_FROM_RACE")) return 0;
             s2_race_order_from_options(&order);
             track = order.track;
         } else {                            /* the plain menu: it gives its order */

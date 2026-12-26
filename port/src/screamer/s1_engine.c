@@ -143,7 +143,7 @@ static const os_state_piece state_pieces[] = {
     { NULL, NULL }
 };
 /* the options the parts themselves set for each other (the rest of the table is the host's) */
-static const char *const state_marks[] = { "OS_INTRO_DONE", "OS_FROM_RACE", "OS_INTRO", "OS_GAME_CHOSEN", "OS_FPS", NULL };
+static const char *const state_marks[] = { "OS_INTRO_DONE", "OS_INTRO", "OS_GAME_CHOSEN", "OS_FPS", NULL };
 
 static uint32_t state_edition(void) { return (uint32_t)g_s; }       /* 1: 320 x 200, 2: 640 x 400 */
 
@@ -269,7 +269,7 @@ int s1_part(int argc, char **argv)
             setenv("OS_CYCLE_AT", v, 1);
         }
         if (!getenv("OS_INTRO_DONE") && !getenv("OS_NOINTRO") && !getenv("OS_MENU_SHOT")
-            && !getenv("OS_MENU_KEYS") && !getenv("OS_FROM_RACE")
+            && !getenv("OS_MENU_KEYS")
             && !(os_both_games() && !getenv("OS_GAME_CHOSEN"))) {    /* (no game chosen on the launcher: a test's page of the menu) */
             /* 0x10092: the intro comes before the menu */
             s1_race_order_from_options(order);   /* (no menu says anything now: the run's switches, */

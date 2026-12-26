@@ -101,7 +101,6 @@ void os_return_to_launcher(void)
 {
     if (!os_both_games() || !getenv("OS_GAME_CHOSEN")) return;
     unsetenv("OS_GAME_CHOSEN");
-    unsetenv("OS_FROM_RACE");
     unsetenv("OS_INTRO");
     unsetenv("OS_INTRO_DONE");
     if (!os_select_game(OS_GAME_SCREAMER)) os_fail(NULL);
