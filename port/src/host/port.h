@@ -82,6 +82,8 @@ typedef struct os_found {
     char list[2400], list65[1200];      /* what cannot be used, and what the 65K-colour form lacks */
 } os_found;
 int  os_look(const char *dir, int whole, os_found *found);     /* the game, as in `found` */
+/* ... of an archive (host/source.h), its version `version`; NULL, or a version it has not: its first */
+int  os_look_at(const char *dir, const char *version, int whole, os_found *found);
 #ifdef _WIN32
 int  os_console(void);                  /* what is printed can be read: a terminal, a file or a pipe */
 #endif
@@ -115,9 +117,47 @@ void os_select_backend(int backend);
 void os_configure_backend(int backend);
 void os_select_renderer(int renderer, int highcolor);
 const char *os_graphics_path(const char *path, char *out, size_t cap);
-int  os_both_games(void);               /* both games' files were found and -game was not given */
+int  os_both_games(void);               /* there is a choice for the launcher: more games than one were found, or more
+                                           versions than one of a game, and -game was not given */
 int os_game_available(int game);
 int  os_select_game(int g);             /* both found: from now on game g (its folders, its check); 0: its files cannot be used (the player was told) */
+/* THE VERSIONS OF A GAME, FOUND: the one way a game's versions are looked for, by the launcher
+   and by a frontend alike.  A place is a folder of the game's files (one version) or an archive
+   of its versions, zipped or unpacked into a folder (as many as it holds); a version that is in
+   two places counts once, the first's.  None of this needs the program started. */
+typedef struct os_version_found {
+    char path[800];             /* the place */
+    char version[48];           /* of an archive: the version to take of it; "" for a folder of files */
+    char id[48];                /* the version it is known by, for telling two alike; "": not one known version */
+    char name[112];             /* as the player reads it: "Italy", "Unknown version", "Italy, disc image" */
+    int  named, image;          /* (name and id are known; a disc image the player opened) */
+} os_version_found;
+/* The places of a game in the folder `dir`, in the one order they are read in: the folder by its
+   short name ("screamer2"), the folder by its name ("Screamer 2"), the archive by its name
+   ("Screamer 2.zip"); "" for one that is not there. */
+enum { OS_GAME_PLACES = 3 };
+void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800]);
+int  os_same_place(const char *a, const char *b);      /* two names of one file or folder */
+/* The versions of `game` in the place `path`, added to the `*n` of `list` (room for `room`); 0: it is no place of
+   that game. */
+int  os_versions_from(int game, const char *path, os_version_found *list, int *n, int room);
+/* a folder of files read through, to know its name and id (done by os_versions_from when it has to be) */
+void os_version_known(int game, os_version_found *found);
+
+/* THE VERSIONS OF A GAME THAT WERE FOUND, for the launcher's choice: those of the game's folder
+   and of the archive of its versions that lies where the folder is looked for -- a folder of the
+   game's files is one version, an archive as many as it holds, zipped or unpacked, and a version
+   found twice counts once -- and a disc image the player opened.  How many; what one is called
+   ("Italy", "Unknown version", "Italy, disc image"); which is chosen, and the choosing --
+   os_select_game then begins that one; what a settings file keeps one by. */
+int  os_game_versions(int game);
+const char *os_game_version_name(int game, int i);
+const char *os_game_version_key(int game, int i);
+int  os_game_version(int game);
+void os_game_version_choose(int game, int i);
+/* a disc image the player opened: the game on it (OS_GAME_*), from now on the version of it that
+   is chosen; 0: it cannot be read or holds none of the three games (`why` says which) */
+int  os_game_image(const char *path, char *why, size_t why_size);
 const char *os_startup_argument(void);
 int  os_argc(void);
 char **os_argv(void);

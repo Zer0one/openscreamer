@@ -467,13 +467,19 @@ static os_source *source_open(const char *path, int files, char *why, size_t n)
     os_source *s = calloc(1, sizeof *s);
     if (!s) return NULL;
     if (snprintf(s->path, sizeof s->path, "%s", path) >= (int)sizeof s->path) { free(s); say(why, n, "The path is too long."); return NULL; }
-    if (is_dir(path) && files) {
-        s->kind = OS_SOURCE_FOLDER;
-        strcpy(s->form, "folder");
-        return s;
+    int archive = 0;
+    if (is_dir(path)) {
+        /* a folder with an archive's list in it is that archive unpacked, and read as one (its music too:
+           `files` 0); any other is a folder of the game's files */
+        s->archive = os_archive_open(path, &archive, why, n);
+        if (archive && !s->archive) { free(s); return NULL; }
+        if (archive || files) {
+            s->kind = archive ? OS_SOURCE_ARCHIVE : OS_SOURCE_FOLDER;
+            strcpy(s->form, archive ? "archive" : "folder");
+            return s;
+        }
     }
     if (file_size(path) < 0) { say(why, n, "\"%s\" is not there.", path); free(s); return NULL; }
-    int archive = 0;
     s->archive = os_archive_open(path, &archive, why, n);
     if (archive) {                          /* a zip with an archive's list in it */
         if (!s->archive) { free(s); return NULL; }

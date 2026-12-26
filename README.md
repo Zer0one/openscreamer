@@ -62,11 +62,20 @@ files, as Redump's sets are passed on. A disc is known by what is on it, not by 
 anything else is passed over. For each game found it writes `Screamer.zip`, `Screamer 2.zip` or
 `Screamer Rally.zip` with every version of the game that was found:
 
-- a version is a disc as its buyer got it: a release's files (the table below) with its cut of
-  the music. Each distinct file is kept once and each distinct piece of music once, as FLAC, so
-  that what comes out is the disc's to the byte and to the sample -- every version is read back
-  and set against its disc before the archive takes its name. The six versions of Screamer 2
-  from the table's seven discs make 1.2 GB, the four of Screamer 0.5 GB, Rally's two 0.4 GB;
+- a version is a disc as its buyer got it: a release's files (the table below) with its music.
+  Each distinct file is kept once, and what comes out is the disc's to the byte;
+- the same music is kept once, as FLAC. The discs of a game have their tracks in one order, and
+  a track is the same recording as another disc's track of that number when its sound is as long
+  to a tenth of a second -- the silence at its ends, and a click of a few samples in it, are not
+  counted. The version that comes first in the table keeps its samples; the others play that
+  recording from where their own begins. So from an archive a version may play another
+  pressing's samples of its music, and from the disc's image it plays its own. A track that is
+  longer or shorter is another recording and kept as it is: *Screamer (USA)* has two such, and a
+  third (track 7) that is as long as Europe's but another transfer of it, which the table marks
+  as that disc's own. Every version is read back and set against its disc before the archive
+  takes its name: files to the byte, each track's length, and its samples or its length of
+  sound. The seven versions of Screamer 2 make 0.46 GB, the four of Screamer (from five discs)
+  0.41 GB, Rally's two 0.42 GB;
 - a disc the table does not know -- files of no release, or a known release with tracks of no
   known disc -- is reported with the line to add to the table and **not** packed. The program
   still starts such a disc from its image, with a notice;
@@ -75,9 +84,16 @@ anything else is passed over. For each game found it writes `Screamer.zip`, `Scr
   `--dry-run` only says what would be done. The folder of images is never written to.
 
 `-data "Screamer 2.zip"` plays from the archive: its first version, or the one `-version` names
-(`-version s2-italy`; the start prints the names it has). An archive is an ordinary zip with a
-list in it (`openscreamer.txt`), the files and the music as they are; the Libretro core does
-not open one yet.
+(`-version s2-italy`; the start prints the names it has). The launcher finds an archive that
+lies where it looks for the game's folder, and the [Libretro core](#libretro-core) loads one as
+content. An archive is an ordinary zip with a list in it (`openscreamer.txt`), the files and the
+music as they are.
+
+**A zip or a folder, the same thing.** An archive unpacked into a folder -- with any unzip -- is
+the same archive and is read by the same code: `-data "Screamer 2"` for the folder plays as
+`-data "Screamer 2.zip"` does, picture for picture and sample for sample. And a folder of an
+installed game's files (`DATA`, `GFX`) is an archive of one version. Wherever a game is looked
+for, the program, the launcher and the core take either form alike.
 
 ### The releases of a game
 
@@ -98,24 +114,51 @@ The program knows a copy by its files and says which release it is at every star
 | Screamer Rally | Europe | Screamer Rally (Europe) |
 | | Italy | Screamer Rally (Italy) (Covermount) |
 
-Two discs on one line have the same game files to the byte. Files that are on no line still
-start: the program says that the release is not a known one, names the nearest and goes by its
-rules, and prints the line to add to its table (`port/src/engine/releases.c`).
+Two discs on one line have the same game data (`DATA`, `GFX`) to the byte. Files that are on no
+line still start: the program says that the release is not a known one, names the nearest and
+goes by its rules, and prints the line to add to its table (`port/src/engine/releases.c`).
 
-Read from an image, a disc is also known by its table of tracks and named by its own name: two
-discs with the same game files can still have another cut of the music, which is no file but the
-disc's audio tracks. So it is with *Screamer 2 (Europe) (Sold Out Software)* beside *(Europe)
-(Rerelease)*: the same recordings, but in places a few thousandths of a second are missing or
-there twice. *Screamer (Europe) (Rerelease)* and *Screamer 2 (Brazil) (Covermount)* have the
-music of the first disc on their line to the sample, only a moment later. A disc of a known
-release whose tracks are no known disc's is said so, with the line to add. In an archive these
-are the versions: `s2-europe-rerelease` and `s2-europe-soldout` are two, `s1-europe` and `s2-usa`
-one each for the two discs on their lines.
+Read from an image, a disc is also known by its table of tracks -- and, where two discs have
+the same tracks, by a file of its own -- and named by its own name. The fourteen discs are
+thirteen versions, which is what an archive holds and what is chosen among:
 
-Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory
-named after it (`s1-italy`, `s2-europe-rerelease` ...): they only hold on the files they were made
-with. What was kept before releases were told apart is copied, once, to the first release of its
-game that is started; the old files are left where they are. Settings are for every release.
+- *Screamer 2 (Europe) (Sold Out Software)* beside *(Europe) (Rerelease)*: the same data and
+  the same recordings, but in places a few thousandths of a second of the music are missing or
+  there twice. Two versions, `s2-europe-rerelease` and `s2-europe-soldout`.
+- *Screamer 2 (Brazil) (Covermount)* beside *(USA)*: the same data and tracks, and a program
+  that differs in four bytes. Two versions, `s2-usa` and `s2-brazil`, told apart by the
+  program's file; a folder that has the data without it is named for both.
+- *Screamer (Europe) (Rerelease)* beside *(Europe)*: everything the game uses is the same, the
+  music to the sample, only a moment later on the disc. One version, `s1-europe`, named for
+  both.
+
+A disc of a known release whose tracks are no known disc's is said so, with the line to add.
+
+Best times, leagues, ghosts and replays are kept a version, in a folder of the home directory
+named after it (`s1-italy`, `s2-europe-soldout` ...; a folder of files no disc is known of: its
+release's): they only hold on the files they were made with. What was kept before releases
+were told apart is copied, once, to the first of its game that is started; the old files are
+left where they are. Settings are for every version.
+
+### Choosing a version, opening an image
+
+The launcher's first page has the games that were found, then **OPEN DISC IMAGE**, **OPTIONS**
+and **CONTROLS**. A game's versions are looked for in one fixed order: its folder (`screamer2`),
+then, where that folder is looked for, a folder by the game's name (`Screamer 2`), then the
+archive by it (`Screamer 2.zip`). Each may be a folder of the game's files or an archive, and
+their versions make one list; a version that is in two places counts once, the first's, and the
+start says so. The [Libretro core](#libretro-core) finds them by the same code, in the same
+order. **OPTIONS** has a line for each of the three games (`SCR 1`, `SCR 2`, `RALLY`) that says
+which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
+of no known release); Enter or Right takes the next, Left the one before, and the whole name
+is written under the title while the line is lit. With one version the line says that one; a
+game that was not found has `-`. The choice is kept with the other options. The page has ten
+lines and shows seven at the size its letters always had: the list moves with the lit line,
+and a small arrowhead at the right says where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
+the system's own window and starts that disc's game; a file that is no disc of the three games
+is said so and the launcher stays. The last folder looked in is remembered; the launcher does
+not search for images by itself. The line is there on macOS; on Windows and Linux an image is
+named with `-data`.
 
 This fork's launcher offers **SCREAMER**, **SCREAMER 2** (256 colours),
 **SCREAMER 2 (65K)**, **SCREAMER 2 (3DFX)**, **SCREAMER RALLY**,
@@ -169,9 +212,21 @@ into its cores and info folders yourself.
   an installed game loads.
   The game is known by what the folder holds, not by its name, and the folder is only read.
   Or load an [image of the game's disc](#from-an-image-of-the-disc) -- a `.cue` file with its `.bin`
-  files, or a `.chd`: the game is read from it as it is. Without content the core starts the one game it
-  finds in `openscreamer/screamer`, `openscreamer/screamer2` or `openscreamer/screamerrally` of the
-  frontend's System directory. The program's launcher is not in the core yet.
+  files, or a `.chd`: the game is read from it as it is. Or load an
+  [archive of the game's versions](#an-archive-of-a-games-versions) (`Screamer 2.zip`); a zip that
+  is none is refused with a notice that says what to load.
+  **The versions of a game are found as the launcher finds them**, by the same code and in the
+  same order. The `.openscreamer` file leads to a place, the folder it is in: that folder may
+  be the game -- its files, or an archive unpacked -- and may hold the game as `screamer2`,
+  `Screamer 2` or `Screamer 2.zip`; where the folder is itself `screamer2` or `Screamer 2`,
+  what lies beside it by those names counts too. All of it is one list, folders before the
+  archive, a version that is in two places once. With more games than one in the place the
+  file's name picks the game (`Screamer 2.openscreamer`); the core does not guess, and says so.
+  An archive loaded itself by the game's name (`Screamer 2.zip`) is the game of its folder in
+  the same way; by another name it is its own versions alone. A disc image is one version and
+  nothing is looked for beside it. The log says what was found and what was taken. Without
+  content the core starts the one game it finds, by those names, in the `openscreamer` folder
+  of the frontend's System directory. The program's launcher is not in the core yet.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
   all but the settings in a folder for the release there.
@@ -180,6 +235,14 @@ into its cores and info folders yourself.
   Rally: Colors (Restart)*: 256 or 65K. *Screamer/Screamer 2: Mirrored Picture* and *Upside-Down
   Picture*, from the next race. *Gamepad Rumble*. A choice the game's files cannot give is said in
   a notice and the game starts with what it has; Screamer Rally has no turned picture.
+  *Screamer/Screamer 2/Screamer Rally: Version (Restart)*, one for each game, the loaded game's
+  always shown: which version is played. It lists Auto and the versions found where the
+  content is -- in folders of the game's files and archives, one list; Auto is the version in
+  the frontend's language if it is there, otherwise the first. Where one version was found it
+  says that one. A choice kept from elsewhere that is not among them is said in a notice, the
+  game starts as with Auto, and the choice stays kept (listed as "not found here"). A disc
+  image is not chosen in: the option shows the version that was loaded and nothing else, and a
+  choice kept for an archive is as it was when the archive is loaded again.
 - **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):
 
   | RetroPad | In a race | In a menu |
@@ -312,7 +375,8 @@ The original project also runs on the MiSTer FPGA as a hybrid core:
 [openscreamer_MiSTer](https://github.com/ItsDanik/openscreamer_MiSTer). This fork no longer carries the
 code for it: its last state here is the tag `archive/mister`.
 `tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the original
-project's releases; `tools/release_libretro_macos.sh` makes the core's package for macOS.
+project's releases; `tools/release_libretro_macos.sh` makes the core's package for macOS,
+with `openscreamer-pack` in it.
 
 ## Credits
 

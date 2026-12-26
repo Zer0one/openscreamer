@@ -13,7 +13,32 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   each with every known version found, a distinct file once and the music once as FLAC, checked
   against the discs before it is kept. A disc the table of releases does not know is reported
   and not packed. `-data "Screamer 2.zip"` plays from it, `-version s2-italy` chooses the
-  version. The Libretro core does not open archives yet.
+  version.
+- The same music is in an archive once: a track whose sound is as long as another disc's track
+  of that number, to a tenth of a second and without the silence at its ends, is that recording,
+  and the versions share it. From an archive a version may so play another pressing's samples of
+  its music; from the disc's image it plays its own. Screamer 2's seven versions are 0.46 GB,
+  Screamer's four 0.41 GB, Screamer Rally's two 0.42 GB.
+- The fourteen discs are thirteen versions: *Screamer 2 (Brazil) (Covermount)* is its own, told
+  from *(USA)* by its program; *Screamer (Europe)* and its *(Rerelease)* are one, named for both.
+  What a game keeps is kept a version.
+- A zip or a folder is the same thing: an archive unpacked into a folder is read by the same
+  code and plays the same, and a folder of an installed game's files counts as an archive of
+  one version -- in the program, the launcher and the core.
+- The launcher has **OPEN DISC IMAGE** after the games: it asks for a `.cue` or `.chd` file in
+  the system's window (macOS) and starts that disc's game. Its **OPTIONS** page has a line for
+  each of the three games that says which version is started, by its name, and chooses among
+  those found in the game's folder and in the archive of its versions beside it, one list in a
+  fixed order with a version found twice counted once; `-` for a game that was not found. The
+  page keeps the size of its letters: of its ten lines seven are shown, the list moves with the
+  lit line and an arrowhead says where there is more; a version's whole name is under the title.
+- The Libretro core loads an archive and finds a game's versions as the launcher does, by the
+  same code and in the same order: where the `.openscreamer` file is, folders of the game's
+  files and archives make one list. It has a *Version (Restart)* option for each game: Auto
+  and the versions found (Auto: the version in the frontend's language, else the first), the
+  one version where one was found, and for a disc image only the version that was loaded, which
+  leaves a choice kept for an archive as it was.
+- The core's package for macOS has `openscreamer-pack` in it.
 - Read from an image, a disc is named by its own name: two discs with the same game files may
   have another cut of the music, and the table of releases now has each disc under its release,
   known by its tracks.

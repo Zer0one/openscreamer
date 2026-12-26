@@ -238,11 +238,12 @@ static int game_open(core *c)
     core_options_fit(c, &c->running);
 
     static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game", res[] = "-res", colors[] = "-colors";
-    static char low[] = "low", high[] = "high", few[] = "256", many[] = "65k";
+    static char low[] = "low", high[] = "high", few[] = "256", many[] = "65k", version[] = "-version";
     char *argv[] = { name, data, c->data, home, c->home, game, c->number, res, c->running.high ? high : low,
                      colors, c->running.colors65 ? many : few };
     int argc = c->game == OS_GAME_SCREAMER ? 9 : 11;       /* (Screamer has its 256 colours and no word for them) */
     memcpy(c->argv, argv, sizeof argv);
+    if (c->version[0]) { c->argv[argc++] = version; c->argv[argc++] = c->version; }        /* (an archive: the version content.c chose) */
     /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
        (engine/engine.h): a check's race.  Without it the game's first screen. */
     const char *start = host_switch("OS_CORE_START");
@@ -255,6 +256,7 @@ static int game_open(core *c)
     const int opened = session_open(argc, c->argv);
     c->opening = 0;
     if (!opened) { core_content_refused(c); return 0; }
+    core_content_started(c);
     picture_turns(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);

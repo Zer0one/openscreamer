@@ -10,14 +10,27 @@
  * it holds, which release its files are (engine/releases.h), which disc of that release its
  * tracks are.  For each game found an archive is written into DIR (the current folder if none
  * is named): "Screamer.zip", "Screamer 2.zip", "Screamer Rally.zip".  An archive holds the
- * game's versions, each distinct file and each distinct piece of music once
+ * game's versions, each distinct file and each piece of music once
  * (host/source_archive.h has its form), and the program and the core start any of them from it.
  *
  * WHAT IS PACKED.  Of a disc the game's folders CONFIG, DATA, GFX and ANIMS, file for file, and
- * its audio tracks as FLAC: the sound from the first sample that is not silence to the last, so
- * that two discs that carry the same music with other gaps keep it once.  What comes out of the
- * archive is what the disc had, to the byte and to the sample: every version is read back and
- * set against its disc before the archive takes its name.
+ * its audio tracks as FLAC: the sound from the first sample that is not silence to the last.
+ * The files come out of the archive as the disc had them, to the byte; every version is read
+ * back and set against its disc before the archive takes its name.
+ *
+ * THE SAME MUSIC ONCE.  The discs of a game carry the same recordings, pressed again with other
+ * silences, a few samples' shift, a splice of some milliseconds; an archive keeps a recording
+ * once.  Two versions' tracks of one number are the same music WHEN THEIR SOUND IS OF ONE
+ * LENGTH, and by nothing else: the sound of a track being its longest stretch without half a
+ * second of digital silence in it (so that the silence before and after does not count, nor a
+ * click that some pressings have seconds after the music), and one length being within a tenth
+ * of a second (MUSIC_NEAR; the discs known need 62 ms, and the nearest tracks that are another
+ * cut of the music differ by 213 ms).  The version that comes first -- the table's order -- has
+ * its track kept, to the sample; the others play that one where their own sound begins.  So
+ * from an archive a version may play another pressing's samples of its music; from the disc's
+ * image it plays its own.  A track that the table of releases marks as its disc's own
+ * (os_pressing.own_tracks: one length with another disc's, and measured to be another transfer)
+ * is kept as that disc has it and is no other version's.
  *
  * WHAT IS NOT.  A disc the table of releases does not know -- files of no row, or a known
  * release on a disc whose tracks no row has -- is REPORTED, with the row to add to the table,
@@ -73,12 +86,17 @@ typedef struct {
 
 typedef struct { char name[80]; uint64_t size; uint32_t crc; } member;
 
+/* a track's music as the archive has it: the member, its length, and the sound in it (see THE SAME MUSIC ONCE) */
+enum { MUSIC_GAP = 22050, MUSIC_NEAR = 4410 };
+typedef struct music { int number, own; char member[80], of[48]; long frames, from, sound; } music;
+
 static struct {
     int dry, force, verbose;
     char out[1024];
     entry *seen; int nseen, room;
     char **path; int npaths, proom;
     member *made; int nmade, mroom;
+    struct music *music; int nmusic, muroom;
 } P;
 
 static void fail(const char *format, ...)
@@ -155,13 +173,20 @@ static void look(const char *path)
     os_content_scan(&where, content, 0, 1, &found);
     e->toc = os_source_toc(s);
     e->tracks = os_source_tracks(s, NULL, NULL);
-    os_source_close(s);
-    if (found.nbad) { e->state = SEEN_INCOMPLETE; snprintf(e->why, sizeof e->why, "%d of the game's files are missing or damaged:%s", found.nbad, found.bad); return; }
     e->content = found.sum;
     memcpy(e->telling, found.telling, sizeof e->telling);
-    e->release = os_release_of(e->game, e->content);
+    e->release = found.nbad ? NULL : os_release_of(e->game, e->content);
+    if (e->release && e->toc) {         /* which disc of the release: by its tracks, and by the file that tells two with the same tracks apart */
+        const char *file = os_pressing_file(e->release, e->toc);
+        long n = 0;
+        unsigned char *b = file ? os_source_read(s, file, &n) : NULL;
+        e->disc = os_pressing_of(e->release, e->toc, b ? os_content_sum((uint64_t)n, b, (size_t)n) : 0);
+        if (file && !e->disc) snprintf(e->why, sizeof e->why, "its tracks are a known disc's, its %s is not", file);
+        free(b);
+    }
+    os_source_close(s);
+    if (found.nbad) { e->state = SEEN_INCOMPLETE; snprintf(e->why, sizeof e->why, "%d of the game's files are missing or damaged:%s", found.nbad, found.bad); return; }
     if (!e->release) { e->state = SEEN_NEW_RELEASE; e->nearest = os_release_nearest(e->game, e->telling, &e->near_same, &e->near_of); return; }
-    e->disc = e->toc ? os_pressing_of(e->release, e->toc) : NULL;
     if (!e->disc) { e->state = SEEN_NEW_DISC; return; }
     for (const os_pressing *p = os_pressing_next(e->release, NULL); p && p != e->disc; p = os_pressing_next(e->release, p)) e->rank++;
     e->state = SEEN_TAKEN;
@@ -239,6 +264,69 @@ static void name_add(void *ctx, const char *name, long size)
     l->name[l->n++] = strdup(name);
 }
 
+/* The sound of a track: its longest stretch with no half second of digital silence in it. */
+static void sound_of(const int16_t *pcm, long frames, long *from, long *length)
+{
+    long start = -1, last = -1, zeros = MUSIC_GAP;
+    *from = 0; *length = 0;
+    for (long i = 0; i <= frames; i++) {
+        if (i < frames && (pcm[i * 2] || pcm[i * 2 + 1])) {
+            if (zeros >= MUSIC_GAP) {
+                if (start >= 0 && last + 1 - start > *length) { *from = start; *length = last + 1 - start; }
+                start = i;
+            }
+            zeros = 0; last = i;
+        } else zeros++;
+    }
+    if (start >= 0 && last + 1 - start > *length) { *from = start; *length = last + 1 - start; }
+}
+
+/* (own: the track is its disc's own by the table, and no other version's music) */
+static void music_add(int number, const char *member, const char *of, long frames, long from, long sound, int own)
+{
+    for (int i = 0; i < P.nmusic; i++) {
+        music *m = &P.music[i];
+        if (m->number == number && !strcmp(m->member, member) && m->own == own && (!own || !strcmp(m->of, of))) { if (frames > m->frames) m->frames = frames; return; }
+    }
+    if (P.nmusic == P.muroom) { P.muroom = P.muroom ? P.muroom * 2 : 64; P.music = realloc(P.music, (size_t)P.muroom * sizeof *P.music); if (!P.music) exit(1); }
+    music *m = &P.music[P.nmusic++];
+    memset(m, 0, sizeof *m);
+    m->number = number; m->frames = frames; m->from = from; m->sound = sound; m->own = own;
+    snprintf(m->member, sizeof m->member, "%s", member); snprintf(m->of, sizeof m->of, "%s", of);
+}
+
+/* the table's row of a version of the game; NULL: a version of a table with other rows */
+static const os_pressing *disc_of(int game, const char *id)
+{
+    for (const os_release *r = os_release_next(game, NULL); r; r = os_release_next(game, r))
+        for (const os_pressing *p = os_pressing_next(r, NULL); p; p = os_pressing_next(r, p)) if (!strcmp(p->version, id)) return p;
+    return NULL;
+}
+
+/* the music of the versions an archive has, from their lines of its list */
+static void music_of(int game, const char *id, const char *lines)
+{
+    const os_pressing *disc = disc_of(game, id);
+    for (const char *l = lines; l && *l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
+        int number = 0; long frames = 0, lead = 0, kept = 0, from = 0, sound = 0; char member[80];
+        if (sscanf(l, "track %d %ld %ld %ld %79s %ld %ld", &number, &frames, &lead, &kept, member, &from, &sound) == 7)
+            music_add(number, member, id, kept, from, sound, disc && number < 32 && (disc->own_tracks >> number & 1));
+    }
+}
+
+/* the music in the archive that a track of this number and this length of sound is: the nearest in length */
+static const music *music_like(int number, long sound)
+{
+    const music *best = NULL;
+    long off = MUSIC_NEAR + 1;
+    for (int i = 0; i < P.nmusic; i++) {
+        const music *m = &P.music[i];
+        const long d = m->sound > sound ? m->sound - sound : sound - m->sound;
+        if (m->number == number && !m->own && d < off) { best = m; off = d; }
+    }
+    return best;
+}
+
 /* a track's samples, all of them; NULL: unread */
 static int16_t *track_whole(os_source *s, int track, long frames)
 {
@@ -257,7 +345,9 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
     os_source *s = os_source_open(e->path, why, sizeof why);
     if (!s) { fail("\"%s\" cannot be read again: %s", e->path, why); return 0; }
     int ok = 1;
-    text_add(list, "version %s\nname %s\nrelease %s\ntoc %016llx\n", e->disc->version, e->disc->name, e->release->id, (unsigned long long)e->toc);
+    char name[200];
+    os_version_name(e->release, e->disc->version, name, sizeof name);          /* (as it is chosen: by all its discs' names) */
+    text_add(list, "version %s\nname %s\nrelease %s\ntoc %016llx\n", e->disc->version, name, e->release->id, (unsigned long long)e->toc);
     names files = { 0 };
     for (int f = 0; f < 4; f++) os_source_list(s, folders[f], name_add, &files);
     qsort(files.name, (size_t)files.n, sizeof *files.name, by_name);
@@ -282,19 +372,30 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
     fflush(stdout);
     for (int i = 0; i < files.n; i++) free(files.name[i]);
     free(files.name);
-    int first = 0, last = 0;
+    int first = 0, last = 0, stored = 0, shared = 0;
     os_source_tracks(s, &first, &last);
     for (int t = first; ok && t && t <= last; t++) {
         const long frames = os_source_track_frames(s, t);
         if (!frames) continue;
         int16_t *pcm = track_whole(s, t, frames);
         if (!pcm) { fail("track %d of \"%s\" cannot be read", t, e->path); ok = 0; break; }
-        long lead = 0, end = frames;
+        long lead = 0, end = frames, from = 0, sound = 0;
         while (lead < frames && !pcm[lead * 2] && !pcm[lead * 2 + 1]) lead++;
         while (end > lead && !pcm[end * 2 - 2] && !pcm[end * 2 - 1]) end--;
         const long kept = end - lead;
+        sound_of(pcm, frames, &from, &sound);
+        const int own = t < 32 && (e->disc->own_tracks >> t & 1);
+        const music *like = kept && !own ? music_like(t, sound) : NULL;
         if (!kept) text_add(list, "track %d %ld 0 0 -\n", t, frames);
-        else {
+        else if (like) {
+            /* the music is in the archive: played from where this disc's sound begins, as far as the track goes */
+            long at = from - like->from, take = like->frames;
+            if (at < 0) at = 0;
+            if (take > frames - at) take = frames - at;
+            printf("    track %2d: %7.1f s, the music of %s's track %d (its sound %+ld samples against that one's)\n", t, (double)frames / 44100.0, like->of, t, sound - like->sound);
+            text_add(list, "track %d %ld %ld %ld %s %ld %ld\n", t, frames, at, take, like->member, like->from, like->sound);
+            shared++;
+        } else {
             char name[80];
             snprintf(name, sizeof name, "music/%016llx.flac", (unsigned long long)os_content_sum((uint64_t)kept, (const unsigned char *)(pcm + lead * 2), (size_t)kept * 4));
             const int there = made_find(name) || (old && mz_zip_reader_locate_file(old, name, NULL, MZ_ZIP_FLAG_CASE_SENSITIVE) >= 0);
@@ -303,20 +404,25 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
                 unsigned char *flac = os_flac_encode(pcm + lead * 2, kept, 2, 44100, &size);
                 if (!flac) { fail("track %d of \"%s\": no memory to pack it", t, e->path); ok = 0; }
                 else ok = member_put(zip, old, name, flac, size);
-                printf("    track %2d: %7.1f s, %5.1f MB as FLAC\n", t, (double)frames / 44100.0, (double)size / 1048576.0);
+                printf("    track %2d: %7.1f s, %5.1f MB as FLAC%s\n", t, (double)frames / 44100.0, (double)size / 1048576.0, own ? " (this disc's own, by the table)" : "");
                 free(flac);
-            } else printf("    track %2d: %7.1f s, the same music as a track already in the archive\n", t, (double)frames / 44100.0);
-            fflush(stdout);
-            text_add(list, "track %d %ld %ld %ld %s\n", t, frames, lead, kept, name);
+                stored++;
+            } else { printf("    track %2d: %7.1f s, to the sample a track already in the archive\n", t, (double)frames / 44100.0); shared++; }
+            music_add(t, name, e->disc->version, kept, from - lead, sound, own);
+            text_add(list, "track %d %ld %ld %ld %s %ld %ld\n", t, frames, lead, kept, name, from - lead, sound);
         }
+        fflush(stdout);
         free(pcm);
     }
+    if (ok && stored + shared) printf("    music: %d tracks kept, %d that the archive has\n", stored, shared);
     os_source_close(s);
     return ok;
 }
 
 /* A version of the written archive set against the disc it was packed from: every file to the
-   byte, every track to the sample. */
+   byte; every track of the disc's length, and its music the disc's by the rule it was packed
+   by -- to the sample where the track is this disc's own, of one length of sound where it is
+   another version's. */
 static int version_check(const char *archive, const entry *e)
 {
     static const char *const folders[] = { "CONFIG", "DATA", "GFX", "ANIMS" };
@@ -337,17 +443,19 @@ static int version_check(const char *archive, const entry *e)
     free(files.name); free(packed.name);
     int first = 0, last = 0, first2 = 0, last2 = 0;
     ok = ok && os_source_tracks(d, &first, &last) == os_source_tracks(a, &first2, &last2) && first == first2 && last == last2;
-    enum { STEP = 44100 };
-    int16_t *x = malloc(STEP * 4), *y = malloc(STEP * 4);
     for (int t = first; ok && t && t <= last; t++) {
         const long frames = os_source_track_frames(d, t);
-        ok = x && y && frames == os_source_track_frames(a, t);
-        for (long at = 0; ok && at < frames; at += STEP) {
-            const long want = frames - at < STEP ? frames - at : STEP;
-            ok = os_source_track_read(d, t, at, x, want) == want && os_source_track_read(a, t, at, y, want) == want && !memcmp(x, y, (size_t)want * 4);
+        ok = frames == os_source_track_frames(a, t);
+        int16_t *x = ok ? track_whole(d, t, frames) : NULL, *y = ok ? track_whole(a, t, frames) : NULL;
+        ok = ok && x && y;
+        if (ok && memcmp(x, y, (size_t)frames * 4)) {
+            long from = 0, sound = 0, from2 = 0, sound2 = 0;
+            sound_of(x, frames, &from, &sound); sound_of(y, frames, &from2, &sound2);
+            ok = sound && sound2 && sound - sound2 <= MUSIC_NEAR && sound2 - sound <= MUSIC_NEAR;
+            if (!ok) snprintf(why, sizeof why, "track %d is not the disc's music", t);
         }
+        free(x); free(y);
     }
-    free(x); free(y);
     if (a) os_source_close(a);
     if (d) os_source_close(d);
     if (!ok) fail("version %s read back from the archive is not what \"%s\" has%s%s: the archive is not kept", e->disc->version, e->path, why[0] ? ": " : "", why);
@@ -369,7 +477,8 @@ static int archive_write(int game, entry **add, int nadd, const char *path, os_a
     snprintf(part, sizeof part, "%s.part", path);
     remove(part);
     memset(&zip, 0, sizeof zip); memset(&from, 0, sizeof from);
-    P.nmade = 0;
+    P.nmade = 0; P.nmusic = 0;
+    for (int i = 0; old && i < os_archive_versions(old); i++) music_of(game, os_archive_version_id(old, i), os_archive_version_text(old, i));
     if (!mz_zip_writer_init_file_v2(&zip, part, 0, 0)) { fail("\"%s\" cannot be written (%s)", part, mz_zip_get_error_string(mz_zip_get_last_error(&zip))); return 0; }
     if (old) {
         have_old = mz_zip_reader_init_file(&from, path, 0);
@@ -447,6 +556,8 @@ static void report(void)
         case SEEN_NEW_DISC:
             printf("%s\n    %s, release %s, NOT PACKED: ", e->path, os_content_name(e->game), e->release->name);
             if (!e->toc) printf("it has no audio tracks, and a disc is known by them.\n");
+            else if (e->why[0]) printf("%s: another disc with the same game files and tracks' lengths.\n"
+                                       "    The program starts it from the image with a notice. A row for it in engine/releases.c names that file's sum.\n", e->why);
             else printf("its files are the release's, its tracks no known disc's (another cut of the music?).\n"
                         "    The program starts it from the image with a notice. The row for engine/releases.c:\n"
                         "      { \"%s\", 0x%016llxull, \"VERSION\", \"NAME\", \"DISC\" },\n", e->release->id, (unsigned long long)e->toc);

@@ -5,12 +5,16 @@
  * tool is run on the folder they lie in.
  *
  *   disc A, as a cue sheet with its files and again as a zip        known: a row of this test's
- *   disc B, other LOCAL, the same music after another silence       known
+ *   disc B, other LOCAL, the same music a little longer after
+ *           another silence, and without A's click after it         known
  *   disc C, A's files and tracks of other lengths                   a release's unknown disc
  *   disc D, files of no row                                          an unknown release
+ *   disc E, A's first music a little longer, its own by the table   known
  *
  * What must hold: only what the table knows is packed, a version once; what comes out of the
- * archive is the disc to the byte and to the sample, the same music kept once; an archive that
+ * archive is the disc's files to the byte; a track whose sound is of one length with a track of
+ * that number in the archive is that music, kept once and played from where the disc's own
+ * begins, and any other track is the disc's to the sample; an archive that
  * is there is added to and keeps what it had; nothing is written on a dry run, over a file that
  * is no archive, or when there is nothing to add.
  *
@@ -31,10 +35,12 @@
 
 #define OS_RELEASES_TEST_ROWS \
     { 1, "test-a", "Test A", "Made disc A", "en", 0, 0x8c9ba8fb3c6343e2ull, { 0xe4de08bfce04e48dull, 0x48dc74b342af578full, 0x48dc74b342af578full, 0x48dc74b342af578full } }, \
-    { 1, "test-b", "Test B", "Made disc B", "en", 0, 0xfbda93520d0db46bull, { 0x986f3d8b2e4d31cbull, 0x48dc74b342af578full, 0x48dc74b342af578full, 0x48dc74b342af578full } },
+    { 1, "test-b", "Test B", "Made disc B", "en", 0, 0xfbda93520d0db46bull, { 0x986f3d8b2e4d31cbull, 0x48dc74b342af578full, 0x48dc74b342af578full, 0x48dc74b342af578full } }, \
+    { 1, "test-e", "Test E", "Made disc E", "en", 0, 0x195918189a4d6ceeull, { 0xa734c652e0928c25ull, 0x48dc74b342af578full, 0x48dc74b342af578full, 0x48dc74b342af578full } },
 #define OS_PRESSINGS_TEST_ROWS \
-    { "test-a", 0x501cb6104864ef68ull, "test-a", "Test A", "Made disc A" }, \
-    { "test-b", 0x98992892a2f4884cull, "test-b", "Test B", "Made disc B" },
+    { "test-a", 0x501cb6104864ef68ull, "test-a", "Test A", "Made disc A", NULL, 0, 0 }, \
+    { "test-b", 0x98992892a2f4884cull, "test-b", "Test B", "Made disc B", NULL, 0, 0 }, \
+    { "test-e", 0x9c28d91d7f5765e8ull, "test-e", "Test E", "Made disc E", NULL, 0, OS_TRACK(2) },
 #include "engine/releases.c"
 
 #include "engine/contents.h"
@@ -149,11 +155,13 @@ static unsigned char *iso_make(long *count)
     return iso;
 }
 
-/* a track of sound: `lead` frames of silence, `kept` of noise by `seed` (0: none), silence to the end of `sectors` */
-typedef struct { long sectors, lead, kept; unsigned seed; } sound;
+/* a track of sound: `lead` frames of silence, `kept` of noise by `seed` (0: none), silence to the end of `sectors`
+   -- but for a click of 50 frames at `click`, if any */
+typedef struct { long sectors, lead, kept; unsigned seed; long click; } sound;
 
 static int16_t sample_of(const sound *t, long frame, int side)
 {
+    if (t->click && frame >= t->click && frame < t->click + 50) return (int16_t)(noise(77, (frame - t->click) * 2 + side) | 1);
     if (!t->seed || frame < t->lead || frame >= t->lead + t->kept) return 0;
     const int16_t v = (int16_t)noise(t->seed, (frame - t->lead) * 2 + side);
     return (frame == t->lead || frame == t->lead + t->kept - 1) && !v ? 1 : v;     /* (the sound's two ends are sound) */
@@ -245,6 +253,30 @@ static int versions_of(const char *archive, char ids[4][48])
 }
 
 /* how many members of the archive begin with `prefix` */
+/* the archive unpacked into the folder `dir`, as any unzip does it: each member a file of its name.
+   `made` takes the files and `dirs` the folders within, to be removed at the end */
+static void unpack(const char *archive, const char *dir, const char **made, int *nmade, char dirs[][900], int *ndirs)
+{
+    mz_zip_archive zip;
+    memset(&zip, 0, sizeof zip);
+    assert(mz_zip_reader_init_file(&zip, archive, 0));
+    for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&zip); i++) {
+        char name[300], path[900];
+        mz_zip_reader_get_filename(&zip, i, name, sizeof name);
+        snprintf(path, sizeof path, "%s/%s", dir, name);
+        char *slash = strrchr(path + strlen(dir) + 1, '/');
+        if (slash) {
+            *slash = 0;
+            if (!mkdir(path, 0755)) snprintf(dirs[(*ndirs)++], 900, "%s", path);
+            *slash = '/';
+        }
+        assert(mz_zip_reader_extract_to_file(&zip, i, path, 0));
+        assert(*nmade < 512);
+        made[(*nmade)++] = strdup(path);
+    }
+    mz_zip_reader_end(&zip);
+}
+
 static int members(const char *archive, const char *prefix)
 {
     mz_zip_archive zip;
@@ -273,15 +305,22 @@ int main(void)
     const char *tmp = getenv("TMPDIR");
     snprintf(g_dir, sizeof g_dir, "%s/os-pack-test-XXXXXX", tmp && tmp[0] ? tmp : "/tmp");
     assert(mkdtemp(g_dir));
+    assert(!mkdir(in("own"), 0755));
     assert(!mkdir(in("discs"), 0755) && !mkdir(in("discs/more"), 0755) && !mkdir(in("later"), 0755) && !mkdir(in("out"), 0755) && !mkdir(in("out2"), 0755));
-    const char *made[64]; int nmade = 0, n;
+    const char *made[512]; int nmade = 0, n;
     const char *part[8];
 #define KEEP_ALL() do { for (int i = 0; i < n; i++) made[nmade++] = part[i]; } while (0)
 
-    /* the same music (seed 5) after another silence on A and B; a track of silence alone on A */
-    const sound a_tracks[3] = { { 60, 100, 30000, 5 }, { 40, 0, 40 * FRAMES, 6 }, { 10, 0, 0, 0 } };
-    const sound b_tracks[2] = { { 70, 900, 30000, 5 }, { 45, 17, 20000, 8 } };
-    const sound c_tracks[1] = { { 33, 0, 5000, 9 } };
+    /* A: music, and a click more than half a second after it; music to the track's two ends; a track of silence alone.
+       B: A's first music again after another silence, 300 frames longer and without the click -- one length of
+       sound as the tool reckons it, so B is given A's, click and all; and a second track of another length
+       (less than a tenth of a second would make it A's second) */
+    const sound a_tracks[3] = { { 60, 100, 10000, 5, 33000 }, { 40, 0, 40 * FRAMES, 6, 0 }, { 10, 0, 0, 0, 0 } };
+    const sound b_tracks[2] = { { 70, 900, 10300, 5, 0 }, { 45, 17, 12000, 8, 0 } };
+    const sound b_played[2] = { { 70, 900, 10000, 5, 33800 }, { 45, 17, 12000, 8, 0 } };
+    /* E: A's first music once more, 200 frames longer -- and its own by the table (own_tracks), so kept as E has it */
+    const sound e_tracks[1] = { { 62, 500, 10200, 5, 0 } };
+    const sound c_tracks[1] = { { 33, 0, 5000, 9, 0 } };
 
     files_make(10, 0);
     const char *a_cue = disc_make("discs", "Made A", a_tracks, 3, part, &n);
@@ -323,10 +362,20 @@ int main(void)
     disc_make("later", "Made B", b_tracks, 2, part, &n); KEEP_ALL();
     assert(pack(in("later"), in("out"), NULL) == 0);
     assert(versions_of(archive, ids) == 2 && !strcmp(ids[0], "test-a") && !strcmp(ids[1], "test-b"));
-    same(archive, "test-b", b_tracks, 2);
+    same(archive, "test-b", b_played, 2);
     files_make(10, 0);
     same(archive, "test-a", a_tracks, 3);
     assert(members(archive, "music/") == 3 && members(archive, "files/") == g_nfiles + 1);
+    /* E comes: its track is of one length with A's first, and the table says it is E's own: kept as E has it */
+    files_make(30, 0);
+    disc_make("own", "Made E", e_tracks, 1, part, &n); KEEP_ALL();
+    assert(pack(in("own"), in("out"), NULL) == 0);
+    assert(versions_of(archive, ids) == 3 && !strcmp(ids[2], "test-e"));
+    same(archive, "test-e", e_tracks, 1);
+    assert(members(archive, "music/") == 4);
+    files_make(20, 0);
+    same(archive, "test-b", b_played, 2);
+    files_make(10, 0);
     /* both at once, B's folder first: the list is in the table's order all the same */
     assert(!rename(in("later/Made B.cue"), in("discs/Made B.cue")) && !rename(in("later/Made B (Track 1).bin"), in("discs/Made B (Track 1).bin")) &&
            !rename(in("later/Made B (Track 2).bin"), in("discs/Made B (Track 2).bin")) && !rename(in("later/Made B (Track 3).bin"), in("discs/Made B (Track 3).bin")));
@@ -341,7 +390,7 @@ int main(void)
     assert(versions_of(other, ids) == 2 && !strcmp(ids[0], "test-a") && !strcmp(ids[1], "test-b"));
     same(other, "test-a", a_tracks, 3);
     files_make(20, 0);
-    same(other, "test-b", b_tracks, 2);
+    same(other, "test-b", b_played, 2);
     /* an archive cut short, and one whose list names what is not in it, say so and are not read */
     free(before); before = whole(other, &size1);
     put(made[nmade++] = strdup(in("out2/cut.zip")), before, (size_t)size1 / 2);
@@ -349,9 +398,25 @@ int main(void)
     assert(!os_source_open(in("out2/cut.zip"), why, sizeof why));
     free(before);
 
+    /* AN ARCHIVE UNPACKED INTO A FOLDER IS THE SAME ARCHIVE: the same versions, files and music */
+    char dirs[8][900];
+    int ndirs = 0;
+    assert(!mkdir(in("unpacked"), 0755));
+    unpack(archive, in("unpacked"), made, &nmade, dirs, &ndirs);
+    char folder[900];
+    snprintf(folder, sizeof folder, "%s", in("unpacked"));
+    assert(versions_of(folder, ids) == 3 && !strcmp(ids[0], "test-a") && !strcmp(ids[1], "test-b") && !strcmp(ids[2], "test-e"));
+    files_make(10, 0);
+    same(folder, "test-a", a_tracks, 3);
+    files_make(20, 0);
+    same(folder, "test-b", b_played, 2);
+    files_make(30, 0);
+    same(folder, "test-e", e_tracks, 1);
     assert(!unlink(archive) && !unlink(other));
     for (int i = 0; i < nmade; i++) { if (unlink(made[i])) printf("not removed: %s\n", made[i]); free((char *)made[i]); }
-    assert(!rmdir(in("discs/more")) && !rmdir(in("discs")) && !rmdir(in("later")) && !rmdir(in("out")) && !rmdir(in("out2")) && !rmdir(g_dir));
-    printf("pack: known discs into an archive once, unknown ones left out; the archive gives each disc back to the byte and the sample\n");
+    for (int i = ndirs - 1; i >= 0; i--) assert(!rmdir(dirs[i]));
+    assert(!rmdir(in("unpacked")));
+    assert(!rmdir(in("discs/more")) && !rmdir(in("discs")) && !rmdir(in("later")) && !rmdir(in("own")) && !rmdir(in("out")) && !rmdir(in("out2")) && !rmdir(g_dir));
+    printf("pack: known discs into an archive once, unknown ones left out; the archive, zipped or unpacked into a folder, gives each disc's files back to the byte, and music of one length once\n");
     return 0;
 }

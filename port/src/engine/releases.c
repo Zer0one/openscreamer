@@ -17,9 +17,10 @@ static const char *const telling_sr[] = { "LOCAL", "GAME1", "GAME2", "GRAF2", "M
 
 /* The first row of a game is the one taken where nothing chooses another.  Two discs on a row
    have the same game files to the byte (their music may differ: that is the disc's, not the row's:
-   `pressings` below). */
+   `pressings` below), and the row's name says them all: it is what a folder of files is called,
+   which no tracks tell further. */
 static const os_release releases[] = {
-    { OS_GAME_SCREAMER, "s1-europe", "Europe", "Screamer (Europe); Screamer (Europe) (Rerelease)", "en", OS_PROGRAM_ONLY, 0x2f9be71193d26356ull,
+    { OS_GAME_SCREAMER, "s1-europe", "Europe / Europe (Rerelease)", "Screamer (Europe); Screamer (Europe) (Rerelease)", "en", OS_PROGRAM_ONLY, 0x2f9be71193d26356ull,
       { 0xd4c56d0af9cef413ull, 0xb155b3ca025fe8a8ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
     { OS_GAME_SCREAMER, "s1-europe-rev1", "Europe (Rev 1)", "Screamer (Europe) (Rev 1)", "en", OS_PROGRAM_ONLY, 0x2a056e26923c4168ull,
       { 0xd4c56d0af9cef413ull, 0xce7fff9832e7b304ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
@@ -31,11 +32,11 @@ static const os_release releases[] = {
       { 0x5e499823d01e8e30ull, 0x377803a672195b36ull, 0x43d753aeb393885bull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
     { OS_GAME_SCREAMER2, "s2-italy", "Italy", "Screamer 2 (Italy)", "it", OS_S2_PROGRAM_A, 0xf4deace5506db19eull,
       { 0x5e499823d01e8e30ull, 0xe3fb81f71cacf4dcull, 0x43d753aeb393885bull, 0x2f549476b2c5f757ull, 0x25177d0954f206e5ull } },
-    { OS_GAME_SCREAMER2, "s2-europe-rerelease", "Europe (Rerelease)", "Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software)", "en", OS_S2_PROGRAM_B, 0x181e7dfbf49c3583ull,
+    { OS_GAME_SCREAMER2, "s2-europe-rerelease", "Europe (Rerelease) / Europe (Sold Out Software)", "Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software)", "en", OS_S2_PROGRAM_B, 0x181e7dfbf49c3583ull,
       { 0x28c673a3cbf14aa4ull, 0xd2e4e41ba53f6af7ull, 0xfa22ab662679d714ull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
     { OS_GAME_SCREAMER2, "s2-poland", "Poland", "Screamer 2 (Poland)", "pl", OS_S2_PROGRAM_B, 0xd876b949ca784dd3ull,
       { 0x28c673a3cbf14aa4ull, 0x797f7c9b798957ffull, 0xfa22ab662679d714ull, 0xfabc59e6c65d5d40ull, 0x4d8df91d548e02e4ull } },
-    { OS_GAME_SCREAMER2, "s2-usa", "USA", "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)", "en", OS_S2_PROGRAM_B, 0xd56e9d115b71f0c3ull,
+    { OS_GAME_SCREAMER2, "s2-usa", "USA / Brazil (Covermount)", "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)", "en", OS_S2_PROGRAM_B, 0xd56e9d115b71f0c3ull,
       { 0x6be8a923c4829a0eull, 0x44e80d2f38b4e331ull, 0xfa22ab662679d714ull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
     { OS_GAME_RALLY, "sr-europe", "Europe", "Screamer Rally (Europe)", "en", OS_PROGRAM_ONLY, 0x6045a48f8937d97dull,
       { 0x2045f59cc5e2cfbaull, 0x94f5dff2333aebd2ull, 0x27187a3cfe1de98dull, 0xa89e7aa6f6e07b76ull, 0x09d1c7eb0b6fcbbfull } },
@@ -55,34 +56,39 @@ static const os_release releases[] = {
  * side at the shift that fits it best:
  *   Screamer (Europe) / (Europe) (Rerelease)       the same samples in all seven tracks; each
  *       track begins 0.010 to 0.022 s later on the second, which has two seconds more silence
- *       a track.  One version.
+ *       a track.  Every file of the first disc is on the second to the byte, which adds a
+ *       folder of patches for the two later games.  One version, named by both.
  *   Screamer 2 (USA) / (Brazil) (Covermount)       the same samples in all eight tracks, the
- *       whole disc 659 frames (0.015 s) later on the second; one sample of one track differs.
- *       Their tracks have the same lengths, so the two cannot be told apart, and need not be.
- *       One version.
+ *       whole disc 659 frames (0.015 s) later on the second, but one sample of one track; and
+ *       four bytes of one program differ (START0/STARTL.EXE, in a work area nothing was found
+ *       to read).  Not the same in everything: two versions.  Their tracks have the same
+ *       lengths, so that program tells them apart.
  *   Screamer 2 (Europe) (Rerelease) / (Europe) (Sold Out Software)      the same recordings, not
  *       the same samples: in four tracks one to three places where 36 to 397 samples (1 to 9
  *       thousandths of a second) are missing or twice on one of the two, in the other four 50 to
  *       195 frames that differ.  Neither silence nor level: two versions.
  */
 static const os_pressing pressings[] = {
-    { "s1-europe",           0xf3ce553c9bf2d76aull, "s1-europe",           "Europe",                      "Screamer (Europe)" },
-    { "s1-europe",           0xd2905836511d8bbeull, "s1-europe",           "Europe (Rerelease)",          "Screamer (Europe) (Rerelease)" },
-    { "s1-europe-rev1",      0x0310595a332c4ad1ull, "s1-europe-rev1",      "Europe (Rev 1)",              "Screamer (Europe) (Rev 1)" },
-    { "s1-italy",            0x604e70dd91c395cfull, "s1-italy",            "Italy",                       "Screamer (Italy)" },
-    { "s1-usa",              0x7203c4f3913886e8ull, "s1-usa",              "USA",                         "Screamer (USA)" },
-    { "s2-europe",           0x53fdc4db1cb48ffdull, "s2-europe",           "Europe",                      "Screamer 2 (Europe)" },
-    { "s2-italy",            0x53fdc4db1cb48ffdull, "s2-italy",            "Italy",                       "Screamer 2 (Italy)" },
-    { "s2-europe-rerelease", 0x74a7a006b4c9a566ull, "s2-europe-rerelease", "Europe (Rerelease)",          "Screamer 2 (Europe) (Rerelease)" },
-    { "s2-europe-rerelease", 0x05730d37481cfcffull, "s2-europe-soldout",   "Europe (Sold Out Software)",  "Screamer 2 (Europe) (Sold Out Software)" },
-    { "s2-poland",           0xff2e98f33455c81bull, "s2-poland",           "Poland",                      "Screamer 2 (Poland)" },
-    { "s2-usa",              0xaa97e1abff37793cull, "s2-usa",              "USA",                         "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)" },
-    { "sr-europe",           0x24dc2b34135dcf6bull, "sr-europe",           "Europe",                      "Screamer Rally (Europe)" },
-    { "sr-italy",            0xa95ffbfd6c93d32dull, "sr-italy",            "Italy",                       "Screamer Rally (Italy) (Covermount)" },
+    { "s1-europe",           0xf3ce553c9bf2d76aull, "s1-europe",           "Europe",                      "Screamer (Europe)", NULL, 0, 0 },
+    { "s1-europe",           0xd2905836511d8bbeull, "s1-europe",           "Europe (Rerelease)",          "Screamer (Europe) (Rerelease)", NULL, 0, 0 },
+    { "s1-europe-rev1",      0x0310595a332c4ad1ull, "s1-europe-rev1",      "Europe (Rev 1)",              "Screamer (Europe) (Rev 1)", NULL, 0, 0 },
+    { "s1-italy",            0x604e70dd91c395cfull, "s1-italy",            "Italy",                       "Screamer (Italy)", NULL, 0, 0 },
+    { "s1-usa",              0x7203c4f3913886e8ull, "s1-usa",              "USA",                         "Screamer (USA)", NULL, 0, OS_TRACK(7) },
+    { "s2-europe",           0x53fdc4db1cb48ffdull, "s2-europe",           "Europe",                      "Screamer 2 (Europe)", NULL, 0, 0 },
+    { "s2-italy",            0x53fdc4db1cb48ffdull, "s2-italy",            "Italy",                       "Screamer 2 (Italy)", NULL, 0, 0 },
+    { "s2-europe-rerelease", 0x74a7a006b4c9a566ull, "s2-europe-rerelease", "Europe (Rerelease)",          "Screamer 2 (Europe) (Rerelease)", NULL, 0, 0 },
+    { "s2-europe-rerelease", 0x05730d37481cfcffull, "s2-europe-soldout",   "Europe (Sold Out Software)",  "Screamer 2 (Europe) (Sold Out Software)", NULL, 0, 0 },
+    { "s2-poland",           0xff2e98f33455c81bull, "s2-poland",           "Poland",                      "Screamer 2 (Poland)", NULL, 0, 0 },
+    { "s2-usa",              0xaa97e1abff37793cull, "s2-usa",              "USA",                         "Screamer 2 (USA)",
+      "START0/STARTL.EXE", 0x7879b4a4deb824ecull, 0 },
+    { "s2-usa",              0xaa97e1abff37793cull, "s2-brazil",           "Brazil (Covermount)",         "Screamer 2 (Brazil) (Covermount)",
+      "START0/STARTL.EXE", 0x88feb2657fb7f53eull, 0 },
+    { "sr-europe",           0x24dc2b34135dcf6bull, "sr-europe",           "Europe",                      "Screamer Rally (Europe)", NULL, 0, 0 },
+    { "sr-italy",            0xa95ffbfd6c93d32dull, "sr-italy",            "Italy",                       "Screamer Rally (Italy) (Covermount)", NULL, 0, 0 },
 #ifdef OS_PRESSINGS_TEST_ROWS
     OS_PRESSINGS_TEST_ROWS
 #endif
-    { NULL, 0, NULL, NULL, NULL }
+    { NULL, 0, NULL, NULL, NULL, NULL, 0, 0 }
 };
 
 const os_pressing *os_pressing_next(const os_release *release, const os_pressing *after)
@@ -92,10 +98,38 @@ const os_pressing *os_pressing_next(const os_release *release, const os_pressing
     return NULL;
 }
 
-const os_pressing *os_pressing_of(const os_release *release, uint64_t toc)
+const char *os_pressing_file(const os_release *release, uint64_t toc)
 {
-    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) if (p->toc == toc) return p;
+    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) if ((p->toc == toc || !toc) && p->file) return p->file;
     return NULL;
+}
+
+const os_pressing *os_pressing_of(const os_release *release, uint64_t toc, uint64_t file_sum)
+{
+    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p))
+        if ((toc ? p->toc == toc : p->file != NULL) && (!p->file || p->file_sum == file_sum)) return p;
+    return NULL;
+}
+
+const os_pressing *os_pressing_version(const os_release *release, const char *version)
+{
+    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) if (!strcmp(p->version, version)) return p;
+    return NULL;
+}
+
+int os_version_name(const os_release *release, const char *version, char *out, size_t size)
+{
+    size_t at = 0;
+    if (size) out[0] = 0;
+    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) {
+        if (strcmp(p->version, version)) continue;
+        const size_t n = strlen(p->name) + (at ? 3 : 0);
+        if (at + n >= size) break;
+        if (at) { memcpy(out + at, " / ", 3); at += 3; }
+        memcpy(out + at, p->name, strlen(p->name) + 1);
+        at += strlen(p->name);
+    }
+    return at != 0;
 }
 
 const char *const *os_release_telling(int game)

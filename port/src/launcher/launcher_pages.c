@@ -11,10 +11,13 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/glide/gpu_backend.h"
+#include "common/picture.h"
+#include "common/sound.h"
 #include "common/text.h"
 #include "common/view.h"
 #include "screamer/s1_menu.h"
@@ -31,13 +34,15 @@ void launcher_texts(void)
     snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
     strcpy(g_menu_text[79],"OPTIONS");
     strcpy(g_menu_text[83],"CONTROLS");
+    strcpy(g_menu_text[LAUNCH_LINE_IMAGE],"OPEN DISC IMAGE");
     launcher_settings_load();launcher_options_text();
 }
 
 /* the page the launcher opens on, in *page, and the lines lit in sel[] */
 void launcher_open(int *page, int sel[])
 {
-    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?LAUNCH_ROW_BACKEND:0;
+    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);
+    sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?launcher_options_row(LAUNCH_LINE_BACKEND):launcher_options_row(74);
     unsetenv("OS_BACKEND_FOCUS");
 }
 
@@ -51,7 +56,7 @@ const s1_menu_item *launcher_items(int page, int *n)
 {
     if (page == PAGE_GAME) { *n = launcher_entries(); return g_page_game; }
     if (page == PAGE_LAUNCH_CONTROLS) { *n = LAUNCH_CONTROLS_LINES; return g_page_launch_controls; }
-    *n = LAUNCH_OPTIONS_LINES;
+    *n = launcher_options();
     return g_page_launch_options;
 }
 
@@ -77,15 +82,99 @@ void launcher_step(int page, int row)
     g_ms_part = page == PAGE_LAUNCH_CONTROLS ? launcher_controls_column(row) : 0;
 }
 
+/* what a disc image that could not be begun is answered with, at the foot of the games' page, for a few seconds */
+static char g_image_note[80];
+static uint32_t g_image_note_until;
+
+static void image_note(const char *text)
+{
+    snprintf(g_image_note, sizeof g_image_note, "%s", text);
+    g_image_note_until = (uint32_t)host_ms() + 6000;
+}
+
+/* the sign that the options' list has lines that are not shown, before its first line or after its last: a small
+   arrowhead at the right of that line, where the picture is free, in the colour of the launcher's small words */
+#define LAUNCH_VERSION_WORDS_Y 52
+static void more_sign(int y, int down)
+{
+    for (int r = 0; r < 5; r++) {
+        const int half = down ? 4 - r : r;
+        for (int x = -half; x <= half; x++)
+            for (int k = 0; k < g_s * g_s; k++) hud_put((311 + x) * g_s + k % g_s, (y + r) * g_s + k / g_s, 2 * 16 + (x == -half || x == half ? 8 : 14));
+    }
+}
+
 /* and over it, the words at the foot of the picture */
 void launcher_words(int page, int row)
 {
     if (page == PAGE_LAUNCH_CONTROLS) hud_text_centred(0xbe, launcher_controls_hint(row), 0, 2);
+    if (page == PAGE_LAUNCH_OPTIONS) {
+        /* a game's version, whole: the line itself has a short form of the name.  Said between the title and the
+           list -- the page's seven lines reach the foot of the picture */
+        int n;
+        const s1_menu_item *items = launcher_items(page, &n);
+        const int game = row >= 0 && row < n ? launcher_line_version(items[row].line) : 0;
+        int above, below;
+        launcher_options_more(&above, &below);
+        if (above) more_sign(72, 0);
+        if (below) more_sign(184, 1);
+        if (!game) return;
+        static const char *const called[4] = { "", "SCREAMER", "SCREAMER 2", "SCREAMER RALLY" };
+        char name[160], text[260];
+        if (!os_game_available(game)) {
+            snprintf(text, sizeof text, "%s WAS NOT FOUND", called[game]);
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, text, 0, 2);
+            return;
+        }
+        launcher_version_text(game, name, sizeof name);
+        /* (one line, as long as the picture is wide: with fewer words where the name is long) */
+        const int at = os_game_version(game) + 1, of = os_game_versions(game);
+        snprintf(text, sizeof text, "%s - VERSION %d OF %d: %s", called[game], at, of, name);
+        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s %d/%d: %s", called[game], at, of, name);
+        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s: %s", called[game], name);
+        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s", name);
+        hud_text_centred(LAUNCH_VERSION_WORDS_Y, text, 0, 2);
+        return;
+    }
+    if (page != PAGE_GAME) return;
+    if (g_image_note[0] && (int32_t)(g_image_note_until - (uint32_t)host_ms()) > 0) hud_text_centred(0xbd, g_image_note, 0, 2);
+    else g_image_note[0] = 0;
+}
+
+/* the next version of a game, or the one before, chosen and kept */
+static void version_turn(int game, int by)
+{
+    const int n = os_game_versions(game);
+    if (n < 2) return;
+    os_game_version_choose(game, (os_game_version(game) + n + by) % n);
+    launcher_settings_save(); launcher_options_text();
 }
 
 /* a page that takes its keys itself; 1: this one was its own */
 int launcher_event(int *page, int *row, const os_event *ev)
 {
+    if (*page == PAGE_LAUNCH_OPTIONS && (ev->key == OS_KEY_UP || ev->key == OS_KEY_DOWN)) {
+        /* the lit line at the first or last place shown, and more lines beyond: the list moves under it, and
+           is simply there, as a page turned to is */
+        const int down = ev->key == OS_KEY_DOWN;
+        if (*row != (down ? LAUNCH_OPTIONS_SHOWN - 1 : 0) || !launcher_options_move(down ? 1 : -1)) return 0;
+        int n;
+        const s1_menu_item *items = launcher_items(*page, &n);
+        launcher_options_text();
+        s1_ms_page_build(items, n, *row, 0);
+        snd_play(1);
+        return 1;
+    }
+    if (*page == PAGE_LAUNCH_OPTIONS && ev->key == OS_KEY_LEFT) {
+        /* a game's version: the one before (ENTER and RIGHT, the menu's own, take the next) */
+        int n;
+        const s1_menu_item *items = launcher_items(*page, &n);
+        const int game = *row >= 0 && *row < n ? launcher_line_version(items[*row].line) : 0;
+        if (!game) return 0;
+        version_turn(game, -1);
+        snd_play(1);
+        return 1;
+    }
     if (*page != PAGE_LAUNCH_CONTROLS) return 0;
     const int what = launcher_controls_event(ev, row);
     if (what == 2) *page = PAGE_GAME;
@@ -102,11 +191,13 @@ int launcher_first_row(const s1_menu_item *items, int n)
    own places when there are more lines than the game's pages have (six at most, rows 2..12).
    The options' seven: the first where a page of five has its first (row 3, clear of the title),
    the last where the menu would put a seventh (row 13), the lines one cube's width apart --
-   the letters keep their size */
+   the letters keep their size.  The games' page with six lines (three games, OPEN DISC IMAGE,
+   OPTIONS, CONTROLS) has them at the first six of those places, so that the foot of the picture
+   stays free for what an image that cannot be begun is answered with */
 int launcher_line_y(const s1_menu_item *items, int n, int i, int y)
 {
     if (items==g_page_launch_controls) return 1330 - i*0x2a8;
-    if (items==g_page_launch_options && n>6) return 3*-0x180+0x820 - i*0x280;
+    if ((items==g_page_launch_options && n>6) || (items==g_page_game && n==6)) return 3*-0x180+0x820 - i*0x280;
     return items==g_page_game && n>6 ? 600-i*520 : y;
 }
 
@@ -163,14 +254,16 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
 {
     if(page==PAGE_LAUNCH_CONTROLS)return page;          /* (launcher_event and the click take them all) */
     if(page==PAGE_LAUNCH_OPTIONS) {
-        if(row==LAUNCH_OPTIONS_LINES-1)return PAGE_GAME;
-        if(row==0 && g_launch.renderer)return page;   /* (3Dfx: one size, launcher_options_text) */
-        if(row==0)g_launch.res=!g_launch.res;
-        if(row==1)g_launch.colors=!g_launch.colors;
-        if(row==2 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
-        if(row==3)g_launch.mirror=!g_launch.mirror;
-        if(row==4)g_launch.updown=!g_launch.updown;
-        if(row==LAUNCH_ROW_BACKEND) {
+        (void)row;
+        if(it->line==78)return PAGE_GAME;
+        if(it->line==74 && g_launch.renderer)return page;   /* (3Dfx: one size, launcher_options_text) */
+        if(it->line==74)g_launch.res=!g_launch.res;
+        if(it->line==75)g_launch.colors=!g_launch.colors;
+        if(it->line==76 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
+        if(it->line==81)g_launch.mirror=!g_launch.mirror;
+        if(it->line==82)g_launch.updown=!g_launch.updown;
+        if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}
+        if(it->line==LAUNCH_LINE_BACKEND) {
             int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
             if(!os_gpu_backend_available(next))return page;
             g_launch.backend=next;
@@ -180,9 +273,32 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     }
     if(it->line==79)return PAGE_LAUNCH_OPTIONS;
     if(it->line==83){launcher_controls_open();return PAGE_LAUNCH_CONTROLS;}
+    int line=it->line;
+    if(line==LAUNCH_LINE_IMAGE) {
+        /* OPEN DISC IMAGE, picked in the system's window: the game on it is begun as from its own line; one that cannot be
+           read or holds none of the three is said at the foot of the page, and the page stays */
+        static const char *const endings[] = { "cue", "chd", NULL };
+        char path[1024], why[400] = "";
+        if (host_file_pick("A disc image of Screamer, Screamer 2 or Screamer Rally: a .cue file with its .bin files, or a .chd",
+                           endings, g_launch.image_folder, path, sizeof path) <= 0) return page;
+        snprintf(g_launch.image_folder, sizeof g_launch.image_folder, "%s", path);
+        char *slash = strrchr(g_launch.image_folder, '/');
+#ifdef _WIN32
+        if (strrchr(g_launch.image_folder, '\\') > slash) slash = strrchr(g_launch.image_folder, '\\');
+#endif
+        if (slash) *slash = 0;
+        launcher_settings_save();
+        const int game = os_game_image(path, why, sizeof why);
+        if (!game) {
+            fprintf(stderr, "launcher: \"%s\" is not begun: %s\n", path, why);
+            image_note(strstr(why, "none of the three") ? "THIS DISC HOLDS NONE OF THE THREE GAMES" : "THIS DISC IMAGE CANNOT BE READ");
+            return page;
+        }
+        line = game == OS_GAME_SCREAMER ? 66 : game == OS_GAME_SCREAMER2 ? 67 : 71;
+    }
     /* the port's: the game chosen, kept, and begun */
     const os_launch_profile*profile=NULL;
-    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].label==it->line){profile=os_launch_profiles+i;break;}
+    for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].label==line){profile=os_launch_profiles+i;break;}
     if(!profile)return page;
     g_cfg.game = profile->saved_id;
     cfg_save();

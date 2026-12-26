@@ -26,6 +26,7 @@
  *   --opt-at "F:KEY=VALUE,..."  ... changed before picture F
  *   --reset "F,F,..."           retro_reset before picture F
  *   --old-messages   the frontend has only the old message call
+ *   --language N     the frontend's language, a Libretro number (0 English, 5 Italian, 14 Polish)
  *   --save-at "F:FILE,..."      after picture F the state is written to FILE, and the save folder
  *                               copied to FILE.files (the game's files are no part of a state)
  *   --load-at "F:FILE,..."      after picture F the state of FILE is loaded, the save folder first
@@ -76,7 +77,7 @@ static struct {
     const char *content;
     struct { int frame; char key[64], value[64]; } opts[64]; int nopts;
     int resets[32]; int nresets;
-    int old_messages, updated;
+    int old_messages, updated, language;
     struct { int frame; const char *file; } saves[64], loads[64], refuses[64]; int nsaves, nloads, nrefuses;
     struct { int frame, after; void *state; size_t size; int done; void *beside; } rewinds[32]; int nrewinds;
     int ahead, every, quiet, silent_until;
@@ -127,13 +128,31 @@ static bool rumble(unsigned port, enum retro_rumble_effect effect, uint16_t stre
     return true;
 }
 
-/* an option's value now: the last one set at or before this picture, else the core's default */
+/* an option's value now: the last one set at or before this picture, else the core's default; and the
+   default too for a value the option as it is declared now does not have, as a frontend gives it */
 static const char *option_now(const char *key)
 {
     const char *value = NULL;
     for (int i = 0; i < F.nopts; i++) if (F.opts[i].frame <= F.frame && !strcmp(F.opts[i].key, key)) value = F.opts[i].value;
-    for (const struct retro_core_option_v2_definition *d = F.defs; !value && d && d->key; d++) if (!strcmp(d->key, key)) value = d->default_value;
+    for (const struct retro_core_option_v2_definition *d = F.defs; d && d->key; d++) {
+        if (strcmp(d->key, key)) continue;
+        int has = 0;
+        for (int v = 0; value && d->values[v].value; v++) has |= !strcmp(d->values[v].value, value);
+        if (!has) value = d->default_value;
+    }
     return value;
+}
+
+/* which options the core has hidden (`set` -1: asked; else told).  1: hidden */
+static int option_hidden(const char *key, int set)
+{
+    static char hidden[32][64];
+    int at = -1, free_at = -1;
+    for (int i = 0; i < 32; i++) { if (!strcmp(hidden[i], key)) at = i; if (!hidden[i][0] && free_at < 0) free_at = i; }
+    if (set < 0) return at >= 0;
+    if (set && at < 0 && free_at >= 0) snprintf(hidden[free_at], sizeof hidden[0], "%s", key);
+    if (!set && at >= 0) hidden[at][0] = 0;
+    return set;
 }
 
 /* The run's switches for the core: this program's own environment, every OS_... and
@@ -169,9 +188,26 @@ static bool environment(unsigned cmd, void *data)
             for (int v = 0; d->values[v].value; v++) printf(" %s", d->values[v].value);
             printf("\n   %s\n", d->info);
         }
+        else {          /* declared again: the options whose values are a loaded game's (their key says so) */
+            printf("options declared again\n");
+            for (const struct retro_core_option_v2_definition *d = o->definitions; d->key; d++) {
+                if (!strstr(d->key, "_version_")) continue;
+                printf("option %s:", d->key);
+                for (int v = 0; d->values[v].value; v++) printf(" %s=\"%s\"", d->values[v].value, d->values[v].label);
+                printf("\n");
+            }
+        }
         F.defs = o->definitions;
         return true;
     }
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY: {
+        const struct retro_core_option_display *d = data;
+        if (F.defs && !d->visible != !option_hidden(d->key, -1)) return true;
+        option_hidden(d->key, !d->visible);
+        printf("option %s %s\n", d->key, d->visible ? "shown" : "hidden");
+        return true;
+    }
+    case RETRO_ENVIRONMENT_GET_LANGUAGE: *(unsigned *)data = (unsigned)F.language; return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
         struct retro_variable *v = data;
         v->value = option_now(v->key);
@@ -618,6 +654,7 @@ int main(int argc, char **argv)
         if (!strcmp(a, "--pace")) { F.pace = 1; continue; }
         if (!strcmp(a, "--fresh")) { F.fresh = 1; continue; }
         if (!strcmp(a, "--old-messages")) { F.old_messages = 1; continue; }
+        if (!strcmp(a, "--language")) { F.language = atoi(v); i++; continue; }
         if (!strcmp(a, "--every")) { F.every = 1; continue; }
         if (!strcmp(a, "--ahead")) { F.ahead = atoi(v); i++; continue; }
         if (!strcmp(a, "--refuse-at")) {

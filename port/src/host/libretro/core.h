@@ -62,6 +62,9 @@ typedef struct {
     int                on;              /* a game is in hand (host/session.h); 0 again when it is over: the frontend was asked to close */
     /* the game and its forms (content.c), the options (options.c) */
     int                game;            /* OS_GAME_ */
+    char               version[48];     /* read from an archive (host/source.h): the version of it that is played; "" otherwise */
+    int  folder;                /* the content is a folder of the game's files (no archive, no disc image) */
+    int  declared;        /* the Version option says what was found (else: when the program has started) */
     struct { int high, colors65, high65; } has;   /* what the game's files have: 640 x 400, 65K colours, both */
     core_choice        chosen;          /* as the frontend has them now */
     core_choice        running;         /* as the program was told: what the files lack and what waits for a restart is not in it */
@@ -104,13 +107,19 @@ void  core_notice(enum retro_log_level level, const char *format, ...);
    c->data (the game's folder), c->home (where the program writes) and c->has are set.  0: there is
    no game to play there, and the player was told why. */
 #define CORE_CONTENT_EXTENSION "openscreamer"      /* the placeholder a game is loaded by (content.c) */
-#define CORE_CONTENT_EXTENSIONS CORE_CONTENT_EXTENSION "|cue|chd"   /* and the images of a game's disc (host/source.h) */
+#define CORE_CONTENT_EXTENSIONS CORE_CONTENT_EXTENSION "|cue|chd|zip"   /* the images of a game's disc, and an archive of its versions (host/source.h) */
 int   core_content(core *c, const char *path);
 void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
 
 /* options.c */
 void  core_options_declare(retro_environment_t env);  /* the frontend is told the Core Options */
 void  core_options_read(core *c);                     /* c->chosen, from the frontend */
+/* Version, of `game`: the version chosen, as the table of releases names it ("s2-italy"); NULL: Auto */
+const char *core_options_version(core *c, int game);
+/* the game's Version option declared for what was found: `found` versions by `ids` and `names`; `kept`: the choice
+   the frontend has (NULL: Auto); `image`: a disc image, which shows its version and no more.  found 0: nothing yet */
+void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept, int image);
+void core_content_started(core *c);         /* the program started: the version of a folder of files or of a disc image, to the options */
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
 void  core_options_fit(core *c, core_choice *want);

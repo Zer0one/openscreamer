@@ -7,6 +7,10 @@
  * member that is stored as it is, which is how the tool writes them, is not read into memory;
  * one that some other program packed again is unpacked first.  One track is open at a time: the
  * one that plays.
+ *
+ * AN ARCHIVE UNPACKED IS AN ARCHIVE: a folder with the list in it and the members as files
+ * (what any unzip makes of one) is read by the same code, a member being a file of the folder
+ * in place of a stretch of the zip.  Nothing above this file knows which of the two it is.
  */
 #define OS_PORT_IMPL
 #define _GNU_SOURCE
@@ -17,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 
 #include "miniz.h"
@@ -38,12 +43,14 @@ typedef struct {
 
 /* a member of the zip as a file of its own: where it begins in the archive and how long it is,
    or its bytes unpacked */
-typedef struct { FILE *f; uint64_t base, size, at; unsigned char *bytes; } window;
+typedef struct { FILE *f; uint64_t base, size, at; unsigned char *bytes; int own; } window;
 
 struct os_archive {
     mz_zip_archive zip;
     int zip_open;
     FILE *raw;                  /* the archive again, for the music's own reading */
+    char *dir;                  /* an archive unpacked: its folder; a member's number is its place in `member` */
+    char **member; int nmembers;
     char *list;                 /* the list's text, cut into the versions' strings */
     char game[32];
     a_version *version; int nversions;
@@ -91,7 +98,46 @@ static char *copy_of(const char *s)
     return c;
 }
 
-static int member_of(os_archive *a, const char *name) { return mz_zip_reader_locate_file(&a->zip, name, NULL, MZ_ZIP_FLAG_CASE_SENSITIVE); }
+/* a member of an unpacked archive as a file: its path; 0 if the name is none a list may have (it stays in the folder) */
+static int member_path(const os_archive *a, const char *name, char *out, size_t n)
+{
+    if (!name[0] || name[0] == '/' || name[0] == '\\' || strstr(name, "..") || strchr(name, ':')) return 0;
+    return snprintf(out, n, "%s/%s", a->dir, name) < (int)n;
+}
+
+/* a member's number, by its name; -1: the archive has none of that name */
+static int member_of(os_archive *a, const char *name)
+{
+    if (!a->dir) return mz_zip_reader_locate_file(&a->zip, name, NULL, MZ_ZIP_FLAG_CASE_SENSITIVE);
+    char path[1400];
+    struct stat st;
+    for (int i = 0; i < a->nmembers; i++) if (!strcmp(a->member[i], name)) return i;
+    if (!member_path(a, name, path, sizeof path) || stat(path, &st) || !S_ISREG(st.st_mode)) return -1;
+    if (!(a->nmembers & 255)) {
+        char **more = realloc(a->member, (size_t)(a->nmembers + 256) * sizeof *more);
+        if (!more) return -1;
+        a->member = more;
+    }
+    if (!(a->member[a->nmembers] = copy_of(name))) return -1;
+    return a->nmembers++;
+}
+
+/* a member whole, to be freed; NULL: it cannot be read */
+static unsigned char *member_read(os_archive *a, int index, size_t *size)
+{
+    *size = 0;
+    if (!a->dir) return mz_zip_reader_extract_to_heap(&a->zip, (mz_uint)index, size, 0);
+    char path[1400];
+    if (index < 0 || index >= a->nmembers || !member_path(a, a->member[index], path, sizeof path)) return NULL;
+    FILE *f = fopen(path, "rb");
+    struct stat st;
+    if (!f || fstat(fileno(f), &st) || st.st_size < 0) { if (f) fclose(f); return NULL; }
+    unsigned char *b = malloc((size_t)st.st_size + 1);
+    if (!b || fread(b, 1, (size_t)st.st_size, f) != (size_t)st.st_size) { free(b); fclose(f); return NULL; }
+    fclose(f);
+    *size = (size_t)st.st_size;
+    return b;
+}
 
 static int list_read(os_archive *a, char *text, const char *path, char *why, size_t n)
 {
@@ -177,21 +223,27 @@ static int list_read(os_archive *a, char *text, const char *path, char *why, siz
 os_archive *os_archive_open(const char *path, int *is_archive, char *why, size_t n)
 {
     if (is_archive) *is_archive = 0;
-    FILE *f = fopen(path, "rb");
+    struct stat st;
+    const int folder = !stat(path, &st) && S_ISDIR(st.st_mode);
+    FILE *f = folder ? NULL : fopen(path, "rb");
     unsigned char head[4] = { 0 };
     const int zip = f && fread(head, 1, 4, f) == 4 && !memcmp(head, "PK\3\4", 4);
-    if (!zip) { if (f) fclose(f); return NULL; }
+    if (!zip && !folder) { if (f) fclose(f); return NULL; }
     os_archive *a = calloc(1, sizeof *a);
-    if (!a) { fclose(f); return NULL; }
+    if (!a) { if (f) fclose(f); return NULL; }
     a->raw = f;
     a->flac_member = -1;
-    if (!mz_zip_reader_init_file(&a->zip, path, 0)) { os_archive_close(a); return NULL; }      /* (no zip after all: not ours to speak of) */
-    a->zip_open = 1;
+    if (folder) {
+        if (!(a->dir = copy_of(path))) { os_archive_close(a); return NULL; }
+    } else {
+        if (!mz_zip_reader_init_file(&a->zip, path, 0)) { os_archive_close(a); return NULL; }      /* (no zip after all: not ours to speak of) */
+        a->zip_open = 1;
+    }
     const int index = member_of(a, OS_ARCHIVE_LIST);
     if (index < 0) { os_archive_close(a); return NULL; }
     if (is_archive) *is_archive = 1;
     size_t size = 0;
-    char *text = mz_zip_reader_extract_to_heap(&a->zip, (mz_uint)index, &size, 0);
+    char *text = (char *)member_read(a, index, &size);
     char *ended = text ? realloc(text, size + 1) : NULL;
     if (!ended) { free(text); say(why, n, "\"%s\": its list cannot be read.", path); os_archive_close(a); return NULL; }
     ended[size] = 0;
@@ -205,7 +257,8 @@ static void flac_end(os_archive *a)
 {
     if (a->flac) drflac_close(a->flac);
     free(a->flac_from.bytes);
-    a->flac = NULL; a->flac_from.bytes = NULL; a->flac_member = -1;
+    if (a->flac_from.own && a->flac_from.f) fclose(a->flac_from.f);
+    a->flac = NULL; a->flac_from.bytes = NULL; a->flac_from.f = NULL; a->flac_from.own = 0; a->flac_member = -1;
 }
 
 void os_archive_close(os_archive *a)
@@ -220,6 +273,9 @@ void os_archive_close(os_archive *a)
     }
     free(a->version);
     free(a->list);
+    for (int i = 0; i < a->nmembers; i++) free(a->member[i]);
+    free(a->member);
+    free(a->dir);
     if (a->zip_open) mz_zip_reader_end(&a->zip);
     if (a->raw) fclose(a->raw);
     free(a);
@@ -267,7 +323,7 @@ unsigned char *os_archive_read(os_archive *a, int v, const char *name, long *siz
     if (size) *size = 0;
     if (!f) return NULL;
     size_t got = 0;
-    unsigned char *b = mz_zip_reader_extract_to_heap(&a->zip, (mz_uint)f->index, &got, 0);
+    unsigned char *b = member_read(a, f->index, &got);
     if (!b) return NULL;
     if (size) *size = (long)got;
     return b;
@@ -342,11 +398,21 @@ static int flac_begin(os_archive *a, const a_track *t)
 {
     if (a->flac && a->flac_member == t->index) return 1;
     flac_end(a);
-    mz_zip_archive_file_stat st;
-    if (!mz_zip_reader_file_stat(&a->zip, (mz_uint)t->index, &st)) return 0;
     window *w = &a->flac_from;
     memset(w, 0, sizeof *w);
-    if (st.m_method == 0) {                 /* stored as it is: read where it lies, after its own header */
+    mz_zip_archive_file_stat st;
+    memset(&st, 0, sizeof st);
+    if (a->dir) {                           /* an archive unpacked: the member is a file */
+        char path[1400];
+        struct stat is;
+        if (t->index < 0 || t->index >= a->nmembers || !member_path(a, a->member[t->index], path, sizeof path)) return 0;
+        w->f = fopen(path, "rb");
+        if (!w->f) return 0;
+        w->own = 1;
+        if (fstat(fileno(w->f), &is) || is.st_size < 0) { flac_end(a); return 0; }
+        w->size = (uint64_t)is.st_size;
+    } else if (!mz_zip_reader_file_stat(&a->zip, (mz_uint)t->index, &st)) return 0;
+    else if (st.m_method == 0) {                 /* stored as it is: read where it lies, after its own header */
         unsigned char head[30];
         if (!seek_to(a->raw, st.m_local_header_ofs) || fread(head, 1, 30, a->raw) != 30 || memcmp(head, "PK\3\4", 4)) return 0;
         w->f = a->raw;

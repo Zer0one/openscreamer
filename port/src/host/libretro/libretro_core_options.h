@@ -119,6 +119,58 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       },
       "enabled"
    },
+   {
+      "openscreamer_version_screamer",
+      "Screamer: Version (Restart)",
+      NULL,
+      "Which version of Screamer is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
+      NULL,
+      NULL,
+      {
+         { "auto", "Auto" },
+         { "s1-europe", "Europe / Europe (Rerelease)" },
+         { "s1-europe-rev1", "Europe (Rev 1)" },
+         { "s1-italy", "Italy" },
+         { "s1-usa", "USA" },
+         { NULL, NULL },
+      },
+      "auto"
+   },
+   {
+      "openscreamer_version_screamer2",
+      "Screamer 2: Version (Restart)",
+      NULL,
+      "Which version of Screamer 2 is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
+      NULL,
+      NULL,
+      {
+         { "auto", "Auto" },
+         { "s2-europe", "Europe" },
+         { "s2-italy", "Italy" },
+         { "s2-europe-rerelease", "Europe (Rerelease)" },
+         { "s2-europe-soldout", "Europe (Sold Out Software)" },
+         { "s2-poland", "Poland" },
+         { "s2-usa", "USA" },
+         { "s2-brazil", "Brazil (Covermount)" },
+         { NULL, NULL },
+      },
+      "auto"
+   },
+   {
+      "openscreamer_version_rally",
+      "Screamer Rally: Version (Restart)",
+      NULL,
+      "Which version of Screamer Rally is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
+      NULL,
+      NULL,
+      {
+         { "auto", "Auto" },
+         { "sr-europe", "Europe" },
+         { "sr-italy", "Italy" },
+         { NULL, NULL },
+      },
+      "auto"
+   },
    { NULL, NULL, NULL, NULL, NULL, NULL, {{0}}, NULL },
 };
 

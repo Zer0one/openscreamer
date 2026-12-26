@@ -8,8 +8,8 @@
  *     openscreamer.txt             the list: which versions, and for each its files and tracks
  *     files/<sum>-<NAME>           a game file, once however many versions have it
  *     music/<sum>.flac             a track's sound without the silence before and after it
- *                                  (FLAC: every sample as on the disc), once for all the
- *                                  versions whose track is those samples
+ *                                  (FLAC: every sample as on the disc it was taken from),
+ *                                  once for all the versions that have that music
  *
  * THE LIST is text, a line a thing, in this order:
  *
@@ -20,11 +20,15 @@
  *     release s2-italy                                 engine/releases.h, as it was when written
  *     toc 53fdc4db1cb48ffd                             os_source_toc of the disc it came from
  *     file DATA/GEN.DAT 123456 files/0123456789abcdef-GEN.DAT
- *     track 2 10709832 150 10700000 music/0123456789abcdef.flac
+ *     track 2 10709832 150 10700000 music/0123456789abcdef.flac 0 10650000
  *
  * A track line: the disc's number for it, its length in frames, how many of them are silence
- * before the kept sound begins, how many frames the kept sound has, and where it is ("-": the
- * whole track is silence).  What a version says of itself -- its release, its name -- is for
+ * before the kept sound begins, how many frames of the kept sound are played, and where it is
+ * ("-": the whole track is silence).  The two numbers after that are the tool's, for the day a
+ * disc is added: where in the kept sound the music begins and how long it is, by which the
+ * tool knows the same music on another disc (host/pack/pack.c, THE SAME MUSIC ONCE).  A track's
+ * length is its disc's always; the kept sound may be another version's of the same music.
+ * What a version says of itself -- its release, its name -- is for
  * whoever reads the list; the program knows a version by its files and its tracks, as it knows
  * a disc.
  */

@@ -46,6 +46,7 @@ set(OS_SOURCES
   src/host/sdl/sound.c
   src/host/sdl/thread.c
   src/host/sdl/window.c
+  src/host/sdl/file_window.c
   src/host/session.c
   src/host/settings.c
   src/common/picture.c
@@ -244,6 +245,12 @@ set(OS_DISC_SOURCES src/host/source.c src/host/source_chd.c src/host/source_arch
 set(OS_DISC_ZIP_SOURCES src/host/source_zip.c)      # a disc in a zip: for the tool that packs archives alone, not in the program
 target_include_directories(openscreamer PRIVATE ${OS_DISC_INCLUDES})
 target_link_libraries(openscreamer PRIVATE ${OS_DISC_LIBS})
+if(APPLE AND NOT OS_LIBRETRO)
+  # macOS's window for picking a file: the launcher's OPEN DISC IMAGE line (src/host/sdl/file_window.c)
+  enable_language(OBJC)
+  target_sources(openscreamer PRIVATE src/host/sdl/file_window_macos.m)
+  target_link_libraries(openscreamer PRIVATE "-framework AppKit" "-framework UniformTypeIdentifiers")
+endif()
 if(OS_LIBRETRO)
   # libchdr marks its own calls to be seen from outside whatever the build says, and its header
   # stays as it came: the linker is told what leaves the core

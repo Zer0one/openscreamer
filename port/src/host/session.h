@@ -22,6 +22,11 @@
    loads a game by one of its files.  Returns the game, 0 for none. */
 struct os_found;
 int  session_look(const char *dir, int whole, struct os_found *found);
+/* ... of an archive, the version `version` of it (NULL: its first) */
+int  session_look_at(const char *dir, const char *version, int whole, struct os_found *found);
+/* ... and for what such a host asks of host/port.h itself before the start -- a game's versions found
+   (os_versions_from, os_version_known): the three games' lists of files, told */
+void session_contents(void);
 
 /* The program's one start: the arguments, the directories, the check of the game's files, what
    the run asks of the host itself (host_begin), and the program's state kept as it is now.

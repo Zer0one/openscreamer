@@ -53,6 +53,7 @@ typedef struct block { struct block *prev, *next; size_t size; uint64_t magic; }
 
 #define PACKS 6          /* containers kept in memory at once */
 #define SOURCES 4        /* sources kept open at once (source_get) */
+#define CHOICES 16       /* versions of a game that can be found (os_game_versions) */
 
 /* everything that must outlive os_state_restore() lives in this one block */
 typedef struct kept { struct kept *next; void *memory; size_t size; } kept;     /* what os_keep_calloc gave */
@@ -92,8 +93,13 @@ typedef struct {
     int    game;                        /* 1 = Screamer, 2 = Screamer 2 */
     int colors, renderer, backend, backend_cli, backend_selected;               /* persistent selection; no frontend types */
     os_options options;                 /* the root of the options' table (engine/options.h) */
-    int    both;                        /* both games were found and none was asked for */
+    int    both;                        /* there is a choice to make and none was asked for: more games than one were
+                                           found, or more versions than one of a game (the launcher's) */
     char   found[4][800];
+    /* THE VERSIONS OF A GAME THAT WERE FOUND (os_game_versions): its folder, each version of the archive of its
+       versions, a disc image the player opened -- where it is, which version of an archive, and what it is called */
+    os_version_found choice[4][CHOICES];
+    int    nchoice[4], chosen[4];
     char   other[800];                  /* (then the other game's folder: os_select_game) */
     /* where the game's files are (host/source.h): the source of `data`, whether it has an ANIMS
        folder, and the sources open (source_get) */
@@ -123,6 +129,13 @@ static int is_dir(const char *p)
     return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+/* two names of one folder (a system that does not tell capitals apart has "screamer" and "Screamer" for one) */
+int os_same_place(const char *a, const char *b)
+{
+    struct stat x, y;
+    return a[0] && b[0] && stat(a, &x) == 0 && stat(b, &y) == 0 && x.st_dev == y.st_dev && x.st_ino == y.st_ino;
+}
+
 static int is_file(const char *dir, const char *name)
 {
     char p[1024];
@@ -147,6 +160,7 @@ static int is_file(const char *dir, const char *name)
  * when the next free code reaches 512 / 1024 / 2048.
  */
 static uint32_t le32(const unsigned char *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
+
 
 
 /*
@@ -393,8 +407,10 @@ static void content_scan(const keep *k, const os_content *content, int second, i
  * whose rules the game then goes, and the row to add.
  *
  * WHAT A RELEASE KEEPS -- best times, leagues, ghosts, replays, the games' own settings files --
- * is in a folder of its own in the home directory, named by the release: they only hold on the
- * files they were made with.  The port's settings (openscreamer.cfg), the launcher's and the
+ * is in a folder of its own in the home directory: they only hold on the files they were made
+ * with.  The folder is named by the disc's version where the disc is known (an image, an
+ * archive), so that two discs of one release keep theirs apart too; by the release for a folder
+ * of files, which no disc is known of.  The port's settings (openscreamer.cfg), the launcher's and the
  * music folders stay in the home directory itself, for every release.
  *
  * FILES KEPT BEFORE RELEASES WERE TOLD APART lie in the home directory itself.  The first release
@@ -489,6 +505,25 @@ static void release_folder(void)
                        copied == 1 ? "" : "s", copied == 1 ? "s" : "");
 }
 
+/* which disc of a release a source is (engine/releases.h): an archive says the version; an image has its tracks,
+   and the file that tells two discs with the same tracks apart; a folder may have that file */
+static const os_pressing *pressing_find(const os_release *release, os_source *src)
+{
+    const os_pressing *found = NULL;
+    if (!src) return NULL;
+    const uint64_t toc = os_source_toc(src);
+    if (os_source_kind(src) == OS_SOURCE_ARCHIVE) found = os_pressing_version(release, os_source_version_id(src, os_source_version(src)));
+    if (!found) {
+        const char *file = os_pressing_file(release, toc), *name = file && strrchr(file, '/') ? strrchr(file, '/') + 1 : file;
+        long n = 0;
+        unsigned char *b = file ? os_source_read(src, file, &n) : NULL;
+        if (file && !b && !toc) b = os_source_read(src, name, &n);         /* (a folder: the file may lie beside DATA and GFX) */
+        found = os_pressing_of(release, toc, b ? os_content_sum((uint64_t)n, b, (size_t)n) : 0);
+        (free)(b);
+    }
+    return found;
+}
+
 static void release_take(const content_state *s)
 {
     static const char *const letters[] = { "", "s1", "s2", "sr" };
@@ -497,11 +532,11 @@ static void release_take(const content_state *s)
     K->release = os_release_of(K->game, K->content);
     K->release_known = K->release != NULL;
     if (K->release_known) {
-        snprintf(K->release_id, sizeof K->release_id, "%s", K->release->id);
         printf("Release: %s (%s; on the disc%s %s)\n", K->release->name, K->release->id, strchr(K->release->discs, ';') ? "s" : "", K->release->discs);
-        /* read from an image with its tracks: which disc of the release it is (engine/releases.h) */
         const uint64_t toc = K->src ? os_source_toc(K->src) : 0;
-        K->pressing = toc ? os_pressing_of(K->release, toc) : NULL;
+        K->pressing = pressing_find(K->release, K->src);
+        /* what it keeps is the version's: two discs of a release keep theirs apart; a folder no disc is known of, the release's */
+        snprintf(K->release_id, sizeof K->release_id, "%s", K->pressing ? K->pressing->version : K->release->id);
         if (K->pressing) printf("Disc: %s (%s)\n", K->pressing->discs, K->pressing->version);
         else if (toc) printf("Disc: NOT A KNOWN ONE of this release: its files are the release's, its tracks no known disc's (another cut of the music?).\n"
                              "  the row for engine/releases.c:  { \"%s\", 0x%016llxull, \"VERSION\", \"NAME\", \"DISC\" },\n", K->release->id, (unsigned long long)toc);
@@ -723,11 +758,15 @@ static int which_game(const char *dir)
 }
 
 /* WHAT A FOLDER HOLDS (port.h), asked without a start: nothing of this stays */
-int os_look(const char *dir, int whole_too, os_found *found)
+int os_look(const char *dir, int whole_too, os_found *found) { return os_look_at(dir, NULL, whole_too, found); }
+
+int os_look_at(const char *dir, const char *version, int whole_too, os_found *found)
 {
     memset(found, 0, sizeof *found);
     int mine;
     os_source *src = source_get(dir, &mine);
+    /* (an archive of the program's own keeps the version it has in hand: only one opened for this look is turned) */
+    if (src && mine && version && os_source_kind(src) == OS_SOURCE_ARCHIVE) os_source_version_take(src, version);
     found->game = os_content_game(src);
     const os_content *content = found->game ? g_content[found->game] : NULL;
     keep *k = content ? calloc(1, sizeof *k) : NULL;
@@ -888,11 +927,46 @@ int os_init(int argc, char **argv)
                 else snprintf(cand, sizeof cand, where[i], g == OS_GAME_RALLY ? "rally" : g == 2 ? "2" : "");
                 if (is_dir(cand) && which_game(cand) == g) snprintf(found[g], 700, "%s", cand);
             }
+        /* THE VERSIONS FOUND of each game (os_versions_from, os_game_places: the core finds them by the same
+           two).  A game is a folder or an archive of its versions, and the two are one thing in two forms -- an
+           archive unpacked into a folder is that archive.  The places, in the one order they are read in: the
+           game's folder found above ("screamer2"); then, where such a folder is looked for, a folder by the
+           game's name ("Screamer 2"), then the archive by it ("Screamer 2.zip").  A version that is in more
+           places than one counts once, the first's. */
+        static const char *const beside[] = { ".", "%s", "%s/../..",
+#ifdef __APPLE__
+                                               "%s/../Resources", "%s/../../..",
+#endif
+                                             };
+        int more = 0;
+        for (int g = 1; g <= OS_GAME_RALLY; g++) {
+            int places = 0;
+            if (found[g][0]) places += os_versions_from(g, found[g], K->choice[g], &K->nchoice[g], CHOICES);
+            for (size_t i = 0, got = 0; i < sizeof beside / sizeof beside[0] && !got; i++) {
+                char dir[600], at[OS_GAME_PLACES][800];
+                snprintf(dir, sizeof dir, beside[i], exe);
+                if (beside[i][0] == '%' && !exe[0]) continue;
+                os_game_places(g, dir, at);
+                /* (the folder by the game's short name is the one found above, wherever that was) */
+                for (int j = found[g][0] ? 1 : 0; j < OS_GAME_PLACES; j++)
+                    if (at[j][0] && !os_same_place(at[j], found[g])) got += (size_t)os_versions_from(g, at[j], K->choice[g], &K->nchoice[g], CHOICES);
+                places += (int)got;
+            }
+            if (places > 1) {
+                printf("%s was found in %d places, read in this order:", os_content_name(g), places);
+                for (int i = 0; i < K->nchoice[g]; i++) if (!i || strcmp(K->choice[g][i].path, K->choice[g][i - 1].path)) printf(" \"%s\"", K->choice[g][i].path);
+                printf(". A version in more than one of them counts once, the first's.\n");
+            }
+            if (K->nchoice[g] && !found[g][0]) snprintf(found[g], sizeof found[g], "%s", K->choice[g][0].path);
+            more |= K->nchoice[g] > 1;
+        }
         /* no -game: the one that is there; both there: Screamer (the choice between them is the menu's) */
-        if (!game) { K->both = (found[1][0]!=0)+(found[2][0]!=0)+(found[3][0]!=0)>1; game = found[1][0] ? 1 : found[2][0] ? 2 : found[3][0] ? 3 : 1; }
+        if (!game) { K->both = more || (found[1][0]!=0)+(found[2][0]!=0)+(found[3][0]!=0)>1; game = found[1][0] ? 1 : found[2][0] ? 2 : found[3][0] ? 3 : 1; }
         for(int g=1;g<=3;g++)snprintf(K->found[g],sizeof K->found[g],"%s",found[g]);
         snprintf(K->data, sizeof K->data, "%.700s", found[game][0] ? found[game] : os_content_slug(game));
         if (K->both && game<3) snprintf(K->other, sizeof K->other, "%.700s", found[3 - game]);
+        /* (an archive alone: its first version, or the one -version asks for) */
+        if (K->nchoice[game] && !K->version[0]) snprintf(K->version, sizeof K->version, "%s", K->choice[game][0].version);
     }
     K->game = game ? game : 1;
     snprintf(K->found[K->game],sizeof K->found[0],"%s",K->data);
@@ -1017,10 +1091,164 @@ int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
 int os_select_game(int g)
 {
     if(!os_game_available(g))return 1;                    /* (nothing to go to: the game in hand stays) */
-    if(g==K->game)return game_check();
-    snprintf(K->data,sizeof K->data,"%s",K->found[g]);K->game=g;game_dirs();
+    /* the version of it that is chosen (os_game_version_choose): where it is, and which of an archive's */
+    const os_version_found *c = K->nchoice[g] ? &K->choice[g][K->chosen[g]] : NULL;
+    if (c) snprintf(K->found[g], sizeof K->found[g], "%s", c->path);
+    if (g == K->game && !strcmp(K->data, K->found[g]) && (!c || !strcmp(K->version, c->version))) return game_check();
+    snprintf(K->data,sizeof K->data,"%s",K->found[g]);K->game=g;
+    if (c) snprintf(K->version, sizeof K->version, "%s", c->version);
+    game_dirs();
     for(int i=0;i<PACKS;i++){free(K->pack[i].bytes);memset(&K->pack[i],0,sizeof K->pack[i]);}
     return game_check();
+}
+
+/*
+ * THE VERSIONS OF A GAME THAT WERE FOUND (port.h): for the launcher's choice (os_init fills them
+ * when no -data says where the game is) and for a frontend's, by the same code and in the same
+ * order.  A folder of the game's files is one version and an archive is as many as it holds,
+ * zipped or unpacked into a folder; they are listed alike, by the version's name.  A folder of
+ * files is called by what its files are -- "Italy"; "Unknown version" when no row knows them --
+ * which means reading it through: once, when its name is first asked, or as soon as the game is
+ * found in another place too, since a version that is in two places counts once.
+ * Nothing here needs the program started.
+ */
+void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800])
+{
+    const char *const name[OS_GAME_PLACES] = { os_content_slug(game), os_content_name(game), NULL };
+    for (int i = 0; i < OS_GAME_PLACES; i++) {
+        struct stat st;
+        const int n = i < 2 ? snprintf(out[i], 800, "%s/%s", dir, name[i]) : snprintf(out[i], 800, "%s/%s." OS_ARCHIVE_EXTENSION, dir, name[1]);
+        if (n >= 800 || stat(out[i], &st) || (i < 2) != (S_ISDIR(st.st_mode) != 0)) out[i][0] = 0;
+    }
+    if (out[0][0] && out[1][0] && os_same_place(out[0], out[1])) out[1][0] = 0;        /* ("screamer" and "Screamer", where capitals are not told apart) */
+}
+
+static os_version_found *version_add(os_version_found *list, int *n, int room, const char *path, const char *version, const char *name)
+{
+    if (*n >= room || strlen(path) >= sizeof list[0].path) return NULL;
+    os_version_found *c = &list[(*n)++];
+    memset(c, 0, sizeof *c);
+    snprintf(c->path, sizeof c->path, "%s", path);
+    snprintf(c->version, sizeof c->version, "%s", version);
+    snprintf(c->id, sizeof c->id, "%s", version);
+    snprintf(c->name, sizeof c->name, "%s", name);
+    c->named = name[0] != 0;
+    return c;
+}
+
+/* a folder of files, a disc image: what its files are -- its name, and the version it is known by
+   (c->id; "": none, or one of two that the folder's files do not tell apart) */
+void os_version_known(int g, os_version_found *c)
+{
+    if (c->named) return;
+    int mine;
+    os_source *src = source_get(c->path, &mine);
+    keep *k = src && g_content[g] ? calloc(1, sizeof *k) : NULL;
+    const os_release *release = NULL;
+    const os_pressing *disc = NULL;
+    if (k) {
+        content_state s = { .hi = 1 };
+        snprintf(k->data, sizeof k->data, "%s", c->path);
+        k->game = g;
+        game_dirs_in(k, src);
+        content_scan(k, g_content[g], 0, 1, &s);
+        release = k->packed && !s.nbad ? os_release_of(g, s.sum) : NULL;
+        disc = release ? pressing_find(release, src) : NULL;
+        free(k);
+    }
+    if (!disc && release) {         /* (a release with one version: that one, whatever disc of it this was) */
+        const os_pressing *first = os_pressing_next(release, NULL);
+        int one = first != NULL;
+        for (const os_pressing *p = first; p; p = os_pressing_next(release, p)) one &= !strcmp(p->version, first->version);
+        if (one) snprintf(c->id, sizeof c->id, "%s", first->version);
+    } else if (disc) snprintf(c->id, sizeof c->id, "%s", disc->version);
+    snprintf(c->name, sizeof c->name, "%s%s", release ? (disc ? disc->name : release->name) : "Unknown version", c->image ? ", disc image" : "");
+    source_done(src, mine);
+    c->named = 1;
+}
+
+static int version_has(const os_version_found *list, int n, const char *id, const os_version_found *but)
+{
+    for (int i = 0; i < n; i++) if (&list[i] != but && !list[i].image && id[0] && !strcmp(list[i].id, id)) return 1;
+    return 0;
+}
+
+int os_versions_from(int g, const char *path, os_version_found *list, int *n, int room)
+{
+    os_source *s = os_source_open(path, NULL, 0);
+    const int kind = s ? os_source_kind(s) : 0;
+    if ((kind != OS_SOURCE_ARCHIVE && kind != OS_SOURCE_FOLDER) || os_content_game(s) != g) { if (s) os_source_close(s); return 0; }
+    /* (another place before this one: what is there has to be known by now) */
+    for (int i = 0; i < *n; i++) os_version_known(g, &list[i]);
+    if (kind == OS_SOURCE_ARCHIVE) {
+        for (int v = 0; v < os_source_versions(s); v++) {
+            const char *id = os_source_version_id(s, v);
+            if (version_has(list, *n, id, NULL)) printf("%s: version %s of \"%s\" was found before, and counts once.\n", os_content_name(g), id, path);
+            else version_add(list, n, room, path, id, os_source_version_name(s, v));
+        }
+    } else {
+        os_version_found *c = version_add(list, n, room, path, "", "");
+        if (c && *n > 1) {
+            os_version_known(g, c);
+            if (version_has(list, *n, c->id, c)) {
+                printf("%s: version %s, the folder \"%s\", was found before, and counts once.\n", os_content_name(g), c->id, path);
+                (*n)--;
+            }
+        }
+    }
+    os_source_close(s);
+    return 1;
+}
+
+int os_game_versions(int g) { return K && g >= 1 && g <= OS_GAME_RALLY ? K->nchoice[g] : 0; }
+int os_game_version(int g) { return os_game_versions(g) ? K->chosen[g] : 0; }
+void os_game_version_choose(int g, int i) { if (i >= 0 && i < os_game_versions(g)) K->chosen[g] = i; }
+
+const char *os_game_version_name(int g, int i)
+{
+    if (i < 0 || i >= os_game_versions(g)) return "";
+    os_version_known(g, &K->choice[g][i]);
+    return K->choice[g][i].name;
+}
+
+/* what a settings file keeps a version by: its id, whether it was found in an archive or as a folder of files;
+   "folder" for a folder whose files are no one known version; "" for a disc image the player opened, which is
+   not kept (it is opened again) */
+const char *os_game_version_key(int g, int i)
+{
+    if (i < 0 || i >= os_game_versions(g)) return "";
+    os_version_found *c = &K->choice[g][i];
+    if (c->image) return "";
+    os_version_known(g, c);
+    return c->id[0] ? c->id : "folder";
+}
+
+/* A DISC IMAGE THE PLAYER OPENED (the launcher's OPEN DISC IMAGE): the game on it, and it is from now on a
+   version of that game, the one chosen.  0: it cannot be read or holds none of the three, and
+   `why` says which. */
+int os_game_image(const char *path, char *why, size_t why_size)
+{
+    os_source *s = K ? os_source_open(path, why, why_size) : NULL;
+    if (!s) return 0;
+    const int kind = os_source_kind(s), g = os_content_game(s);
+    os_source_close(s);
+    if (kind != OS_SOURCE_DISC) { snprintf(why, why_size, "not a disc image"); return 0; }
+    if (!g) { snprintf(why, why_size, "a disc with none of the three games"); return 0; }
+    int at = -1;
+    for (int i = 0; i < K->nchoice[g]; i++) if (!strcmp(K->choice[g][i].path, path)) at = i;
+    if (at < 0) {
+        /* (one opened image a game: the one opened before gives its place) */
+        for (int i = 0; i < K->nchoice[g] && at < 0; i++) if (K->choice[g][i].image) at = i;
+        if (at < 0 && K->nchoice[g] < CHOICES) at = K->nchoice[g]++;
+        if (at < 0) at = K->nchoice[g] - 1;
+        os_version_found *c = &K->choice[g][at];
+        memset(c, 0, sizeof *c);
+        snprintf(c->path, sizeof c->path, "%s", path);
+        c->image = 1;
+    }
+    K->chosen[g] = at;
+    if (!K->found[g][0]) snprintf(K->found[g], sizeof K->found[g], "%s", path);
+    return g;
 }
 const char *os_startup_argument(void) { return K->argc>1 ? K->argv[1] : NULL; }
 int   os_argc(void) { return K->has_next ? K->next_argc : K->argc; }

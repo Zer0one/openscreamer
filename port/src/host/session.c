@@ -68,10 +68,14 @@ static void contents_tell(void)
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) os_content_tell(g, engine_of(g)->content);
 }
 
-int session_look(const char *dir, int whole, struct os_found *found)
+void session_contents(void) { contents_tell(); }
+
+int session_look(const char *dir, int whole, struct os_found *found) { return session_look_at(dir, NULL, whole, found); }
+
+int session_look_at(const char *dir, const char *version, int whole, struct os_found *found)
 {
     contents_tell();
-    return os_look(dir, whole, found);
+    return os_look_at(dir, version, whole, found);
 }
 
 int session_open(int argc, char **argv)

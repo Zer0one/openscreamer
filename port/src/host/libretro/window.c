@@ -71,6 +71,13 @@ void host_window_close(void)   { }
 void host_end(void)            { }
 void host_title(const char *text) { (void)text; }
 void host_full_screen(void)    { }
+/* (files are the frontend's to pick: content) */
+int  host_file_window(void) { return 0; }
+int  host_file_pick(const char *title, const char *const *endings, const char *folder, char *out, size_t size)
+{
+    (void)title; (void)endings; (void)folder; (void)out; (void)size;
+    return -1;
+}
 
 int host_picture(int w, int h)
 {

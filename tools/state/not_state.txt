@@ -30,6 +30,11 @@ host    g_session               # the session's record
 host    g_fixed                 # the fixed clock's record
 host    g_helper                # the filler's second thread
 host    g_cd_file               # the CD's song: its file, open, and the decoder's record
+host    drflac__gIsNEONSupported    # the FLAC reader's note of what this processor can do, written at its first use
+host    drflac__gIsSSE2Supported    # (a CHD's sound, an archive's music: dr_flac, which libchdr brings)
+host    drflac__gIsSSE41Supported
+host    drflac__gIsLZCNTSupported
+host    drflac__init_cpu_caps.isCPUCapsInitialized
 host    s2_menu_out             # Screamer 2's menu: where its step is on the stack
 
 cache   pkc_draw.known          # where each picture has pixels: by the picture's place and g_pkc_loads

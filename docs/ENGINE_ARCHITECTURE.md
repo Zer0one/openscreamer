@@ -1340,12 +1340,27 @@ is. It has no engine and no window in it and is tested by itself on discs made b
   of it stays in memory, which a tool that reads a disc once through can afford and a game that
   plays from it could not well.
 - **An archive** (`source_archive.c`, its form in `source_archive.h`) holds the versions of one
-  game: an ordinary zip, every member stored as it is, with a list `openscreamer.txt` that names
+  game: an ordinary zip, every member stored as it is -- or the folder it was unpacked into,
+  which is the same archive read by the same code, a member being a file of the folder in place
+  of a stretch of the zip; nothing above `source_archive.c` knows which of the two it has
+  (the maintainer, 26 December 2026: "as in MAME", a zip or a folder, the same content and the
+  same behaviour; a folder of an installed game's files is so an archive of one version, for
+  the launcher's list and the core's option, which are made by the same two routines of
+  `host/port.c`: `os_game_places`, the three names a game is looked for by in a folder, in
+  their one order, and `os_versions_from`, a place's versions added to a list with a version
+  found before counted once). It has a list `openscreamer.txt` that names
   for each version its files and its tracks, `files/<sum>-<NAME>` for each distinct file and
-  `music/<sum>.flac` for each distinct piece of music. A track is kept as the sound between its
-  first and last sample that is not silence, with the lengths of the silence in the list, so
-  that two discs with the same music at other offsets keep it once; read, it is the disc's
-  track to the sample. FLAC is written by a small encoder of the program's own
+  `music/<sum>.flac` for each recording. A track is kept as the samples between its first and
+  last that is not silence, and a version's line says where in its own track they lie. The
+  same music is kept once by one rule (the maintainer's, 26 December 2026): per game and track
+  number, a track whose *sound* -- its longest stretch without half a second of silence, so
+  that neither the silence at the ends nor a click after the music counts -- is as long as a
+  kept one's to a tenth of a second is that recording, and its line names the kept member and
+  where its own sound begins. Nothing of the samples is compared; the real discs need 2718
+  frames of that tolerance, and the nearest tracks that are other recordings lie 9398 apart. A
+  track the table marks as its disc's own (`os_pressing.own_tracks`: as long as another's, and
+  measured to be another transfer) is never shared. Read from an archive, a track has the
+  disc's length and the kept recording in it. FLAC is written by a small encoder of the program's own
   (`common/flac_write.c`, whole numbers, the same bytes everywhere) and read by dr_flac straight
   from the stored member. A source opened on an archive answers as its first version until
   another is taken (`os_source_version_take`); `port.c` takes the one asked for (`-version`) and

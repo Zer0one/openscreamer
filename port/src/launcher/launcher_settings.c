@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/glide/gpu_backend.h"
@@ -18,10 +19,81 @@
 
 /* the size of the picture that is kept: the launcher's SCREEN (launcher.cfg), so that a race begun
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
-s1_menu_item g_page_game[5];
-s1_menu_item g_page_launch_options[] = {
- {74,1,NULL,0},{75,1,NULL,0},{76,1,NULL,0},{81,1,NULL,0},{82,1,NULL,0},{77,1,NULL,0},{78,1,NULL,0}
-};
+s1_menu_item g_page_game[6];
+s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
+/* the options' lines, all of them, and the first that is shown */
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_BACKEND,78};
+static int g_options_top;
+int launcher_options(void)
+{
+ for(int i=0;i<LAUNCH_OPTIONS_SHOWN;i++)g_page_launch_options[i]=(s1_menu_item){g_options_line[g_options_top+i],1,NULL,0};
+ return LAUNCH_OPTIONS_SHOWN;
+}
+int launcher_options_move(int by)
+{
+ const int top=g_options_top+by;
+ if(top<0 || top>LAUNCH_OPTIONS_MOST-LAUNCH_OPTIONS_SHOWN)return 0;
+ g_options_top=top;
+ launcher_options();
+ return 1;
+}
+int launcher_options_row(int line)
+{
+ for(int i=0;i<LAUNCH_OPTIONS_MOST;i++)if(g_options_line[i]==line) {
+  if(i<g_options_top)g_options_top=i;
+  if(i>=g_options_top+LAUNCH_OPTIONS_SHOWN)g_options_top=i-LAUNCH_OPTIONS_SHOWN+1;
+  launcher_options();
+  return i-g_options_top;
+ }
+ return 0;
+}
+void launcher_options_more(int *above,int *below)
+{
+ *above=g_options_top>0;
+ *below=g_options_top<LAUNCH_OPTIONS_MOST-LAUNCH_OPTIONS_SHOWN;
+}
+/* A version's name as short as the value's columns: what tells it from the game's other versions
+   that were found.  The name up to its comma or stroke ("Italy, disc image", "Europe / Europe
+   (Rerelease)"); of a name with brackets what is in them if another version found has the same
+   name before them ("Europe (Sold Out Software)" beside "Europe"), else what is before them
+   ("Brazil (Covermount)"); cut to the columns.  The foot of the page has the name whole. */
+static void version_head(const char*name,char*head,size_t size,const char**in)
+{
+ snprintf(head,size,"%s",name);
+ head[strcspn(head,",/")]=0;
+ char*open=strstr(head," (");
+ *in=NULL;
+ if(open){*open=0;*in=strstr(name," (")+2;}
+ for(size_t n=strlen(head);n && head[n-1]==' ';)head[--n]=0;
+}
+static void version_brief(int game,char*out,size_t size)
+{
+ char head[160],other[160];
+ const char*in,*theirs;
+ const int now=os_game_version(game);
+ version_head(os_game_version_name(game,now),head,sizeof head,&in);
+ int shared=0;
+ for(int i=0;in && i<os_game_versions(game);i++) {
+  if(i==now)continue;
+  version_head(os_game_version_name(game,i),other,sizeof other,&theirs);
+  shared|=!strcmp(other,head);
+ }
+ snprintf(out,size,"%s",shared?in:head);
+ out[strcspn(out,")")]=0;
+ if(strlen(out)>LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT)out[LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT]=0;
+ for(size_t n=strlen(out);n && out[n-1]==' ';)out[--n]=0;
+ for(char*p=out;*p;p++)if(*p>='a' && *p<='z')*p=(char)(*p-'a'+'A');
+}
+int launcher_line_version(int line)
+{
+ return line>LAUNCH_LINE_VERSION && line<=LAUNCH_LINE_VERSION+3?line-LAUNCH_LINE_VERSION:0;
+}
+void launcher_version_text(int game,char*out,size_t size)
+{
+ snprintf(out,size,"%s",os_game_version_name(game,os_game_version(game)));
+ for(char*p=out;*p;p++)if(*p>='a' && *p<='z')*p=(char)(*p-'a'+'A');
+ for(char*comma;(comma=strstr(out,", "))!=NULL && strlen(out)+2<size;){memmove(comma+3,comma+2,strlen(comma+2)+1);memcpy(comma," - ",3);}
+}
 struct launch g_launch;
 void launcher_settings_load(void)
 {
@@ -32,11 +104,18 @@ void launcher_settings_load(void)
  for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game) {
   g_launch.colors=os_launch_profiles[i].highcolor;g_launch.renderer=os_launch_profiles[i].renderer;
  }
- char path[1024],word[40];int value;
+ char path[1024],line[1000];
  snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
  FILE*f=fopen(path,"r");
  if(f) {
-  while(fscanf(f,"%39[^=]=%d\n",word,&value)==2) {
+  while(fgets(line,sizeof line,f)) {
+   char*word=line,*text=strchr(line,'=');
+   if(!text)continue;
+   *text++=0;text[strcspn(text,"\r\n")]=0;
+   const int value=atoi(text);
+   /* (texts: the version of each game chosen last, and where a disc image was last picked) */
+   if(!strncmp(word,"version_",8) && word[8]>='1' && word[8]<='3' && !word[9])snprintf(g_launch.version[word[8]-'0'],sizeof g_launch.version[0],"%s",text);
+   if(!strcmp(word,"image_folder"))snprintf(g_launch.image_folder,sizeof g_launch.image_folder,"%s",text);
    if(!strcmp(word,"resolution"))g_launch.res=value!=0;
    if(!strcmp(word,"colors"))g_launch.colors=value!=0;
    if(!strcmp(word,"renderer"))g_launch.renderer=value!=0;
@@ -46,6 +125,9 @@ void launcher_settings_load(void)
   }
   fclose(f);
  }
+ /* the version of each game that was chosen last, if it is still found */
+ for(int game=1;game<=3;game++)for(int i=0;i<os_game_versions(game);i++)
+  if(g_launch.version[game][0] && !strcmp(os_game_version_key(game,i),g_launch.version[game]))os_game_version_choose(game,i);
  g_launch.loaded=1;
 }
 void launcher_settings_save(void)
@@ -57,6 +139,14 @@ void launcher_settings_save(void)
  if(!f){perror("launcher preferences");return;}
  fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nmirrored=%d\nupside_down=%d\n",
          g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.mirror,g_launch.updown);
+ for(int game=1;game<=3;game++) {
+  /* (a game found in one version has nothing chosen: what was kept for it stays; so does it for a disc
+     image the player opened, which is not kept) */
+  const char*key=os_game_versions(game)>1?os_game_version_key(game,os_game_version(game)):"";
+  if(key[0])snprintf(g_launch.version[game],sizeof g_launch.version[0],"%s",key);
+  if(g_launch.version[game][0])fprintf(f,"version_%d=%s\n",game,g_launch.version[game]);
+ }
+ if(g_launch.image_folder[0])fprintf(f,"image_folder=%s\n",g_launch.image_folder);
  int failed=fflush(f);
  if(!failed)failed=fsync(fileno(f));
  if(fclose(f))failed=1;
@@ -83,13 +173,22 @@ void launcher_options_text(void)
  /* 3Dfx has one size, 640 x 480, and no setting for it (S2_3DFX, STRT3FX): the row says so and
     is not a choice while RENDER is 3DFX.  The software size stays kept under it -- it is the
     launcher's own and Screamer's, which has no 3Dfx program. */
- snprintf(g_menu_text[74],40,"SCREEN %8s",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
- snprintf(g_menu_text[75],40,"COLORS %8s",g_launch.colors?"65K":"256");
- snprintf(g_menu_text[76],40,"RENDER %8s",g_launch.renderer?"3DFX":"SOFTWARE");
- snprintf(g_menu_text[77],40,"BACKEND%8s",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+ static const char*const game_word[4]={"","SCR 1","SCR 2","RALLY"};      /* (the words' columns are seven: the foot of the page has the game's name) */
+#define OPTION(line,word,value) snprintf(g_menu_text[line],40,"%-*s%*s",LAUNCH_VALUE_AT,word,LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT,value)
+ OPTION(74,"SCREEN",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
+ OPTION(75,"COLORS",g_launch.colors?"65K":"256");
+ OPTION(76,"RENDER",g_launch.renderer?"3DFX":"SOFTWARE");
+ OPTION(LAUNCH_LINE_BACKEND,"BACKEND",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
  strcpy(g_menu_text[78],"BACK");
- snprintf(g_menu_text[81],40,"MIRROR %8s",g_launch.mirror?"ON":"OFF");
- snprintf(g_menu_text[82],40,"UPDOWN %8s",g_launch.updown?"ON":"OFF");
+ OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
+ OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
+ /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */
+ for(int game=1;game<=3;game++) {
+  char name[160];
+  version_brief(game,name,sizeof name);
+  OPTION(LAUNCH_LINE_VERSION+game,game_word[game],os_game_available(game)?name:"-");     /* (a game that was not found: nothing to choose) */
+ }
+#undef OPTION
 }
 void launcher_picture_options(void)
 {
@@ -102,6 +201,7 @@ int launcher_entries(void)
  for(int game=1;game<=3;game++) {
   if(os_game_available(game))g_page_game[n++]=(s1_menu_item){game==1?66:game==2?67:71,1,NULL,0};
  }
+ if(host_file_window())g_page_game[n++]=(s1_menu_item){LAUNCH_LINE_IMAGE,1,NULL,0};
  g_page_game[n++]=(s1_menu_item){79,1,NULL,0};
  g_page_game[n++]=(s1_menu_item){83,1,NULL,0};
  return n;

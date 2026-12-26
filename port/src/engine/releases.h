@@ -25,11 +25,14 @@
  * what the player gets: the music, which is no file but the disc's audio tracks.  Read from an
  * image, a disc is known by its release and by its table of tracks (os_source_toc, host/source.h:
  * the tracks' lengths; nothing of the sound is read for it), and it keeps its own name in what
- * the player is told.  Each has a `version`: what the player chooses a disc by and an archive
- * keeps its music under.  Two discs share a version only when their game files are the same and
- * their music is the same samples but for where the silence lies -- measured, never supposed.
- * What a release keeps (records, ghosts, states) is the same for all its discs.  A folder of
- * files has no tracks: it is known by its release alone.
+ * the player is told.  Two discs whose tracks have the same lengths are told apart by one file
+ * of the disc that differs between them (`file`: a program of the original game's, which the
+ * port does not run but an image holds).  Each disc has a `version`: what the player chooses a
+ * disc by, an archive keeps its music under, and the folder of what it keeps is named by.  Two
+ * discs share a version only when their game files are the same and their music is the same
+ * samples but for where the silence lies -- measured, never supposed -- and then the version is
+ * named by both (os_version_name).  A folder of files has no tracks: it is known by its release
+ * alone, and where the release has more versions than one its name says them all.
  *
  * A NEW DISC IS A ROW.  Started on files it does not know, the program prints the row to add,
  * sums and all; the name, the language and the program are the maintainer's to fill in.
@@ -37,6 +40,7 @@
 #ifndef OS_ENGINE_RELEASES_H
 #define OS_ENGINE_RELEASES_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 enum { OS_RELEASE_TELLING = 6 };        /* the most telling containers a game has */
@@ -74,12 +78,30 @@ typedef struct os_pressing {
     uint64_t    toc;            /* os_source_toc of the disc */
     const char *version;        /* what it is chosen by, and its music kept under: never changed once published */
     const char *name;           /* as the player reads it: "Europe (Sold Out Software)" */
-    const char *discs;          /* the disc, by the name Redump gives it; more than one where they cannot be told
-                                   apart by their tracks and need not be (the same music) */
+    const char *discs;          /* the disc, by the name Redump gives it */
+    const char *file;           /* NULL, or the file of the disc that tells it from another with the same tracks */
+    uint64_t    file_sum;       /* os_content_sum of that file, begun with its length */
+    uint32_t    own_tracks;     /* OS_TRACK(n) for each audio track an archive keeps as this disc has it, whatever its
+                                   length: music that is of one length with another disc's and was measured to be
+                                   another transfer of it (host/pack/pack.c, THE SAME MUSIC ONCE) */
 } os_pressing;
+#define OS_TRACK(n) (1u << (n))
 
-/* the disc of this release with these tracks, or NULL */
-const os_pressing *os_pressing_of(const os_release *release, uint64_t toc);
+/* The file that has to be summed to tell this release's discs with these tracks apart; NULL:
+   none, the tracks say it all.  `toc` 0, a folder of files, which has no tracks: the file that
+   may tell which of the release's discs it was copied from, if it was copied too. */
+const char *os_pressing_file(const os_release *release, uint64_t toc);
+
+/* the disc of this release with these tracks (and this sum of os_pressing_file's file, where
+   there is one; 0: the file is not there), or NULL.  `toc` 0: the disc that file alone tells. */
+const os_pressing *os_pressing_of(const os_release *release, uint64_t toc, uint64_t file_sum);
+
+/* the first disc of this release with this version, or NULL */
+const os_pressing *os_pressing_version(const os_release *release, const char *version);
+
+/* A version's name as the player chooses it: its discs' names, " / " between them where it has
+   more than one ("Europe / Europe (Rerelease)").  Into `out`; 0: the release has no such version. */
+int os_version_name(const os_release *release, const char *version, char *out, size_t size);
 
 /* a release's discs one after another: the first with `after` NULL; NULL when there are no more */
 const os_pressing *os_pressing_next(const os_release *release, const os_pressing *after);

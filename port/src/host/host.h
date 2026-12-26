@@ -12,6 +12,7 @@
 #define OPENSCREAMER_HOST_H
 
 #include <setjmp.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "engine/keys.h"
@@ -78,6 +79,13 @@ void host_post_click(int x, int y);
 int  host_key_held(int place);          /* is it down now: a key by where it is, not by what it prints */
 int  host_gui_held(void);               /* the Command or Windows key */
 void host_mouse_capture(int on);        /* the pointer is gone, and only its movements come */
+
+/* A FILE THE PLAYER PICKS in the system's own window for it.  host_file_window: this host has
+   one (a line that needs it is not offered where it has not).  host_file_pick: 1 with the path
+   in `out`; 0: none was picked; -1: there is no such window.  `endings` are the files that can
+   be picked ("cue"), NULL at the end; `folder` where the window opens (NULL, "": the system's). */
+int  host_file_window(void);
+int  host_file_pick(const char *title, const char *const *endings, const char *folder, char *out, size_t size);
 
 /* The player has to be told why something cannot be: `text` as a terminal has it (its line ends
    in it), `window` the same for a host that shows it in a window of its own (NULL: `text`).
