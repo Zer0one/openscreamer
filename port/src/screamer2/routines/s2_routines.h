@@ -2749,7 +2749,8 @@ static void FUN_00032d53(void)
  * A CAR PUT ON THE GRID (0x2f519: the car's record, the folder's name, whether to load its models,
  * its number).  The record is cleared -- the sound slots' part (+0x224, 0x284 bytes) kept, and when
  * the models are kept (no loading, not time attack) the drawing records and wheel places too.  No
- * times yet (+0xc44.., the track's best splits into +0xc58..); its number, the flags 0x80, its place
+ * times yet (+0xc44.., the track's best splits into +0xc58.. -- by the first program not for a car whose models
+ * are kept); its number, the flags 0x80, its place
  * last; who drives it (+0xb4: the controls' record 0x127708 + 0xc0 x n for the players -- car 0, or
  * every car in time attack, car 1 too with two players -- none for the computers; in a network game
  * by the network's numbers); its data (0x11c600: model x 5 + colour, 0x58 bytes, into +0x5c).
@@ -2784,7 +2785,11 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
         memset(MP(car), 0, 0xcc0);
         for (int k = 0; k < 9; k++) memcpy(MP(car + kept[k]), keep[k], 8);
     } else memset(MP(car), 0, 0xcc0);
-    for (uint32_t i = 0; i < 5; i++) { U32(car + 0xc44 + 4 * i) = 0x4560fffcu; F32(car + 0xc58 + 4 * i) = F32(0x130d1cu + 4 * i); }
+    /* (the first program has this inside the branch that clears the record whole, 0x2f51a there: a car whose models
+       are kept -- the load with 0, not time attack -- has the cleared record's noughts for its times.  The second has it
+       after both branches, 0x2f78c there.  The port loads the models every time: s2_load_again is the load's argument) */
+    if (!(s2_program_first() && s2_load_again && !(U8(0x130d10) & 4)))
+        for (uint32_t i = 0; i < 5; i++) { U32(car + 0xc44 + 4 * i) = 0x4560fffcu; F32(car + 0xc58 + 4 * i) = F32(0x130d1cu + 4 * i); }
     U32(car + 0xc40) = 0x4560fffcu;
     memcpy(MP(car + 0x224), sounds, 0x284);
     I32(car) = n;
@@ -4359,7 +4364,8 @@ static void FUN_0003c9ac(void)
     U32(0x130d60) = U32(0x128a60);
     U32(0x130d58) = U32(0x128a64);
     I32(0x130c54) = I32(0x128a2c);
-    U32(0x130d64) = 1;
+    if (!s2_program_first()) U32(0x130d64) = 1;      /* (the second program's, 0x3cab8 there: the first leaves the race's music as the
+                                                        last race ordered from the menu had it -- off until there was one) */
     for (uint32_t i = 0; i < 4; i++) {
         const uint32_t e = 0x130c58u + 0x2cu * i;
         U32(e) = i; U32(e + 4) = i;
@@ -4782,7 +4788,7 @@ static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, flo
 }
 
 /*
- * A NEW LEAGUE OPENED (0x3bbc4): the CD stopped; the room of the league (0x128a10: 3 and 4 share
+ * A NEW LEAGUE OPENED (0x3bbc4): the CD stopped (the second program's; by the first the menu's track plays on); the room of the league (0x128a10: 3 and 4 share
  * the room 3, the last league has room 4) loaded (0x11298) and played through once along its
  * paths (0x11d6f at 1 / its length 0x1192d8 a second; the room's animation clock by 0x1192dc) with
  * the league's sound (not in the last room) and the CD's music; ENTER cuts it short.  The fade
@@ -4796,7 +4802,9 @@ static int FUN_0003bbc4(void)
     struct s2m_3bbc4 *const my = &s2m_3bbc4;
     switch (my->at) { case 1: goto at_1; case 2: goto at_2; }
     typedef double ld;
-    (void)FUN_0004d738(0, 0);
+    const int first = s2_program_first();        /* (the first program has neither the CD's two calls here nor the frame's time set anew:
+                                                    0x3bc46 and 0x3bd16..0x3bd4c are the second's) */
+    if (!first) (void)FUN_0004d738(0, 0);
     (void)FUN_0007f504(-0xab20, 0);
     (void)FUN_0004f6c4(0x140, 200 * S2K, 100 * S2K);
     FUN_00051664(0x1338ccu, 0);
@@ -4808,11 +4816,13 @@ static int FUN_0003bbc4(void)
     my->t = 0.0f; my->anim = 0.0f;
     FUN_000ae8b0(0x132498u, 0, 0x34);
     if (my->room != 3) FUN_000aea54(U32(0x124274), 0xe, 0, 0, 0, 1);
-    if (I32(0x128a44) == 0) FUN_0004d5b4(2, 1);
-    U32(0x4ce0a) = 0;
-    U32(0x133354) = 0x3ca3d70au;
-    U32(0x133350) = 0x3ca3d70au;
-    U32(0x4ce06) = 2;
+    if (!first) {
+        if (I32(0x128a44) == 0) FUN_0004d5b4(2, 1);
+        U32(0x4ce0a) = 0;
+        U32(0x133354) = 0x3ca3d70au;
+        U32(0x133350) = 0x3ca3d70au;
+        U32(0x4ce06) = 2;
+    }
     do {
         FUN_00038d48();
         my->anim = (float)((ld)F32(0x133350) / F32(0x1192dc) + my->anim);

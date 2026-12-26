@@ -350,6 +350,7 @@ void s2_race_again(void)
     char dir[64], num[16];
     snprintf(dir, sizeof dir, "build/dec/MAP%d", g_s2_track);
     snprintf(num, sizeof num, "%d", g_s2_track);
+    s2_race_again_mark();
     os_go(3, dir, num);
 }
 

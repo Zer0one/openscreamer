@@ -132,7 +132,8 @@ int  s2_world_nearest(int walls, int x, int y, float rec[7]);
 
 /* the kind of game (the mode word): 1 arcade, 2 championship, 4 time attack, 8 free run */
 extern int s2_mode, s2_ghost_on;
-void s2_race_music(void);              /* the race's CD song, as its set-up chose it */
+void s2_race_music(void);              /* the attract race's CD song, as its first picture comes */
+void s2_race_again_mark(void);         /* RACE AGAIN or a replay was taken: the next race made ready is this one again */
 void s2_attract_step(void);            /* a frame of the attract race (mode 0x80) */
 int  s2_player_done(void);             /* the player's car has done its laps */
 void s2_sound_pause(float dt, int on); /* the effects under the race's pause screen */

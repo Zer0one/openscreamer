@@ -3065,3 +3065,73 @@ clock routine) and, where it can be seen, beside DOS.
 
 **Left different:** the S2 logo on black while the menu loads: the port's menu is there in a few
 hundredths of a second.
+
+## S2-16. The two programs: October 1996 and January 1997 — 2026-12-26
+
+Screamer 2's discs carry two programs. STARTL of *Screamer 2 (Europe)* and *(Italy)* is of October
+1996 (**the first**); that of *(Europe) (Rerelease)*, *(Europe) (Sold Out Software)*, *(Poland)*,
+*(USA)* and *(Brazil) (Covermount)* is of January 1997 (**the second**; the Brazilian one differs
+from it in four bytes no routine was found to read). The routines of this port were written from a
+third build, which no disc of the fourteen holds: in the range of the menu its addresses are the
+first's + about `0x4c`..`0x5c` (`0x2f4cc` = the port's `0x2f519`), the CD's + `0xa0`.
+
+The two were set side by side routine by routine (private tool, on the programs of two discs):
+**ten routines of the first have no equal in the second.** Nothing else differs but where things lie.
+What they are, and what the port does with each (`s2_program_first()`, `s2_sim.c`; the release's
+`program` in `engine/releases.c`):
+
+| First | What it is | What the second changes | In the port |
+|---|---|---|---|
+| `0x2e1f3` | the race's load | stops the CD (`0x4d698`) as it begins | a rule: see below |
+| `0x2f4cc` | a car put on the grid | the five split times are given after both branches, not only in the one that clears the record whole | a rule |
+| `0x3183c` | the controls read | a stick's reading is not divided by the calibration's step, and an axis is × the record's `+0x18` / 10 | not there: the port's controller is its own and writes the six values itself |
+| `0x37973`, `0x37b06` | the network game's table of players | two fields more cleared a player, two results not reset | the network game is not built |
+| `0x37e4c` | the attract race's screen | the CD goes on without asking the menu's MUSIC | a rule |
+| `0x38ad8` | the controller as the menu's keys | "held" is over `0x300` × the record's `+0x18` / 10, not over `0x300` | not there (the same field is a button's bit in the port's records) |
+| `0x38cf4` | a menu frame's input | the CD is not asked how it does when MUSIC is off | nothing to do: the port's player repeats a track by itself |
+| `0x3bb68` | a new league's room | the CD stopped at its start; track 2 played (MUSIC on) and the frame's time set anew before its loop | a rule |
+| `0x3c90b` | the attract race's order | the race's music (`0x130d64`) set to 1 | a rule |
+| `0x7f54c` | the video mode | asks the card's VESA version, another way under 2.0 | not in the port |
+
+The jump tables in `0x37e4c` and `0x38d30` only lie elsewhere: both programs check the index.
+
+**The CD's routines** (the first's addresses): `0x4d514(track, again)` plays a track of the disc's
+table and keeps both words; `0x4d590`, asked by the race's frame and the menu's, looks every 40
+ticks whether the drive still plays and, if not and `again` is set, plays the track again (not while
+stopped by `0x4d650`, whose mark is `0x4d87e`); `0x4d650` stops the drive where it is; `0x4d698` is
+that twice -- the drive forgets its place -- and clears the mark and `again`; `0x4d6b8` lets a drive
+stopped by `0x4d650` go on.
+
+**The race's load and the CD** (`0x2eb67`): with the race's music on (`0x130d64`: the menu's MUSIC as
+`0x339e7` ordered the race) it calls `0x4d698`, plays the track's song with `again`, and in the
+attract race stops it at once with `0x4d650`. **Every load does** -- the race function `0x2b2a8`
+loads with 1 first and with 0 for RACE AGAIN (`0x2b42d`) and for a replay (`0x2b3c6`). So a race's
+song begins anew with RACE AGAIN and with a replay, in both programs; the port let it play on and
+does not any more. With the race's music off the first program's load leaves the drive alone: a
+track the player started on the pause screen's CD player plays on into RACE AGAIN. The second
+program stops the drive as the load begins.
+
+**The attract race.** Its order (`0x3c90b`) stops the CD and, in the second program, turns the race's
+music on. In the first the word stays as the last race ordered from the menu left it, and it is
+nought as the program starts (nothing else writes it: the settings file ends at `0x130bc8`). The
+screen (`0x37e4c`), at its first picture, has the drive go on (`0x4d6b8`) -- the first program only
+with MUSIC on. So by the first program the attract race is silent until a race has been run from the
+menu with MUSIC on, and from then on plays its song while MUSIC is on; by the second it always plays
+it, MUSIC off too.
+
+**A car on the grid** (`0x2f4cc`): `if (load == 0 && not time attack)` the drawing records and wheel
+places are kept round the clearing of the record, else it is cleared whole. The first program sets
+the five times (`+0xc44`.. to 3599.999, `+0xc58`.. to the track's best `0x130d1c`) inside the second
+branch only; the second after both. So after RACE AGAIN (and in a replay) the first program's car
+has noughts for both, and `0x201ee`, which takes a lap's five times for the best only when
+`+0xc54` is under `+0xc68`, takes none in that race: in a free run the best lap's times on the
+screen stay those of the run before, however quick the laps. Seen in the port with the two
+programs' rules on the same run (England, the game's driver, RACE AGAIN after the first lap): the
+second lap, quicker by 2.4 s, is the best of the second program and not of the first.
+
+**A new league's room** (`0x3bb68`): the first program neither stops the CD nor plays track 2 nor
+sets `0x133350` / `0x133354` to 0.02 and the clock's two words: the menu's track, started as the
+race was left, plays on, and the room's first frames go by the time of the page before.
+
+**Not run**: the originals themselves (read only); the new league's room in the port (a league has
+to be won); a track of the pause screen's CD player played on into RACE AGAIN.

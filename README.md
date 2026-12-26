@@ -135,6 +135,17 @@ thirteen versions, which is what an archive holds and what is chosen among:
 
 A disc of a known release whose tracks are no known disc's is said so, with the line to add.
 
+**A release plays as its own program did.** Where the programs of two releases of a game differ,
+the port does as the one of the release in hand; nothing of either is put right. Screamer 2 has
+two: the first, of October 1996, on *(Europe)* and *(Italy)*, and that of January 1997 on every
+later disc. By the first the attract race has no music until a race was run from the menu with
+MUSIC on, and none with MUSIC off; a free run started with RACE AGAIN no longer takes a quicker
+lap's times for the best; a race without music leaves a track of the pause screen's CD player
+playing into RACE AGAIN; and the room of a new league opens with the menu's music playing on. By
+the second the attract race always has its song, MUSIC off too. What else differs in the two --
+a joystick's sensitivity, the network game, the video card's mode -- the port has not
+([the ten routines](docs/NOTES2.md#s2-16-the-two-programs-october-1996-and-january-1997--2026-12-26)).
+
 Best times, leagues, ghosts and replays are kept a version, in a folder of the home directory
 named after it (`s1-italy`, `s2-europe-soldout` ...; a folder of files no disc is known of: its
 release's): they only hold on the files they were made with. What was kept before releases

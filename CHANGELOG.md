@@ -32,6 +32,14 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   was chosen, and its CD and MU volumes are each one music's alone.
 - A game whose audio tracks are not found says so on the screen, once at its start, and what
   plays instead: Screamer its FM songs, Screamer 2 and Screamer Rally no music.
+- Screamer 2 plays by the program of its disc. *(Europe)* and *(Italy)* have the first, of October
+  1996: the attract race has no music until a race was run from the menu with MUSIC on; after
+  RACE AGAIN a free run keeps the best lap's times it had; a race without music leaves a track
+  started on the pause screen's CD player playing into RACE AGAIN; a new league's room opens with
+  the menu's music playing on. The later discs have that of January 1997, where the attract race
+  always has its song. Nothing of either is put right.
+- In Screamer 2 a race's song begins anew with RACE AGAIN and with a replay, as in both
+  programs; it used to play on.
 - A zip or a folder is the same thing: an archive unpacked into a folder is read by the same
   code and plays the same, and a folder of an installed game's files counts as an archive of
   one version -- in the program, the launcher and the core.

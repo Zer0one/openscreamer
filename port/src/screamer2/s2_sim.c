@@ -607,6 +607,35 @@ static int FUN_0004bc03(uint32_t name, uint32_t to, uint32_t list)
     return 0;
 }
 
+/*
+ * THE TWO PROGRAMS.  Screamer 2 came with two (engine/releases.h, `program`; docs/NOTES2.md S2-16):
+ * the first, of October 1996, on the discs of Italy and Europe, and that of January 1997 with its
+ * corrections on every later one.  Ten of their routines differ.  The routines here were written
+ * from a third build that has the second's ways with the CD and the times; where the first program
+ * does otherwise and the port has the thing at all, the routine asks here and does as the disc's
+ * own program does -- nothing of either is put right:
+ *   - a car put on the grid (0x2f519): the first gives it its times only when its record was
+ *     cleared whole; RACE AGAIN's and a replay's cars keep the cleared record's noughts
+ *   - the race's load and the CD (0x2e1f3, s2_race_start): a race without music leaves the drive
+ *     alone in the first; the second stops it
+ *   - the attract race (0x3c9ac, 0x37ea9): the first does not turn the race's music on for it,
+ *     and starts its song only with the menu's MUSIC on
+ *   - a new league's room (0x3bbc4): the first neither stops the CD and plays the menu's track
+ *     from its start, nor sets the frame's time anew
+ * Files of no known release go by the nearest one's program, as the player was told; a game
+ * with no row at all by the second's, as before there was a table.
+ */
+#include "engine/releases.h"
+static int s2_program_first(void)
+{
+    const os_release *const release = os_release_now(NULL);
+    return release && release->program == OS_S2_PROGRAM_A;
+}
+/* this race is RACE AGAIN's or a replay's -- the game's load with 0, which keeps the cars' models
+   (0x2b3c6, 0x2b42d); the port loads them every time, so the load's argument is kept here while
+   the cars are put on the grid (s2_race_start), and is 0 at every other time */
+static int s2_load_again;
+
 #ifdef S2_CONVERTED
 #include "screamer2/s2_menu.h"
 /* THE CONTROLLER'S RUMBLE (the port's own, as Screamer's: main.c s2_rumble_step): the hardest knock
@@ -1133,10 +1162,11 @@ typedef struct { int play, count, me; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_rep
 static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8], rec[S2_GHOST_MAX][0x20]; } s2_ghost;
 static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0 */
 
-/* what outlives the port's parts of a race (os_slot 5): a free run's best lap and its splits (further on), and the ghost
+/* what outlives the port's parts of a race (os_slot 5): a free run's best lap and its splits (further on), that the race
+   to come is this one again (`again`: s2_race_again_mark), and the ghost
    a time attack found in its file as it was made ready -- which car it is and whose: what is loaded depends on it, so a
    state's race, begun again, takes it from here and not from the file as it is by then (engine/flow.h: os_flow_found) */
-typedef struct { int track; float split[5]; float best_lap; int ghost_ok, ghost_car, ghost_team, ghost_model; } s2_kept;
+typedef struct { int track; float split[5]; float best_lap; int ghost_ok, ghost_car, ghost_team, ghost_model; int again; } s2_kept;
 static s2_kept *s2_keep(void)
 {
     s2_kept *k = os_slot(5);
@@ -1619,7 +1649,15 @@ void s2_volume_set(int which, int v) { I32(which ? 0x130d58 : 0x130d5c) = v < 0 
 
 /* the race's CD song, as the race's set-up chose it (0 none) */
 static int s2_song;
-void s2_race_music(void) { if (s2_song > 0 && snd_cd_track() != s2_song) snd_cd(s2_song, 1); else if (s2_song <= 0) snd_cd(0, 0); }
+/* ... the attract race's, as its first picture comes (0x37ea9: the drive goes on with the track the load began and
+   stopped) -- by the first program only with the menu's MUSIC on (0x128a44 nought), by the second whatever it is */
+void s2_race_music(void)
+{
+    if (s2_song > 0 && !(s2_program_first() && I32(0x128a44) != 0)) { if (snd_cd_track() != s2_song) snd_cd(s2_song, 1); }
+    else snd_cd(0, 0);
+}
+/* RACE AGAIN or a replay was taken: the race that is made ready next is the game's load with 0 */
+void s2_race_again_mark(void) { s2_kept *k = s2_keep(); if (k) k->again = 1; }
 
 /* THE ATTRACT RACE's frame (mode 0x80, 0x3c9ac): every car the game's driver's (the player's car
    has no controls there); and every whole ten seconds of the race's clock the camera is told to
@@ -1722,9 +1760,14 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     s2_menu_race_record();
     if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode;
     /* the CD's song (0x2e1f3): the one MISC.DTR's CD_TRACKS has for the track, round and round,
-       when MUSIC is on (0x130d64), at the settings' music volume (0x130d5c >> 7 of 255); not in
-       the attract race.  A race of the port's own menu has it on, at full volume.  (A replay
-       starts the race again: the song goes on.) */
+       when the race's music is on (0x130d64: the menu's MUSIC as the race was ordered), at the
+       settings' music volume (0x130d5c >> 7 of 255).  The load stops the drive and plays the
+       track from its start -- every load, RACE AGAIN's and a replay's too (0x2eb7b) -- and stops
+       it again at once in the attract race, where it goes on as the first picture comes
+       (s2_race_music).  A race without music: the first program's load does not touch the
+       drive, and a track the player chose on the pause screen plays on into RACE AGAIN; the
+       second's stops the drive as it begins (0x2e200 there).  A race of the port's own menu has
+       the music on, at full volume. */
     {
         const int from_menu = s2_race_order_now()->from_menu && os_slot(9);
         if (!from_menu) I32(0x130d58) = I32(0x130d5c) = 0x7fff;     /* (no menu: both volumes full -- the pause screen and the
@@ -1733,9 +1776,11 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         snd_cd_volume((float)(I32(0x130d5c) >> 7) / 255.0f);
         const int t = I32(0x130c4c), song = getenv("OS_CDTRACK") ? atoi(getenv("OS_CDTRACK"))   /* (a test: another song) */
                                           : t >= 0 && t < 7 ? I32(0x11f0d8 + 4 * (uint32_t)t) : 0;
-        s2_song = (from_menu ? I32(0x130d64) != 0 : 1) && !getenv("OS_NOMUSIC") ? song : 0;
-        if (!(U32(0x130d10) & 0x80)) s2_race_music();    /* (the attract race: as its picture comes, 0x37ea9 -> 0x4d758) */
-        else snd_cd(0, 0);
+        const int music = from_menu ? I32(0x130d64) != 0 : 1;
+        s2_song = music && !getenv("OS_NOMUSIC") ? song : 0;
+        if (U32(0x130d10) & 0x80) snd_cd(0, 0);          /* (the attract race: as its picture comes, 0x37ea9 -> 0x4d758) */
+        else if (s2_song > 0) { snd_cd(0, 0); snd_cd(s2_song, 1); }
+        else if (music || !s2_program_first()) snd_cd(0, 0);
     }
     if (U32(0x130d10) & 0x80) I32(0x130d48) = 0;         /* (the attract race's record has no laps: 0x3c9ac leaves them as they
                                                             are, nought in the original there -- no car ever finishes) */
@@ -1868,7 +1913,13 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     {
         int bad = 0;
         FUN_0004b016();
+        {
+            s2_kept *k = s2_keep();
+            s2_load_again = k && k->again;
+            if (k) k->again = 0;
+        }
         for (int i = 0; i < ncars && !bad; i++) bad = FUN_0002f519((int)CAR(i), S2_TMP, 1, i) != 0;
+        s2_load_again = 0;
         if (bad) return 0;
         if (getenv("OS_S2GHOSTLOG")) for (int i = 0; i < ncars; i++) printf("ghost: set up, mode %u: car %d at %d %d, heading %.3f, controls 0x%x, slot %d\n", U32(0x130d10), i, I32(CAR(i) + 0x4d8), I32(CAR(i) + 0x4e0), (double)F32(CAR(i) + 0x4e8), U32(CAR(i) + 0xb4), I32(ENTRY(i) + 0x10));
     }

@@ -24,6 +24,9 @@ host    env_slot                # values of options, as they were given out
 host    env_age                 # ... and how often one was set since
 host    option_cats_us          # the Core Options' tables, with the addresses of their texts
 host    option_defs_us
+host    version_table           # the Core Options' lists of versions as the table has them ...
+host    version_text            # ... the values and names of those found where the content is ...
+host    version_table_kept      # ... and whether the first were taken yet
 host    g_flow                  # the flow's record, kept: where it is in this run
 host    g_next_part             # ... and where its turn is on the stack
 host    g_session               # the session's record
