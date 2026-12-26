@@ -1,4 +1,6 @@
+#include "engine/state.h"
 #include "common/maths.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,4 +104,11 @@ void sr_effects_show(float alpha)
   o->x=position[0];o->y=position[2];o->z=position[1];
   o->pitch=-angle[0]*radians;o->yaw=angle[1]*radians;o->roll=angle[2]*radians;
  }
+}
+
+/* THE STATE (engine/state.h): the other cars' poses.  Smoke, sparks and shadows are placed
+ * again for every picture from the race's own record. */
+void sr_effects_state_list(os_state *io)
+{
+ for(int i=0;i<SR_ENTRANTS;i++)car_pose_state_list(io,sr_opponent_pose+i);
 }

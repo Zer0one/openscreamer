@@ -724,4 +724,6 @@ void controls_rules_state_list(os_state *io)
     os_state_var(io, g_menu); os_state_var(io, g_start_key); os_state_var(io, g_back_key);
     os_state_var(io, g_stick_was); os_state_var(io, g_down_key); os_state_var(io, g_stick_held);
     os_state_var(io, g_player);
+    os_state_var(io, g_rally_custom); os_state_var(io, g_rally_menu_held); os_state_var(io, g_rally_menu_bindings);
+    os_state_var(io, g_rally_menu_active); os_state_var(io, g_rally_consumed); os_state_var(io, g_rally_consumed_at);
 }

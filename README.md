@@ -60,7 +60,7 @@ in development and not released.
 `openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
 ([how it is made](docs/ENGINE_ARCHITECTURE.md#38-the-libretro-host),
 [what was measured](docs/assessment/LIBRETRO_READINESS.md#9-the-core-for-the-three-games-stage-c1-25-december-2026)).
-It is in development: software renderers only, save states in Screamer and Screamer 2 so far,
+It is in development: software renderers only,
 not in a release, and tried only with scripted input on macOS ARM64.
 
 ```sh
@@ -110,12 +110,13 @@ into its cores and info folders yourself.
   (Scroll Lock by default) to give the keyboard to the game alone; the core registers a keyboard
   callback, so *Auto Enable 'Game Focus' Mode: Detect* turns it on by itself. F5, F11 and F12 are
   left to the frontend.
-- **Save states, rewind, run-ahead** (Screamer and Screamer 2; Screamer Rally does not have
-  them yet and says so to the frontend). A state can be made anywhere: intro, menus, a race,
-  the pause, the results, a replay. It holds the whole game as it stands, with the keys that
-  are held; it is 8.2 MB in Screamer and 6.9 MB in Screamer 2. With RetroArch's own Rewind
-  Buffer Size (20 MB) rewind went back 52 seconds of a race in Screamer 2 and 34 in Screamer; a
-  larger buffer (Settings, Frame Throttle, Rewind) goes back further. A state of another game, of other files of the game, of the other picture size or of another
+- **Save states, rewind, run-ahead** in the three games. A state can be made anywhere: intro,
+  menus, a race, the pause, the results, a replay. It holds the whole game as it stands, with
+  the keys that are held; it is 8.2 MB in Screamer, 6.9 MB in Screamer 2 and 9.3 MB in
+  Screamer Rally. With RetroArch's own Rewind Buffer Size (20 MB) rewind went back 52 seconds
+  of a race in Screamer 2, 34 in Screamer and 9 in Screamer Rally, whose state is the largest
+  and changes most from one picture to the next; with 60 MB (Settings, Frame Throttle, Rewind)
+  Rally went back the two minutes that were asked. A state of another game, of other files of the game, of the other picture size or of another
   version of the core is refused with a notice and the game goes on. Until the first release a
   new version of the core does not read older states.
   The game's own files -- records, name, championship, settings, kept replays -- are not in a

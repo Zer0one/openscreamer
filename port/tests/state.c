@@ -41,6 +41,7 @@ static struct world {
     chip  model;
     int  *block;                /* 3 numbers, or nothing */
     char  text[16];
+    struct part { int lap; const char *given; int place; } part;        /* a record with a thing its beginning gives it */
     row  *at_row;               /* a row of the table, or none */
     char *at_place;             /* a place in the file */
 } worlds[2], *W = &worlds[0];
@@ -52,6 +53,8 @@ static void places(os_state *io)
     os_state_row(io, &W->at_row, W->table, sizeof W->table[0], 4);
     os_state_place(io, &W->at_place, W->file, sizeof W->file);
     os_state_self(io, &W->model, sizeof W->model, in_chip, 2);
+    static const size_t in_part[] = { offsetof(struct part, given) };
+    os_state_outside(io, &W->part, sizeof W->part, in_part, 1);
     os_state_block(io, W->block, sizeof g_numbers[0]);
     os_state_text(io, W->text, sizeof W->text);
 }
@@ -70,6 +73,7 @@ static void world_set(int which)
     W->model.reg = 5; W->model.self = &W->model; W->model.inside = &W->model.cells[3];
     W->block = g_numbers[which];
     g_numbers[which][0] = 10; g_numbers[which][1] = 20; g_numbers[which][2] = 30;
+    W->part.lap = 3; W->part.given = which ? "the second run's" : "the first run's"; W->part.place = 2;
     strcpy(W->text, "abc");
     memset(W->text + 4, which ? 0x11 : 0x77, sizeof W->text - 4);        /* what lies after a text's end is nobody's */
 }
@@ -137,7 +141,10 @@ int main(void)
         CHECK(!memcmp(one, two, n));
         W->at_row = NULL; W->at_place = W->file; W->model.self = NULL; W->model.inside = NULL; W->model.reg = 0;
         g_numbers[1][1] = -1; strcpy(W->text, "zzzzzz");
+        const char *const given = W->part.given;
+        W->part.lap = 9; W->part.place = 0;
         CHECK(os_state_read(with_places, &whose, one, n));
+        CHECK(W->part.lap == 3 && W->part.place == 2 && W->part.given == given);     /* what the beginning gave stays */
         CHECK(W->at_row == &W->table[2] && W->at_place == W->file + 40);
         CHECK(W->model.reg == 5 && W->model.self == &W->model && W->model.inside == &W->model.cells[3]);
         CHECK(g_numbers[1][1] == 20 && !strcmp(W->text, "abc"));

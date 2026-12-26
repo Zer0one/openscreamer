@@ -1,4 +1,6 @@
+#include "engine/state.h"
 #include "common/maths.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -226,4 +228,14 @@ void sr_audio_pause(int paused)
  if(!sr_sound_on)return;
  int gain=sr_ui && sr_ui->order.from_menu?sr_ui->volume[1]:24575;
  sr_set_fx_master(paused?0:gain);
+}
+
+/* THE STATE (engine/state.h) of Rally's sounds: which samples the table names, the cars' and the
+ * road's voices with how far each was heard from, the circuit's own sounds, the effects'
+ * level.  The voices themselves are the mixer's (common/sound.c). */
+void sr_sound_state_list(os_state *io)
+{
+ os_state_var(io,sr_sound);os_state_var(io,sr_engine_voice);os_state_var(io,sr_ambient_state);
+ os_state_var(io,sr_effects);os_state_var(io,sr_sound_on);os_state_var(io,sr_fx_master);
+ os_state_var(io,sr_engine_sample);os_state_var(io,sr_engine_distance);
 }

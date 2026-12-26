@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -5,7 +6,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "engine/state.h"
 #include "engine/content_profile.h"
+#include "engine/flow.h"
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "host/controls.h"
@@ -111,7 +114,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
   if(!sr_prepare_vehicle(&ghost,&content,track,c->car,position[0],position[1],yaw,0,0,c,-1) || !sr_session_init(&sr_attack.session,&ghost,1,&path,&path,laps,&sr_world_service) || !sr_session_competition(&sr_attack.session,&sr_route_metrics,&sr_route_metrics,&sr_tables.competition,c->difficulty,4))return 0;
   sr_attack.session.car[0].physics=sr_private_physics(sr_attack.info.version);
   sr_attack.session.rules.entrants=2;
-  if(sr_attack_validate(&sr_world_service)){
+  if(os_flow_loading() || sr_attack_validate(&sr_world_service)){     /* (a state's race begun again: proved when it was found) */
    sr_attack.ready=1;
   }else{
    fprintf(stderr,"Rally ghost: incompatible state, file preserved\n");
@@ -546,16 +549,11 @@ int sr_host_report(void)
 }
 void sr_host_close(void)
 {
- if(sr_public_record){
-  fclose(sr_public_record);sr_public_record=NULL;
-  char temporary[1200];sr_ui_replay_path(temporary,sizeof temporary,sr_ui->order.choice.track,1);
-  remove(temporary);
- }
+ sr_ui_replay_close();
  free(sr_attack.private_inputs);sr_attack.private_inputs=NULL;sr_attack.inputs=NULL;
  free(sr_record_storage);sr_record_storage=NULL;sr_storage_slots=0;
  sr_recording=(sr_dos_recording){0};sr_record_usable=0;
  sr_ranked_cursor=(sr_dos_cursor){0};
- if(sr_public_replay){fclose(sr_public_replay);sr_public_replay=NULL;}
  if(sr_ai_trace){fclose(sr_ai_trace);sr_ai_trace=NULL;}
  if(sr_input_record){fclose(sr_input_record);sr_input_record=NULL;}
  if(sr_input_replay){fclose(sr_input_replay);sr_input_replay=NULL;}
@@ -563,4 +561,36 @@ void sr_host_close(void)
  if(sr_track_trace){fclose(sr_track_trace);sr_track_trace=NULL;}
  if(sr_competition_trace){fclose(sr_competition_trace);sr_competition_trace=NULL;}
  if(sr_session_on){snd_close();sr_sound_on=0;}
+}
+
+/* THE STATE (engine/state.h) of a race as this file holds it: the race itself with its cars,
+ * what the race screen is told, the second player's camera and the mirror's.  The road's files,
+ * its measures and whoever looks on are the beginning's to give; whose race a time attack's
+ * driver is held against is one of two, kept as its number. */
+void sr_session_peer_state(os_state *io,sr_session *s)
+{
+ int32_t which=s->attack_peer==&sr_race_session?1:s->attack_peer==&sr_attack.session?2:0;
+ os_state_number(io,&which);
+ if(os_state_reading(io))s->attack_peer=which==1?&sr_race_session:which==2?&sr_attack.session:NULL;
+}
+
+void sr_race_host_state_list(os_state *io)
+{
+ static const size_t outside[]={
+  offsetof(sr_session,path)+offsetof(sr_path,bytes),
+  offsetof(sr_session,path)+sizeof(sr_path)+offsetof(sr_path,bytes),
+  offsetof(sr_session,metrics),offsetof(sr_session,metrics)+sizeof(void*),
+  offsetof(sr_session,attack_peer),
+  offsetof(sr_session,track_observer),offsetof(sr_session,track_observer_user),
+  offsetof(sr_session,ai_observer),offsetof(sr_session,ai_observer_user)};
+ os_state_outside(io,&sr_race_session,sizeof sr_race_session,outside,sizeof outside/sizeof *outside);
+ sr_session_peer_state(io,&sr_race_session);
+ os_state_var(io,sr_session_on);os_state_var(io,sr_entrant_model);
+ os_state_var(io,sr_split_times);os_state_var(io,sr_wrong_way_time);
+ os_state_var(io,sr_dials);os_state_var(io,sr_direction_state);
+ os_state_var(io,sr_second_camera);os_state_var(io,sr_rear_camera);os_state_var(io,sr_mirror_on);
+ os_state_var(io,sr_world_frame);
+ /* the road piece and the wall last found near a car: places in the circuit's file */
+ os_state_place(io,&sr_loaded_world.last_direction,sr_loaded_world.mmp.data,sr_loaded_world.mmp.size);
+ os_state_place(io,&sr_loaded_world.last_wall,sr_loaded_world.mmp.data,sr_loaded_world.mmp.size);
 }

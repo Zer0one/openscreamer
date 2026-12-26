@@ -853,8 +853,9 @@ checks are its section 9.
 Stage A6, begun on 25 December 2026 with Screamer, ahead of the order of section 5: the maintainer
 wants save states, fast forward and rewind to judge Screamer's driving, and states made by
 replaying a race (B6, C2) would give no rewind and be thrown away afterwards. **Screamer has its
-states since 25 December 2026 and Screamer 2 since the 26th ("Screamer 2" at the end of this
-section); Screamer Rally follows with the same format, helpers and check.** This
+states since 25 December 2026, Screamer 2 and Screamer Rally since the 26th ("Screamer 2" and
+"Screamer Rally" at the end of this section), with one format, one set of helpers and one
+check.** This
 section was written as the design before the code and says where the code came out otherwise.
 
 **What was measured first.** `OS_IMAGE="<picture>:<file>,..."` writes everything the program can
@@ -921,8 +922,9 @@ void s1_player_state_list(os_state *io)
 A variable inside a function that is state moved to the file's top so that it can be listed. A
 place that holds an address is written as what the address means, never as the address:
 `os_state_row` (which row of a table), `os_state_place` (how far into a block), `os_state_self`
-(a record with addresses of its own parts: the FM chip), `os_state_block` (the bytes an address
-points at, or nothing); what has no such meaning is written by its module as a number (which
+(a record with addresses of its own parts: the FM chip), `os_state_outside` (a record with
+addresses of things its part's beginning gave it: they stay as the beginning set them),
+`os_state_block` (the bytes an address points at, or nothing); what has no such meaning is written by its module as a number (which
 page's lines the menu shows, which song is in hand). An engine names its modules' routines in
 one table (`state_pieces` in `s1_engine.c`) and `engine/flow.c` writes them into one block:
 
@@ -968,7 +970,11 @@ the program -- the part in hand is ended as between two parts, the state's input
 (for Screamer what the menu and a race keep for each other, and the settings: what a part's
 set-up reads), the state's part is begun from its arguments and marks, which reads its files as
 any start does, and then the variables are copied in. While that part is begun nothing is
-written (`os_writes_held`). The one failure left after the look is a part that cannot be begun
+written (`os_writes_held`). A part whose beginning takes more turns than one -- Rally's race is
+made ready in steps, with its loading picture shown between them -- says where the beginning
+starts and ends (`os_flow_beginning`); a state holds how many turns into it it was made, and
+the part is begun again as far as that, or to the beginning's end for a state from after it.
+The one failure left after the look is a part that cannot be begun
 again because the game's files have gone since the start; the game then ends with a message.
 
 A state can also be asked before the first picture, when no part is begun: RetroArch's rewind
@@ -1032,7 +1038,7 @@ read for it). A buffer of two states and what the wanted time needs -- 30 MB and
 not: Settings, Frame Throttle, Rewind, Rewind Buffer Size (roadmap, "Smaller states, a
 longer rewind").
 
-Since 26 December 2026 a state of Screamer is 8,189,472 bytes: a frame of a time attack's
+Since 26 December 2026 a state of Screamer is 8,189,504 bytes: a frame of a time attack's
 recording keeps six numbers of how the car stood (the wheels' turn and steer, the body's
 pitch, roll and drop, the reflections' place) where it kept the whole record of the car's
 pose, 64 bytes a frame for 136, and the two recordings are 3.8 MB for 8.2; they are as long as
@@ -1133,6 +1139,97 @@ material libraries read twice and never given back, and a room's models never gi
 when the next room was loaded (freed now: `scene_release`); a mark of the triangles' list
 left set by the menu (cleared). For the rooms the check learned to follow a block to the
 variable it is reached from through other blocks (a model's versions for a distance).
+
+**Screamer Rally** (26 December 2026). The same format, helpers, check and limits; what is its
+own:
+
+- *Records, not file-level variables.* Rally's race and its menu each keep what they need in
+  one record that the part allocates (`sr_race`, `sr_menu_state`). A record is written whole,
+  as its bytes; the places in it that hold an address of what the part's beginning gave it
+  (a file's bytes, a table, the picture's room) are named by where they lie and stay as the
+  beginning of the loading run set them (`os_state_outside`). A choice among known things is
+  written as a number (which of the kept choices a menu page is changing).
+- *A beginning of several turns.* The race is made ready in steps with the loading picture
+  between them, so a state can be made inside the beginning; see "Loading" above
+  (`os_flow_beginning`).
+- *What Rally keeps between its parts* (the choices, the profile, what a race handed back) is
+  one kept record, and a race begun without the menu makes none: the state says whether it is
+  there, and a load makes it or lets it go.
+- *A race's recordings are in memory while it goes.* The port's replay of a race, 24 bytes a
+  frame, was written to its file frame by frame. It is now held in a room of 2.4 MB and the
+  file is written whole when the race is over -- under another name first and then renamed, as
+  before -- so that a state holds the frames and a load writes no file. The file's bytes are
+  the same. The game's own form of the recordings (the records seen again, the race in hand:
+  3.0 MB) and the ghost's room (2.4 MB) are in the state too: 7.8 of a state's 9.3 MB, nearly
+  all of it zeros outside a long race. A state's race begun again reads none of those files:
+  frames, counts and the proof of a ghost come with the state.
+- *What the menu has read.* As in Screamer 2: the geometry banks, the material libraries in
+  their order, the room with its team and the page's picture are named in the state, and a
+  load reads again what differs from what is in memory -- nothing, in rewind's case; about
+  130 ms when the menu's banks are read again.
+- *The name's page* darkens the picture it drew once: it says `picture_stands()`.
+- *The CD's song, for the three games.* A state holds the track and the frame of it that is
+  playing; the file is the game's (`track_NN.ogg`, `.mp3`, `.wav`). Going back in an MP3 file
+  is decoding it from its start, and the player kept one decoded block of a tenth of a second:
+  with Rally's MP3 tracks every third load of a frontend that runs ahead two pictures took 30
+  ms half a minute into a race and 80 ms two minutes into it. The last second and a half of
+  the song now stays decoded (`g_cd_ahead`, 256 KB), and a place outside it is looked for from
+  a second before, so that a rewind reads the file once for every second it goes back. A
+  whole arcade race run ahead by two pictures: 4.0 ms a load, 13.1 before.
+- *The mirror's art, the easing table, the menu's shaded pixels* are made from the files or
+  drawn anew, and are named with their kind in `not_state.txt`.
+
+| | |
+| --- | --- |
+| A state | 9,312,744 bytes in every part, picture size and colour depth: 5.4 MB the race's recordings in both forms, 2.4 MB the ghost's room, 1.2 MB the picture's room, 0.3 MB everything else |
+| Keeping one | mean 2.0 to 2.2 ms over the eleven cases, longest 2.8 ms |
+| Loading one into the part it was made in | mean 3.9 ms, longest 4.8 ms, over 1500 pictures of a race; mean 4.0 to 4.2 ms over the cases that cross the menus, where a state from before a change of part or page is loaded after it and the game's files are read again: 115 to 165 ms, a few times a case |
+| What differs between one picture's state and the next | in a race 3.4 KB, and a rewind would keep about 8.5 KB a picture (at most 12.5 KB); 3.6 to 9.2 KB over the cases with whole races; 35 KB in the menus; the most 768 KB, a page's picture drawn anew |
+
+In RetroArch (26 December 2026, apart from the user's): a state kept and loaded in the menu,
+in a race and in a battle of two, a state loaded after RetroArch was closed, rewind in the
+menu and in a race, run-ahead of two pictures from the menu through a race and back
+show the pictures of a run without them. With RetroArch's own rewind buffer (20 MB) rewind
+went back 9 s of a race, and with 60 MB the 125 s that were asked: a state of 9.3 MB leaves
+little of 20 MB, and a picture adds 8.5 KB to the history (roadmap, "Smaller states, a longer
+rewind").
+
+The check's cases for Rally are eleven: a race the frontend starts (`sr-race`) and the menus
+with their pages (`sr-menu`), which are also the short form's; a race from the menus
+(`sr-drive`), the same in 320 x 200 (`sr-low`), in 640 x 400 with 65 thousand colours
+(`sr-high65`) and with a controller (`sr-pad`); an arcade race to its end with the pause, the
+CD player, the results and the replay (`sr-arcade`); two players on one screen (`sr-battle`);
+a championship with two races and the table between them (`sr-champ`); time attack, three laps
+and then again against the ghost they left (`sr-attack`); a best time's replay from the
+high scores (`sr-ranked`). That last one begins with the Save folder of a race a person drove
+(a case's `home` key: a folder of the game's own files, private, and the case is passed over
+where it is absent): the game keeps a best time's replay only from a race whose controls it
+recorded in its own form, and the autopilot's are not. What the first runs named and what became of it: a
+race begun again one turn short of its beginning (the count of the beginning's turns); the
+kept record made by a load where the state had none; the mirror's "art is ready" mark inside
+the race's record (moved out: it is a cache); the address of the program's arguments in the
+record (read at the beginning instead); the bytes after the end of a palette's name (cleared);
+the name's page (above); the menu's room after it is let go (what was left of it is cleared
+whole: a state has no room for a room that is gone).
+
+Two differences the check named were its own, each in one run of `sr-race` and in none before
+or after it, with pictures, sound and files the same. A block of memory that two variables
+reach (there the race's scene and an opponent's model) had as its owner whichever of the two
+the tool came to first, which follows from where the blocks lie in memory, and was counted
+under one name in the run and under the other after the state: the owner is now the first of
+the names in order (`tools/state_image.py`), the same wherever the blocks lie. And a block
+that no variable points at the start of (the file of a circuit's objects, which Rally's world
+record points into) was named after the samples' table in the image after the state, where a
+word left over in that table happened to be the address the block came to lie at: where the
+two images do not agree on whose the blocks of one length are, the check now pairs those
+blocks by their length alone (`tools/state_check.py`; tried on kept images with the mistaken
+owner put in, which gave the same three lines before the change and none after it). The two
+images of a moment that differs now stay in the case's folder.
+
+The check itself changed with Rally's size: the memory images of a run, about 100 MB each,
+are made a few states at a time (`--room`, 900 MB a case if not given), so that a case's files
+stay under 1 GB whatever its number of states; before, a case of 24 states held 2.2 GB at
+once.
 
 **How the putting back of the program's data between parts goes away.** It is not needed for
 states, and it stays until the states are proved: the load in another part uses it, as a part's

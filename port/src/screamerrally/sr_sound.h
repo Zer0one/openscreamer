@@ -22,4 +22,8 @@ void sr_audio_start(int track);
 void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second);
 void sr_audio_pause(int paused);
 
+/* the state (engine/state.h) */
+struct os_state;
+void sr_sound_state_list(struct os_state *io);
+
 #endif

@@ -89,5 +89,10 @@ int    os_flow_loading(void);
    then stands is what the part was begun with.  A state's part that is begun again
    (os_flow_loading) takes it from the record, not from the file as it is by then. */
 void   os_flow_found(void);
+/* A part whose beginning takes more turns than one (its steps make it ready; a loading picture
+   is shown, and the rest of the beginning comes after it) says so as it begins, with 1, and
+   says 0 where the beginning is over.  A state says how far into the beginning it was made: its
+   part is begun again as far as that, and to the beginning's end for a state from after it. */
+void   os_flow_beginning(int more);
 
 #endif

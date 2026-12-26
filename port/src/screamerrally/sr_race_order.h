@@ -42,4 +42,8 @@ int sr_race_order_entrants(const sr_choice *choice);
 /* the menu's order is no longer in force: the race was left, or the game is stopped */
 void sr_race_order_end(void);
 
+/* the state (engine/state.h) */
+struct os_state;
+void sr_race_order_state_list(struct os_state *io);
+
 #endif

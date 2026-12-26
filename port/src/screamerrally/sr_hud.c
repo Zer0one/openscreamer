@@ -1,4 +1,6 @@
+#include "engine/state.h"
 #include "common/maths.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -340,4 +342,12 @@ void sr_present_hud(int view,int subject,float easing,sr_clock_sample time,int p
     g_3dfx_rows=extra;
     g_rally_glide_hud=0;
     g_rally_race_text=0;
+}
+
+/* THE RACE SCREEN'S STATE (engine/state.h): the choice under a race's result and when it last
+ * moved, how long the finish has stood, how far the table of times has scrolled. */
+void sr_hud_state_list(os_state *io)
+{
+ os_state_var(io,sr_battle_choice);os_state_var(io,sr_battle_blink_origin);
+ os_state_var(io,sr_solo_finish_time);os_state_var(io,sr_result_scroll);
 }

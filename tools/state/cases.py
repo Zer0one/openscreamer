@@ -12,12 +12,19 @@ cases.py - the cases of tools/state_check.py.
   other_size    Core Options of the game's other size: a state made so is of another edition
                 and must be refused
   short         1: in the short check too
+  home          a folder of the game's own files (profile, kept replays) the run begins with, in
+                place of an empty Save folder; private, and the case is passed over where it is
+                not there
 """
 
 S1_ROUND = "83:enter,250:enter,417:enter,583:enter,750:enter,917:up:583,1250:left:33,1583:esc,1708:down,1750:enter,2083:enter,2250:enter,2417:enter,2583:enter,2750:up:417,3250:esc,3375:down,3417:enter"
 S1_TO_RACE = "83:enter,250:enter,417:enter,583:enter,750:enter"
 
 S2_ROOM = '125:enter:4,345:enter:4,390:enter:4'      # Screamer 2's menu: past the logos, the team, the name -- the room with the games
+# Rally: past the opening race and the name, ARCADE with what the pages offer first, the car driven, the pause and out of it
+SR_DRIVE = ('125:enter:4,345:enter:4,465:enter:4,585:enter:4,705:enter:4,825:enter:4,945:enter:4,1065:enter:4,1185:enter:4,1305:up:840,1625:left:50,'
+            '1675:right:50,1725:f1:4,1795:f2:4,1865:f3:4,1935:f4:4,2005:c:4,2075:m:4,2165:esc:4,2235:down:4,2280:down:4,2325:enter:4,2395:right:4,'
+            '2415:right:4,2485:esc:4,2555:esc:4,2625:esc:4,2695:down:4,2740:enter:4,3110:up:300,3410:esc:4,3480:up:4,3525:enter:4')
 S2_ROBOT = {'OS_S2ROBOT': '99999', 'OS_S2MENU3D': '1', 'OS_S2MTESTLAPS': '1'}      # ... its races driven by the robot, a lap each
 
 CASES = [
@@ -120,5 +127,66 @@ CASES = [
          keys=S2_ROOM + ',610:right:4,680:right:4,750:right:4,820:enter:4,990:down:4,1060:enter:4,1330:esc:4,1400:down:4,1445:enter:4,1715:enter:4,1885:enter:4,'
               '1955:enter:4,2025:enter:4',
          frames=2295, at=[900, 1200, 1330, 1500, 1800, 2100],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    # Screamer Rally
+    dict(name='sr-race', short=1, what='a race begun by the frontend and driven by the autopilot: the views, the mirror', game=3,
+         env={'OS_CORE_START': 'build/dec/MAP1 1', 'OS_RALLY_AUTOPILOT': '1', 'OS_RALLY_LAPS': '1'},
+         keys='300:c,450:c,600:m,750:f1,900:f4',
+         frames=1500, at=[50, 200, 350, 500, 700, 800, 1000, 1400],
+         other={'OS_CORE_START': 'build/dec/MAP3 3'}),
+    dict(name='sr-menu', short=1, what="the menu: the opening race, the name, the page with the games, the settings, the best times", game=3,
+         keys='125:enter:4,370:enter:4,465:right:4,535:right:4,605:right:4,675:right:4,745:right:4,815:left:4,885:left:4,955:left:4,1025:left:4,1095:left:4,'
+              '1165:left:4,1335:enter:4,1405:right:4,1450:down:4,1470:right:4,1515:down:4,1535:right:4,1580:down:4,1600:right:4,1645:down:4,1665:right:4,'
+              '1710:down:4,1730:right:4,1775:down:4,1795:right:4,1840:down:4,1860:right:4,1905:down:4,1975:enter:4,2045:right:4,2090:down:4,2135:right:4,'
+              '2180:down:4,2225:right:4,2270:down:4,2340:esc:4,2410:esc:4',
+         frames=2480, at=[60, 130, 200, 372, 420, 640, 900, 1250, 1337, 1400, 1700, 1977, 2040, 2200, 2342, 2380, 2450],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-drive', what='ARCADE from the menu, driven by keys: the four views, the mirror, the pause and its CD player, the way back to the menu', game=3,
+         keys=SR_DRIVE,
+         frames=3795, at=[500, 740, 830, 862, 900, 980, 1215, 1500, 1730, 1900, 2080, 2170, 2300, 2360, 2450, 2520, 2660, 2720, 2780, 3200, 3450, 3530, 3560, 3700],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-arcade', what='the laps set to one in the settings; ARCADE whole with the autopilot: the finish, the results, the race seen again, the page of results, the circuits of TIME ATTACK', game=3,
+         env={'OS_RALLY_AUTOPILOT': '1'},
+         keys='125:enter:4,370:enter:4,465:left:4,535:enter:4,605:down:4,650:down:4,695:enter:4,740:enter:4,785:enter:4,830:esc:4,900:right:4,970:enter:4,'
+              '1090:enter:4,1210:enter:4,1330:enter:4,7000:enter:4,8100:esc:4,8300:right:4,8345:right:4,8390:enter:4',
+         frames=8900, at=[790, 1340, 1380, 1500, 3000, 5000, 6400, 6560, 6700, 6800, 6990, 7002, 7030, 7100, 7400, 8090, 8102, 8130, 8290, 8350, 8400, 8450, 8600, 8800],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-battle', what="MULTIPLAYER, the battle of two on one screen: both names, both cars, the race in two halves, the pause, the way out", game=3,
+         keys='125:enter:4,370:enter:4,465:right:4,535:right:4,605:right:4,675:enter:4,845:down:4,915:up:4,985:enter:4,1155:enter:4,1225:enter:4,'
+              '1295:enter:4,1365:enter:4,1435:enter:4,1505:enter:4,1575:enter:4,1645:up:640,1665:w:620,1985:left:50,2035:a:50,2325:esc:4,2395:down:4,'
+              '2440:down:4,2485:down:4,2530:enter:4',
+         frames=2700, at=[700, 860, 1000, 1100, 1170, 1240, 1310, 1380, 1450, 1520, 1590, 1620, 1660, 1700, 1900, 2100, 2330, 2420, 2500, 2560, 2650],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-champ', what="CHAMPIONSHIP with the autopilot: the leagues, the garage, a race of three laps, its points, the league's table, the next circuit", game=3,
+         env={'OS_RALLY_AUTOPILOT': '1'},
+         keys='125:enter:4,370:enter:4,465:right:4,535:enter:4,705:enter:4,775:enter:4,845:enter:4,915:enter:4,985:enter:4,1155:enter:4,1225:enter:4,'
+              '17895:right:4,17940:enter:4,18110:enter:4,18280:enter:4',
+         frames=18550, at=[550, 720, 790, 860, 1000, 1170, 1240, 1300, 1400, 5000, 10000, 16000, 17000, 17500, 17800, 17900, 17950, 18000, 18200, 18300, 18400],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-attack', what="TIME ATTACK with the autopilot: three laps, the times, PLAY AGAIN against the ghost the first run left, the pause, the way out", game=3,
+         env={'OS_RALLY_AUTOPILOT': '1'},
+         keys='125:enter:4,370:enter:4,465:right:4,535:right:4,605:enter:4,775:enter:4,845:enter:4,915:enter:4,985:enter:4,1055:enter:4,1125:enter:4,'
+              '16200:enter:4,17900:esc:4,17970:down:4,18015:down:4,18060:down:4,18105:enter:4',
+         frames=18400, at=[1300, 6000, 11000, 15350, 15450, 15600, 16000, 16190, 16202, 16230, 16300, 16500, 16800, 17200, 17600, 17890, 17910, 18070, 18110, 18130, 18200, 18300],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-pad', what='a controller: the menu, a race with the trigger and the stick, its rumble, the pause', game=3,
+         pad='125-129:3,345-349:3,465-469:3,585-589:3,705-709:3,825-829:3,1200-2100:13:0:32767,1500-1600:100:0:-20000,1650-1750:100:0:15000,'
+             '2150-2154:3,2220-2224:5,2265-2269:5,2310-2314:5,2355-2359:8,2450-2454:0,2550-2554:3',
+         frames=2700, at=[400, 740, 862, 1000, 1330, 1560, 1700, 1900, 2100, 2160, 2280, 2365, 2500, 2560, 2650],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-low', what='320 x 200: the menu, ARCADE by keys with the pause and its CD player, the menu', game=3,
+         opt='openscreamer_resolution=320x200', other_size='openscreamer_resolution=640x400',
+         keys=SR_DRIVE, frames=3795, at=[300, 500, 740, 862, 980, 1500, 1900, 2170, 2360, 2520, 2780, 3200, 3530, 3700],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-high65', what='640 x 400 in 65 thousand colours: the menu, ARCADE by keys with the pause and its CD player, the menu', game=3,
+         opt='openscreamer_resolution=640x400,openscreamer_colors=65k', other_size='openscreamer_resolution=320x200,openscreamer_colors=65k',
+         keys=SR_DRIVE, frames=3795, at=[300, 500, 740, 862, 980, 1500, 1900, 2170, 2360, 2520, 2780, 3200, 3530, 3700],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-ranked', what="a kept replay seen from the best times: a race a person drove, by the game's own record of its controls; ESC back to the table", game=3,
+         home='build/identity/races/rally4/home',
+         keys='125:enter:4,370:enter:4,465:right:4,535:right:4,605:right:4,675:right:4,745:enter:4,815:down:4,860:down:4,905:down:4,950:down:4,'
+              '995:down:4,1040:down:4,1085:down:4,1130:down:4,1195:enter:4,1320:right:4,1390:right:4,1460:right:4,1530:enter:4,1600:right:4,'
+              '1670:enter:4,3300:esc:4',
+         frames=3600, at=[1300, 1590, 1672, 1690, 1720, 1800, 1900, 2000, 2400, 2800, 3200, 3298, 3310, 3400, 3500],
          other={'OS_CORE_START': 'build/dec/MAP1 1'}),
 ]

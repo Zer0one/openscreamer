@@ -74,11 +74,11 @@ static int sr_room_layout_load(int team)
 }
 /* STARTL 0x437dd and 0x43836. The 3D texels in set 1 index this
  * page palette. The BKK, FNT and SPR each carry independent RGB565 colours. */
-const char *sr_active_palette;
+char sr_active_palette[40];
 static int sr_apply_room_palette(const char *file)
 {
  if(os_highcolor())return 1;
- if(sr_active_palette && !strcmp(sr_active_palette,file))return 1;
+ if(!strcmp(sr_active_palette,file))return 1;
  uint8_t dac[768];
  FILE *f=fopen(file,"rb");
  if(!f)return 0;
@@ -88,7 +88,7 @@ static int sr_apply_room_palette(const char *file)
  uint16_t colours[256];
  sr_menu_palette565(colours,dac);
  for(int i=0;i<256;i++)g_pal[i]=os_rgb565(colours[i]);
- sr_active_palette=file;
+ snprintf(sr_active_palette,sizeof sr_active_palette,"%s",file);
  if(getenv("OS_S2MLOG"))printf("Rally menu palette: %s\n",file);
  return 1;
 }
@@ -299,4 +299,35 @@ int sr_room_name_draw(const sr_name_entry*name,float dt,int leaving)
  /* Original camera record at STARTL 0x351b0..0x351f8. */
  s2_menu_cam cam={0,1000,-3200,{10,1024,0}};g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;sr_draw_menu_objects(objects,object_count,&cam,0);
  sr_room_page=17;return 1;
+}
+
+/*
+ * THE STATE (engine/state.h) of the menu's room.
+ *
+ * What is read of the game's files -- the room's tables, the layout of the team's page -- is in
+ * a state by what it is: read or not, and whose.  Reading the room sets the lens, the palette
+ * and the tables made from it, so this stands ahead of the lists that have those.
+ */
+void sr_menu_room_things_state(os_state *io)
+{
+ int32_t ready=sr_room_ready,team=sr_room_team;
+ os_state_number(io,&ready);os_state_number(io,&team);
+ if(!os_state_reading(io))return;
+ if(!ready){sr_room_ready=0;return;}
+ if(team<0 || team>3){os_state_cannot(io,"The state names a team's room that is none.");return;}
+ if(!(sr_room_ready?team==sr_room_team || sr_room_layout_load(team):sr_room_init(team)))
+  os_state_cannot(io,"The menu's room could not be read again.");
+}
+/* what moves in it, from one picture to the next */
+void sr_menu_scene_state_list(os_state *io)
+{
+ os_state_var(io,sr_room_page);os_state_var(io,sr_room_selected);os_state_var(io,sr_room_eye);
+ os_state_var(io,sr_room_eye_row);os_state_var(io,sr_room_look);os_state_var(io,sr_room_orbit);
+ os_state_var(io,sr_garage_height);os_state_var(io,sr_garage_banner);
+ os_state_var(io,sr_icon_angle);os_state_var(io,sr_selector);
+ os_state_var(io,sr_map_phase);os_state_var(io,sr_map_previous);os_state_var(io,sr_map_yaw);
+ os_state_var(io,sr_cup_camera_z);os_state_var(io,sr_cup_heading_y);os_state_var(io,sr_cup_caption_y);os_state_var(io,sr_cup_yaw);
+ os_state_var(io,sr_keyboard_tokens);os_state_var(io,sr_keyboard_char);os_state_var(io,sr_keyboard_length);
+ os_state_var(io,sr_name_heading_y);os_state_var(io,sr_name_heading_decay);
+ os_state_text(io,sr_active_palette,sizeof sr_active_palette);
 }

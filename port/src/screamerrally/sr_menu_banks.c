@@ -71,7 +71,9 @@ static int sr_menu_geometry_bank(int bank,int acquire)
   }else{
    scene_release(&g_s2m_scene);
    free(g_s2m_sky.pix);
-   g_s2m_sky.pix=NULL;g_s2m_have_scene=g_s2m_have_sky=0;
+   memset(&g_s2m_scene,0,sizeof g_s2m_scene);          /* (nothing of a room that is gone stays: a state has no room for it) */
+   memset(&g_s2m_sky,0,sizeof g_s2m_sky);
+   g_s2m_have_scene=g_s2m_have_sky=0;
   }
   if(!sr_menu_mesh("MENU11","ASHADOW","MENU11/MAP1",acquire))return 0;
   if(sr_menu_materials("LOGO1/LOGO",acquire)<0)return 0;
@@ -127,4 +129,63 @@ int sr_menu_geometry_list(unsigned *active,const unsigned char *list,int acquire
   *active^=bit;
  }
  return 1;
+}
+
+/*
+ * THE STATE (engine/state.h) of what the menu has read of the game's files: its banks in hand,
+ * and the material libraries in the order they first came, each with the number of its first
+ * material and whether it is read now -- by name, never the files' bytes.  Read where other
+ * things are in hand, everything is let go and the state's banks and libraries are read again,
+ * so that every material has its number again.
+ */
+typedef struct {
+ int32_t active,count,materials,spare;
+ struct { char lib[32]; int32_t base,count,read,spare; } mlb[48];
+} sr_menu_things;
+static void sr_menu_things_now(sr_menu_things *t,unsigned active)
+{
+ memset(t,0,sizeof *t);
+ t->active=(int32_t)active;t->count=g_s2m_nmlb;t->materials=g_nmat;
+ for(int i=0;i<g_s2m_nmlb && i<48;i++){
+  strncpy(t->mlb[i].lib,g_s2m_mlb[i].lib,sizeof t->mlb[i].lib-1);
+  t->mlb[i].base=g_s2m_mlb[i].base;t->mlb[i].count=g_s2m_mlb[i].count;t->mlb[i].read=g_s2m_mlb[i].storage!=NULL;
+ }
+}
+void sr_menu_banks_state(os_state *io,unsigned *active)
+{
+ static const unsigned char banks[]={5,6,7,9,0};
+ sr_menu_things now,is;
+ sr_menu_things_now(&now,*active);
+ is=now;
+ os_state_var(io,is);
+ if(!os_state_reading(io) || !memcmp(&is,&now,sizeof is))return;
+ int fits=is.count>=0 && is.count<=48 && is.materials>=0 && is.materials<=MAT_MAX;
+ for(int i=0;fits && i<is.count;i++){
+  is.mlb[i].lib[sizeof is.mlb[i].lib-1]=0;
+  fits=is.mlb[i].base>=0 && is.mlb[i].count>=0 && is.mlb[i].base+is.mlb[i].count<=is.materials;
+ }
+ if(!fits){os_state_cannot(io,"The state names materials of the menu that cannot be.");return;}
+ /* everything in hand is let go */
+ sr_menu_geometry_list(active,banks,0);
+ for(int i=0;i<g_s2m_nmesh;i++)if(g_s2m_mesh[i].ok)mesh_drop(&g_s2m_mesh[i].m);
+ memset(g_s2m_mesh,0,sizeof g_s2m_mesh);g_s2m_nmesh=0;
+ for(int i=0;i<g_s2m_nmlb;i++)if(g_s2m_mlb[i].storage)sr_menu_materials(g_s2m_mlb[i].lib,0);
+ memset(g_s2m_mlb,0,sizeof g_s2m_mlb);
+ /* the libraries' numbers as the state has them, then its banks, then each library read or not */
+ for(int i=0;i<is.count;i++){
+  memcpy(g_s2m_mlb[i].lib,is.mlb[i].lib,sizeof g_s2m_mlb[i].lib);
+  g_s2m_mlb[i].base=is.mlb[i].base;g_s2m_mlb[i].count=is.mlb[i].count;
+ }
+ g_s2m_nmlb=is.count;
+ g_nmat=is.materials;
+ int ok=1;
+ for(const unsigned char *bank=banks;*bank;bank++){
+  if(!(is.active & 1<<*bank))continue;
+  ok=sr_menu_geometry_bank(*bank,1) && ok;
+  *active|=1u<<*bank;
+ }
+ for(int i=0;i<is.count;i++)
+  if((g_s2m_mlb[i].storage!=NULL)!=(is.mlb[i].read!=0))ok=sr_menu_materials(g_s2m_mlb[i].lib,is.mlb[i].read!=0)>=0 && ok;
+ g_nmat=is.materials;
+ if(!ok)os_state_cannot(io,"The menu's files could not be read again.");
 }

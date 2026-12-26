@@ -170,16 +170,22 @@ def owners(ranges, places, syms):
             v, = struct.unpack_from('<Q', data, w)
             if v in starts and starts[v] not in out:
                 out[starts[v]] = '%s+%d' % name_at(table, w)
-    reached, addresses = list(out), set(starts)
-    while reached:
-        i = reached.pop()
-        data = ranges[i]['bytes']
-        words = array.array('Q')
-        words.frombytes(bytes(data[:len(data) & ~7]))
-        for v in addresses.intersection(words):
-            if starts[v] not in out:
-                out[starts[v]] = out[i]
-                reached.append(starts[v])
+    # ... one variable after another by name, so that a block two variables reach (a model's
+    # part that two models share) has the same owner in every run, wherever its blocks lie
+    first, addresses = {}, set(starts)
+    for i, name in out.items():
+        first.setdefault(name, []).append(i)
+    for name in sorted(first):
+        reached = first[name]
+        while reached:
+            i = reached.pop()
+            data = ranges[i]['bytes']
+            words = array.array('Q')
+            words.frombytes(bytes(data[:len(data) & ~7]))
+            for v in addresses.intersection(words):
+                if starts[v] not in out:
+                    out[starts[v]] = name
+                    reached.append(starts[v])
     return out
 
 

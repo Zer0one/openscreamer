@@ -22,4 +22,8 @@ sr_champ_standings sr_champ_live_table(const sr_session *s);
 void sr_leader_mark(const sr_session *s,int subject);
 void sr_present_hud(int view,int subject,float easing,sr_clock_sample time,int paused,int failed,int pause_menu);
 
+/* the state (engine/state.h) */
+struct os_state;
+void sr_hud_state_list(struct os_state *io);
+
 #endif

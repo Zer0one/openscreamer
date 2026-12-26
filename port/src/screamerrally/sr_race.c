@@ -1,4 +1,6 @@
+#include "engine/state.h"
 #include "common/maths.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -176,10 +178,12 @@ static camera sr_scene_camera(const sr_host_camera *chase,float alpha)
 
 /* STARTL 0x6d720 copies every second source column, from right to left
  * in the main picture. The camera extent at 0x139cf is also the row count. */
-static void sr_render_mirror(const camera *rear,const sky *backdrop,int *art_ready)
+static void sr_render_mirror(const camera *rear,const sky *backdrop)
 {
     static os_pixel scratch[FB_MAXW*FB_MAXH];
     static int32_t trim[FB_MAXW*FB_MAXH];
+    static int art;                         /* the mirror's frame is in `trim` (1), or could not be read (-1): this part's, not a state's */
+    int *art_ready=&art;
     os_pixel *surface=fb;
     int height=FB_H,rows=g_vh,projection=g_rally_race_projection;
     float centre=g_cy,focal=g_focal_y,focal_x=g_focal_x;
@@ -267,7 +271,7 @@ static void sr_battle_render_views(const camera views[2],const sky *backdrop,
  * this record: memory of the part, made when it begins and gone with it (engine/flow.h).
  */
 typedef struct {
-    int argc; char **argv;
+    int argc,arg_track;                     /* the part's arguments, as far as they are numbers: how many, and the circuit */
     int stage;                              /* which piece of a turn is next (sr_race_step) */
     int rows_back;                          /* the loading picture waits to be shown: the rows of the picture to put back after it */
     /* what kind of race, and the tests' switches */
@@ -286,7 +290,7 @@ typedef struct {
     rally_reflection_motion slide[SR_ENTRANTS+1];
     sr_host_camera chase;
     float preview_phase,*mesh_phase;
-    int mirror_held,mirror_art_ready,follow_held;
+    int mirror_held,follow_held;
     float at,orbit,eye;                     /* the viewer without a race: where along the road, and from where */
     /* the race's clocks */
     int timed;
@@ -348,13 +352,11 @@ static int sr_race_begin(sr_race *r)
     r->demo_headless=r->demo_script && host_no_screen_asked();
     memset(sr_dials,0,sizeof sr_dials);
     const sr_race_order *order=sr_race_order_now();           /* (the menu's, or the options': sr_race_order.h) */
-    r->track=r->argc>2?atoi(r->argv[2]):order->choice.track;
+    r->track=r->argc>2?r->arg_track:order->choice.track;
     r->car=order->choice.car;
     if(r->track<1||r->track>7||r->car<0||r->car>4){host_error("Rally viewer: track 1..7 and OS_CAR=0..4 required\n",NULL);return 1;}
     r->condition=order->choice.condition;
     if(r->condition<0 || r->condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
-    r->shot=r->argc>4&&!strcmp(r->argv[3],"--shot")?r->argv[4]:NULL;
-    r->at=r->argc>5?(float)atof(r->argv[5]):10.f;
     r->detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:2;
     fb=malloc(sizeof *fb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     zb=malloc(sizeof *zb*FB_MAXW*(FB_MAXH+TALL_ROWS));
@@ -577,13 +579,16 @@ static int sr_race_ready(sr_race *r)
         }if((!sr_ui->order.replay && !(sr_race_session.timing[0].flags&1)) || (r->battle && !(sr_race_session.timing[1].flags&1)))return 1;
     }
     r->running=1,r->paused=!r->drive_mode,r->frames=0,r->physics_error=0;r->accumulator=0;
-    r->orbit=r->argc>7?(float)atof(r->argv[7]):0,r->eye=r->argc>6?(float)atof(r->argv[6]):850;
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
     r->timed=sr_session_on && !r->shot && !getenv("OS_RALLY_REPLAY") && !getenv("OS_RALLY_RECORD");
     r->last=host_fine(),r->race_ticks=r->window?host_ms()/10:0;r->clock_first=1;
     r->replay_target=sr_race_session.clock;
-
+    /* the beginning is over.  What it found in the player's files is in the kept record from
+       here on: a state's race that is begun again takes it from there (engine/flow.h) */
+    sr_attack_found();
+    os_flow_found();
+    os_flow_beginning(0);
     return SR_GO;
 }
 
@@ -962,7 +967,7 @@ static int sr_race_turn(sr_race *r)
     if(sr_mirror_on && !r->battle && r->chase.view!=1){
         float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
         camera rear=sr_scene_camera(&sr_rear_camera,alpha);
-        sr_render_mirror(&rear,&r->backdrop,&r->mirror_art_ready);
+        sr_render_mirror(&rear,&r->backdrop);
     }
     g_hide=NULL;
     g_rally_race_projection = RALLY_PROJECT_OFF;
@@ -1099,12 +1104,36 @@ static os_step_next sr_race_step(void *state,int *code)
     }
 }
 
+/* THE STATE (engine/state.h) of the race in hand: its record whole -- where it stands, the car
+   driven and the camera, the clocks, the pause, the attract race.  What the record names
+   outside itself is the beginning's to give: the tests' switches, the
+   circuit's path and backdrop, the car's model, the mark the moving models go by. */
+static sr_race *sr_race_now;               /* (the record is the flow's; this is for the list) */
+void sr_race_state_list(os_state *io)
+{
+    static const size_t outside[]={
+        offsetof(sr_race,demo_script),offsetof(sr_race,battle_capture),
+        offsetof(sr_race,race_capture),offsetof(sr_race,race_keys),offsetof(sr_race,shot),
+        offsetof(sr_race,backdrop)+offsetof(sky,pix),offsetof(sr_race,route),offsetof(sr_race,vehicle),
+        offsetof(sr_race,sr_pose)+offsetof(car_pose,wheel_anchor),offsetof(sr_race,mesh_phase),
+        offsetof(sr_race,trace)};
+    if(sr_race_now)os_state_outside(io,sr_race_now,sizeof *sr_race_now,outside,sizeof outside/sizeof *outside);
+    else os_state_pass(io,NULL,sizeof *sr_race_now);
+}
+
 /* a part of Rally: a race, or the viewer of its circuits.  It goes by steps. */
 int sr_viewer(int argc,char **argv)
 {
     sr_race *r=calloc(1,sizeof *r);
     if(!r)return 1;
-    r->argc=argc;r->argv=argv;
+    sr_race_now=r;
+    os_flow_beginning(1);                   /* (the steps make it ready: sr_race_begin, a loading picture, sr_race_ready) */
+    /* the arguments are read here: their place is the host's, not the race's to keep */
+    r->argc=argc;
+    r->arg_track=argc>2?atoi(argv[2]):0;
+    r->shot=argc>4&&!strcmp(argv[3],"--shot")?argv[4]:NULL;
+    r->at=argc>5?(float)atof(argv[5]):10.f;
+    r->eye=argc>6?(float)atof(argv[6]):850;r->orbit=argc>7?(float)atof(argv[7]):0;
     os_flow_steps(sr_race_step,r);
     return 0;
 }

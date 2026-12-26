@@ -465,6 +465,7 @@ static int session(int opening)
                         const bool back = p_retro_unserialize(F.every ? before : kept, size);
                         const double l1 = now() - l0;
                         F.load_time += l1; F.load_count++; if (l1 > F.load_longest) F.load_longest = l1;
+                        if (l1 > 0.030) printf("picture %d: the state made here took %.0f ms to load again\n", F.frame, l1 * 1000);
                         if (!back) { printf("picture %d: the state made here was not loaded\n", F.frame); F.shutdown = 1; }
                     }
                 }

@@ -9,7 +9,8 @@ For each case (tools/state/cases.py) the Libretro core is run in the checks' own
 (tools/state/front.c), on its fixed clock, keys from a script:
 
   the run        from the start to the last picture; states kept at the case's pictures N; some
-                 pictures after each N everything the program can write goes to a file (OS_IMAGE)
+                 pictures after each N everything the program can write goes to a file (OS_IMAGE;
+                 for a few N at a time, by the run once more: --room)
   each N         another process begins the game somewhere else, with no key pressed, loads the
                  state of N after picture N and goes on to the last picture.  From N on its
                  pictures and its sound are the run's; the files it leaves are the run's (it
@@ -87,6 +88,8 @@ def run(front, core, work, name, case, content, frames, extra, env_more=None):
     shutil.rmtree(out, ignore_errors=True)
     (out / 'save').mkdir(parents=True)
     (out / 'system').mkdir()
+    if case.get('home'):                    # the game's own files as an earlier game left them
+        shutil.copytree(ROOT / case['home'], out / 'save' / 'openscreamer' / SLUG[case['game']])
     env = {k: v for k, v in os.environ.items() if not k.startswith(('OS_', 'OPENSCREAMER'))}
     env['OS_SEED'] = '1'
     env.update(case.get('env', {}))
@@ -143,18 +146,38 @@ def image_names(core, a, b, allowed):
     # the blocks: each with the one of the same owner and length in the other image, in order
     # (the two processes need not have asked for them in the same order), and an address into a
     # block is the same place when it is into the other image's block of that name
-    def by_owner(image, places):
-        owners, d, kept = S.owners(image, places, syms), {}, {}
+    # (an owner is a name to pair the two images' blocks by, and a variable's stale word can be
+    # the address a block came to lie at in one process alone -- seen once, a file of Rally's
+    # world that no variable points at the start of, named after the samples' table in the image
+    # after the state: where the two images do not agree on whose the blocks of one length are,
+    # those blocks are paired by their length alone)
+    def named(image, places):
+        owners = S.owners(image, places, syms)
+        return {i: owners.get(i, '?').split('+')[0] for i, r in enumerate(image) if r['kind'] == 1}
+    def census(image, names):
+        d = {}
+        for i, name in names.items():
+            if ('-> ' + name) not in allowed:
+                d[(image[i]['len'], name)] = d.get((image[i]['len'], name), 0) + 1
+        return d
+    na, nb = named(A, pa), named(B, pb)
+    ca, cb = census(A, na), census(B, nb)
+    loose = {key[0] for key in set(ca) | set(cb) if ca.get(key) != cb.get(key)}
+    def by_owner(image, places, names):
+        d, kept = {}, {}
         for i, r in enumerate(image):
             if r['kind'] == 1:
-                key = (owners.get(i, '?').split('+')[0], r['len'])
+                name = names[i]
+                if r['len'] in loose and ('-> ' + name) not in allowed:
+                    name = '?'
+                key = (name, r['len'])
                 d.setdefault(key, []).append(r)
                 places.alias[i] = key + (len(d[key]),)
             elif r['kind'] == 2:                # (kept memory: by its size)
                 kept[r['len']] = kept.get(r['len'], 0) + 1
                 places.alias[i] = ('kept', r['len'], kept[r['len']])
         return d
-    ba, bb = by_owner(A, pa), by_owner(B, pb)
+    ba, bb = by_owner(A, pa, na), by_owner(B, pb, nb)
     for ra, rb in zip(A, B):
         if ra['kind'] != 0:
             continue
@@ -217,8 +240,16 @@ def check_case(case, args, front, core, fill, allowed, top):
     states = ','.join('%d:%s' % (n, work / ('state-%d' % n)) for n in case['at'])
     gap = case.get('gap', 150)
     seen_at = {n: min(n + gap, last) for n in case['at']}
-    a, code = run(front, core, work, 'run', case, content, last, ['--save-at', states],
-                  {'OS_IMAGE': ','.join('%d:%s' % (m, work / ('image-run-%d' % n)) for n, m in seen_at.items())})
+    # the run's images of the memory are large (a hundred megabytes each in Rally): they are made
+    # for a few states at a time, by the run once more, so that a case's files stay under --room
+    def images(some):
+        return {'OS_IMAGE': ','.join('%d:%s' % (seen_at[n], work / ('image-run-%d' % n)) for n in some)}
+    def fit(used, each):                    # how many images go beside what is there, and the loading process's own
+        return max(1, int((args.room * 1000000 - used) // each) - 1)
+    todo = list(case['at'])
+    each = 110000000                        # an image's size: taken as the largest game's until one is there
+    group = todo[:fit(len(todo) * 13000000, each)]
+    a, code = run(front, core, work, 'run', case, content, last, ['--save-at', states], images(group))
     if code:
         said.append('the run ended with %s' % code)
     A = sums(a)[0]
@@ -227,6 +258,14 @@ def check_case(case, args, front, core, fill, allowed, top):
         said.append('states kept: %d of %d' % (log.count('state kept'), len(case['at'])))
     home = files_of(a / 'save')
     for n in case['at']:
+        if n not in group:
+            used = sum(f.stat().st_size for f in work.iterdir() if f.is_file())
+            group = todo[todo.index(n):][:fit(used, each)]
+            again, code = run(front, core, work, 'run-images', case, content, max(seen_at[m] for m in group), [], images(group))
+            if code:
+                said.append('the run for the images ended with %s' % code)
+        if (work / ('image-run-%d' % n)).exists():
+            each = max(each, (work / ('image-run-%d' % n)).stat().st_size)
         if not (work / ('state-%d' % n)).exists():
             continue
         other = dict(case)
@@ -246,14 +285,17 @@ def check_case(case, args, front, core, fill, allowed, top):
         other = sorted(f for f in set(left) | set(home) if home.get(f) != left.get(f))
         if other:
             said.append('N=%d: files left otherwise: %s' % (n, ', '.join(other)))
+        bad = []
         if image_run.exists() and (work / 'image-load').exists():
             bad = image_names(core, image_run, work / 'image-load', allowed)
             if bad:
                 said.append('N=%d: not in the state: %s' % (n, ', '.join(bad[:40]) + (' ...' if len(bad) > 40 else '')))
+                # (the two images of a moment that differs stay in the case's folder, to be looked at)
+                shutil.copyfile(work / 'image-load', work / ('image-load-%d' % n))
         else:
             said.append('N=%d: no image of the memory' % n)
         for f in (image_run, work / 'image-load'):
-            if f.exists() and not args.keep:
+            if f.exists() and not args.keep and not bad:
                 f.unlink()
     if not said:
         # no part reads a picture it did not say it keeps: the run with every other picture
@@ -326,11 +368,15 @@ def main():
     ap.add_argument('--short', action='store_true', help='the cases marked short, and no back, ahead, every')
     ap.add_argument('--keep', action='store_true', help='the folders of the cases that passed too')
     ap.add_argument('--jobs', type=int, default=4, help='cases checked at the same time')
+    ap.add_argument('--room', type=int, default=900, help="megabytes a case's files may take at a time")
     ap.add_argument('--work', default=str(ROOT / 'build/scratch/state'))
     args = ap.parse_args()
     cases = [c for c in C.CASES if not args.only or c['name'].startswith(args.only)]
     if args.short:
         cases = [c for c in cases if c.get('short')]
+    for c in [c for c in cases if c.get('home') and not (ROOT / c['home']).is_dir()]:
+        print('%-28s not checked: its files are private and not here (%s)' % (c['name'], c['home']))
+        cases.remove(c)
     if args.what == 'list':
         for c in cases:
             print('%-28s %s' % (c['name'], c['what']))

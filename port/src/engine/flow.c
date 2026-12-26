@@ -60,6 +60,8 @@ struct os_flow {
     unsigned char *begun_inputs;        /* a block of states->inputs, as the part in hand found them */
     size_t    inputs_size;
     int       loading;                  /* a state's part is being begun again */
+    int       early;                    /* the part in hand is in a beginning of more turns than one (os_flow_beginning):
+                                           how many of its turns are done; 0: it is not */
     jmp_buf   back;                     /* where os_go and os_fail jump to: the turn */
 };
 
@@ -142,6 +144,7 @@ static void turn(os_flow *flow)
         g_next_part = &flow->back;
         if (flow->step) {
             int code = 0;
+            if (flow->early) flow->early++;
             const os_step_next next = flow->step(flow->state, &code);
             if (next != OS_STEP_OVER) { flow->shown = next == OS_STEP_PICTURE; flow->inside = 0; return; }
             flow->code = code;
@@ -200,6 +203,7 @@ static os_state_whose inputs_whose(void)
 /* a part is about to begin: what it is begun with is kept */
 static void begun_take(os_flow *flow, int argc, char **argv)
 {
+    flow->early = 0;
     if (!flow->states) return;
     begun *b = &flow->begun;
     memset(b, 0, sizeof *b);
@@ -218,6 +222,7 @@ void os_flow_states_set(os_flow *flow, const os_flow_states *states)
 }
 
 int os_flow_loading(void) { return g_flow && g_flow->loading; }
+void os_flow_beginning(int more) { if (g_flow) g_flow->early = !more ? 0 : g_flow->early ? g_flow->early : 1; }
 
 /* a part's set-up has put into the engine's kept record what it found in a file of the player's
    and loads by: from here on that is what the part was begun with */
@@ -252,6 +257,8 @@ void os_flow_state(os_state *io)
     }
     os_state_pass(io, flow ? &flow->begun : NULL, sizeof flow->begun);          /* (read before the lists: os_flow_load) */
     os_state_pass(io, flow ? flow->begun_inputs : NULL, flow ? flow->inputs_size : 0);
+    const int32_t early[2] = { flow ? flow->early : 0, 0 };                     /* (read before the lists too) */
+    os_state_pass(io, early, sizeof early);
     os_state_var(io, b.mark);
     os_state_var(io, next);
     if (os_state_reading(io)) {
@@ -321,8 +328,11 @@ int os_flow_load(os_flow *flow, const void *block, size_t size)
         return 0;
     }
     if (nothing) whose.edition = OS_STATE_NO_EDITION;
+    int32_t early_was;                      /* the state is from inside its part's beginning: after so many turns of it */
+    memcpy(&early_was, at + flow->inputs_size, sizeof early_was);
     const int same = flow->step && !memcmp(&was, &flow->begun, sizeof was)
-                  && !memcmp(at, flow->begun_inputs, flow->inputs_size);
+                  && !memcmp(at, flow->begun_inputs, flow->inputs_size) && early_was == flow->early;
+
     if (was.argc == BEGUN_NOTHING) {
         /* a state from before the first part: the part in hand is over, as between two parts, and
            the next turn begins the flow's first part as the start did; the lists are not read */
@@ -363,6 +373,9 @@ int os_flow_load(os_flow *flow, const void *block, size_t size)
         flow->loading = 1;
         os_writes_held(1);
         turn(flow);
+        /* (a beginning of more turns than one: as far as the state's part had come) */
+        for (int more = 0; (early_was ? flow->early && flow->early < early_was : flow->early) && flow->step && !flow->over && more < 16; more++) turn(flow);
+
         os_writes_held(0);
         flow->loading = 0;
         flow->shown = 0;

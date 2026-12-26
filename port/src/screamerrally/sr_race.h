@@ -13,4 +13,8 @@ int sr_bkk_load(sr_bkk *asset,const char *file);
 void sr_bkk_draw(const sr_bkk *asset);
 int sr_viewer(int argc,char **argv);
 
+/* the state (engine/state.h) */
+struct os_state;
+void sr_race_state_list(struct os_state *io);
+
 #endif

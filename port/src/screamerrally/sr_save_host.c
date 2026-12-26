@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "engine/content_profile.h"
+#include "engine/flow.h"
 #include "engine/player_input.h"
 #include "host/controls.h"
 #include "host/host.h"
@@ -28,7 +29,14 @@
 /* Standalone files/UI adapter. Frontend-neutral state and codecs live in
  * sr_menu_state.c; no original executable or S2 menu runtime is used here. */
 sr_ui_state*sr_ui;
-FILE*sr_public_record,*sr_public_replay;
+/* A race's controls in the port's own form, 24 bytes a frame of the race: the race in hand as
+ * it is driven (sr_public_record), or the one seen again (sr_public_replay).  They are held in
+ * memory while the race goes, so that a state holds them (engine/state.h), and the file is
+ * written whole when the race is over. */
+enum { SR_PUBLIC_FRAMES=100000, SR_PUBLIC_ROOM=SR_PUBLIC_FRAMES*24 };
+int sr_public_record,sr_public_replay;
+static unsigned char *sr_public_bytes;      /* SR_PUBLIC_ROOM of them, the part's: sr_ui_replay_begin */
+static unsigned sr_public_at;               /* seen again: the next frame to take */
 uint32_t sr_public_crc,sr_public_content,sr_public_frames,sr_public_expected_state;
 static int sr_public_error;
 sr_dos_cursor sr_ranked_cursor;
@@ -72,6 +80,7 @@ sr_ui_state*sr_ui_state_get(void)
    k->volume[channel]=(unsigned)gain<=32767?gain:(channel?24575:32767);
   }
   k->loaded=1;
+  os_flow_found();                           /* (a state's part begun again takes the profile from the record, not from the file) */
  }
  return k;
 }
@@ -187,6 +196,7 @@ void sr_ui_reserve_replay(void)
 int sr_read_dos_records(const sr_dos_playback *dos,unsigned char *records,unsigned limit)
 {
  if(!records || dos->count>=limit)return 0;
+ if(os_flow_loading())return 1;             /* a state's race begun again: the records come with the state */
  FILE *file=sr_score_open(dos);
  unsigned char header[SR_DOS_HEADER];
  size_t size=(size_t)dos->count*SR_DOS_FRAME;
@@ -301,18 +311,34 @@ int sr_ui_replay_inspect(int track,sr_replay_info*info)
 static sr_replay_frame sr_next_input;
 static int sr_read_next_input(void)
 {
- unsigned char bytes[24];
- return sr_public_replay && fread(bytes,1,sizeof bytes,sr_public_replay)==sizeof bytes
-        && sr_replay_frame_decode(&sr_next_input,bytes,sizeof bytes);
+ if(!sr_public_replay || !sr_public_bytes || sr_public_at>=sr_public_frames)return 0;
+ return sr_replay_frame_decode(&sr_next_input,sr_public_bytes+(size_t)sr_public_at++*24,24);
+}
+static int sr_public_room(void)
+{
+ free(sr_public_bytes);sr_public_bytes=calloc(1,SR_PUBLIC_ROOM);sr_public_at=0;
+ return sr_public_bytes!=NULL;
+}
+void sr_ui_replay_close(void)
+{
+ free(sr_public_bytes);sr_public_bytes=NULL;sr_public_record=sr_public_replay=0;sr_public_at=0;
 }
 int sr_ui_replay_begin(const os_rally_paths*p,int track,sr_session *session)
 {
  if(sr_ui && sr_ui->order.replay && sr_ui->dos_replay.count)return sr_ui_open_ranked();
  if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active)return 1;sr_public_crc=0;sr_public_frames=0;sr_public_error=0;sr_public_content=sr_ui_content_crc(p,track);if(!sr_public_content)return 0;
- char name[1200];if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY INCOMPATIBILE O DANNEGGIATO");return 0;}
+ char name[1200];
+ if(sr_ui->order.replay && os_flow_loading()){   /* a state's race begun again: the frames, their count and the cars' physics come with the state */
+  sr_public_replay=sr_public_room();return sr_public_replay;
+ }
+ if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || info.frames>SR_PUBLIC_FRAMES || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY INCOMPATIBILE O DANNEGGIATO");return 0;}
  for(int i=0;i<session->count;i++)session->car[i].physics=sr_private_physics(info.version);
- sr_public_frames=info.frames;sr_ui_replay_path(name,sizeof name,track,0);sr_public_replay=fopen(name,"rb");return sr_public_replay && fseek(sr_public_replay,80,SEEK_SET)==0 && sr_read_next_input();}
- sr_ui_replay_path(name,sizeof name,track,1);sr_public_record=fopen(name,"wb");if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"REGISTRAZIONE REPLAY NON DISPONIBILE");return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80) || fwrite(h,1,80,sr_public_record)!=80)sr_public_error=1;return 1;
+ sr_public_frames=info.frames;sr_ui_replay_path(name,sizeof name,track,0);
+ FILE *file=sr_public_room()?fopen(name,"rb"):NULL;
+ sr_public_replay=file && fseek(file,80,SEEK_SET)==0 && fread(sr_public_bytes,24,info.frames,file)==info.frames;
+ if(file)fclose(file);
+ return sr_public_replay && sr_read_next_input();}
+ sr_public_record=sr_public_room();if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"REGISTRAZIONE REPLAY NON DISPONIBILE");return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80))sr_public_error=1;return 1;
 }
 int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned frame,unsigned*ticks)
 {
@@ -327,7 +353,7 @@ int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned fra
  if(sr_ui->order.replay){if(!sr_public_replay || frame>=sr_public_frames)return 0;f=sr_next_input;
   if(frame+1<sr_public_frames && !sr_read_next_input())return 0;
   *input=f.pedals;*steer=f.steer;*analog=f.analog;*pilot=f.pilot;*ticks=f.ticks;}
- else if(sr_public_record && !sr_public_error){if(frame>=100000 || !sr_replay_frame_encode(&f,bytes,24) || fwrite(bytes,1,24,sr_public_record)!=24)sr_public_error=1;else{sr_public_crc=sr_crc32(sr_public_crc,bytes,24);sr_public_frames++;}}
+ else if(sr_public_record && !sr_public_error){if(frame>=SR_PUBLIC_FRAMES || sr_public_frames>=SR_PUBLIC_FRAMES || !sr_replay_frame_encode(&f,bytes,24))sr_public_error=1;else{memcpy(sr_public_bytes+(size_t)sr_public_frames*24,bytes,24);sr_public_crc=sr_crc32(sr_public_crc,bytes,24);sr_public_frames++;}}
  return 1;
 }
 static int sr_ui_replay_complete(sr_session*s)
@@ -340,8 +366,16 @@ static int sr_ui_replay_complete(sr_session*s)
   return 1;
  }
  if(sr_ui->order.replay){int ok=s->frames==sr_public_frames && sr_ui_session_crc(s)==sr_public_expected_state;printf("Rally replay: verified=%d frames=%u crc=%08x expected=%08x\n",ok,s->frames,sr_ui_session_crc(s),sr_public_expected_state);return ok;}
- if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->order.choice,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};int ok=!sr_public_error && fwrite(tail,1,16,sr_public_record)==16 && sr_replay_header_encode(&info,h,80) && fseek(sr_public_record,0,SEEK_SET)==0 && fwrite(h,1,80,sr_public_record)==80;
- if(fflush(sr_public_record) || fsync(fileno(sr_public_record)))ok=0;if(fclose(sr_public_record))ok=0;sr_public_record=NULL;char source[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->order.choice.track,1);sr_ui_replay_path(destination,sizeof destination,sr_ui->order.choice.track,0);if(ok && rename(source,destination))ok=0;return ok;
+ if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->order.choice,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};
+ /* the file whole, under another name first: the head, the frames, the end */
+ char source[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->order.choice.track,1);sr_ui_replay_path(destination,sizeof destination,sr_ui->order.choice.track,0);
+ FILE *file=sr_public_error?NULL:fopen(source,"wb");
+ int ok=file && sr_replay_header_encode(&info,h,80) && fwrite(h,1,80,file)==80 && fwrite(sr_public_bytes,24,sr_public_frames,file)==sr_public_frames && fwrite(tail,1,16,file)==16;
+ if(file){if(fflush(file) || fsync(fileno(file)))ok=0;if(fclose(file))ok=0;}
+ sr_public_record=0;
+ if(ok && rename(source,destination))ok=0;
+ if(!ok && file)remove(source);
+ return ok;
 }
 void sr_ui_record_race(const sr_session *s,const int models[6])
 {
@@ -556,4 +590,36 @@ int sr_ui_music_start(int track)
  int ok=sr_cd_request(song,1);
  printf("Rally CD: track=%d playing=%d\n",song,ok);
  return ok;
+}
+
+/* THE STATE (engine/state.h) of what Rally keeps between its parts: the record of choices, the
+ * profile and what a race handed back -- or that there is none yet (a race begun without the
+ * menu makes none).  Reading makes the record or lets it go, as the state says. */
+void sr_kept_state_list(os_state *io)
+{
+ sr_ui_state *k=os_slot(12);
+ int32_t there=k!=NULL;
+ os_state_number(io,&there);
+ if(os_state_reading(io)){
+  if(there && !k){k=os_keep_calloc(1,sizeof *k);if(k)os_slot_set(12,k);}
+  if(!there && k){os_slot_set(12,NULL);os_keep_free(k);k=NULL;sr_ui=NULL;}
+ }
+ os_state_block(io,k,sizeof *k);
+}
+
+/* ... and of a race's controls as they are kept for the player's files: the port's own form,
+ * then the game's (the records seen again or the ghost's, and the race in hand as it is driven) */
+void sr_save_state_list(os_state *io)
+{
+ os_state_var(io,sr_public_record);os_state_var(io,sr_public_replay);os_state_var(io,sr_public_at);
+ os_state_var(io,sr_public_crc);os_state_var(io,sr_public_content);os_state_var(io,sr_public_frames);
+ os_state_var(io,sr_public_expected_state);os_state_var(io,sr_public_error);os_state_var(io,sr_next_input);
+ os_state_block(io,sr_public_bytes,SR_PUBLIC_ROOM);
+ const size_t room=(size_t)SR_DOS_CAPACITY*SR_DOS_FRAME;
+ os_state_block(io,sr_record_storage,room);
+ os_state_var(io,sr_storage_slots);os_state_var(io,sr_record_header);os_state_var(io,sr_record_usable);
+ os_state_place(io,&sr_ranked_cursor.records,sr_record_storage,room);
+ os_state_var(io,sr_ranked_cursor.count);os_state_var(io,sr_ranked_cursor.index);os_state_var(io,sr_ranked_cursor.sample);
+ os_state_place(io,&sr_recording.records,sr_record_storage,room);
+ os_state_var(io,sr_recording.limit);os_state_var(io,sr_recording.count);os_state_var(io,sr_recording.active);
 }

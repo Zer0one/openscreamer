@@ -1,4 +1,5 @@
 #include "common/maths.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,6 +58,22 @@ typedef struct {
  int owner;
 } sr_menu_bkk;
 
+/* the picture of the bank's owner, read */
+static int sr_menu_background_load(sr_menu_bkk *bank)
+{
+ const char *name;
+ switch(bank->owner){
+  case 20: name="BKG_5";break;
+  case 4: name="HISCORE";break;
+  case 8: case 12: name="BKG_2";break;
+  case 10: name="BKG_3";break;
+  case 6: case 9: case 11: case SR_MENU_MULTIPLAYER: name="BKG_4";break;
+  default: name="BKG_1";break;
+ }
+ char file[96];
+ snprintf(file,sizeof file,"build/dec/GRAF2/%s%c.BKK",name,g_s==2?'H':'L');
+ return sr_bkk_load(&bank->picture,file);
+}
 static int sr_menu_background(sr_menu_bkk *bank,int page)
 {
  int owner=sr_menu_scene_id(page);
@@ -67,20 +84,7 @@ static int sr_menu_background(sr_menu_bkk *bank,int page)
  }
  /* STARTL 0x30610, 0x31ff4 and 0x333dc use the room sky. */
  if(owner==0 || owner==1 || owner==2)return 1;
- if(!bank->picture.pixels){
-  const char *name;
-  switch(owner){
-   case 20: name="BKG_5";break;
-   case 4: name="HISCORE";break;
-   case 8: case 12: name="BKG_2";break;
-   case 10: name="BKG_3";break;
-   case 6: case 9: case 11: case SR_MENU_MULTIPLAYER: name="BKG_4";break;
-   default: name="BKG_1";break;
-  }
-  char file[96];
-  snprintf(file,sizeof file,"build/dec/GRAF2/%s%c.BKK",name,g_s==2?'H':'L');
-  if(!sr_bkk_load(&bank->picture,file))return 0;
- }
+ if(!bank->picture.pixels && !sr_menu_background_load(bank))return 0;
  sr_bkk_draw(&bank->picture);
  return 1;
 }
@@ -143,9 +147,9 @@ static void sr_garage_panel_draw(const sr_garage *garage,const sr_profile *profi
 }
 
 enum { SR_FADE_BLACK,SR_FADE_WHITE,SR_CLEAR_WHITE };
+static os_pixel shaded[FB_MAXW*(FB_MAXH+TALL_ROWS)];     /* the faded picture last made */
 static const os_pixel *sr_faded_menu(int operation,float opacity)
 {
- static os_pixel shaded[FB_MAXW*(FB_MAXH+TALL_ROWS)];
  size_t count=(size_t)FB_W*FB_H;
  int level=sr_menu_fade_level(opacity);
  if(os_renderer()){
@@ -226,7 +230,6 @@ typedef struct {
  sr_ui_state *k;
  int stage;                              /* which piece is next (sr_menu_step) */
  int clears,after_clear;                 /* black pictures still to show, and the piece after them */
- const os_pixel *shaded;                 /* the faded picture last shown */
  /* where it stands */
  int page,sel,league,edit;
  int lap_values[4];
@@ -347,9 +350,10 @@ static int sr_menu_cleared(sr_menu_state *m)
 /* the name given: its white page goes to black */
 static int sr_menu_name_fade(sr_menu_state *m)
 {
+ picture_stands();                       /* (the white page is drawn once and darkened picture by picture: it is a state's) */
  float shade=sr_menu_fade_step(&m->name_opacity,m->menu_step,3,1);
  m->stage=SR_MENU_NAME_FADED;
- if(m->shown){m->shaded=sr_faded_menu(SR_FADE_BLACK,shade);show_pixels(m->shaded,FB_H);return SR_MENU_PICTURE;}
+ if(m->shown){show_pixels(sr_faded_menu(SR_FADE_BLACK,shade),FB_H);return SR_MENU_PICTURE;}
  return SR_MENU_GO;
 }
 
@@ -358,7 +362,7 @@ static int sr_menu_name_faded(sr_menu_state *m)
  if(m->shown && os_renderer()){
   size_t bytes=(size_t)FB_W*FB_H*sizeof *fb;
   memcpy(fb,name_front,bytes);
-  memcpy(name_front,m->shaded,bytes);
+  memcpy(name_front,shaded,bytes);
  }
  if(m->menu_audio)snd_render(m->elapsed_ticks*.01f);
  if(m->shown && host_closing())return 0;
@@ -472,7 +476,7 @@ static int sr_menu_draw(sr_menu_state *m)
   if(m->resource_page>=0 && !sr_menu_geometry_list(&m->geometry_banks,sr_banks_for_page(m->resource_page)->exit_release,0))return 1;
   if(!sr_menu_geometry_list(&m->geometry_banks,next->enter_release,0) ||
      !sr_menu_geometry_list(&m->geometry_banks,next->acquire,1))return 1;
-  sr_active_palette=NULL;
+  memset(sr_active_palette,0,sizeof sr_active_palette);
   m->resource_page=owner;
  }
  if(!sr_menu_background(&m->background,m->page))os_pixels_fill(fb,os_pixel565(0x1082),(size_t)FB_W*FB_H);
@@ -704,7 +708,7 @@ static int sr_menu_draw(sr_menu_state *m)
  if(m->name_commit){
   float shade=sr_menu_fade_step(&m->name_opacity,m->menu_step,2,0);
   m->stage=SR_MENU_WHITE;
-  if(m->shown){m->shaded=sr_faded_menu(SR_FADE_WHITE,shade);show_pixels(m->shaded,FB_H);return SR_MENU_PICTURE;}
+  if(m->shown){show_pixels(sr_faded_menu(SR_FADE_WHITE,shade),FB_H);return SR_MENU_PICTURE;}
   return SR_MENU_GO;
  }
  m->stage=SR_MENU_KEYS;
@@ -726,7 +730,7 @@ static int sr_menu_left(sr_menu_state *m)
 static int sr_menu_white(sr_menu_state *m)
 {
  if(m->shown && os_renderer() && m->name_opacity>=1.f)
-  memcpy(name_front,m->shaded,(size_t)FB_W*FB_H*sizeof *fb);
+  memcpy(name_front,shaded,(size_t)FB_W*FB_H*sizeof *fb);
  if(m->name_opacity>=1.f){
   if(m->shown && os_renderer())
    memcpy(fb,sr_faded_menu(SR_CLEAR_WHITE,1.f),(size_t)FB_W*FB_H*sizeof *fb);
@@ -1019,6 +1023,51 @@ static os_step_next sr_menu_step(void *state,int *code)
  }
 }
 
+/*
+ * THE MENU'S STATE (engine/state.h).
+ *
+ * Ahead of the lists that the reading of a room or of a library sets (the lens, the palette, the
+ * materials' clocks): what the menu has read of the game's files -- the room, the banks of
+ * models with their material libraries, the page's picture -- each by what it is, and read
+ * again where the state has other things than are in hand (sr_menu_things_state_list).
+ *
+ * After them the menu's record whole.  It names four things outside itself: the kept record and
+ * the tests' script, which the beginning gives, the page's picture, which the list above has
+ * read, and the choices being made, which are in the kept record or in this one.
+ */
+static sr_menu_state *sr_menu_now;         /* (the record is the flow's; this is for the lists) */
+void sr_menu_things_state_list(os_state *io)
+{
+ sr_menu_state *m=sr_menu_now;
+ unsigned none=0;
+ int32_t there=m!=NULL;
+ os_state_number(io,&there);
+ if(os_state_reading(io) && there!=(m!=NULL)){os_state_cannot(io,"The state is of another part of the game than the one begun for it.");return;}
+ sr_menu_room_things_state(io);
+ sr_menu_banks_state(io,m?&m->geometry_banks:&none);
+ int32_t owner=m?m->background.owner:-1,picture=m && m->background.picture.pixels;
+ os_state_number(io,&owner);os_state_number(io,&picture);
+ if(os_state_reading(io) && m && (owner!=m->background.owner || picture!=(m->background.picture.pixels!=NULL))){
+  free(m->background.picture.pixels);
+  m->background.picture.pixels=NULL;
+  m->background.owner=owner;
+  if(picture && !sr_menu_background_load(&m->background))os_state_cannot(io,"The menu's picture could not be read again.");
+ }
+}
+void sr_menu_state_list(os_state *io)
+{
+ static const size_t outside[]={offsetof(sr_menu_state,k),offsetof(sr_menu_state,script),
+                                offsetof(sr_menu_state,background)+offsetof(sr_menu_bkk,picture)+offsetof(sr_bkk,pixels),
+                                offsetof(sr_menu_state,c)};
+ sr_menu_state *m=sr_menu_now;
+ int32_t choice=!m || !m->c?0:m->c==&m->k->profile.choice?1:m->c==&m->battle_choices[0]?2:m->c==&m->battle_choices[1]?3:4;
+ if(m)os_state_outside(io,m,sizeof *m,outside,sizeof outside/sizeof *outside);
+ else os_state_pass(io,NULL,sizeof *m);
+ os_state_number(io,&choice);
+ if(m && os_state_reading(io))
+  m->c=choice==1?&m->k->profile.choice:choice==2?&m->battle_choices[0]:choice==3?&m->battle_choices[1]:choice==4?&m->previous_choice:NULL;
+}
+
 /* a part of Rally: its menu.  It goes by steps. */
 int sr_menu(void)
 {
@@ -1031,6 +1080,7 @@ int sr_menu(void)
      (getenv("OS_RALLY_MENU_SCRIPT") && !getenv("OS_RALLY_ATTRACT_TRACE"));
  if(!k->startup_seen && !page_fixture)return sr_ui_attract_launch(k)?0:1;
  sr_menu_state *m=calloc(1,sizeof *m);if(!m)return 1;
+ sr_menu_now=m;
  m->k=k;
  m->name_idle=30.f;
  /* The -1 request returns from 0x23670 to the High Scores callback at 0x2fff5. */

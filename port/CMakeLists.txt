@@ -182,9 +182,10 @@ if(OS_LIBRETRO)
   set(OS_INFO -DINFO_IN=${CMAKE_CURRENT_SOURCE_DIR}/src/host/libretro/openscreamer_libretro.info.in
               -DINFO_OUT=${CMAKE_CURRENT_BINARY_DIR}/openscreamer_libretro.info)
   # `ctest` here: the save states' proof on the player's own games (tools/state_check.py --short):
-  # states made across a round of Screamer, each loaded in another process, which must go on as
-  # the run that made it; a variable that is state and in no module's list is named.  Skipped
-  # where the games are not found ($OPENSCREAMER_GAMES, build/games).
+  # states made across a round of Screamer and across a race and the menu of Screamer 2 and of
+  # Screamer Rally, each loaded in another process, which must go on as the run that made it; a
+  # variable that is state and in no module's list is named.  Skipped where the games are not
+  # found ($OPENSCREAMER_GAMES, build/games).
   enable_testing()
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_FOUND)

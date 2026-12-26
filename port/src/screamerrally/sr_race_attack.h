@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "engine/content_profile.h"
+#include "engine/state.h"
 #include "common/scene.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_sim.h"
@@ -15,6 +16,11 @@ extern struct sr_attack {
  float best_time;scene_object *vehicle,*shadow;car_pose pose;
 } sr_attack;
 
+/* a ghost of the port's own: at most this many frames of 24 bytes */
+enum { SR_ATTACK_FRAMES=100000, SR_ATTACK_ROOM=SR_ATTACK_FRAMES*24 };
+
+void sr_attack_found(void);
+void sr_attack_state_list(os_state *io);
 void sr_attack_prefer_native(void);
 void sr_attack_select(sr_choice *choice);
 int sr_attack_plan(int track,const os_rally_paths*paths);

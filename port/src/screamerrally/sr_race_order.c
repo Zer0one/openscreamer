@@ -3,10 +3,12 @@
  * menu's state, or the one the options make for a race without the menu.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/state.h"
 #include "host/port.h"
 #include "screamerrally/sr_race_order.h"
 #include "screamerrally/sr_save_host.h"
@@ -63,4 +65,11 @@ void sr_race_order_end(void)
 {
     sr_ui_state *k = os_slot(12);
     if (k) k->order.from_menu = k->order.replay = 0;
+}
+
+/* THE ORDER'S STATE (engine/state.h): the part's own copy of the order it runs by. */
+void sr_race_order_state_list(os_state *io)
+{
+    os_state_var(io, g_order);
+    os_state_var(io, g_order_taken);
 }

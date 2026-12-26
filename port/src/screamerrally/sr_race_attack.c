@@ -5,7 +5,10 @@
 #include <unistd.h>
 
 #include "engine/content_profile.h"
+#include "engine/flow.h"
 #include "host/port.h"
+#include "common/draw.h"
+#include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_attack.h"
 #include "screamerrally/sr_race_host.h"
@@ -116,6 +119,20 @@ int sr_attack_plan(int track,const os_rally_paths*paths)
 {
  memset(&sr_attack,0,sizeof sr_attack);sr_attack.place=1;
  if(!sr_ui || !sr_ui->order.from_menu || sr_ui->order.choice.mode!=SR_TIME_ATTACK)return 1;
+ if(os_flow_loading()){
+  /* A state's race begun again: which ghost drives, if one does, and on which side the player
+   * starts are as that race found them (sr_ui->ghost_found, race_side: kept with what the race
+   * was begun with).  The ghost's controls come with the state. */
+  if(sr_ui->order.replay || !sr_ui->ghost_found)return 1;
+  sr_attack.info=sr_ui->ghost_info;
+  if(sr_ui->ghost_found==2){
+   sr_attack.private_inputs=sr_attack.inputs=calloc(1,SR_ATTACK_ROOM);
+   if(!sr_attack.inputs)return 0;
+  }else sr_attack.inputs=sr_record_storage;
+  sr_attack.active=1;
+  return 1;
+ }
+ sr_ui->ghost_found=0;
  /* 0x2c2b1 reserves both slots even without a saved lap. The fresh
   * driver is entrant zero, whose reversed grid slot is one. Replays
   * carry the side on which their input was actually recorded. */
@@ -147,7 +164,9 @@ int sr_attack_plan(int track,const os_rally_paths*paths)
  uint32_t content=sr_ui_content_crc(paths,track);
  if(!sr_ui_replay_read(name,&info,&state) || info.choice.mode!=SR_TIME_ATTACK || info.choice.track!=track || info.content_crc!=content){sr_attack.preserve_existing=1;printf("Rally ghost: incompatible file preserved\n");return 1;}
  if(info.choice.condition!=sr_ui->order.choice.condition || info.choice.laps!=sr_ui->order.choice.laps)return 1;
- unsigned char*inputs=malloc((size_t)info.frames*24);if(!inputs)return 0;FILE*f=fopen(name,"rb");int ok=f && !fseek(f,80,SEEK_SET) && fread(inputs,24,info.frames,f)==info.frames;if(f)fclose(f);if(!ok){free(inputs);return 0;}
+ if(info.frames>SR_ATTACK_FRAMES){sr_attack.preserve_existing=1;printf("Rally ghost: incompatible file preserved\n");return 1;}
+ /* (the room is always the same: a state holds it, engine/state.h) */
+ unsigned char*inputs=calloc(1,SR_ATTACK_ROOM);if(!inputs)return 0;FILE*f=fopen(name,"rb");int ok=f && !fseek(f,80,SEEK_SET) && fread(inputs,24,info.frames,f)==info.frames;if(f)fclose(f);if(!ok){free(inputs);return 0;}
  sr_attack.private_inputs=sr_attack.inputs=inputs;sr_attack.info=info;sr_attack.expected_state=state;sr_attack.content=content;sr_attack.active=1;sr_ui->race_side=1-info.start_side;
  sr_ui->private_ghost=1;
  printf("Rally ghost: loaded track=%d frames=%u side=%d player_side=%d\n",track,info.frames,info.start_side,sr_ui->race_side);return 1;
@@ -262,4 +281,37 @@ void sr_attack_result(void)
    sr_ui->places[0]=won?1:2;sr_ui->places[1]=won?2:1;sr_ui->times[1]=sr_attack.best_time;
   }
  }
+}
+
+/* what the race in hand found of a ghost, kept for a state's race that is begun again
+ * (sr_attack_plan): said when the race is ready, the ghost proved or put aside */
+void sr_attack_found(void)
+{
+ if(!sr_ui)return;
+ sr_ui->ghost_found=sr_attack.active?(sr_ui->private_ghost?2:1):0;
+ sr_ui->ghost_info=sr_attack.info;
+}
+
+/* THE TIME ATTACK'S STATE (engine/state.h): the ghost's race, where it stands against the
+ * player's, and the controls of a ghost of the port's own (one of the game's is in the room of
+ * the game's records, sr_save_host.c).  Which room the controls are in, the ghost's object and
+ * its shadow are the beginning's to give. */
+void sr_attack_state_list(os_state *io)
+{
+ static const size_t outside[]={
+  offsetof(struct sr_attack,session)+offsetof(sr_session,path)+offsetof(sr_path,bytes),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,path)+sizeof(sr_path)+offsetof(sr_path,bytes),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,metrics),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,metrics)+sizeof(void*),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,attack_peer),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,track_observer),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,track_observer_user),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,ai_observer),
+  offsetof(struct sr_attack,session)+offsetof(sr_session,ai_observer_user),
+  offsetof(struct sr_attack,inputs),offsetof(struct sr_attack,private_inputs),
+  offsetof(struct sr_attack,vehicle),offsetof(struct sr_attack,shadow),
+  offsetof(struct sr_attack,pose)+offsetof(car_pose,wheel_anchor)};
+ os_state_outside(io,&sr_attack,sizeof sr_attack,outside,sizeof outside/sizeof *outside);
+ sr_session_peer_state(io,&sr_attack.session);
+ os_state_block(io,sr_attack.private_inputs,SR_ATTACK_ROOM);
 }

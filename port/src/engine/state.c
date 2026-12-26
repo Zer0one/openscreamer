@@ -94,6 +94,19 @@ void os_state_self(os_state *io, void *record, size_t size, const size_t *at, si
     }
 }
 
+void os_state_outside(os_state *io, void *record, size_t size, const size_t *at, size_t count)
+{
+    unsigned char *to = io->at;
+    void *held[16];
+    if (count > 16) { os_state_cannot(io, "A record of the game names more things than a state's list allows."); count = 16; }
+    if (io->mode == READ) for (size_t i = 0; i < count; i++) memcpy(&held[i], (unsigned char *)record + at[i], sizeof held[i]);
+    os_state_bytes(io, record, size);
+    for (size_t i = 0; i < count; i++) {
+        if (io->mode == WRITE) memset(to + at[i], 0, sizeof (void *));
+        else if (io->mode == READ) memcpy((unsigned char *)record + at[i], &held[i], sizeof held[i]);
+    }
+}
+
 void os_state_block(os_state *io, void *block, size_t bytes)
 {
     if (block) os_state_bytes(io, block, bytes);

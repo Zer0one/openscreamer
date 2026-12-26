@@ -10,7 +10,7 @@
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu or the race in hand
  *   sound   the mixer's frames (common/sound.c), which is where Rally's voices and CD music are
- *   save    not yet (stage A6)
+ *   save    the flow's, with Rally's lists: in the menu, in a race, in a race seen again
  *   stop    the flow's: sound closed, the pictures on the graphics card let go, the program's
  *           memory and variables put back.  So nothing here asks to be called at the program's
  *           end (atexit), and nothing here ends the program.
@@ -33,17 +33,32 @@
 #include "engine/engine.h"
 #include "engine/flow.h"
 #include "engine/render_format.h"
+#include "engine/state.h"
+#include "host/clock.h"
+#include "host/controls.h"
+#include "host/frame.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "common/draw.h"
+#include "common/materials.h"
 #include "common/picture.h"
 #include "common/raster.h"
+#include "common/rumble.h"
 #include "common/sound.h"
+#include "common/track.h"
+#include "common/view.h"
+#include "screamerrally/sr_draw_effects.h"
 #include "screamerrally/sr_engine.h"
+#include "screamerrally/sr_hud.h"
 #include "screamerrally/sr_menu.h"
+#include "screamerrally/sr_menu_scene_host.h"
 #include "screamerrally/sr_race.h"
+#include "screamerrally/sr_race_attack.h"
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_race_order.h"
+#include "screamerrally/sr_save_host.h"
+#include "screamerrally/sr_sound.h"
 
 /* a part: the DOS program's two memory switches are taken and dropped, then what every part
    begins with, then Rally's own */
@@ -56,10 +71,59 @@ static int part(int argc, char **argv)
     return sr_part(argc, argv);
 }
 
+/*
+ * THE STATE (engine/state.h, docs/ENGINE_ARCHITECTURE.md 3.9): the flow's own piece, what Rally
+ * keeps between its parts, the clock, the host's count, and then every module's list.  A part
+ * is begun with its arguments, the marks below and the kept record.
+ */
+static const os_state_piece state_inputs[] = { { "sr kept", sr_kept_state_list }, { "settings", settings_state_list }, { NULL, NULL } };
+static const os_state_piece state_pieces[] = {
+    OS_FLOW_PIECE,
+    { "sr kept", sr_kept_state_list },
+    { "clock", host_clock_state_list },
+    { "host", host_state_list },
+    { "controls", controls_rules_state_list },
+    { "settings", settings_state_list },
+    { "sr menu things", sr_menu_things_state_list },
+    { "frame", frame_state_list },
+    { "picture", picture_state_list },
+    { "view", view_state_list },
+    { "materials", materials_state_list },
+    { "track", track_state_list },
+    { "rumble", rumble_state_list },
+    { "sound", snd_state_list },
+    { "cd", snd_cd_state_list },
+    { "sr order", sr_race_order_state_list },
+    { "objects", draw_state_list },
+    { "sr race part", sr_race_state_list },
+    { "sr race", sr_race_host_state_list },
+    { "sr time attack", sr_attack_state_list },
+    { "sr records", sr_save_state_list },
+    { "sr sounds", sr_sound_state_list },
+    { "sr other cars", sr_effects_state_list },
+    { "sr race screen", sr_hud_state_list },
+    { "sr menu screen", sr_menu_scene_state_list },
+    { "sr menu", sr_menu_state_list },
+    { NULL, NULL }
+};
+/* the options the parts themselves set for each other (the rest of the table is the host's) */
+static const char *const state_marks[] = { "OS_COND", "OS_RALLY_LAPS", "OS_CAR", "OS_GAME_CHOSEN", "OS_FPS", NULL };
+
+/* the picture's size (1: 320 x 200, 2: 640 x 400) and its colours (256, or 65 thousand) */
+static uint32_t state_edition(void) { return (uint32_t)g_s | (os_highcolor() ? 0x100u : 0u); }
+
+static const os_flow_states states = { state_pieces, state_inputs, state_marks, state_edition };
+
 static os_instance *start(const os_start *how)
 {
-    return (os_instance *)os_flow_start(part, 1u << OS_GAME_RALLY, how);
+    os_flow *flow = os_flow_start(part, 1u << OS_GAME_RALLY, how);
+    if (flow) os_flow_states_set(flow, &states);
+    return (os_instance *)flow;
 }
+
+static size_t save_size(os_instance *game) { return os_flow_save_size((os_flow *)game); }
+static int save(os_instance *game, void *block, size_t size) { return os_flow_save((os_flow *)game, block, size); }
+static int load(os_instance *game, const void *block, size_t size) { return os_flow_load((os_flow *)game, block, size); }
 
 static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
 {
@@ -100,7 +164,7 @@ const os_engine sr_engine = {
     OS_GAME_RALLY, "Screamer Rally",
     &content,
     start, frame, sound,
-    NULL, NULL, NULL,
+    save_size, save, load,
     stop
 };
 

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "engine/content_profile.h"
+#include "engine/state.h"
 #include "engine/player_input.h"
 #include "common/sound.h"
 #include "screamerrally/sr_hud_champ_result.h"
@@ -32,6 +33,10 @@ typedef struct {
  sr_champ_standings champ_table;
  int champ_saved,score_group,score_rank,score_ready,score_replay,replay_from_score;
  int race_side,roster_fifth,name_needed;int loaded,profile_error,result,reported,league,champ_status,continuing;
+ /* which ghost the time attack in hand found in the player's files (0 none, 1 one of the game's
+  * records, 2 one of the port's own) and what its file said of it: a state's race that is
+  * begun again takes them from here, not from the files as they are by then (sr_race_attack.c) */
+ int ghost_found;sr_replay_info ghost_info;
  int ghost_present;int places[SR_ENTRANTS];float times[SR_ENTRANTS],best_lap;unsigned frames;
  int variant_set,renderer,highcolor;
  int startup_seen,attract,name_player_after_demo;
@@ -43,7 +48,7 @@ typedef struct {
 } sr_ui_state;
 
 extern sr_ui_state*sr_ui;
-extern FILE*sr_public_record,*sr_public_replay;
+extern int sr_public_record,sr_public_replay;   /* 1: the race in hand is being kept / is one seen again (sr_save_host.c) */
 extern uint32_t sr_public_crc,sr_public_content,sr_public_frames,sr_public_expected_state;
 extern sr_dos_cursor sr_ranked_cursor;
 extern sr_dos_recording sr_recording;
@@ -52,6 +57,10 @@ extern unsigned sr_storage_slots;
 extern int sr_record_usable;
 
 sr_ui_state*sr_ui_state_get(void);
+void sr_ui_replay_close(void);              /* a race's controls in the port's own form let go */
+/* the state (engine/state.h): the kept record; a race's controls as they are kept */
+void sr_kept_state_list(os_state *io);
+void sr_save_state_list(os_state *io);
 /* the menu orders a race: this choice, to drive or (replay) to see again; in force from now on (sr_race_order.h) */
 void sr_race_order_give(sr_ui_state*k,const sr_choice*choice,int replay);
 int sr_ui_save(void);

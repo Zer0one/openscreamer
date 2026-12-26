@@ -62,6 +62,10 @@ void os_state_number(os_state *io, int32_t *n);
  *                    picture): kept as its distance from the block's start
  *   os_state_self    a record that names places inside itself (a chip's model): its bytes,
  *                    with the addresses found at the distances at[0 .. count-1] kept as distances
+ *   os_state_outside a record that names things outside itself which the part's beginning
+ *                    gives it (a table read from a file, a routine): its bytes, with zeros
+ *                    where the addresses at the distances at[0 .. count-1] stand; on reading
+ *                    those places keep what they hold
  *   os_state_block   the bytes a variable points at, `bytes` of them always (zeros while it
  *                    points at nothing)
  *   os_state_text    a text in its array, without what lies after its end
@@ -78,6 +82,7 @@ void os_state_number(os_state *io, int32_t *n);
 void os_state_row(os_state *io, void *pointer, const void *table, size_t each, size_t rows);
 void os_state_place(os_state *io, void *pointer, const void *base, size_t size);
 void os_state_self(os_state *io, void *record, size_t size, const size_t *at, size_t count);
+void os_state_outside(os_state *io, void *record, size_t size, const size_t *at, size_t count);
 void os_state_block(os_state *io, void *block, size_t bytes);
 void os_state_planes(os_state *io, void *block, size_t count, size_t wide);
 void os_state_text(os_state *io, char *text, size_t size);

@@ -118,3 +118,15 @@ drawn   s_uv
 drawn   s_coll
 drawn   mesh_fill.face_at
 drawn   cd_decode.raw           # the CD's song as its file gives it, before it is two sides
+
+# Screamer Rally
+host    sr_ui                           # the kept record of choices: where it is in this run
+cache   sr_easing_coefficients.rows     # a table of powers a row, made when first asked for: by the row's own mark
+cache   sr_easing_coefficients.ready
+cache   sr_render_mirror.trim           # the mirror's frame, read when the mirror is first shown in a part: by its own mark
+cache   sr_render_mirror.art
+drawn   sr_render_mirror.scratch        # the mirror's picture before it is put into the race's
+drawn   shaded                          # the menu's page as it fades: made and shown in one turn (the 3Dfx pages, which have no states, read it back)
+drawn   name_front                      # ... and the 3Dfx card's other page
+drawn   sr_faded_menu.pixels
+cache   g_rally_menu_bank_revision      # counts the menu's libraries let go: a mark that only grows, and grows when a state has them read again

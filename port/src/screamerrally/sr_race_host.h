@@ -48,4 +48,9 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
 int sr_host_report(void);
 void sr_host_close(void);
 
+/* the state (engine/state.h) */
+struct os_state;
+void sr_race_host_state_list(struct os_state *io);
+void sr_session_peer_state(struct os_state *io,sr_session *s);
+
 #endif
