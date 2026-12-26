@@ -57,10 +57,10 @@ def check(ed,fn):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as work:
         lib=Path(work)/'scene.dylib'
-        source='''#include "screamerrally/sr_draw_order.h"
+        source='''#include "common/draw_order.h"
         int test(const int *v,int r,int f,int scale,int m,int cy,int bottom){
-            const sr_rotation identity={{{16384,0,0},{0,16384,0},{0,0,16384}}};
-            return sr_sphere_in_view(v,&identity,r,f,scale,m,cy,bottom);
+            const draw_rotation identity={{{16384,0,0},{0,16384,0},{0,0,16384}}};
+            return sphere_in_view(v,&identity,r,f,scale,m,cy,bottom);
         }'''
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src','-x','c','-','-o',lib],text=True,input=source,check=True)
         fn=ctypes.CDLL(str(lib)).test

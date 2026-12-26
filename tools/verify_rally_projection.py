@@ -16,19 +16,19 @@ from verify_rally_car import Original
 
 IMAGE_SHA256 = 'a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154'
 WRAPPER = """
-#include "screamerrally/sr_draw_projection.h"
+#include "common/draw_projection.h"
 static int mirror;
 void rear(int selected){mirror=selected;}
 void project(float x, float y, float z, float *screen) {
-    sr_glide_project_logical(x,y,z,0,mirror,mirror?45:260,screen);
-    sr_glide_viewport(screen,mirror,640,480);
+    glide_project_logical(x,y,z,0,mirror,mirror?45:260,screen);
+    glide_viewport(screen,mirror,640,480);
 }
 void cross_edge(const float *a, const float *b, float *screen) {
     int64_t za = llrintf(a[2]), zb = llrintf(b[2]);
-    float x = (float)sr_near_coordinate(a[0], b[0], za, zb);
-    float y = (float)sr_near_coordinate(a[1], b[1], za, zb);
-    sr_glide_project_logical(x,y,0,1,mirror,mirror?45:260,screen);
-    sr_glide_viewport(screen,mirror,640,480);
+    float x = (float)near_coordinate(a[0], b[0], za, zb);
+    float y = (float)near_coordinate(a[1], b[1], za, zb);
+    glide_project_logical(x,y,0,1,mirror,mirror?45:260,screen);
+    glide_viewport(screen,mirror,640,480);
 }
 """
 

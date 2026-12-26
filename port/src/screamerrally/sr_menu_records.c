@@ -44,7 +44,7 @@ unsigned sr_records_event(sr_record_page *p,int event,int stadium,const sr_choic
     if(p->filter[1]==2)p->filter[2]=1;
     return 0;
 }
-static int sr_menu_line(int y){return g_rally_glide_hud?sr_glide_hud_y(y*g_s):y*g_s;}
+static int sr_menu_line(int y){return g_rally_glide_hud?glide_hud_y(y*g_s):y*g_s;}
 void sr_records_draw(const sr_record_page *p,const sr_choice_disk *scores,unsigned ticks)
 {
     int circuit=sr_track_order[p->filter[3]];

@@ -623,7 +623,7 @@ static int sr_menu_draw(sr_menu_state *m)
    float decay=ease[m->page==8?80:90];
    m->sprite_x[i]=(float)((m->sprite_x[i]-(double)x)*decay+x);
    m->sprite_y[i]=(float)((m->sprite_y[i]-(double)y)*decay+y);
-   if(m->page==8)g_clip[2]=glide_selector?sr_glide_hud_y(29*g_s):29*SY;
+   if(m->page==8)g_clip[2]=glide_selector?glide_hud_y(29*g_s):29*SY;
    hud_sprite_px((int)(m->sprite_x[i]*g_s),(int)(m->sprite_y[i]*g_s),m->page==10?53+i:i>=m->n?78:(i==m->sel && (m->circuit_ticks&32)?64:71)+i);
   }
   g_clip[2]=0;

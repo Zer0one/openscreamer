@@ -118,7 +118,7 @@ static void sr_pause_bar(int x,int y0,int y1,int part)
     x*=g_s;
     if(g_rally_glide_hud){
         /* A Glide line leaves its last point out and lands one column to the left. */
-        low=sr_glide_hud_y(low);high=sr_glide_hud_y(y1*g_s);x--;
+        low=glide_hud_y(low);high=glide_hud_y(y1*g_s);x--;
     }
     for(int y=low;y<high;y++)fb[y*FB_W+x]=colour;
 }

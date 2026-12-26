@@ -16,7 +16,7 @@
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/view.h"
-#include "screamerrally/sr_draw_backdrop.h"
+#include "common/draw_backdrop.h"
 
 int      g_ground_colour = -1;   /* TRACK_DATA `color`: the palette index the game
                                            fills the screen below the backdrop with (0x1337d) */
@@ -91,14 +91,14 @@ void sky_paint(const float yaw, const float pitch, const float roll,
         if (os_renderer() && g_3dfx_rows && !g_mirror_pass && s->highcolor) {
             /* its 400 logical rows are 480 on the screen */
             const int rows = (int)((float)g_vh / video_y_scale() + 0.5f);
-            g_rally_backdrop_view = sr_glide_backdrop_view(heading, angle, (int)(rows * EYE_LINE), rows, 0, 1);
+            g_rally_backdrop_view = glide_backdrop_view(heading, angle, (int)(rows * EYE_LINE), rows, 0, 1);
             g_rally_backdrop_pixels = s->pix;
             g_rally_backdrop_pending = 1;
             os_pixels_fill(fb, os_pixel565(0), (size_t)FB_W * FB_H);
             return;
         }
         const os_pixel ground = g_ground_colour >= 0 ? (os_pixel)g_ground_colour : pal_near(COL_GROUND);
-        sr_software_backdrop(fb, FB_W, g_vh, (int)g_cy, s->pix, s->highcolor, heading, angle, ground);
+        software_backdrop(fb, FB_W, g_vh, (int)g_cy, s->pix, s->highcolor, heading, angle, ground);
         return;
     }
     if(g_rally_race_projection==RALLY_PROJECT_GLIDE && (!s->pix || (s->w==512 && s->h==256 && s->highcolor))){
@@ -106,7 +106,7 @@ void sky_paint(const float yaw, const float pitch, const float roll,
         int angle=(int)lrintf(pitch*(1024.f/(float)M_PI));
         int rows=g_mirror_pass?70:g_rally_backdrop_rows;
         int centre=g_mirror_pass?45:g_rally_projection_centre;
-        g_rally_backdrop_view=sr_glide_backdrop_view(heading,angle,centre,rows,g_mirror_pass,s->pix!=NULL);
+        g_rally_backdrop_view=glide_backdrop_view(heading,angle,centre,rows,g_mirror_pass,s->pix!=NULL);
         g_rally_backdrop_pixels=s->pix;
         g_rally_backdrop_pending=1;
         os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);
@@ -126,7 +126,7 @@ void sky_paint(const float yaw, const float pitch, const float roll,
          * The BCK service uses the limit itself. Its final ground fill also
          * covers that scanline before the split-screen divider is drawn. */
         const int rows=g_vh<g_rally_backdrop_rows?g_vh:g_rally_backdrop_rows;
-        sr_software_backdrop(fb,FB_W,rows,(int)g_cy,s->pix,s->highcolor,heading,angle,ground);
+        software_backdrop(fb,FB_W,rows,(int)g_cy,s->pix,s->highcolor,heading,angle,ground);
         os_pixels_fill(fb+(size_t)rows*FB_W,ground,(size_t)(g_vh-rows)*FB_W);
         return;
     }

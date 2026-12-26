@@ -39,8 +39,8 @@ def instrument(build,root):
     tree=SourceTree(root)
     marker='static int32_t *rally_vis_table;'
     tree.replace(marker,marker+'\nunsigned vis_decisions[3];')
-    marker='    return sr_visibility_decision(rally_vis_table,radius,point)==0;'
-    tree.replace(marker,'''    int result=sr_visibility_decision(rally_vis_table,radius,point);
+    marker='    return visibility_decision(rally_vis_table,radius,point)==0;'
+    tree.replace(marker,'''    int result=visibility_decision(rally_vis_table,radius,point);
     vis_decisions[result+1]++;
     return result==0;''')
     marker='    const uint32_t *const pal = show_palette();'

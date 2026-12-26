@@ -18,8 +18,7 @@
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_hud_cockpit.h"
 #include "screamer2/s2_sim.h"
-#include "screamerrally/sr_hud.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/instruments.h"
 
 /*
  * THE DASHBOARD of the second view from the car, view 6 (0x46b76 -> 0x46589(speed, revs,
@@ -49,11 +48,11 @@ static void s2_dash_needle(int which, const int32_t *r, float part)
         const float b = a + 1.5707964f, c = b - 3.1415927f;
         const os_pixel col = os_highcolor() ? os_pixel565(12) : 12;
         if (g_rally_glide_hud) {                         /* (Glide's lines, their ends on the 480 rows) */
-            const int points[4][2] = { { cx, sr_glide_hud_y(cy) },
-                { (int)(cosf(b) + (float)cx), sr_glide_hud_y((int)((float)cy - sinf(b))) },
-                { (int)(cosf(c) + (float)cx), sr_glide_hud_y((int)((float)cy - sinf(c))) },
-                { tx, sr_glide_hud_y(ty) } };
-            sr_glide_dial(which, points, &col);
+            const int points[4][2] = { { cx, glide_hud_y(cy) },
+                { (int)(cosf(b) + (float)cx), glide_hud_y((int)((float)cy - sinf(b))) },
+                { (int)(cosf(c) + (float)cx), glide_hud_y((int)((float)cy - sinf(c))) },
+                { tx, glide_hud_y(ty) } };
+            glide_dial(which, points, &col);
             return;
         }
         dash_line(cx, cy, tx, ty, col);
@@ -86,7 +85,7 @@ void s2_dash_draw(const s2_hud_state *h)
     if (g_s2_cock_ok && g_rally_glide_hud) {
         /* S2_3DFX's picture is the 400 rows brought to 480 as its sprites are */
         for (int y = 0; y < FB_H; y++) {
-            const int32_t *from = g_s2_cock + sr_glide_sprite_row(y, ART_H, FB_H) * ART_W;
+            const int32_t *from = g_s2_cock + glide_sprite_row(y, ART_H, FB_H) * ART_W;
             os_pixel *to = fb + y * FB_W;
             for (int x = 0; x < ART_W; x++) if (from[x] >= 0) to[x] = (os_pixel)from[x];
         }

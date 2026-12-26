@@ -21,18 +21,18 @@
 #include "common/scene.h"
 #include "common/shadows.h"
 #include "common/view.h"
-#include "screamerrally/sr_draw_clip.h"
-#include "screamerrally/sr_draw_column.h"
-#include "screamerrally/sr_draw_order.h"
-#include "screamerrally/sr_draw_projection.h"
-#include "screamerrally/sr_draw_transform.h"
-#include "screamerrally/sr_draw_visibility.h"
+#include "common/draw_clip.h"
+#include "common/draw_column.h"
+#include "common/draw_order.h"
+#include "common/draw_projection.h"
+#include "common/draw_transform.h"
+#include "common/draw_visibility.h"
 #include "screamerrally/sr_sim_drive.h"
 #include "engine/state.h"
 
 int   g_layer    = 3;      /* 0 / 1 = only that record run, 3 = both, 2 = none */
 
-static void rally_reflection_slide(const scene_object *so,const sr_rotation *view,float *env_u,float *env_v)
+static void rally_reflection_slide(const scene_object *so,const draw_rotation *view,float *env_u,float *env_v)
 {
     rally_reflection_motion *motion=so->rally_reflection;
     const int pos[3]={(int)so->x,(int)so->z,(int)so->y};
@@ -56,14 +56,14 @@ static void rally_reflection_slide(const scene_object *so,const sr_rotation *vie
 /* Clip far first so an inserted near vertex is projected only once. */
 static void rally_project_vertex(float x,float y,float z,int crossing,float out[3])
 {
-    if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE_MIRROR)sr_project_software_mirror(x,y,z,crossing,g_s,os_highcolor(),out);
+    if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE_MIRROR)project_software_mirror(x,y,z,crossing,g_s,os_highcolor(),out);
     else if(g_rally_race_projection==RALLY_PROJECT_SOFTWARE){
-        sr_project_software(x,y,z,crossing,g_s,g_rally_projection_centre,os_highcolor(),out);
+        project_software(x,y,z,crossing,g_s,g_rally_projection_centre,os_highcolor(),out);
         /* Screamer's STARTH doubles the row it has already cut, not the sum (0x8366e) */
         if(os_game()==OS_GAME_SCREAMER && g_s==2 && !crossing)
-            out[1]=(float)(sr_low_row(y,z)*2+g_rally_projection_centre);
+            out[1]=(float)(low_row(y,z)*2+g_rally_projection_centre);
     }
-    else sr_glide_project_logical(x,y,z,crossing,g_mirror_pass,g_mirror_pass?45:g_rally_projection_centre,out);
+    else glide_project_logical(x,y,z,crossing,g_mirror_pass,g_mirror_pass?45:g_rally_projection_centre,out);
 }
 
 static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
@@ -77,7 +77,7 @@ static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
     int centre = mirror ? (glide ? 45 : (int)g_cy) : g_rally_projection_centre;
     int scale = glide ? 2 : g_s;
     int highcolour = glide || os_highcolor();
-    float unit_u = sr_packet_unit(glide,m->su), unit_v = sr_packet_unit(glide,m->sv);
+    float unit_u = packet_unit(glide,m->su), unit_v = packet_unit(glide,m->sv);
     if (far_z > 0) {
         int count = 0;
         for (int i = 0; i < n; ++i) {
@@ -92,10 +92,10 @@ static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
             int64_t x = llrintf(p->x), y = llrintf(p->y);
             far_crossing[count] = 1;
             far_cut[count++] = (vtx){
-                (float)sr_plane_coordinate(x,llrintf(q->x)-x,distance,span),
-                (float)sr_plane_coordinate(y,llrintf(q->y)-y,distance,span),
-                (float)far_z, sr_plane_texel(p->u,q->u,unit_u,distance,span),
-                sr_plane_texel(p->v,q->v,unit_v,distance,span)
+                (float)plane_coordinate(x,llrintf(q->x)-x,distance,span),
+                (float)plane_coordinate(y,llrintf(q->y)-y,distance,span),
+                (float)far_z, plane_texel(p->u,q->u,unit_u,distance,span),
+                plane_texel(p->v,q->v,unit_v,distance,span)
             };
         }
         n = count;
@@ -108,7 +108,7 @@ static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
         if (za >= 0) {
             if (far_crossing[i]) {
                 int x = (int)a->x;
-                sr_material_far(m->type,highcolour,glide && mirror ? -x : x,(int)a->y,
+                material_far(m->type,highcolour,glide && mirror ? -x : x,(int)a->y,
                                    far_z,scale,mirror,centre,projected[count]);
             } else rally_project_vertex(a->x,a->y,a->z,0,projected[count]);
             vertices[count++] = *a;
@@ -117,13 +117,13 @@ static void rally_draw_polygon(const vtx *in, int n, const material *m, int id)
         const vtx *inside = za >= 0 ? a : b, *outside = za >= 0 ? b : a;
         int64_t zi = za >= 0 ? za : zb, zo = za >= 0 ? zb : za;
         vtx cut = {
-            (float)sr_near_coordinate(inside->x, outside->x, zi, zo),
-            (float)sr_near_coordinate(inside->y, outside->y, zi, zo), 0,
-            sr_plane_texel(inside->u,outside->u,unit_u,zi,zi-zo),
-            sr_plane_texel(inside->v,outside->v,unit_v,zi,zi-zo)
+            (float)near_coordinate(inside->x, outside->x, zi, zo),
+            (float)near_coordinate(inside->y, outside->y, zi, zo), 0,
+            plane_texel(inside->u,outside->u,unit_u,zi,zi-zo),
+            plane_texel(inside->v,outside->v,unit_v,zi,zi-zo)
         };
         int x=(int)cut.x;
-        if(!sr_material_near(m->type,highcolour,glide && mirror?-x:x,
+        if(!material_near(m->type,highcolour,glide && mirror?-x:x,
                                 (int)cut.y,scale,mirror,centre,projected[count]))return;
         vertices[count++] = cut;
     }
@@ -240,15 +240,15 @@ static size_t soft_next;
 void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id)
 {
     if (any & 3) { draw_poly_view(in, nc, m, id); return; }
-    vtx clipped[SR_CLIP_CAPACITY];
-    float screen[SR_CLIP_CAPACITY][3];
+    vtx clipped[CLIP_CAPACITY];
+    float screen[CLIP_CAPACITY][3];
     fade_for(in,nc);
     if (g_rally_race_projection) {
         int glide = g_rally_race_projection == RALLY_PROJECT_GLIDE;
         int highcolour = glide || os_highcolor();
         int flat = m->type == 128;
-        sr_face_bounds bounds;
-        if (!sr_face_extents_visible(prj,nc,m->type,highcolour,g_s==2,&bounds)) return;
+        face_bounds bounds;
+        if (!face_extents_visible(prj,nc,m->type,highcolour,g_s==2,&bounds)) return;
         /* Screamer drops a face that reaches this far out, and cuts the others along the screen, without
          * their depth (STARTL 0xdb517 and the clippers after it). */
         const int first = os_game() == OS_GAME_SCREAMER;
@@ -263,13 +263,13 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
             (bounds.left==limit && on_right) || bounds.bottom<0 || bounds.top>bottom) return;
         if (bounds.left<0 || bounds.top<0 || bounds.bottom>bottom ||
             bounds.right>limit || (bounds.right==limit && on_right)) {
-            float unit_u = sr_packet_unit(glide,m->su), unit_v = sr_packet_unit(glide,m->sv);
-            sr_screen_vertex points[SR_CLIP_CAPACITY];
+            float unit_u = packet_unit(glide,m->su), unit_v = packet_unit(glide,m->sv);
+            screen_vertex points[CLIP_CAPACITY];
             for (int k = 0; k < nc; k++)
-                points[k] = (sr_screen_vertex){{(int)prj[k][0],(int)prj[k][1]},
+                points[k] = (screen_vertex){{(int)prj[k][0],(int)prj[k][1]},
                     (int16_t)(int)(unit_u ? floorf(in[k].u/unit_u) : 0),
                     (int16_t)(int)(unit_v ? floorf(in[k].v/unit_v) : 0),-rintf(in[k].z)};
-            nc=sr_screen_clip(points,nc,flat?limit:right,bottom,flat,first);
+            nc=screen_clip(points,nc,flat?limit:right,bottom,flat,first);
             if (nc<3) return;
             for (int k = 0; k < nc; k++) {
                 float depth = -rintf(points[k].z);
@@ -282,9 +282,9 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
             in=clipped;
         }
         if (glide ? !g_mirror_pass && id >= 0 && g_obj_painter[id].vehicle : 1)
-            if (sr_face_turned_away(prj,nc,glide)) return;
+            if (face_turned_away(prj,nc,glide)) return;
         if (glide) for (int k = 0; k < nc; k++)
-            sr_glide_viewport(prj[k],g_mirror_pass,FB_W,g_rally_projection_rows);
+            glide_viewport(prj[k],g_mirror_pass,FB_W,g_rally_projection_rows);
     }
     float x0 = prj[0][0], x1 = x0, y0 = prj[0][1], y1 = y0;
     for (int k = 1; k < nc; k++) {
@@ -311,7 +311,7 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
         (os_game() == OS_GAME_RALLY || g_rally_paint_world)) || soft_shadow ||
         /* (lamps, beams and smoke go through the same column writers) */
         ((material_blends(m->type) || (m->type == 128 && os_game() == OS_GAME_SCREAMER)) && g_rally_paint_world)) && !os_renderer() &&
-        nc <= SR_CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
+        nc <= CLIP_CAPACITY && x0 >= -32768 && x1 < 32768 && y0 >= -32768 && y1 < 32768) {
         /* Jobs can be read by the row worker until raster_flush returns. */
         if (soft_next == sizeof soft_faces / sizeof soft_faces[0]) { raster_flush(); soft_next = 0; }
         rally_soft_face *face = &soft_faces[soft_next++];
@@ -319,7 +319,7 @@ void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const materi
         face->min_x = (int)lrintf(x0);
         face->max_x = (int)lrintf(x1);
         for (int k = 0; k < nc; ++k)
-            face->vertex[k] = (sr_column_vertex){(int)lrintf(prj[k][0]),(int)lrintf(prj[k][1]),
+            face->vertex[k] = (column_vertex){(int)lrintf(prj[k][0]),(int)lrintf(prj[k][1]),
                 (int)floorf(in[k].u*8),(int)floorf(in[k].v*8),prj[k][2]};
         /* The writer's edges are rounded to rows; the depth test needs the plane. */
         double widest = 0;
@@ -367,15 +367,15 @@ int rally_load_visibility(void)
     if(rally_vis_table)return 1;
     FILE *f=os_visibility_table_open();
     if(!f)return 1; /* Some installations omit the tabulated 81/128 ramp. */
-    rally_vis_table=malloc(SR_VIS_COUNT*sizeof *rally_vis_table);
+    rally_vis_table=malloc(VIS_COUNT*sizeof *rally_vis_table);
     if(!rally_vis_table){fclose(f);return 0;}
     unsigned char bytes[4];
     int i=0;
-    while(i<SR_VIS_COUNT && fread(bytes,1,4,f)==4){
+    while(i<VIS_COUNT && fread(bytes,1,4,f)==4){
         uint32_t word=(uint32_t)os_read16(bytes)|((uint32_t)os_read16(bytes+2)<<16);
         rally_vis_table[i++]=(int32_t)word;
     }
-    int ok=i==SR_VIS_COUNT && fgetc(f)==EOF && !ferror(f);
+    int ok=i==VIS_COUNT && fgetc(f)==EOF && !ferror(f);
     if(!ok){free(rally_vis_table);rally_vis_table=NULL;}
     fclose(f);
     return ok;
@@ -390,7 +390,7 @@ int rally_reject_near_face(const vtx *in,int count,int radius)
         point[i][1]=(int32_t)lrintf(v->y);
         point[i][2]=-(int32_t)lrintf(v->z);
     }
-    return sr_visibility_decision(rally_vis_table,radius,point)==0;
+    return visibility_decision(rally_vis_table,radius,point)==0;
 }
 
 int rally_turn_index(float quantized)
@@ -399,7 +399,7 @@ int rally_turn_index(float quantized)
 }
 
 static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const scene_object *object,const struct mesh_block *block,int role,
-                                 const sr_rotation *actor,const sr_rotation *view,const int32_t relative[3])
+                                 const draw_rotation *actor,const draw_rotation *view,const int32_t relative[3])
 {
     int angles[3];
     memcpy(angles,block->bind_angles,sizeof angles);
@@ -415,8 +415,8 @@ static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const sce
         angles[2]=rally_turn_index(object->pose->body_roll);
         origin[1]-=(int)object->pose->body_drop;
     }
-    sr_block_eye(actor,relative,origin,angles,eye);
-    sr_body_transform(actor,view,relative,origin,angles,m);
+    eye_of_block(actor,relative,origin,angles,eye);
+    body_transform(actor,view,relative,origin,angles,m);
     for(int k=0;k<3;k++){
         /* The host uses positive camera depth and opposite transverse X. */
         int sign=k==1?1:-1;
@@ -507,11 +507,11 @@ void draw_object(const scene_object *so, int id, int pass,
         }
         if (os_game() == 2 && (os_renderer() || !piece)) {
             /* Screamer 2 sorts its objects as Rally's program does (S2_3DFX 0x83c2b,
-             * sr_draw_order.h): by the distance less the model's own bias, what moves 300
+             * draw_order.h): by the distance less the model's own bias, what moves 300
              * nearer.  The software picture has a depth test instead and asks this order only
              * where smoke meets a car (raster_job). */
             const scene_object *at = so->shadow_owner ? so->shadow_owner : so;
-            g_obj_painter[id].weight = sr_scene_weight(sr_scene_distance((int)at->x - (int)cam->x,
+            g_obj_painter[id].weight = scene_weight(scene_distance((int)at->x - (int)cam->x,
                 (int)at->y - (int)cam->y, (int)at->z - (int)cam->z), at->m ? at->m->rally_scene_bias : 0, !piece);
         }
         if (os_renderer() && os_game() == 2) {
@@ -714,16 +714,16 @@ void draw_object(const scene_object *so, int id, int pass,
     }
     int fixed_actor=authored_vehicle && (os_game()==OS_GAME_RALLY || g_rally_paint_world) &&
                     ((so->pose && !so->mat) || so->rally_menu_angles);
-    sr_rotation actor_axes,view_axes;
+    draw_rotation actor_axes,view_axes;
     int32_t relative[3];
     int fixed_scenery=g_rally_paint_world && piece && ordered_faces && !mm->nframes;
     if(fixed_actor || fixed_scenery || fixed_plain){
         int angles[3]={rally_turn_index(-so->pitch),rally_turn_index(so->yaw),rally_turn_index(so->roll)};
         int camera_angles[3]={rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
         if(so->sprite){angles[0]=-camera_angles[0]&2047;angles[1]=(camera_angles[1]-1024)&2047;angles[2]=(2047-camera_angles[2])&2047;}
-        actor_axes=sr_rotation_make(so->rally_menu_angles?so->rally_menu_angles:angles);
-        sr_rotation camera_axes=sr_rotation_make(camera_angles);
-        view_axes=sr_rotation_inverse(&camera_axes);
+        actor_axes=rotation_make(so->rally_menu_angles?so->rally_menu_angles:angles);
+        draw_rotation camera_axes=rotation_make(camera_angles);
+        view_axes=rotation_inverse(&camera_axes);
         relative[0]=(int)so->x-(int)cam->x;
         relative[1]=(int)so->z-(int)cam->z;
         relative[2]=(int)so->y-(int)cam->y;
@@ -969,7 +969,7 @@ void draw_object(const scene_object *so, int id, int pass,
                         if(part->fixed_transform){
                             int vertex[3]={(int)(l0->x-blk->ox),(int)(l0->y-blk->oy),(int)(l0->z-blk->oz)};
                             int normal[3]={(int)(nr->x*16384),(int)(nr->y*16384),(int)(nr->z*16384)};
-                            facing=sr_face_front(vertex,face_eye,normal);
+                            facing=face_front(vertex,face_eye,normal);
                         }else{
                             facing=(l0->x-q_eye[bi][0])*nr->x+(l0->y-q_eye[bi][1])*nr->y+
                                    (l0->z-q_eye[bi][2])*nr->z>=0;

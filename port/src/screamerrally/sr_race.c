@@ -29,11 +29,10 @@
 #include "common/scene.h"
 #include "common/sound.h"
 #include "common/text.h"
+#include "common/track.h"
 #include "common/view.h"
-#include "screamer/s1_draw.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_hud.h"
-#include "screamer2/s2_race.h"
 #include "screamerrally/sr_draw_effects.h"
 #include "screamerrally/sr_hud.h"
 #include "screamerrally/sr_hud_battle_result.h"
@@ -93,7 +92,7 @@ void sr_bkk_draw(const sr_bkk *asset)
  unsigned w=asset->width,h=asset->height;
  int glide_resize=os_renderer() && FB_H==480 && h==400;
  for(int y=0;y<FB_H;y++){
-  unsigned row=glide_resize?(unsigned)sr_glide_sprite_row(y,h,FB_H):y*h/FB_H;
+  unsigned row=glide_resize?(unsigned)glide_sprite_row(y,h,FB_H):y*h/FB_H;
   for(int x=0;x<FB_W;x++)fb[y*FB_W+x]=colours[asset->pixels[row*w+x*w/FB_W]];
  }
 }
@@ -142,7 +141,7 @@ static int sr_race_loading(int track,int category,int window,const char *capture
     int font=(i&1)?1:2;
     int width=s2_text_wide(lines[i],font,2);
     int x=((320-width/g_s)>>1)*g_s;
-    s2_text(x,glide?sr_glide_hud_y(y[i]*g_s):y[i]*g_s,lines[i],font,1,2);
+    s2_text(x,glide?glide_hud_y(y[i]*g_s):y[i]*g_s,lines[i],font,1,2);
    }
    g_hud_native=native;g_rally_race_text=sr_text;
    g_oy=offset;memcpy(g_clip,clip,sizeof clip);
@@ -161,18 +160,18 @@ static int sr_race_loading(int track,int category,int window,const char *capture
  * between fixed simulation updates for presentation. */
 static float sr_camera_render_angle(float before,float now,float alpha)
 {
- return s2_angle_between(sr_model_angle(before),sr_model_angle(now),alpha);
+ return angle_between(sr_model_angle(before),sr_model_angle(now),alpha);
 }
 static camera sr_scene_camera(const sr_host_camera *chase,float alpha)
 {
     camera out={0};
     const sr_chase_pose *before=&chase->previous,*now=&chase->current;
-    out.x=s2_between(before->position[0],now->position[0],alpha);
-    out.y=s2_between(before->position[2],now->position[2],alpha);
-    out.z=s2_between(before->position[1],now->position[1],alpha);
+    out.x=value_between(before->position[0],now->position[0],alpha);
+    out.y=value_between(before->position[2],now->position[2],alpha);
+    out.z=value_between(before->position[1],now->position[1],alpha);
     out.yaw=sr_camera_render_angle(before->yaw,now->yaw,alpha)-1.57079637f;
-    out.pitch=s2_half_turn(sr_camera_render_angle(before->pitch,now->pitch,alpha));
-    out.roll=-s2_half_turn(sr_camera_render_angle(before->roll,now->roll,alpha));
+    out.pitch=half_turn(sr_camera_render_angle(before->pitch,now->pitch,alpha));
+    out.roll=-half_turn(sr_camera_render_angle(before->roll,now->roll,alpha));
     return out;
 }
 
@@ -220,7 +219,7 @@ static void sr_render_mirror(const camera *rear,const sky *backdrop)
         /* 0xc040b expands the complete 640x400 PKC before encoding the
          * transparency runs in the 640x480 upload. */
         for(int row=0;row<FB_H;row++){
-            int source=sr_glide_sprite_row(row,400,480);
+            int source=glide_sprite_row(row,400,480);
             for(int x=0;x<FB_W;x++){
                 int32_t pixel=trim[source*FB_W+x];
                 if(pixel>=0)fb[row*FB_W+x]=(os_pixel)pixel;
@@ -414,7 +413,7 @@ static int sr_race_ready(sr_race *r)
     g_far_z=g_detail==3?0.f:43808.f;g_drawdist=g_detail==3?DRAWDIST_FAR:DRAWDIST_ORIGINAL;
     int td[11];
     snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dDAT.DTR",r->track,r->track);
-    if(!s2_track_data(file,td)){host_error("Rally viewer: missing TRACK_DATA\n",NULL);return 1;}
+    if(!track_data_read(file,td)){host_error("Rally viewer: missing TRACK_DATA\n",NULL);return 1;}
     g_rally_track_far = r->detail==2 ? -td[0] : -(int)(td[0]*.8);
     if(g_detail!=3)g_far_z=(float)g_rally_track_far;
     g_ground_colour=os_highcolor()?(int)os_pixel565(os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255))):td[4]&255;
@@ -919,7 +918,7 @@ static int sr_race_turn(sr_race *r)
         scene_object *o=&g_car[0];o->x=point.x;o->y=point.y;o->z=point.z;
         o->yaw=point.yaw+(float)M_PI*.5f;
         float z,pitch,roll;
-        if(s1_car_ground(r->vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
+        if(car_ground(r->vehicle,o->x,o->y,o->z,o->yaw,&z,&pitch,&roll)){o->z=z;o->pitch=pitch;o->roll=roll;}
     }
     camera cam=point;
     cam.x-=cosf(point.yaw+r->orbit)*2500.f;cam.y-=sinf(point.yaw+r->orbit)*2500.f;cam.z+=r->eye;

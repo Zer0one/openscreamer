@@ -4,7 +4,7 @@
 
 #include "common/maths.h"
 #include <stdint.h>
-#include "screamerrally/sr_draw_transform.h"
+#include "common/draw_transform.h"
 
 /* STARTL 0x82e88: the grid's cells to look through.  `low` and `high` are the world bounds of what
    moves; the cells are the bounds cut down to the box a cell can carry (`box`: x, z low, x, z high;
@@ -14,7 +14,7 @@ typedef struct { int low[2], high[2], first[2], last[2]; } s1_scan;
 
 static inline s1_scan s1_scan_cells(int x, int z, int yaw, int depth, int width, const int box[4])
 {
-    const int16_t *turn = sr_turn_table[(2047 - yaw) & 2047];
+    const int16_t *turn = turn_table[(2047 - yaw) & 2047];
     const int s = turn[0], c = turn[1], eye[2] = { x, z };
     const int64_t end = -depth, side = width;
     const int a[2] = { (int)((-side * c + end * s) >> 14), (int)((end * c + side * s) >> 14) };

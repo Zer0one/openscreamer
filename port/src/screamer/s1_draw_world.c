@@ -21,8 +21,8 @@
 #include "screamer/s1_draw_world.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_sim_player.h"
-#include "screamerrally/sr_draw_order.h"
-#include "screamerrally/sr_draw_visibility.h"
+#include "common/draw_order.h"
+#include "common/draw_visibility.h"
 #include "engine/state.h"
 
 /* where a thing is and how it is turned, in the engine's own whole numbers: x, height, z; 2048 a turn */
@@ -41,7 +41,7 @@ static camera s1_dos_camera(const camera *cam)
     return out;
 }
 
-typedef struct { sr_rotation view; int at[3], turn[3], far_z; } s1_eye;
+typedef struct { draw_rotation view; int at[3], turn[3], far_z; } s1_eye;
 
 /* the cars' reflections slide with what each moved since it was last drawn (0xc1fc0) */
 static rally_reflection_motion s1_reflection[MAX_CARS];
@@ -90,9 +90,9 @@ typedef struct {
     int eye[3];                         /* the camera's place from the block's middle */
 } s1_block;
 
-static sr_rotation s1_frame_turn(const int16_t f[12])
+static draw_rotation s1_frame_turn(const int16_t f[12])
 {
-    return (sr_rotation){{ { f[0], f[1], f[2] }, { f[3], f[4], f[5] }, { f[6], f[7], f[8] } }};
+    return (draw_rotation){{ { f[0], f[1], f[2] }, { f[3], f[4], f[5] }, { f[6], f[7], f[8] } }};
 }
 
 /* a block with frames, as it was modelled (mesh.c keeps its corners as the last frame placed them) */
@@ -104,7 +104,7 @@ static const struct mesh_part *s1_moving_part(const mesh *m, const struct mesh_b
 
 /* 0x8ad4c, 0x8ae38: one block made ready; 0 where that version has nothing */
 static int s1_block_ready(s1_block *out, const scene_object *so, int bi, int piece,
-                          const s1_eye *eye, const sr_rotation *actor, const sr_rotation *back, const int relative[3])
+                          const s1_eye *eye, const draw_rotation *actor, const draw_rotation *back, const int relative[3])
 {
     const mesh *m = so->m;
     const struct mesh_block *b = &m->block[bi];
@@ -113,16 +113,16 @@ static int s1_block_ready(s1_block *out, const scene_object *so, int bi, int pie
         /* a moving part: the frame has the turn, the place and the way back */
         const int f = m->nframes * (g_anim_clock & 0xffff) >> 16;
         const int16_t *go = part->frame + 12 * f, *home = part->back + 12 * f;
-        const sr_rotation turn = s1_frame_turn(go), undo = s1_frame_turn(home);
+        const draw_rotation turn = s1_frame_turn(go), undo = s1_frame_turn(home);
         const int at[3] = { go[9], go[10], go[11] }, none[3] = { 0, 0, 0 };
-        sr_part_transform(&turn, actor, &eye->view, relative, at, out->matrix);
-        sr_block_eye_by(back, &undo, relative, none, out->eye);
+        part_transform(&turn, actor, &eye->view, relative, at, out->matrix);
+        eye_of_block_by(back, &undo, relative, none, out->eye);
         for (int i = 0; i < 3; i++) out->eye[i] += home[9 + i];
     } else {
         const s1_pose p = s1_block_pose(so, b);
-        const sr_rotation undo = s1_rotation_inverse(p.turn);
-        sr_body_transform(actor, &eye->view, relative, p.at, p.turn, out->matrix);
-        sr_block_eye_by(back, &undo, relative, p.at, out->eye);
+        const draw_rotation undo = s1_rotation_inverse(p.turn);
+        body_transform(actor, &eye->view, relative, p.at, p.turn, out->matrix);
+        eye_of_block_by(back, &undo, relative, p.at, out->eye);
     }
     const int middle[3] = { (int)(b->center.x - b->ox), (int)(b->center.y - b->oy), (int)(b->center.z - b->oz) };
     const int distance = (int)mesh_rally_block_distance(middle, out->matrix);
@@ -140,7 +140,7 @@ static int s1_block_ready(s1_block *out, const scene_object *so, int bi, int pie
 }
 
 /* 0xc1fc0: how far the reflections have slid */
-static void s1_reflection_slide(rally_reflection_motion *motion, const int at[3], const sr_rotation *view, int slide[2])
+static void s1_reflection_slide(rally_reflection_motion *motion, const int at[3], const draw_rotation *view, int slide[2])
 {
     for (int k = 0; k < 2; k++) {
         double moved = 0;
@@ -192,7 +192,7 @@ static void s1_draw_block(const s1_block *b, int id, const int slide[2])
         const vec3 *corner = &corners[m->idx[fi][0]], *nr = &normals[fi];
         const int vertex[3] = { (int)corner->x - origin[0], (int)corner->y - origin[1], (int)corner->z - origin[2] };
         const int normal[3] = { (int)(nr->x * 16384), (int)(nr->y * 16384), (int)(nr->z * 16384) };
-        if (g_cull && sr_face_front(vertex, eye, normal) == b->flipped) continue;
+        if (g_cull && face_front(vertex, eye, normal) == b->flipped) continue;
         vtx in[4];
         float prj[4][3];
         unsigned all = 0x3f, any = 0;
@@ -234,7 +234,7 @@ static void s1_draw_block(const s1_block *b, int id, const int slide[2])
 static void s1_draw_one(const scene_object *so, int id, int piece, const s1_eye *eye)
 {
     const s1_pose p = s1_where(so, piece, eye);
-    const sr_rotation actor = sr_rotation_make(p.turn), back = s1_rotation_inverse(p.turn);
+    const draw_rotation actor = rotation_make(p.turn), back = s1_rotation_inverse(p.turn);
     int relative[3];
     for (int i = 0; i < 3; i++) relative[i] = p.at[i] - eye->at[i];
     g_tex_phase = so->phase < 0 ? g_anim_clock & 0x3fff : so->phase >> 2;
@@ -310,7 +310,7 @@ void s1_draw_world(const camera *cam)
         }
         const int delta[3] = { x - eye.at[0], p.at[1] - eye.at[1], y - eye.at[2] };
         const int64_t units = s1_scene_distance(delta[0], delta[1], delta[2]);
-        if (units >= reach || !sr_sphere_in_view(delta, &eye.view, so->m->rally_scene_radius, far_z, g_s, 0,
+        if (units >= reach || !sphere_in_view(delta, &eye.view, so->m->rally_scene_radius, far_z, g_s, 0,
                                                  g_rally_projection_centre >> 1, bottom >> 1)) continue;
         /* Equal ones as they were put in the list: cell by cell, layer 1 before layer 0; then what
            moves -- props and scenery, each car after its shadow, the smoke. */

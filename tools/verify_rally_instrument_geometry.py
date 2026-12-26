@@ -160,7 +160,7 @@ def main():
         src.write_text('#include "screamerrally/sr_hud_instruments.h"\n'
                        'void time_string(char *s,float t){sr_format_race_time(s,32,t);}\n'
                        'int start_sprite(float t,unsigned m,unsigned f){return sr_start_sprite(t,m,f);}\n'
-                       'void points(int p[4][2],int s,int y,float a){sr_needle_points(p,s,y,a);}\n'
+                       'void points(int p[4][2],int s,int y,float a){needle_points(p,s,y,a);}\n'
                        'int frame(sr_instruments *d,sr_dial_reading *o,int s,int p,int v,int m,float speed,float rpm,int g){return sr_dial_frame(d,o,s,p,v,m,speed,rpm,100,g,.5f); }\n'
                        'void update(sr_instruments *d,float v,float r,float m,float e){sr_instruments_update(d,v,r,m,e);}\n')
         dll=Path(work)/'instrument.dylib'

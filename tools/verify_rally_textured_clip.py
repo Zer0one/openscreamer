@@ -92,7 +92,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)
         source=path/'test.c'
-        source.write_text('#include "screamerrally/sr_draw_projection.h"\nint edge(int t,int h,int x,int y,int s,int m,int c,float *p){return sr_material_near(t,h,x,y,s,m,c,p);}\n')
+        source.write_text('#include "common/draw_projection.h"\nint edge(int t,int h,int x,int y,int s,int m,int c,float *p){return material_near(t,h,x,y,s,m,c,p);}\n')
         lib=path/'test.dylib'
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',source,'-o',lib],check=True)
         draw=ctypes.CDLL(str(lib)).edge

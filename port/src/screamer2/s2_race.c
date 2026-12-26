@@ -344,24 +344,6 @@ static void s2_rumble_step(float dt)
     if (getenv("OS_S2FEELLOG")) printf("feel knock %.0f slip %.3f speed %.1f down %d grass %d\n", (double)f.knock, (double)f.slip, (double)f.speed, f.down, f.grass);   /* a test */
 }
 
-/* the first numbers of TRACK_DATA in MAPnDAT.DTR: the depth, the background's rgb and palette
-   entry, asmoke's rgb, a2smoke's rgb */
-int s2_track_data(const char *file, int v[11])
-{
-    FILE *f = fopen(file, "r");
-    char line[256];
-    int in = 0, n = 0;
-    if (!f) return 0;
-    while (n < 11 && fgets(line, sizeof line, f)) {
-        char *p = line;
-        while (*p == ' ' || *p == '\t') p++;
-        if (!in) { if (!strncmp(p, "TRACK_DATA", 10)) in = 1; continue; }
-        if (*p == '*') continue;
-        while (n < 11 && (p = strchr(p, 'd')) != NULL) { v[n++] = atoi(p + 1); p++; }
-    }
-    fclose(f);
-    return n == 11;
-}
 float g_s2_end_t;            /* seconds since the player's car finished (0x133050) */
 int   g_s2_end_sel;          /* the end's choice, from the left (0x13306c) */
 int   g_s2_track;

@@ -34,7 +34,7 @@ def compile_adapter(out):
     rally_slide = tree.routine('view_direction') + tree.routine('rally_reflection_slide')
     (out/'adapter.c').write_text('''
 #include "common/reflection_uv.h"
-#include "screamerrally/sr_draw_transform.h"
+#include "common/draw_transform.h"
 #include <string.h>
 typedef struct {int last[3];float sum[2],rate;} rally_reflection_motion;
 typedef struct {float x,y,z; rally_reflection_motion *rally_reflection;} scene_object;
@@ -51,21 +51,21 @@ float glide_uv(float direction,int slide,int extent){
     return os_reflection_texel(direction,slide,extent,OS_REFLECTION_S2_GLIDE_MAP)/128;
 }
 void reset(void){memset(&slide,0,sizeof slide);memset(&rally,0,sizeof rally);}
-static sr_rotation camera_axes(float yaw,float pitch,float roll){
+static draw_rotation camera_axes(float yaw,float pitch,float roll){
     float unit=1024.f/(float)M_PI;
     int angles[3]={(int)lrintf(pitch*unit),(int)lrintf((yaw+(float)M_PI*.5f)*unit),(int)lrintf(-roll*unit)};
-    sr_rotation camera=sr_rotation_make(angles);
-    return sr_rotation_inverse(&camera);
+    draw_rotation camera=rotation_make(angles);
+    return rotation_inverse(&camera);
 }
 void rally_camera_coefficients(float yaw,float pitch,float roll,float *result){
-    sr_rotation view=camera_axes(yaw,pitch,roll);
+    draw_rotation view=camera_axes(yaw,pitch,roll);
     for(int i=0;i<3;i++)for(int j=0;j<3;j++)result[3*i+j]=view.axis[i][j]*.000061035f;
 }
 void advance(float x,float y,float z,float yaw,float pitch,float roll,float rate,int is_rally){
     scene_object position={x,y,z,&rally};camera cam={yaw,pitch,roll};
     if(is_rally){
         rally.rate=rate;
-        sr_rotation view=camera_axes(yaw,pitch,roll);
+        draw_rotation view=camera_axes(yaw,pitch,roll);
         rally_reflection_slide(&position,&view,&pose.env_u,&pose.env_scroll);
     }else car_reflection_slide(&slide,&position,&pose,&cam,rate);
 }

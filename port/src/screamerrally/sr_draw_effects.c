@@ -57,12 +57,12 @@ void sr_scene_actor(scene_object *object,const sr_drive *drive,float alpha)
   return;
  }
  const sr_body *body=&drive->body;
- object->x=truncf(s2_between(body->previous_position[0],body->position[0],alpha));
- object->y=truncf(s2_between(body->previous_position[2],body->position[2],alpha));
- object->z=truncf(s2_between(body->previous_position[1],body->position[1],alpha));
- object->yaw=sr_model_angle(s2_angle_between(drive->previous_angle[1],body->angle[1],alpha));
- object->pitch=-sr_model_angle(s2_angle_between(drive->previous_angle[0],body->angle[0],alpha));
- object->roll=sr_model_angle(s2_angle_between(drive->previous_angle[2],body->angle[2],alpha));
+ object->x=truncf(value_between(body->previous_position[0],body->position[0],alpha));
+ object->y=truncf(value_between(body->previous_position[2],body->position[2],alpha));
+ object->z=truncf(value_between(body->previous_position[1],body->position[1],alpha));
+ object->yaw=sr_model_angle(angle_between(drive->previous_angle[1],body->angle[1],alpha));
+ object->pitch=-sr_model_angle(angle_between(drive->previous_angle[0],body->angle[0],alpha));
+ object->roll=sr_model_angle(angle_between(drive->previous_angle[2],body->angle[2],alpha));
 }
 void sr_scene_car_pose(car_pose *p, const sr_drive *d)
 {

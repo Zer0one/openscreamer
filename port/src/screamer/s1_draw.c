@@ -18,7 +18,7 @@
 #include "common/view.h"
 #include "screamer/s1_draw.h"
 #include "screamer2/s2_draw.h"
-#include "screamerrally/sr_draw_order.h"
+#include "common/draw_order.h"
 
 void s1_draw_legacy_scene(const camera *cam)
 {
@@ -42,7 +42,7 @@ void s1_draw_legacy_scene(const camera *cam)
         for (int o = 0; o < g_scene->count; o++) {
             if (seen) {
                 const scene_object *so = &g_scene->obj[o];
-                if (!seen[so->cell & 0xffff] || sr_scene_distance((int)so->x - (int)cam->x, (int)so->y - (int)cam->y,
+                if (!seen[so->cell & 0xffff] || scene_distance((int)so->x - (int)cam->x, (int)so->y - (int)cam->y,
                                                                      (int)so->z - (int)cam->z) >= range) continue;
             }
             if (near_at) {
@@ -63,51 +63,6 @@ void s1_draw_legacy_scene(const camera *cam)
 mesh s1_car_mesh[7];
 int  s1_car_mesh_ok[7];
 
-/*
- * Stand a car on the track: the height and tilt that put its four wheels on
- * the surface, using the port's own surface lookup.  NOT what runs in a
- * race -- that is s1_player_wheels() and the opponents' one-point rule, both
- * the game's.  This only sets the player's car down before the first step
- * (race set-up, BACKSPACE) and is the independent measure OS_TILTCHECK
- * compares the opponents' tilt with.
- *
- * `yaw` is the car's heading (forward = (sin yaw, -cos yaw)); `ref` is roughly
- * where the car is now, and each wheel takes the surface CLOSEST to that
- * height.  (An earlier version took "the highest surface not above the car":
- * on track 2's steep, banked start a car that had been shoved a little way
- * into the slope then found nothing above it and stayed stuck inside the
- * road -- Danik.)  Returns 0 if no wheel found a surface.
- */
-int s1_car_ground(const mesh *mm, float x, float y, float ref, float yaw,
-                      float *z, float *pitch, float *roll)
-{
-    float fx = sinf(yaw), fy = -cosf(yaw);          /* forward */
-    float rx = -cosf(yaw), ry = -sinf(yaw);         /* right */
-    float af = mm->axle_front, ar = mm->axle_rear, tr = 226.0f;
-    /* front-left, front-right, rear-left, rear-right */
-    const float wx[4] = { -tr, tr, -tr, tr }, wz[4] = { af, af, -ar, -ar };
-    float h[4];
-    int hits = 0;
-    for (int k = 0; k < 4; k++) {
-        h[k] = ref;
-        if (surface_pick(x + rx * wx[k] + fx * wz[k], y + ry * wx[k] + fy * wz[k],
-                         ref, 0, &h[k]) && fabsf(h[k] - ref) < 700.0f)
-            hits++;
-        else
-            h[k] = ref;
-    }
-    if (!hits) return 0;
-    /* a wheel that found nothing takes the height of the others */
-    float sum = 0.0f;
-    int n = 0;
-    for (int k = 0; k < 4; k++) if (h[k] != ref || hits == 4) { sum += h[k]; n++; }
-    float avg = n ? sum / (float)n : ref;
-    for (int k = 0; k < 4; k++) if (h[k] == ref && hits < 4) h[k] = avg;
-    *z     = 0.25f * (h[0] + h[1] + h[2] + h[3]);
-    *pitch = atan2f(0.5f * (h[0] + h[1]) - 0.5f * (h[2] + h[3]), af + ar);
-    *roll  = atan2f(0.5f * (h[1] + h[3]) - 0.5f * (h[0] + h[2]), 2.0f * tr);
-    return 1;
-}
 
 /* load the seven car models; who drives which is decided later */
 void s1_cars_load(const char *gfxdir)

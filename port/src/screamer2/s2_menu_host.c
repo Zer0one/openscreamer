@@ -35,7 +35,7 @@
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_menu_host.h"
 #include "screamer2/s2_sim.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/instruments.h"
 
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
 static int g_s2m_shown;                              /* (... and its picture is on the screen) */
@@ -93,11 +93,11 @@ void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uin
 {
     const int sw = s2_screen_hi() ? ART_W : 320, sh = s2_screen_hi() ? ART_H : 200;
     if (g_rally_glide_hud) {                         /* (S2_3DFX: its rows brought to 480 as a sprite's) */
-        const int top = sr_glide_hud_y(y), high = sr_glide_hud_y(h);
+        const int top = glide_hud_y(y), high = glide_hud_y(h);
         for (int r = 0; r < high; ++r) {
             const int yy = top + r;
             if (yy < 0 || yy >= FB_H) continue;
-            const uint8_t *from = px + sr_glide_sprite_row(r, h, high) * w;
+            const uint8_t *from = px + glide_sprite_row(r, h, high) * w;
             for (int c = 0; c < w; ++c)
                 if (x + c >= 0 && x + c < sw) fb[yy * FB_W + x + c] = os_pixel565(os_read16(palette + from[c] * 2));
         }
@@ -134,7 +134,7 @@ static void s2_menu_clip_on(int text)
     const int *c = g_s2m_clip[text != 0];
     if (s2_screen_hi()) { g_clip[0] = c[0]; g_clip[1] = c[2]; g_clip[2] = c[1] / g_yd + g_oy; g_clip[3] = c[3] / g_yd + g_oy; }
     else { g_clip[0] = c[0] * g_s; g_clip[1] = c[2] * g_s; g_clip[2] = c[1] * SY + g_oy; g_clip[3] = c[3] * SY + g_oy; }
-    if (g_rally_glide_hud) { g_clip[2] = sr_glide_hud_y(c[1]); g_clip[3] = sr_glide_hud_y(c[3]); }
+    if (g_rally_glide_hud) { g_clip[2] = glide_hud_y(c[1]); g_clip[3] = glide_hud_y(c[3]); }
     if (g_clip[0] < 0) g_clip[0] = 0;
     if (g_clip[1] > FB_W) g_clip[1] = FB_W;
     if (g_clip[2] < 0) g_clip[2] = 0;
@@ -165,7 +165,7 @@ void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' n
     int sh = s2_screen_hi() ? ART_H : 200, high = y + h;
     float keep = 0.6f;                               /* (in 65K 9 fifteenths, by the race's routine: START65L 0xd2e31) */
     if (g_rally_glide_hud) {                         /* (S2_3DFX 0xc25ed, as in its race: s2_dark_box) */
-        y = sr_glide_hud_y(y); high = sr_glide_hud_y(high); sh = FB_H;
+        y = glide_hud_y(y); high = glide_hud_y(high); sh = FB_H;
         keep = 159.0f / 255.0f;
     }
     for (int yy = y; yy < high && yy < sh; yy++)
@@ -178,7 +178,7 @@ void s2_menu_dark(int x, int y, int w, int h)      /* 0x51698, on the colours' n
 /* a row of the game's screen (320 x 200, or STARTH's 640 x 400), in the port's picture */
 static int s2_menu_row(int y)
 {
-    y = g_rally_glide_hud ? sr_glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
+    y = g_rally_glide_hud ? glide_hud_y(y) : s2_screen_hi() ? y / g_yd : y * SY;
     return y < 0 ? 0 : y > FB_H ? FB_H : y;
 }
 void s2_menu_clear(uint8_t idx, int row, int rows)
@@ -385,8 +385,8 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
     const float k = 3.14159265f / 1024.0f, h = (float)cm->a[1] * k;
     cam.x = (float)cm->x; cam.y = (float)cm->z; cam.z = (float)cm->y;
     cam.yaw = atan2f(-cosf(h), sinf(h));
-    cam.pitch = s2_half_turn((float)cm->a[0] * k);
-    cam.roll = -s2_half_turn((float)cm->a[2] * k);
+    cam.pitch = half_turn((float)cm->a[0] * k);
+    cam.roll = -half_turn((float)cm->a[2] * k);
     if (getenv("OS_S2MCAM")) { float d[3] = { 0 }; sscanf(getenv("OS_S2MCAM"), "%f,%f,%f", &d[0], &d[1], &d[2]); cam.yaw += d[0]; cam.pitch += d[1]; cam.roll += d[2]; }  /* a test */
     /* the engine's matrix by its ROWS: with a heading alone an object's x goes to (cos h, sin h)
        and its z to (-sin h, cos h) of the port's world, as the race turns its cars (o->yaw = the

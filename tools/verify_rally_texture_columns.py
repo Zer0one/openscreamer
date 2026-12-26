@@ -21,20 +21,20 @@ WRITERS = {'rally': (0xbb570, 0xccbb0), 'STARTH': (0xbaa10, 0xcc0e0),
 def adapter(root):
     source = root/'columns.c'
     source.write_text('''
-#include "screamerrally/sr_draw_column.h"
-void columns(sr_column_vertex *v,int count,int lo,int hi,int pitch,int tail,int cut,
+#include "common/draw_column.h"
+void columns(column_vertex *v,int count,int lo,int hi,int pitch,int tail,int cut,
              const unsigned char *page,unsigned short *image){
     for(int x=lo;x<=hi;x++){
-        sr_column_span s;
-        if(!sr_reflection_column(v,count,x,hi,SR_COLUMN_TEXTURE,&s))continue;
+        column_span s;
+        if(!reflection_column(v,count,x,hi,COLUMN_TEXTURE,&s))continue;
         for(int y=s.top;y<s.bottom+tail;y++){
             int k=(y<s.bottom?y:s.bottom-1)-s.top;
-            unsigned index=page[sr_column_texel(&s,k,SR_COLUMN_TEXTURE)];
+            unsigned index=page[column_texel(&s,k,COLUMN_TEXTURE)];
             if(!cut || index)image[y*pitch+x]=index;
         }
     }
 }
-int tail(int type,int highcolour,int high){return sr_column_tail(type,highcolour,high);}
+int tail(int type,int highcolour,int high){return column_tail(type,highcolour,high);}
 ''')
     lib = root/'columns.dylib'
     subprocess.run(['cc', '-O2', '-dynamiclib', '-Iport/src', source, '-o', lib], check=True)

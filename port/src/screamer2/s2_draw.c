@@ -26,9 +26,9 @@
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_race.h"
 #include "screamer2/s2_sim.h"
-#include "screamerrally/sr_draw_order.h"
-#include "screamerrally/sr_draw_transform.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/draw_order.h"
+#include "common/draw_transform.h"
+#include "common/instruments.h"
 #include "screamerrally/sr_sim_drive.h"
 
 /*
@@ -78,10 +78,10 @@ const uint8_t *s2_seen_cells(const camera *cam)
 {
     static uint8_t seen[65536];
     if (os_game() != 2 || !g_scene->rally_map || g_far_z <= 0.0f || g_yd != 1) return NULL;   /* (a wide picture has no original) */
-    const int16_t *turn = sr_turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
+    const int16_t *turn = turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
     const int end = -(int)g_far_z - 4096;
-    sr_scene_axis xs = sr_scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
-    sr_scene_axis zs = sr_scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
+    scene_axis xs = scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
+    scene_axis zs = scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
     const uint8_t *cells;
     const int n = scene_rally_visible_cells(g_scene, (int)cam->x, (int)cam->y, &cells);
     memset(seen, 0, sizeof seen);
@@ -195,8 +195,8 @@ static void s2_puffs_show(float t)
             const s2_spark *b = &g_s2_spark_is[k].s, *a = g_s2_spark_was[k].on ? &g_s2_spark_was[k].s : b;
             scene_object *o = g_s2_spark[m++];
             o->m = &g_s2_tri[b->kind];
-            o->x = s2_between(a->x, b->x, t); o->y = s2_between(a->y, b->y, t); o->z = s2_between(a->height, b->height, t);
-            o->pitch = s2_between(a->angle[0], b->angle[0], t); o->yaw = s2_between(a->angle[1], b->angle[1], t); o->roll = s2_between(a->angle[2], b->angle[2], t);
+            o->x = value_between(a->x, b->x, t); o->y = value_between(a->y, b->y, t); o->z = value_between(a->height, b->height, t);
+            o->pitch = value_between(a->angle[0], b->angle[0], t); o->yaw = value_between(a->angle[1], b->angle[1], t); o->roll = value_between(a->angle[2], b->angle[2], t);
         }
         for (int i = m; i < g_s2_nspark; i++) g_s2_spark[i]->z = -1.0e6f;
         if (getenv("OS_S2PUFFLOG") && m) printf("sparks flying: %d\n", m);
@@ -220,9 +220,9 @@ static void s2_puffs_show(float t)
                The port's own. */
             float low = 0.0f;
             if (!s2_draws_as_dos()) for (int vi = 0; vi < mm->nvert; vi++) if (mm->vert[vi].y < low) low = mm->vert[vi].y;
-            o->x = s2_between(a->x, b->x, t); o->y = s2_between(a->y, b->y, t); o->z = s2_between(a->height, b->height, t) - low;
-            o->yaw = s2_between(a->angle[1], b->angle[1], t);
-            o->pitch = s2_between(a->angle[0], b->angle[0], t) - 3.14159274f; o->roll = s2_between(a->angle[2], b->angle[2], t) - 3.14159274f;
+            o->x = value_between(a->x, b->x, t); o->y = value_between(a->y, b->y, t); o->z = value_between(a->height, b->height, t) - low;
+            o->yaw = value_between(a->angle[1], b->angle[1], t);
+            o->pitch = value_between(a->angle[0], b->angle[0], t) - 3.14159274f; o->roll = value_between(a->angle[2], b->angle[2], t) - 3.14159274f;
         }
         for (int i = m; i < g_s2_nobst; i++) g_s2_obst[i]->z = -1.0e6f;
         if (getenv("OS_S2PUFFLOG") && m) printf("obstacles: %d\n", m);
@@ -239,7 +239,7 @@ static void s2_puffs_show(float t)
             scene_object *o = g_s2_anim[m++];
             o->m = mm;
             o->sprite = b->faces_screen;
-            o->x = s2_between(a->x, b->x, t); o->y = s2_between(a->y, b->y, t); o->z = s2_between(a->height, b->height, t);
+            o->x = value_between(a->x, b->x, t); o->y = value_between(a->y, b->y, t); o->z = value_between(a->height, b->height, t);
             o->yaw = b->heading; o->pitch = -b->climb; o->roll = 0.0f;     /* (the game's up / down, +0x14, is the port's pitch the other way round:
                                                                                  the cable cars on track 4's slopes leant against their rails -- Danik) */
             if (getenv("OS_S2ANIMTURN")) { float a0 = 0, a1 = 0, a2 = 0; sscanf(getenv("OS_S2ANIMTURN"), "%f,%f,%f", &a0, &a1, &a2); o->pitch += a0; o->yaw += a1; o->roll += a2; }   /* a test */
@@ -267,14 +267,6 @@ static void s2_puffs_show(float t)
    (0x7c470, 0x7c574) is STRT3FX's.  Not a picture with more rows or columns than the originals have. */
 int s2_draws_as_dos(void) { return software_draws_as_dos() || (os_renderer() && g_s == 2 && g_yd == 1 && !g_tall); }
 
-float s2_half_turn(float a)
-{
-    while (a >  (float)M_PI) a -= 2 * (float)M_PI;
-    while (a < -(float)M_PI) a += 2 * (float)M_PI;
-    return a;
-}
-float s2_between(float a, float b, float t) { return a + (b - a) * t; }
-float s2_angle_between(float a, float b, float t) { return a + s2_half_turn(b - a) * t; }
 static void s2_race_show_cars(float t);
 void s2_race_show(float t)
 {
@@ -287,12 +279,12 @@ static void s2_race_show_cars(float t)
     for (int i = 0; i < g_s2_on; i++) {
         const s2_car_state *a = &g_s2_was[i], *b = &g_s2_is[i];
         scene_object *o = g_s2_obj[i];
-        o->x = s2_between((float)a->x, (float)b->x, t); o->y = s2_between((float)a->y, (float)b->y, t);
-        o->z = s2_between((float)a->height, (float)b->height, t);
-        o->yaw = s2_angle_between(a->angle[1], b->angle[1], t);
+        o->x = value_between((float)a->x, (float)b->x, t); o->y = value_between((float)a->y, (float)b->y, t);
+        o->z = value_between((float)a->height, (float)b->height, t);
+        o->yaw = angle_between(a->angle[1], b->angle[1], t);
         /* the game's is + nose up, the port's tilt() + tail up */
-        o->pitch = -s2_angle_between(a->angle[0], b->angle[0], t);
-        o->roll = s2_angle_between(a->angle[2], b->angle[2], t);
+        o->pitch = -angle_between(a->angle[0], b->angle[0], t);
+        o->roll = angle_between(a->angle[2], b->angle[2], t);
         o->phase = b->look;     /* (which picture of each texture: brake lights, wheels' blur, dents -- s2_car_state.look) */
         g_s2_pose[i].env = b->env;                      /* (the reflections' picture) */
         if (getenv("OS_S2LOOKFLAGS")) o->phase = (int)strtol(getenv("OS_S2LOOKFLAGS"), NULL, 16);   /* a test: those flags drawn */
@@ -302,9 +294,9 @@ static void s2_race_show_cars(float t)
         if (g_s2_shadow[i]) {
             scene_object *sh = g_s2_shadow[i];
             sh->x = o->x; sh->y = o->y; sh->yaw = o->yaw;
-            sh->z = s2_between((float)a->ground, (float)b->ground, t) + 4.0f;
-            sh->pitch = -s2_angle_between(a->ground_pitch, b->ground_pitch, t);
-            sh->roll = s2_angle_between(a->ground_roll, b->ground_roll, t);
+            sh->z = value_between((float)a->ground, (float)b->ground, t) + 4.0f;
+            sh->pitch = -angle_between(a->ground_pitch, b->ground_pitch, t);
+            sh->roll = angle_between(a->ground_roll, b->ground_roll, t);
         }
         if (s2_draws_as_dos()) {                        /* (0x16878, 0x1f4a8: 2048ths of a turn, cut) */
             scene_object *const both[2] = { o, g_s2_shadow[i] };
@@ -325,14 +317,14 @@ static void s2_race_show_cars(float t)
         }
         /* (the game's turn is + towards the car's +X, as its heading; the port's wheel turns its
            front edge towards -X) */
-        p->steer = -s2_angle_between(a->steer_shown, b->steer_shown, t);
-        p->body_pitch = s2_angle_between(a->body_pitch, b->body_pitch, t);
-        p->body_roll = s2_angle_between(a->body_roll, b->body_roll, t);
+        p->steer = -angle_between(a->steer_shown, b->steer_shown, t);
+        p->body_pitch = angle_between(a->body_pitch, b->body_pitch, t);
+        p->body_roll = angle_between(a->body_roll, b->body_roll, t);
         if (s2_draws_as_dos()) { p->body_pitch = sr_model_angle(p->body_pitch); p->body_roll = sr_model_angle(p->body_roll); }
-        p->body_drop = -s2_between((float)a->body_lift, (float)b->body_lift, t);
+        p->body_drop = -value_between((float)a->body_lift, (float)b->body_lift, t);
         for (int w = 0; w < 4; w++) {
-            p->wheel_spin[w] = s2_angle_between(a->wheel_spin[w], b->wheel_spin[w], t);
-            p->wheel_in[w] = s2_between((float)a->wheel_in[w], (float)b->wheel_in[w], t);
+            p->wheel_spin[w] = angle_between(a->wheel_spin[w], b->wheel_spin[w], t);
+            p->wheel_in[w] = value_between((float)a->wheel_in[w], (float)b->wheel_in[w], t);
         }
         if (!b->shown) {                                /* (time attack's ghost, none to show) */
             o->z = -1.0e7f;
@@ -356,13 +348,13 @@ static void s2_camera_place(camera *cam, const s2_camera_state *a, const s2_came
         float from = a->angle[k], to = b->angle[k];
         /* (the engine is given 2048ths of a turn, cut: 0x12bd8) */
         if (s2_draws_as_dos()) { from = sr_model_angle(from); to = sr_model_angle(to); }
-        angle[k] = s2_angle_between(from, to, t);
+        angle[k] = angle_between(from, to, t);
     }
-    cam->x = s2_between((float)a->x, (float)b->x, t); cam->y = s2_between((float)a->y, (float)b->y, t);
-    cam->z = s2_between((float)a->height, (float)b->height, t);
+    cam->x = value_between((float)a->x, (float)b->x, t); cam->y = value_between((float)a->y, (float)b->y, t);
+    cam->z = value_between((float)a->height, (float)b->height, t);
     cam->yaw = atan2f(-cosf(angle[1]), sinf(angle[1]));
-    cam->pitch = s2_half_turn(angle[0]);
-    cam->roll = -s2_half_turn(angle[2]);
+    cam->pitch = half_turn(angle[0]);
+    cam->roll = -half_turn(angle[2]);
 }
 void s2_camera_show(camera *cam, float t)
 {
@@ -422,7 +414,7 @@ static void s2_render_view(const camera *cam, const sky *sk, int limit)
     const int projection = g_rally_race_projection, centre = g_rally_projection_centre, rows = g_rally_backdrop_rows, far_ = g_rally_track_far;
     const int height = g_rally_projection_rows;
     if (os_renderer()) {
-        /* 400 rows for the engine, 480 on the screen; the mirror has its own (sr_draw_projection.h) */
+        /* 400 rows for the engine, 480 on the screen; the mirror has its own (draw_projection.h) */
         const int two = limit < 200 * g_s, seen = two ? limit : (int)lrintf((float)g_vh * 200.0f * (float)g_s / (float)FB_H);
         g_rally_race_projection = RALLY_PROJECT_GLIDE;
         g_rally_projection_centre = (int)(seen * .65);
@@ -486,7 +478,7 @@ void s2_render(const camera *cam, const sky *sk)
         s2_camera_place(&mc, a, b, t);
         g_focal_y /= video_y_scale(); g_3dfx_rows = 0; /* the mirror's own fixed artwork viewport */
         g_vh = s2_screen_hi() ? m.rows / g_yd : m.rows * SY; g_cy = EYE_LINE * (float)g_vh;
-        const int glide = os_renderer() && s2_draws_as_dos();  /* (its own columns and rows, as Rally's: sr_glide_viewport) */
+        const int glide = os_renderer() && s2_draws_as_dos();  /* (its own columns and rows, as Rally's: glide_viewport) */
         if (glide) { g_vh = 84; g_cy = (28 + 45) * 1.2f - 34; }
         g_hide = g_s2_obj[s2_player()];                       /* (0x2b6b4: the car and its shadow are not in it) */
         if (g_s2_shadow[0]) { shadow_z = g_s2_shadow[0]->z; g_s2_shadow[0]->z = -1.0e6f; }
@@ -511,7 +503,7 @@ void s2_render(const camera *cam, const sky *sk)
         if (g_s2_mirror_frame_ok < 0) { g_s2_mirror_frame_ok = pkc_load(s2_screen_hi() ? "build/dec/GAME1/MIRROR_H.PKC" : "build/dec/GAME1/MIRROR_L.PKC", g_s2_mirror_frame); g_pkc_loads++; }
         if (g_s2_mirror_frame_ok > 0 && os_renderer() && s2_draws_as_dos()) {
             for (int y = 0; y < FB_H; y++) {                  /* (the 400 rows of the picture on the screen's, as the dashboard's) */
-                const int32_t *from = g_s2_mirror_frame + sr_glide_sprite_row(y, ART_H, FB_H) * ART_W;
+                const int32_t *from = g_s2_mirror_frame + glide_sprite_row(y, ART_H, FB_H) * ART_W;
                 for (int x = 0; x < ART_W && x < FB_W; x++) if (from[x] >= 0) fb[y * FB_W + x] = (os_pixel)from[x];
             }
         } else if (g_s2_mirror_frame_ok > 0) { LAY_TOP(); pkc_draw(g_s2_mirror_frame); }

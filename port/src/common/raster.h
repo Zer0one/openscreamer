@@ -9,8 +9,8 @@
 #include "common/backdrop.h"
 #include "common/glide/render_3dfx.h"
 #include "common/materials.h"
-#include "screamerrally/sr_draw_clip.h"
-#include "screamerrally/sr_draw_column.h"
+#include "common/draw_clip.h"
+#include "common/draw_column.h"
 
 #define MAX_SAMPLES 8192
 #define MAX_OBJS 256                 /* the pool of cars, props, puffs, sparks ... (g_car) */
@@ -32,7 +32,7 @@ typedef struct { float x, y, z, u, v; } vtx;
  */
 typedef struct {
     int count, min_x, max_x;
-    sr_column_vertex vertex[SR_CLIP_CAPACITY];
+    column_vertex vertex[CLIP_CAPACITY];
     double inv_z, inv_z_x, inv_z_y;     /* the face's 1/z over the screen */
 } rally_soft_face;
 

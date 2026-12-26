@@ -27,7 +27,7 @@ float g_focal_x, g_focal_y;
 /* The engine of Screamer and Screamer 2 divides by the depth + 128 and cuts at depth 0: PERSP01.TAB,
  * read from its entry 65536 (STARTL 0x4cdce), holds -2^23 / (128 + depth), and a cut corner is divided
  * by the -128 at 0x829ac (0xd7497; Screamer 2: S2_3DFX 0xcbce1 with the word at 0x7b8fc).
- * Rally has its own (sr_draw_projection.h). */
+ * Rally has its own (draw_projection.h). */
 float g_lens_back, g_near_z = 24.0f;
 void lens_set(int behind, float focal)
 {
@@ -85,3 +85,14 @@ void view_state_list(os_state *io)
     os_state_var(io, g_vcr); os_state_var(io, g_vsr);
     os_state_var(io, g_cam);
 }
+
+/* A value, and an angle by its shorter way, between two steps of a game: for a picture drawn
+   between them (the port's own; Screamer 2 and Screamer Rally). */
+float half_turn(float a)
+{
+    while (a >  (float)M_PI) a -= 2 * (float)M_PI;
+    while (a < -(float)M_PI) a += 2 * (float)M_PI;
+    return a;
+}
+float value_between(float a, float b, float t) { return a + (b - a) * t; }
+float angle_between(float a, float b, float t) { return a + half_turn(b - a) * t; }

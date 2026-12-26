@@ -25,7 +25,7 @@
 #include "screamer2/s2_race.h"
 #include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/instruments.h"
 
 /* Screamer 2's (0x37e06): the same, but "no time yet" (3599.999, the lists' empty row) is
    "--:--:--" */
@@ -90,7 +90,7 @@ void s2_dark_box(int x, int y, int w, int h)
     int low = y * SY, high = (y + h) * SY;
     float keep = 0.6f;                                   /* (9 fifteenths: Screamer 2's START65L 0xd2e31; in 256 colours the table's 0.67) */
     if (g_rally_glide_hud) {                             /* (0xc25ed: black over it, 0x60 of 255) */
-        low = sr_glide_hud_y(low); high = sr_glide_hud_y(high);
+        low = glide_hud_y(low); high = glide_hud_y(high);
         keep = 159.0f / 255.0f;
     }
     for (int yy = low + g_oy; yy < high + g_oy && yy < FB_H; yy++)

@@ -64,4 +64,8 @@ float wrap_pi(float a);
 struct os_state;
 void view_state_list(struct os_state *io);   /* the view's part of a game's state (engine/state.h) */
 
+float half_turn(float a);
+float value_between(float a, float b, float t);
+float angle_between(float a, float b, float t);
+
 #endif

@@ -56,9 +56,6 @@ void s2_dark_make(void);
 const uint8_t *s2_seen_cells(const camera *cam);
 void s2_env_slide(const camera *cam);
 int   s2_draws_as_dos(void);          /* the software race picture by the originals' own sums */
-float s2_half_turn(float a);
-float s2_between(float a, float b, float t);
-float s2_angle_between(float a, float b, float t);
 void s2_race_show(float t);
 void s2_camera_show(camera *cam, float t);
 void s2_render(const camera *cam, const sky *sk);

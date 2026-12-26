@@ -57,8 +57,8 @@ def check(lib):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as temp:
         src=Path(temp)/'rows.c';dll=src.with_suffix('.dylib')
-        src.write_text('#include "screamerrally/sr_hud_instruments.h"\nint y(int r){return sr_glide_hud_y(r);}\n'
-                       'int row(int r,int h,int n){return sr_glide_sprite_row(r,h,n);}\n')
+        src.write_text('#include "screamerrally/sr_hud_instruments.h"\nint y(int r){return glide_hud_y(r);}\n'
+                       'int row(int r,int h,int n){return glide_sprite_row(r,h,n);}\n')
         subprocess.run(['cc','-shared','-Iport/src',src,'-o',dll],check=True)
         result=check(C.CDLL(str(dll)))
     out=Path('build/verification/rally-f2/battle-window')

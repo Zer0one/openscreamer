@@ -21,12 +21,12 @@ unsigned vis_count[2][2048][5];
 int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)+'''return 1;default:return 0;}}
 ''')
     tree.enter_function('emit_face','\n    if(vis_survey){vis_count[vis_set][vis_id][4]+=vis_unresolved;return;}')
-    mark='    return sr_visibility_decision(rally_vis_table,radius,point)==0;'
-    tree.replace(mark,'''    int result=sr_visibility_decision(rally_vis_table,radius,point);
+    mark='    return visibility_decision(rally_vis_table,radius,point)==0;'
+    tree.replace(mark,'''    int result=visibility_decision(rally_vis_table,radius,point);
     if(vis_survey){
         unsigned *stat=vis_count[vis_set][vis_id];
         int outside=0;
-        for(int i=0;i<4;i++)if((int64_t)point[i][2]-radius < -SR_VIS_ORIGIN)outside=1;
+        for(int i=0;i<4;i++)if((int64_t)point[i][2]-radius < -VIS_ORIGIN)outside=1;
         stat[0]++;
         vis_unresolved=result<0;
         if(outside){
@@ -89,7 +89,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
         }
 '''+mark)
     for name in {tree.function('emit_face')[0]} | {name for place in (
-                                                  '    int result=sr_visibility_decision(rally_vis_table,radius,point);',
+                                                  '    int result=visibility_decision(rally_vis_table,radius,point);',
                                                   'int nc = mm->ncorner[fi]; vis_unresolved=0;',drawing,mark) for name in tree.files(place)}:
         tree.write(name,declared+tree.text[name])
     return tree.link(build)

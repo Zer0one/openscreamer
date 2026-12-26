@@ -391,3 +391,68 @@ void track_state_list(os_state *io)
     os_state_var(io, g_pick_mat); os_state_var(io, g_pick_obj);
     os_state_var(io, g_under_obj); os_state_var(io, g_under_n);
 }
+
+/*
+ * Stand a car on the track: the height and tilt that put its four wheels on
+ * the surface, using the port's own surface lookup.  NOT what runs in a
+ * race -- that is s1_player_wheels() and the opponents' one-point rule, both
+ * the game's.  This only sets the player's car down before the first step
+ * (race set-up, BACKSPACE) and is the independent measure OS_TILTCHECK
+ * compares the opponents' tilt with.
+ *
+ * `yaw` is the car's heading (forward = (sin yaw, -cos yaw)); `ref` is roughly
+ * where the car is now, and each wheel takes the surface CLOSEST to that
+ * height.  (An earlier version took "the highest surface not above the car":
+ * on track 2's steep, banked start a car that had been shoved a little way
+ * into the slope then found nothing above it and stayed stuck inside the
+ * road -- Danik.)  Returns 0 if no wheel found a surface.
+ */
+int car_ground(const mesh *mm, float x, float y, float ref, float yaw,
+                      float *z, float *pitch, float *roll)
+{
+    float fx = sinf(yaw), fy = -cosf(yaw);          /* forward */
+    float rx = -cosf(yaw), ry = -sinf(yaw);         /* right */
+    float af = mm->axle_front, ar = mm->axle_rear, tr = 226.0f;
+    /* front-left, front-right, rear-left, rear-right */
+    const float wx[4] = { -tr, tr, -tr, tr }, wz[4] = { af, af, -ar, -ar };
+    float h[4];
+    int hits = 0;
+    for (int k = 0; k < 4; k++) {
+        h[k] = ref;
+        if (surface_pick(x + rx * wx[k] + fx * wz[k], y + ry * wx[k] + fy * wz[k],
+                         ref, 0, &h[k]) && fabsf(h[k] - ref) < 700.0f)
+            hits++;
+        else
+            h[k] = ref;
+    }
+    if (!hits) return 0;
+    /* a wheel that found nothing takes the height of the others */
+    float sum = 0.0f;
+    int n = 0;
+    for (int k = 0; k < 4; k++) if (h[k] != ref || hits == 4) { sum += h[k]; n++; }
+    float avg = n ? sum / (float)n : ref;
+    for (int k = 0; k < 4; k++) if (h[k] == ref && hits < 4) h[k] = avg;
+    *z     = 0.25f * (h[0] + h[1] + h[2] + h[3]);
+    *pitch = atan2f(0.5f * (h[0] + h[1]) - 0.5f * (h[2] + h[3]), af + ar);
+    *roll  = atan2f(0.5f * (h[1] + h[3]) - 0.5f * (h[0] + h[2]), 2.0f * tr);
+    return 1;
+}
+
+/* the first numbers of TRACK_DATA in MAPnDAT.DTR: the depth, the background's rgb and palette
+   entry, asmoke's rgb, a2smoke's rgb */
+int track_data_read(const char *file, int v[11])
+{
+    FILE *f = fopen(file, "r");
+    char line[256];
+    int in = 0, n = 0;
+    if (!f) return 0;
+    while (n < 11 && fgets(line, sizeof line, f)) {
+        char *p = line;
+        while (*p == ' ' || *p == '\t') p++;
+        if (!in) { if (!strncmp(p, "TRACK_DATA", 10)) in = 1; continue; }
+        if (*p == '*') continue;
+        while (n < 11 && (p = strchr(p, 'd')) != NULL) { v[n++] = atoi(p + 1); p++; }
+    }
+    fclose(f);
+    return n == 11;
+}

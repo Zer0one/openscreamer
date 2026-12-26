@@ -97,10 +97,10 @@ if __name__ == '__main__':
         source.write_text(WRAPPER + """
 void eye_position(const int *actor, const int *eye, const int *block, int *out)
 {
-    sr_rotation body = sr_rotation_make(actor+3);
+    draw_rotation body = rotation_make(actor+3);
     int relative[3];
     for(int i=0;i<3;i++) relative[i]=actor[i]-eye[i+3];
-    sr_block_eye(&body,relative,block+3,block,out);
+    eye_of_block(&body,relative,block+3,block,out);
 }
 """)
         libfile = root/'wheel.dylib'

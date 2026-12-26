@@ -1,5 +1,5 @@
-#ifndef OS_RALLY_SCREEN_CLIP_H
-#define OS_RALLY_SCREEN_CLIP_H
+#ifndef OS_DRAW_CLIP_H
+#define OS_DRAW_CLIP_H
 
 #include "common/maths.h"
 #include <stdint.h>
@@ -10,18 +10,18 @@
 typedef struct {
     int xy[2];
     float u, v, z;
-} sr_screen_vertex;
+} screen_vertex;
 
-enum { SR_CLIP_CAPACITY = 24 };
+enum { CLIP_CAPACITY = 24 };
 
-static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
-                                                             sr_screen_vertex inside,
+static inline screen_vertex screen_intersection(screen_vertex outside,
+                                                             screen_vertex inside,
                                                              int axis, int edge, int affine)
 {
     int distance = edge - outside.xy[axis];
     int length = inside.xy[axis] - outside.xy[axis];
     int other = axis ^ 1;
-    sr_screen_vertex result;
+    screen_vertex result;
     result.xy[axis] = edge;
     int32_t product = (int32_t)((int64_t)distance * (inside.xy[other] - outside.xy[other]));
     result.xy[other] = outside.xy[other] + product / length;
@@ -43,7 +43,7 @@ static inline sr_screen_vertex sr_screen_intersection(sr_screen_vertex outside,
     return result;
 }
 
-static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int count,
+static inline int screen_clip(screen_vertex polygon[CLIP_CAPACITY], int count,
                                     int right, int bottom, int flat, int affine)
 {
     int edges[4] = {0, 0, right, bottom};
@@ -54,7 +54,7 @@ static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int
         crossed[2] |= polygon[i].xy[0] > right;
         crossed[3] |= polygon[i].xy[1] > bottom;
     }
-    sr_screen_vertex output[SR_CLIP_CAPACITY];
+    screen_vertex output[CLIP_CAPACITY];
     for (int side = 0; side < 4; side++) {
         if (!crossed[side]) continue;
         int axis = side & 1, edge = edges[side], used = 0;
@@ -63,15 +63,15 @@ static inline int sr_screen_clip(sr_screen_vertex polygon[SR_CLIP_CAPACITY], int
         int start_inside = side < 2 ? polygon[0].xy[axis] >= edge : polygon[0].xy[axis] <= edge;
         if (flat && start_inside) output[used++] = polygon[0];
         for (int i = 0; i < count; i++) {
-            sr_screen_vertex a = polygon[i], b = polygon[(i+1) % count];
+            screen_vertex a = polygon[i], b = polygon[(i+1) % count];
             int a_in = side < 2 ? a.xy[axis] >= edge : a.xy[axis] <= edge;
             int b_in = side < 2 ? b.xy[axis] >= edge : b.xy[axis] <= edge;
             if (a_in != b_in) {
-                if (used == SR_CLIP_CAPACITY) return 0;
-                output[used++] = sr_screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge, affine);
+                if (used == CLIP_CAPACITY) return 0;
+                output[used++] = screen_intersection(a_in ? b : a, a_in ? a : b, axis, edge, affine);
             }
             if (b_in && (!flat || i+1 < count)) {
-                if (used == SR_CLIP_CAPACITY) return 0;
+                if (used == CLIP_CAPACITY) return 0;
                 output[used++] = b;
             }
         }

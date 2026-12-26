@@ -11,6 +11,7 @@
 #include "host/port.h"
 #include "common/draw.h"
 #include "common/glide/render_3dfx.h"
+#include "common/needle.h"
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/scene.h"
@@ -40,43 +41,6 @@
 #include "screamerrally/sr_sim_laps.h"
 #include "screamerrally/sr_world_path.h"
 
-void sr_glide_dial(int player,const int points[4][2],const os_pixel *colour)
-{
-    /* The tachometer's own blue comes dithered from the board; another colour is laid flat. */
-    /* A 60-pixel radius becomes at most 72 rows after Glide maps the
-     * anchor. Align the scratch origin to the physical 4x4 dither grid. */
-    enum { W=128,H=152 };
-    static int previous[2][4][2];
-    static uint32_t mask[2][W*H];
-    int x0=(points[0][0]&~3)-64,y0=(points[0][1]&~3)-72;
-    int local[4][2];
-    for(int i=0;i<4;i++){local[i][0]=points[i][0]-x0;local[i][1]=points[i][1]-y0;}
-    if(!g_rally_dial_gpu){
-        char err[512];
-        g_rally_dial_gpu=os_3dfx_open_backend(os_backend(),W,H,err,sizeof err);
-        if(!g_rally_dial_gpu)glide_fail(err);
-    }
-    if(!g_rally_dial_cached[player] || memcmp(local,previous[player],sizeof local)){
-        if(os_3dfx_rally_needle(g_rally_dial_gpu,local,mask[player],sizeof mask[player]))
-            glide_fail("cannot draw dashboard needle");
-        memcpy(previous[player],local,sizeof local);
-        g_rally_dial_cached[player]=1;
-    }
-    for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-        uint32_t ink=mask[player][y*W+x];
-        if((ink&0xffffff) && (unsigned)(x0+x)<(unsigned)FB_W && (unsigned)(y0+y+g_oy)<(unsigned)FB_H)
-            fb[(y0+y+g_oy)*FB_W+x0+x]=colour?*colour:os_pixel565(os_pack565(ink));
-    }
-}
-
-void sr_needle_put(void *context,int x,int y)
-{
-    if(g_yd==2 && (y&1))return;
-    y=y/g_yd+g_oy;
-    if((unsigned)x<(unsigned)FB_W && (unsigned)y<(unsigned)FB_H)
-        fb[y*FB_W+x]=*(const os_pixel *)context;
-}
-
 static void sr_hud_instruments(const sr_session *session,int player,int subject,int view,float easing)
 {
     char digits[20];
@@ -100,15 +64,15 @@ static void sr_hud_instruments(const sr_session *session,int player,int subject,
     g_hud_native = 0;
 
     int points[4][2];
-    sr_needle_points(points,g_s,dial.pivot_y,dial.angle);
+    needle_points(points,g_s,dial.pivot_y,dial.angle);
     if(g_rally_glide_hud){
-        for(int i=0;i<4;i++)points[i][1]=sr_glide_hud_y(points[i][1]);
-        sr_glide_dial(player,points,NULL);
+        for(int i=0;i<4;i++)points[i][1]=glide_hud_y(points[i][1]);
+        glide_dial(player,points,NULL);
         return;
     }
     os_pixel colour=os_highcolor()?os_pixel565(0x5b):0x5b;
     for(int i=0;i<3;i++)
-        sr_software_needle_line(points[i][0],points[i][1],points[3][0],points[3][1],sr_needle_put,&colour);
+        software_needle_line(points[i][0],points[i][1],points[3][0],points[3][1],needle_put,&colour);
 }
 
 /* 0x3a4b0, single-player race screen. The time strings carry the original
@@ -133,7 +97,7 @@ static void sr_hud_times(const sr_session *s,int subject)
 void sr_hud_shade(int x,int y,int w,int h)
 {
     int low=y*g_s,high=(y+h)*g_s;
-    if(g_rally_glide_hud){low=sr_glide_hud_y(low);high=sr_glide_hud_y(high);}
+    if(g_rally_glide_hud){low=glide_hud_y(low);high=glide_hud_y(high);}
     /* (STRT3FX 0xc0c34: black over it, 0x60 of 255; START65L: 9 fifteenths of each channel, as Screamer 2's;
      * in 256 colours the table's 0.67) */
     const float keep=g_rally_glide_hud?159.f/255.f:.6f;
@@ -166,8 +130,8 @@ int sr_battle_choice;
 uint32_t sr_battle_blink_origin;
 void sr_result_clip(int top,int bottom)
 {
-    g_clip[2]=g_rally_glide_hud?sr_glide_hud_y(top*g_s):top*g_s;
-    g_clip[3]=g_rally_glide_hud?sr_glide_hud_y(bottom*g_s):bottom*g_s;
+    g_clip[2]=g_rally_glide_hud?glide_hud_y(top*g_s):top*g_s;
+    g_clip[3]=g_rally_glide_hud?glide_hud_y(bottom*g_s):bottom*g_s;
 }
 float sr_solo_finish_time;
 sr_score_scroll_state sr_result_scroll;

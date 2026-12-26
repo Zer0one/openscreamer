@@ -21,6 +21,7 @@
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/scene.h"
+#include "common/track.h"
 #include "common/view.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_race.h"
@@ -62,7 +63,7 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
     int td[11];
     char path_[600];
     snprintf(path_, sizeof path_, "%s/MAP%dDAT.DTR", data, track);
-    if (!s2_track_data(path_, td)) {
+    if (!track_data_read(path_, td)) {
         char text[700];
         snprintf(text, sizeof text, "Screamer 2: no TRACK_DATA in %s\n", path_);
         host_error(text, NULL);

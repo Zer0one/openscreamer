@@ -21,42 +21,42 @@ class Vertex(C.Structure):
 def adapter(root):
     source=root/'columns.c'
     source.write_text('''
-#include "screamerrally/sr_draw_column.h"
-#include "screamerrally/sr_draw_clip.h"
+#include "common/draw_column.h"
+#include "common/draw_clip.h"
 #include "common/reflection_uv.h"
-void columns(sr_column_vertex *v,int count,int lo,int hi,int pitch,int glass,int indexed,unsigned short *image){
+void columns(column_vertex *v,int count,int lo,int hi,int pitch,int glass,int indexed,unsigned short *image){
     for(int x=lo;x<=hi;x++){
-        sr_column_span s;
-        if(!sr_reflection_column(v,count,x,hi,glass,&s))continue;
+        column_span s;
+        if(!reflection_column(v,count,x,hi,glass,&s))continue;
         for(int y=s.top;y<s.bottom+indexed;y++){
             int k=(y==s.bottom?y-1:y)-s.top;
-            unsigned texel=sr_column_texel(&s,k,glass);
+            unsigned texel=column_texel(&s,k,glass);
             image[y*pitch+x]=1+(texel&127)+((texel>>8)&127)*128;
         }
     }
 }
-void clipped_columns(sr_column_vertex *v,int count,int right,int bottom,int glass,int indexed,unsigned short *image){
-    sr_screen_vertex points[SR_CLIP_CAPACITY];
+void clipped_columns(column_vertex *v,int count,int right,int bottom,int glass,int indexed,unsigned short *image){
+    screen_vertex points[CLIP_CAPACITY];
     for(int i=0;i<count;i++)
-        points[i]=(sr_screen_vertex){{v[i].x,v[i].y},v[i].u8,v[i].v8,128.f-1.f/v[i].inv_z};
-    count=sr_screen_clip(points,count,right,bottom,0);
+        points[i]=(screen_vertex){{v[i].x,v[i].y},v[i].u8,v[i].v8,128.f-1.f/v[i].inv_z};
+    count=screen_clip(points,count,right,bottom,0);
     if(count<3)return;
-    sr_column_vertex clipped[SR_CLIP_CAPACITY];
+    column_vertex clipped[CLIP_CAPACITY];
     int lo=right,hi=0;
     for(int i=0;i<count;i++){
         int x=points[i].xy[0];
         if(lo>x)lo=x;
         if(hi<x)hi=x;
-        clipped[i]=(sr_column_vertex){x,points[i].xy[1],lrintf(points[i].u),lrintf(points[i].v),1.f};
+        clipped[i]=(column_vertex){x,points[i].xy[1],lrintf(points[i].u),lrintf(points[i].v),1.f};
     }
     columns(clipped,count,lo,hi,right+1,glass,indexed,image);
 }
-int observed_texel(sr_column_vertex *v,int count,int x,int y,int glass){
+int observed_texel(column_vertex *v,int count,int x,int y,int glass){
     int hi=v[0].x;
     for(int i=1;i<count;i++)if(hi<v[i].x)hi=v[i].x;
-    sr_column_span s;
-    if(!sr_reflection_column(v,count,x,hi,glass,&s) || y<s.top || y>=s.bottom)return -1;
-    return (int)sr_column_texel(&s,y-s.top,glass);
+    column_span s;
+    if(!reflection_column(v,count,x,hi,glass,&s) || y<s.top || y>=s.bottom)return -1;
+    return (int)column_texel(&s,y-s.top,glass);
 }
 float packed_texel(float direction,int slide,int extent){
     return os_reflection_texel(direction,slide,extent,OS_REFLECTION_RALLY_SOFTWARE);

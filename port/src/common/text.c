@@ -16,7 +16,7 @@
 #include "common/materials.h"
 #include "common/picture.h"
 #include "common/text.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/instruments.h"
 
 hud_font g_font[FONTS_MAX];
 int      g_nfont;
@@ -160,7 +160,7 @@ int hud_text(int x, int y, const char *str, int font, int colour, int draw)
        the same number of the picture's own pixels as in STARTL */
     const int own = os_game() == OS_GAME_SCREAMER, sp = own ? 1 : s_;
     x *= s_; y *= s_;
-    if(g_rally_glide_hud)y=sr_glide_hud_y(y);
+    if(g_rally_glide_hud)y=glide_hud_y(y);
     /* (figures in a column, after a byte 1: every one takes the widest letter's room and
        what is left between two -- in Screamer 2 the routine's own argument, which makes
        the clocks' figures 5 apart in the small font, as the original's picture has them) */
@@ -228,13 +228,13 @@ void hud_sprite_px(int x, int y, int n)
     int height=sp->h;
     int top=y+sp->oy;
     if(g_rally_glide_hud){
-        top=sr_glide_hud_y(y)+sr_glide_hud_y(sp->oy);
-        height=sr_glide_hud_y(height);
+        top=glide_hud_y(y)+glide_hud_y(sp->oy);
+        height=glide_hud_y(height);
     }
     for (int r = 0; r < height; r++) {
         const int yy = top + r, sy = (g_yd == 2 ? yy >> 1 : yy) + g_oy;
         if (sy < g_clip[2] || sy >= g_clip[3]) continue;
-        int source_row=g_rally_glide_hud?sr_glide_sprite_row(r,sp->h,height):r;
+        int source_row=g_rally_glide_hud?glide_sprite_row(r,sp->h,height):r;
         const uint8_t *const from = g_spr_px + sp->at + source_row * sp->w, *const above = from - sp->w;
         os_pixel *const to = fb + sy * FB_W + x0;
         const int odd = g_yd == 2 && (yy & 1) && r > 0;        /* (as in hud_text) */

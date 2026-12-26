@@ -24,7 +24,7 @@ def library(build,tmp):
     link=shlex.split((build/'CMakeFiles/os_render_3dfx_test.dir/link.txt').read_text())
     i=link.index('CMakeFiles/os_render_3dfx_test.dir/tests/render_3dfx.c.o')
     shim=tmp/'view.c'
-    shim.write_text('#include "screamerrally/sr_draw_backdrop.h"\nos_3dfx_backdrop view(int h,int p,int c,int rows,int mirror,int textured){ return sr_glide_backdrop_view(h,p,c,rows,mirror,textured); }\n')
+    shim.write_text('#include "common/draw_backdrop.h"\nos_3dfx_backdrop view(int h,int p,int c,int rows,int mirror,int textured){ return glide_backdrop_view(h,p,c,rows,mirror,textured); }\n')
     link[i:i+1]=['-dynamiclib','-I'+str(Path('port/src').resolve()),str(shim)]
     path=tmp/'backdrop.dylib'
     link[link.index('-o')+1]=str(path)

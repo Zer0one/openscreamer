@@ -62,7 +62,7 @@ def check(name,start,end,scale,bpp,lib):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as t:
         src=Path(t)/'project.c';lib=src.with_suffix('.dylib')
-        src.write_text('#include "screamerrally/sr_draw_projection.h"\nvoid project(float x,float y,float z,int s,int h,float *v){sr_project_software_mirror(x,y,z,0,s,h,v);}\n')
+        src.write_text('#include "common/draw_projection.h"\nvoid project(float x,float y,float z,int s,int h,float *v){project_software_mirror(x,y,z,0,s,h,v);}\n')
         subprocess.run(['cc','-shared','-O2','-Iport/src',src,'-o',lib],check=True)
         shim=C.CDLL(str(lib));shim.project.argtypes=[C.c_float,C.c_float,C.c_float,C.c_int,C.c_int,C.POINTER(C.c_float)]
         rows={n:check(n,a,b,s,p,shim) for n,a,b,s,p in [

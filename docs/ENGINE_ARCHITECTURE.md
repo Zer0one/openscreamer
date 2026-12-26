@@ -621,7 +621,7 @@ What the pages say and do is in `launcher/launcher_pages.c` and `launcher_contro
 
 A game's folder has the name of its content in `engine/content_profile.h`, and its files begin with
 the game's two letters. File names are `<game>_<task>`, and `<game>_<task>_<part>` where a task has several files
-(`sr_sim_drive.c`, `sr_draw_projection.h`, `s1_sim_drive.c`): prefixes `s1_`, `s2_`, `sr_`,
+(`sr_sim_drive.c`, `common/draw_projection.h`, `s1_sim_drive.c`): prefixes `s1_`, `s2_`, `sr_`,
 `launcher_`; tasks from one list, the same in each folder. An `#include` names a header by its path
 from `port/src` (`"screamerrally/sr_sim.h"`), so that what a file depends on can be read in it:
 

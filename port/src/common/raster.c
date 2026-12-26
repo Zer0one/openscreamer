@@ -22,8 +22,8 @@
 #include "common/picture.h"
 #include "common/raster.h"
 #include "common/view.h"
-#include "screamerrally/sr_draw_column.h"
-#include "screamerrally/sr_draw_indexed.h"
+#include "common/draw_column.h"
+#include "common/draw_indexed.h"
 
 int g_tie_rule = 1;   /* OS_NOTIE=1 switches the same-depth rule off (for comparing) */
 unsigned char g_obj_ground[4096 + MAX_OBJS + 8];   /* this picture: the object is a piece of the drivable track (record run 0) */
@@ -163,11 +163,11 @@ static void rally_raster_columns(const tri_job *j, int rows)
     /* Screamer has its own writers for what is cut out or seen through, and a reflection as wide as any picture */
     const int first = os_game() == OS_GAME_SCREAMER;
     const unsigned wrap = first ? 255 : 127;
-    const int writer = first && (glass || cut_out) ? SR_COLUMN_PLAIN : glass ? SR_COLUMN_GLASS : reflection ? SR_COLUMN_REFLECTION : SR_COLUMN_TEXTURE;
+    const int writer = first && (glass || cut_out) ? COLUMN_PLAIN : glass ? COLUMN_GLASS : reflection ? COLUMN_REFLECTION : COLUMN_TEXTURE;
     if (j->m->type == 128) {
         int inside = 0, top, bottom;
         for (int x = face->max_x < FB_W ? face->max_x : FB_W-1; x >= 0 && x >= face->min_x; --x) {
-            if (!sr_flat_column(face->vertex,face->count,x,face->max_x,&inside,&top,&bottom)) continue;
+            if (!flat_column(face->vertex,face->count,x,face->max_x,&inside,&top,&bottom)) continue;
             for (int y = top < 0 ? 0 : top; y <= bottom && y < g_vh; ++y)
                 if (rows & (1 << (y & 7))) fb[y*FB_W + x] = (os_pixel)j->flat;
         }
@@ -181,19 +181,19 @@ static void rally_raster_columns(const tri_job *j, int rows)
     if (!page) return;
     int start = face->min_x < 0 ? 0 : face->min_x;
     int end = face->max_x >= FB_W ? FB_W-1 : face->max_x;
-    const int tail = shade ? 0 : sr_column_tail(j->m->type,map->highcolor,FB_W == 640) +
+    const int tail = shade ? 0 : column_tail(j->m->type,map->highcolor,FB_W == 640) +
                                  (first && j->m->type == 16 && FB_W == 640);     /* (its STARTH's second: 0xd5d8c) */
     const float zbias = (glass || cut_out ? 1.002f : reflection ? 0.998f : 1.0f) * j->zbias;
     for (int x = start; x <= end; ++x) {
-        sr_column_span span;
-        if (!sr_reflection_column(face->vertex,face->count,x,face->max_x,writer,&span)) continue;
+        column_span span;
+        if (!reflection_column(face->vertex,face->count,x,face->max_x,writer,&span)) continue;
         int top = span.top < 0 ? 0 : span.top;
         int bottom = span.bottom + tail;
         if (bottom > g_vh) bottom = g_vh;
         for (int y = top; y < bottom; ++y) {
             if (!(rows & (1 << (y & 7)))) continue;
             int k = (y < span.bottom ? y : span.bottom-1) - span.top;
-            unsigned t = sr_column_texel(&span,k,writer,wrap);
+            unsigned t = column_texel(&span,k,writer,wrap);
             int pixel = y*FB_W + x;
             if (t >= map->frame_avail[frame]) continue;
             unsigned index = page[t];
@@ -206,8 +206,8 @@ static void rally_raster_columns(const tri_job *j, int rows)
             if (shade) {
                 if (j->m->type == 208)
                     /* (a strength is not darkened with the distance: Rally STARTL 0xbdb6b, Screamer 2's 0xbf23b) */
-                    fb[pixel] = sr_indexed_208((uint8_t)index,(uint8_t)fb[pixel],
-                                                  sr_indexed_208_key(j->tex_phase,j->fade != NULL),g_smg);
+                    fb[pixel] = indexed_208((uint8_t)index,(uint8_t)fb[pixel],
+                                                  indexed_208_key(j->tex_phase,j->fade != NULL),g_smg);
                 else if (!indexed) fb[pixel] = high_blend565(fb[pixel],index,map->palette);
                 else fb[pixel] = g_smg[(index >= (unsigned)g_smg_rows ? g_smg_rows-1 : (int)index)*256 + fb[pixel]];
                 continue;
@@ -337,7 +337,7 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
     const int   plain = !glass && !(m->type == 256 && pm->highcolor) &&
                         !fogged && flat < 0 && !wraps;
     const uint8_t *const fade = j->fade;
-    const int key_zero_208 = sr_indexed_208_key(j->tex_phase, fade != NULL);
+    const int key_zero_208 = indexed_208_key(j->tex_phase, fade != NULL);
     for (int y = ys; y <= ye; y++) {
         if (!(rows >> (y & 7) & 1)) continue;               /* another lane's row */
         const float py = (float)y + 0.5f;
@@ -504,7 +504,7 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
             }
             if (fade && !glass && !pm->highcolor) idx = fade[idx];
             if (m->type == 208) {
-                fb[pi] = sr_indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);
+                fb[pi] = indexed_208(idx, (uint8_t)fb[pi], key_zero_208, g_smg);
                 continue;
             }
             if (glass && pm->highcolor) {

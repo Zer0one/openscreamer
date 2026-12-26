@@ -161,17 +161,17 @@ def main():
     dispatch=json.loads(Path('build/verification/rally-f0/material-selectors.json').read_text())['profiles']
     with tempfile.TemporaryDirectory() as tmp:
         source=Path(tmp)/'edge.c'
-        source.write_text('''#include "screamerrally/sr_draw_projection.h"
+        source.write_text('''#include "common/draw_projection.h"
 void cross(int type,int rgb,int far,int scale,int mirror,int centre,int su,int sv,int glide,
            int x,int y,int z,int u,int v,int qx,int qy,int qz,int qu,int qv,int *out) {
     int distance=far-z,span=qz-z;
     float screen[3];
-    sr_material_far(type,rgb,sr_plane_coordinate(x,qx-x,distance,span),
-        sr_plane_coordinate(y,qy-y,distance,span),far,scale,mirror,centre,screen);
+    material_far(type,rgb,plane_coordinate(x,qx-x,distance,span),
+        plane_coordinate(y,qy-y,distance,span),far,scale,mirror,centre,screen);
     out[0]=screen[0]; out[1]=screen[1]; out[2]=-far;
-    float unit_u=sr_packet_unit(glide,su),unit_v=sr_packet_unit(glide,sv);
-    out[3]=unit_u==0 ? 0 : sr_plane_texel(u*su/256.f,qu*su/256.f,unit_u,distance,span)/unit_u;
-    out[4]=unit_v==0 ? 0 : sr_plane_texel(v*sv/256.f,qv*sv/256.f,unit_v,distance,span)/unit_v;
+    float unit_u=packet_unit(glide,su),unit_v=packet_unit(glide,sv);
+    out[3]=unit_u==0 ? 0 : plane_texel(u*su/256.f,qu*su/256.f,unit_u,distance,span)/unit_u;
+    out[4]=unit_v==0 ? 0 : plane_texel(v*sv/256.f,qv*sv/256.f,unit_v,distance,span)/unit_v;
 }
 ''')
         lib=Path(tmp)/'edge.dylib'

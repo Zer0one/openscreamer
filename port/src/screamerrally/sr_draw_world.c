@@ -15,8 +15,8 @@
 #include "common/scene.h"
 #include "common/shadows.h"
 #include "common/view.h"
-#include "screamerrally/sr_draw_order.h"
-#include "screamerrally/sr_draw_transform.h"
+#include "common/draw_order.h"
+#include "common/draw_transform.h"
 #include "screamerrally/sr_draw_world.h"
 
 typedef struct {
@@ -35,11 +35,11 @@ void sr_draw_world(const camera *cam)
 {
     static sr_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
     int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
-    sr_rotation camera_axes = sr_rotation_make(angles), view = sr_rotation_inverse(&camera_axes);
-    const int16_t *turn = sr_turn_table[2047-angles[1]];
+    draw_rotation camera_axes = rotation_make(angles), view = rotation_inverse(&camera_axes);
+    const int16_t *turn = turn_table[2047-angles[1]];
     int far_z = g_rally_track_far, end = -far_z-4096;
-    sr_scene_axis xbounds=sr_scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
-    sr_scene_axis zbounds=sr_scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
+    scene_axis xbounds=scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
+    scene_axis zbounds=scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
     const uint8_t *cells;
     int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
     uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
@@ -66,10 +66,10 @@ void sr_draw_world(const camera *cam)
             so = &shadow;
         }
         int dx = (int)so->x - (int)cam->x, dy = (int)so->y - (int)cam->y, dz = (int)so->z - (int)cam->z;
-        if (dynamic && !sr_dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
-        uint32_t units=sr_scene_distance(dx,dy,dz);
+        if (dynamic && !dynamic_in_bounds((int)so->x,(int)so->y,xbounds,zbounds)) continue;
+        uint32_t units=scene_distance(dx,dy,dz);
         const int delta[3] = {dx,dz,dy};
-        if (units>=range || !sr_sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
+        if (units>=range || !sphere_in_view(delta,&view,so->m->rally_scene_radius,far_z,g_s,g_mirror_pass,center>>1,extent>>1)) continue;
         /* The low word of the DOS sort key is the insertion offset. Within
          * each cell layer 1 precedes layer 0. Dynamic effects follow scenery,
          * then each driver's shadow is inserted just before its body. */
@@ -83,7 +83,7 @@ void sr_draw_world(const camera *cam)
         } else {
             tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
         }
-        entries[count++] = (sr_draw_entry){id,tie,sr_scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
+        entries[count++] = (sr_draw_entry){id,tie,scene_weight((uint32_t)units,so->m->rally_scene_bias,dynamic)};
     }
     qsort(entries, (size_t)count, sizeof *entries, sr_draw_order);
     for (int i = 0; i < count; ++i) {

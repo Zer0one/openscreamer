@@ -14,8 +14,6 @@ extern uint32_t sr_battle_blink_origin;
 extern float sr_solo_finish_time;
 extern sr_score_scroll_state sr_result_scroll;
 
-void sr_glide_dial(int player,const int points[4][2],const os_pixel *colour);
-void sr_needle_put(void *context,int x,int y);
 void sr_hud_shade(int x,int y,int w,int h);
 void sr_result_clip(int top,int bottom);
 sr_champ_standings sr_champ_live_table(const sr_session *s);

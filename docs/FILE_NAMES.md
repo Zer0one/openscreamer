@@ -51,7 +51,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_attract.h` | `screamerrally/sr_menu_attract.h` |
 | `rally_attract_draw.h` | `screamerrally/sr_menu_attract_draw.h` |
 | `rally_audio.h` | `screamerrally/sr_sound.h` |
-| `rally_backdrop.h` | `screamerrally/sr_draw_backdrop.h` |
+| `rally_backdrop.h` | `common/draw_backdrop.h` |
 | `rally_battle.c` | `screamerrally/sr_race_battle.c` |
 | `rally_battle_result.h` | `screamerrally/sr_hud_battle_result.h` |
 | `rally_camera.h` | `screamerrally/sr_race_camera.h` |
@@ -63,7 +63,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_clock.h` | `screamerrally/sr_sim_clock.h` |
 | `rally_collision.c` | `screamerrally/sr_sim_collision.c` |
 | `rally_collision.h` | `screamerrally/sr_sim_collision.h` |
-| `rally_column.h` | `screamerrally/sr_draw_column.h` |
+| `rally_column.h` | `common/draw_column.h` |
 | `rally_competition.c` | `screamerrally/sr_sim_competition.c` |
 | `rally_competition.h` | `screamerrally/sr_sim_competition.h` |
 | `rally_control_sampler.h` | `common/series/control_sampler.h` |
@@ -81,7 +81,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_grid.c` | `screamerrally/sr_sim_grid.c` |
 | `rally_grid.h` | `screamerrally/sr_sim_grid.h` |
 | `rally_host.h` | `screamerrally/sr_race_host.h` |
-| `rally_indexed.h` | `screamerrally/sr_draw_indexed.h` |
+| `rally_indexed.h` | `common/draw_indexed.h` |
 | `rally_instruments.h` | `screamerrally/sr_hud_instruments.h` |
 | `rally_league_report.h` | `screamerrally/sr_menu_league_report.h` |
 | `rally_loading.h` | `screamerrally/sr_race_loading.h` |
@@ -99,8 +99,8 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_path.h` | `screamerrally/sr_world_path.h` |
 | `rally_pause.h` | `screamerrally/sr_pause.h` |
 | `rally_pause_host.h` | `screamerrally/sr_pause_host.h` |
-| `rally_positional_sound.h` | `screamerrally/sr_sound_position.h` |
-| `rally_projection.h` | `screamerrally/sr_draw_projection.h` |
+| `rally_positional_sound.h` | `common/series/sound_position.h` |
+| `rally_projection.h` | `common/draw_projection.h` |
 | `rally_race.c` | `screamerrally/sr_sim_laps.c` |
 | `rally_race.h` | `screamerrally/sr_sim_laps.h` |
 | `rally_race_tables.c` | `screamerrally/sr_sim_tables.c` |
@@ -108,9 +108,9 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_random.h` | `screamerrally/sr_sim_random.h` |
 | `rally_record_page.h` | `screamerrally/sr_menu_records.h` |
 | `rally_sb16.h` | `common/sound_sb16.h` |
-| `rally_scene_order.h` | `screamerrally/sr_draw_order.h` |
+| `rally_scene_order.h` | `common/draw_order.h` |
 | `rally_score_board.h` | `screamerrally/sr_hud_scores.h` |
-| `rally_screen_clip.h` | `screamerrally/sr_draw_clip.h` |
+| `rally_screen_clip.h` | `common/draw_clip.h` |
 | `rally_session.c` | `screamerrally/sr_sim.c` |
 | `rally_session.h` | `screamerrally/sr_sim.h` |
 | `rally_smoke.h` | `screamerrally/sr_sim_smoke.h` |
@@ -118,9 +118,9 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `rally_split_hud.h` | `screamerrally/sr_hud_split.h` |
 | `rally_timing_hud.h` | `screamerrally/sr_hud_timing.h` |
 | `rally_trackside.h` | `screamerrally/sr_race_trackside.h` |
-| `rally_transform.h` | `screamerrally/sr_draw_transform.h` |
+| `rally_transform.h` | `common/draw_transform.h` |
 | `rally_viewer.h` | `screamerrally/sr_race.h` |
-| `rally_visibility.h` | `screamerrally/sr_draw_visibility.h` |
+| `rally_visibility.h` | `common/draw_visibility.h` |
 | `rally_world.c` | `screamerrally/sr_world.c` |
 | `rally_world.h` | `screamerrally/sr_world.h` |
 | `reflection_uv.h` | `common/reflection_uv.h` |

@@ -18,7 +18,7 @@
 #include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
 #include "screamer2/s2_sim.h"
-#include "screamerrally/sr_hud_instruments.h"
+#include "common/instruments.h"
 
 /*
  * THE RACE'S PAUSE SCREEN (0x49f8e; ESC in a race while the player's car has not finished --
@@ -57,7 +57,7 @@ void s2_pause_open(void)
 static void s2_pause_line(int x0, int y0, int y1, int colour)
 {
     int low = y0 * SY, high = (y1 + 1) * SY;
-    if (g_rally_glide_hud) { low = sr_glide_hud_y(low); high = sr_glide_hud_y(high); }
+    if (g_rally_glide_hud) { low = glide_hud_y(low); high = glide_hud_y(high); }
     for (int y = low + g_oy; y < high + g_oy && y < FB_H; y++)
         for (int x = x0 * g_s; x < x0 * g_s + g_s && x < FB_W; x++) fb[y * FB_W + x] = (uint8_t)colour;
 }

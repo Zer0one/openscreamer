@@ -792,10 +792,10 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_projection.h",
+      "source": "port/src/common/draw_projection.h",
       "names": [
-        "sr_near_coordinate",
-        "sr_project_software_mirror"
+        "near_coordinate",
+        "project_software_mirror"
       ],
       "action": "review_host_contract",
       "startl_anchors": [
@@ -803,7 +803,7 @@
       ],
       "reason": "Measure the actual software and Glide focal/clip contract at equivalent poses before choosing a common operation.",
       "evidence": [
-        "port/src/screamerrally/sr_draw_projection.h",
+        "port/src/common/draw_projection.h",
         "tools/verify_rally_projection.py",
         "tools/verify_rally_mirror_software.py"
       ]
@@ -951,7 +951,7 @@
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
         "sr_instruments_update",
-        "sr_needle_points",
+        "needle_points",
         "sr_start_sprite",
         "sr_format_race_time",
         "sr_dial_frame"
@@ -1238,8 +1238,8 @@
     {
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
-        "sr_glide_hud_y",
-        "sr_glide_sprite_row"
+        "glide_hud_y",
+        "glide_sprite_row"
       ],
       "action": "correct_composition",
       "startl_anchors": [
@@ -1453,9 +1453,9 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_indexed.h",
+      "source": "port/src/common/draw_indexed.h",
       "names": [
-        "sr_indexed_208"
+        "indexed_208"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [
@@ -1540,11 +1540,11 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_backdrop.h",
+      "source": "port/src/common/draw_backdrop.h",
       "names": [
-        "sr_backdrop_projection",
-        "sr_glide_backdrop_view",
-        "sr_software_backdrop"
+        "backdrop_projection",
+        "glide_backdrop_view",
+        "software_backdrop"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1649,12 +1649,12 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_column.h",
+      "source": "port/src/common/draw_column.h",
       "names": [
-        "sr_column_texel",
-        "sr_edge_at",
-        "sr_edge_reciprocal",
-        "sr_reflection_column"
+        "column_texel",
+        "edge_at",
+        "edge_reciprocal",
+        "reflection_column"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1757,8 +1757,8 @@
     {
       "source": "port/src/screamerrally/sr_hud.c",
       "names": [
-        "sr_glide_dial",
-        "sr_needle_put"
+        "glide_dial",
+        "needle_put"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1932,9 +1932,9 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_indexed.h",
+      "source": "port/src/common/draw_indexed.h",
       "names": [
-        "sr_indexed_208_key"
+        "indexed_208_key"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -1946,7 +1946,7 @@
     {
       "source": "port/src/screamerrally/sr_hud_instruments.h",
       "names": [
-        "sr_software_needle_line"
+        "software_needle_line"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2084,23 +2084,23 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_projection.h",
+      "source": "port/src/common/draw_projection.h",
       "names": [
-        "sr_clipped_screen_axis",
-        "sr_face_extents_visible",
-        "sr_face_height_visible",
-        "sr_far_axis",
-        "sr_glide_project_logical",
-        "sr_glide_viewport",
-        "sr_material_far",
-        "sr_material_near",
-        "sr_packet_unit",
-        "sr_plane_coordinate",
-        "sr_plane_texel",
-        "sr_project_software",
-        "sr_project_words",
-        "sr_textured_axis",
-        "sr_textured_near"
+        "clipped_screen_axis",
+        "face_extents_visible",
+        "face_height_visible",
+        "far_axis",
+        "glide_project_logical",
+        "glide_viewport",
+        "material_far",
+        "material_near",
+        "packet_unit",
+        "plane_coordinate",
+        "plane_texel",
+        "project_software",
+        "project_words",
+        "textured_axis",
+        "textured_near"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2153,14 +2153,14 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_order.h",
+      "source": "port/src/common/draw_order.h",
       "names": [
-        "sr_dynamic_in_bounds",
-        "sr_scan_axis",
-        "sr_scene_distance",
-        "sr_scene_weight",
-        "sr_sphere_edge",
-        "sr_sphere_in_view"
+        "dynamic_in_bounds",
+        "scan_axis",
+        "scene_distance",
+        "scene_weight",
+        "sphere_edge",
+        "sphere_in_view"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2172,10 +2172,10 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_clip.h",
+      "source": "port/src/common/draw_clip.h",
       "names": [
-        "sr_screen_clip",
-        "sr_screen_intersection"
+        "screen_clip",
+        "screen_intersection"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2214,14 +2214,14 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_transform.h",
+      "source": "port/src/common/draw_transform.h",
       "names": [
-        "sr_block_eye",
-        "sr_body_transform",
-        "sr_rotate_fixed",
-        "sr_rotation_inverse",
-        "sr_rotation_join",
-        "sr_rotation_make"
+        "eye_of_block",
+        "body_transform",
+        "rotate_fixed",
+        "rotation_inverse",
+        "rotation_join",
+        "rotation_make"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
@@ -2250,10 +2250,10 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_draw_visibility.h",
+      "source": "port/src/common/draw_visibility.h",
       "names": [
-        "sr_face_front",
-        "sr_visibility_decision"
+        "face_front",
+        "visibility_decision"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],

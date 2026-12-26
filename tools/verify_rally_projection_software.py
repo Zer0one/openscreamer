@@ -85,9 +85,9 @@ if __name__=='__main__':
     opt=p.parse_args()
     with tempfile.TemporaryDirectory() as t:
         root=Path(t);src=root/'project.c';lib=root/'project.dylib'
-        src.write_text('#include "screamerrally/sr_draw_projection.h"\n'
-            'void project(float x,float y,float z,int k,int s,int c,int hi,float *out){sr_project_software(x,y,z,k,s,c,hi,out);}\n'
-            'int near(float a,float b,int zi,int zo){return (int)sr_near_coordinate(a,b,zi,zo);}\n')
+        src.write_text('#include "common/draw_projection.h"\n'
+            'void project(float x,float y,float z,int k,int s,int c,int hi,float *out){project_software(x,y,z,k,s,c,hi,out);}\n'
+            'int near(float a,float b,int zi,int zo){return (int)near_coordinate(a,b,zi,zo);}\n')
         subprocess.run(['cc','-dynamiclib','-O2','-Iport/src',src,'-o',lib],check=True)
         adapter=C.CDLL(str(lib))
         adapter.project.argtypes=[C.c_float]*3+[C.c_int]*4+[C.POINTER(C.c_float)]
