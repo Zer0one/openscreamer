@@ -32,6 +32,34 @@ anything missing is listed by name.
 With both folders there, a first page asks which game to play (the last one chosen is lit);
 `-game 1` or `-game 2` starts one straight away.
 
+### The releases of a game
+
+The games were sold on more discs than one: other countries, other languages, later printings.
+The program knows a copy by its files and says which release it is at every start:
+
+| Game | Release | Discs with these files (Redump's names) |
+|---|---|---|
+| Screamer | Europe | Screamer (Europe); Screamer (Europe) (Rerelease) |
+| | Europe (Rev 1) | Screamer (Europe) (Rev 1) |
+| | Italy | Screamer (Italy) |
+| | USA | Screamer (USA) |
+| Screamer 2 | Europe | Screamer 2 (Europe) |
+| | Italy | Screamer 2 (Italy) |
+| | Europe (Rerelease) | Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software) |
+| | Poland | Screamer 2 (Poland) |
+| | USA | Screamer 2 (USA); Screamer 2 (Brazil) (Covermount) |
+| Screamer Rally | Europe | Screamer Rally (Europe) |
+| | Italy | Screamer Rally (Italy) (Covermount) |
+
+Two discs on one line have the same game files to the byte. Files that are on no line still
+start: the program says that the release is not a known one, names the nearest and goes by its
+rules, and prints the line to add to its table (`port/src/engine/releases.c`).
+
+Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory
+named after it (`s1-italy`, `s2-europe-rerelease` ...): they only hold on the files they were made
+with. What was kept before releases were told apart is copied, once, to the first release of its
+game that is started; the old files are left where they are. Settings are for every release.
+
 This fork's launcher offers **SCREAMER**, **SCREAMER 2** (256 colours),
 **SCREAMER 2 (65K)**, **SCREAMER 2 (3DFX)**, **SCREAMER RALLY**,
 **SCREAMER RALLY (65K)** and **SCREAMER RALLY (3DFX)** on supported macOS builds.

@@ -87,7 +87,9 @@ def recorder(work):
 def tidy(text, folder, data):
     """What is printed, without what may change from one run or build to the next."""
     text = text.replace(str(folder), '<run>').replace(str(data), '<data>')
-    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}')
+    # (which release the files are, and the copy of files kept before releases were told apart, are
+    # said at the start: files_of lists what is kept as the reference knows it)
+    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart')
     return [x for x in text.splitlines() if not drop.search(x)]
 
 
@@ -143,11 +145,22 @@ def play(case, binary, lib, data, folder, fixtures, pick=None):
 
 
 def files_of(folder):
+    """What a run left, by name.  A game keeps its files in a folder of the home directory named
+    after its release (s2-italy: port.c, release_take); they are listed here as if they lay in the
+    home directory itself, where they lay when the reference was made, and in the place of the
+    file of that name a scenario was given to start from (the program copies those, once, and
+    leaves them as they are).  openscreamer.releases, which notes that copy, is not listed."""
     found = {}
     for top in ('home', 'out'):
+        own = {}
         for p in sorted((folder / top).rglob('*')):
             if p.is_file() and not p.is_symlink() and not (top == 'out' and re.fullmatch(r'f\d+\.png|frames\.txt|sound\.txt|sound\.s16', p.name)):
-                found[f'{top}/{p.relative_to(folder / top)}'] = hashlib.sha256(p.read_bytes()).hexdigest()
+                name = str(p.relative_to(folder / top))
+                if top == 'home' and name == 'openscreamer.releases':
+                    continue
+                release = top == 'home' and re.match(r'(s1|s2|sr)-[a-z0-9-]+/', name)
+                (own if release else found)[f'{top}/{name[release.end():] if release else name}'] = hashlib.sha256(p.read_bytes()).hexdigest()
+        found.update(own)
     for p in sorted(folder.glob('*.ppm')):
         found[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
     return found

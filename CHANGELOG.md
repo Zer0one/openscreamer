@@ -7,6 +7,14 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- A game's releases are told apart. The program knows a copy by its files -- eleven releases of
+  the three games, from fourteen discs: the table is in the README -- and says which it is at
+  every start. Files of no known release start with a notice that names the nearest release,
+  whose rules the game then goes by, and with the line to add to the table.
+- Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory
+  named after it (`s1-italy` ...). What was kept before is copied there once, for the first
+  release of its game that is started, and the old files stay where they are. The settings
+  (`openscreamer.cfg`, the launcher's) are still one for all.
 - Screamer Rally keeps its pace on a fast screen. Its race and its menus went faster the more
   pictures a second the screen showed: 1.21 times the clock at 60 Hz and twice at 100 Hz and
   above, where the original on a machine of its day goes at 1.10 in the race and at 1 in the

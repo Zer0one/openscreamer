@@ -91,6 +91,14 @@ int  os_dev(void);                      /* -d: the developer's keys are on */
    A kept state (engine/state.h) is only loaded into the copy it was made with. */
 void os_writes_held(int on);     /* (a saved state is being loaded: os_fopen refuses to write) */
 uint64_t os_content_identity(void);
+/* Which release of the game the files are (engine/releases.h): its row, with `known` 1; or with
+   `known` 0 the nearest row, by whose rules the game goes (NULL: the game has no row, or the
+   files are unpacked ones).  And the folder of what the release keeps -- best times, leagues,
+   ghosts, replays: os_path sends the games' own files there; the home directory itself (os_home_dir)
+   has what is every release's, the port's settings and the music folders. */
+struct os_release;
+const struct os_release *os_release_now(int *known);
+const char *os_release_dir(void);
 int  os_game(void);                     /* OS_GAME_* content identity, separate from launcher variant */
 int os_highcolor(void);
 int os_renderer(void);

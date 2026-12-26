@@ -1275,6 +1275,37 @@ process at the same time, which no host asks for. So a game's instance is what i
 list; the move into a structure is an optional row of the roadmap, to be taken module by module
 under the proofs above if a use for it appears.
 
+### 3.10 The releases of a game
+
+A game was sold on more discs than one. A **release** is a set of game files -- the containers of
+`DATA` and `GFX` an engine's `os_content` lists -- that at least one disc holds; two discs with
+the same game files are one release, and a folder copied from a disc is that disc's release.
+(`edition` in the code is taken: it is a picture's size and colours.)
+
+- **The table** is `engine/releases.c`, a row a release: the game, an `id` that names the folder
+  of what it keeps and never changes once published, the name the player reads, the discs by
+  Redump's names, the language, the original program it follows where a game has two
+  (`OS_S2_PROGRAM_A`, `_B`), and two kinds of sums.
+- **Known by content.** The check at the start already reads every container through and takes
+  one sum over them all, `os_content_identity()`, which is also what binds a saved state to its
+  files (3.9). That sum is the row's key: nothing is read twice, and a state of one release is
+  refused by another without more code. Beside it a row has the sums of the game's few *telling*
+  containers alone, those that differ between two releases at all (`os_release_telling`).
+- **Files of no row** start: `port.c` (`release_take`) finds the row with most telling containers
+  the same, says so with its name -- the game goes by its rules -- and prints the row to add,
+  sums filled in. The core shows the same as a notice. Nothing is taken in silence. Files
+  unpacked for the tools have no sum and no release.
+- **What a release keeps** is in `<home>/<id>/`: `os_path` sends the games' own files there, and
+  Rally's, which build their paths themselves, ask `os_release_dir()`. The port's settings, the
+  launcher's files and the music folders stay in the home directory (`os_home_dir()`).
+  `<home>/openscreamer.releases` notes, a game a line, which release took the copy of the files
+  kept before releases were told apart; they are copied, never moved.
+- **A rule of a release** is asked of the row (`os_release_now()`), not of the game's files and
+  not of a build switch: one engine, the table decides.
+
+To add a disc: start the program on its files, copy the printed row, give it its `id`, name,
+discs, language and program.
+
 ## 4. The Libretro decision, looked at again
 
 **Decided earlier on 24 December (LIBRETRO_READINESS, section 4), replaced by what follows:** way C — the existing flow on a

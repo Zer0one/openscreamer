@@ -124,6 +124,7 @@ set(OS_SOURCES
   src/host/port.c
   src/engine/options.c
   src/engine/flow.c
+  src/engine/releases.c
   src/engine/state.c
   src/host/control_choice.c
   src/host/controls.c
@@ -318,7 +319,7 @@ if(OS_PLATFORM_TESTS)
   add_test(NAME maths COMMAND os_maths_test)
 endif()
 if(OS_PLATFORM_TESTS AND APPLE)
-  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/common/glide/render_3dfx_stub.c)
+  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/engine/releases.c src/common/glide/render_3dfx_stub.c)
   target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)
   add_dependencies(os_macos_platform_test os_version)
@@ -332,6 +333,9 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_state_test tests/state.c src/engine/state.c)
   target_include_directories(os_state_test PRIVATE src)
   add_test(NAME state COMMAND os_state_test)
+  add_executable(os_releases_test tests/releases.c src/engine/releases.c)
+  target_include_directories(os_releases_test PRIVATE src)
+  add_test(NAME releases COMMAND os_releases_test)
   add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/state.c)
   target_include_directories(os_flow_test PRIVATE src)
   add_test(NAME flow COMMAND os_flow_test)

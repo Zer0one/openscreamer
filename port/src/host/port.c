@@ -4,6 +4,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "engine/engine.h"
+#include "engine/releases.h"
 #include "common/glide/render_3dfx.h"
 #include <string.h>
 #include <stdint.h>
@@ -71,6 +72,11 @@ typedef struct {
 #endif
     unsigned once[4];
     uint64_t content;                   /* os_content_identity */
+    /* the release these files are (engine/releases.h): the row, or the nearest one when no row
+       knows them; the name of its folder; where it keeps its files ("": in `home`, files unpacked) */
+    const os_release *release;
+    int    release_known;
+    char   release_id[48], release_dir[832];
     int writes_held;            /* a saved state is being loaded: no file is opened for writing */
     unsigned parts;                     /* how often the program's data was put back: which part of the run this is */
     struct { unsigned char *was[3], *mark[3]; unsigned part; int on; } changes;     /* os_image_changes */
@@ -364,7 +370,7 @@ static uint64_t bytes_sum(uint64_t h, const unsigned char *b, size_t n)
     return h;
 }
 
-static int pack_whole(const char *path, int *files, uint64_t *sum)
+static int pack_whole(const char *path, int *files, uint64_t *sum, uint64_t *own)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
@@ -391,6 +397,7 @@ static int pack_whole(const char *path, int *files, uint64_t *sum)
         (*files)++;
     }
     if (ok && sum) *sum = bytes_sum(*sum ^ (uint64_t)len, b, (size_t)len);
+    if (ok && own) *own = bytes_sum((uint64_t)len, b, (size_t)len);     /* (a telling container's, by itself: engine/releases.h) */
     free(out);
     free(b);
     return ok;
@@ -428,7 +435,15 @@ static const int whole[] = { 1, 1, 0, 0, 1 };
 
 /* What a look at a game's files found: how many cannot be used and which (a line each, as the
    player is told them), whether the high-resolution ones are all there, and what was counted. */
-typedef struct { char bad[2400]; int nbad, hi, packs, files; uint64_t sum; } content_state;
+typedef struct { char bad[2400]; int nbad, hi, packs, files; uint64_t sum, telling[OS_RELEASE_TELLING]; } content_state;
+
+/* which of the game's telling containers `name` is, or -1 */
+static int telling_place(int game, const char *name)
+{
+    const char *const *t = os_release_telling(game);
+    for (int i = 0; t && t[i]; i++) if (!strcasecmp(t[i], name)) return i;
+    return -1;
+}
 
 /* One pass over the lists of a game in the folder `k` names: the lists as they are (`second` 0),
    or, for the 65K-colour form, every name of the four lists after `data` that ends in 1 with a 2
@@ -454,7 +469,8 @@ static void content_scan(const keep *k, const os_content *content, int second, i
                 snprintf(file, sizeof file, "%s.DAT", list[i]);
                 ok = ci_find(dir, file, path, sizeof path);
                 /* (the identity: the containers every form of the game has, DATA's and GFX's, in the lists' order) */
-                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files, set < 2 ? &s->sum : NULL)) { ok = 0; what = "damaged"; }
+                const int tells = set < 2 ? telling_place(k->game, list[i]) : -1;
+                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files, set < 2 ? &s->sum : NULL, tells >= 0 ? &s->telling[tells] : NULL)) { ok = 0; what = "damaged"; }
             } else {                                /* files unpacked by tools/extract.sh: the folder must be there */
                 snprintf(path, sizeof path, "%s/%s", k->data, list[i]);
                 ok = is_dir(path);
@@ -477,7 +493,7 @@ static void content_scan(const keep *k, const os_content *content, int second, i
             if (k->packed) {
                 snprintf(file, sizeof file, "%s.DAT", name2);
                 ok = ci_find(dir, file, path, sizeof path);
-                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files, NULL);
+                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files, NULL, NULL);
             } else {
                 snprintf(path, sizeof path, "%s/%s", k->data, name2); ok = is_dir(path);
             }
@@ -490,11 +506,144 @@ static void content_scan(const keep *k, const os_content *content, int second, i
     }
 }
 
+/*
+ * WHICH RELEASE THE FILES ARE (engine/releases.h), found from the sums the check just took, and
+ * told at every start: by name when a row knows the files; else with the nearest release, by
+ * whose rules the game then goes, and the row to add.
+ *
+ * WHAT A RELEASE KEEPS -- best times, leagues, ghosts, replays, the games' own settings files --
+ * is in a folder of its own in the home directory, named by the release: they only hold on the
+ * files they were made with.  The port's settings (openscreamer.cfg), the launcher's and the
+ * music folders stay in the home directory itself, for every release.
+ *
+ * FILES KEPT BEFORE RELEASES WERE TOLD APART lie in the home directory itself.  The first release
+ * of a game that is started there takes a COPY of them -- they were made with the one copy of the
+ * game its owner had -- and openscreamer.releases notes which release that was, so that no other
+ * release of the game takes them too.  The old files are left as they are.
+ */
+static int old_file_of(int game, const char *name)
+{
+    if (strstr(name, ".tmp")) return 0;
+    if (game == OS_GAME_RALLY)
+        return !strncmp(name, "openscreamer.rally.", 19) && strcmp(name, "openscreamer.rally.cfg") && strcmp(name, "openscreamer.rally.music");
+    if (game == OS_GAME_SCREAMER2) return !strncmp(name, "openscreamer.s2", 15) || !strcmp(name, "openscreamer.ghosts");
+    return !strcmp(name, "openscreamer.records") || !strcmp(name, "openscreamer.champ") || !strcmp(name, "openscreamer.replays") ||
+           !strcmp(name, "openscreamer.ghosts");
+}
+
+/* (the two older games' ghosts share a folder: Screamer 2's are the files named s2attack) */
+static int old_ghost_of(int game, const char *name)
+{
+    const int second = !strncasecmp(name, "s2attack", 8);
+    return game == OS_GAME_SCREAMER2 ? second : !second;
+}
+
+static int copy_file(const char *from, const char *to)
+{
+    FILE *in = fopen(from, "rb"), *out = in ? fopen(to, "wb") : NULL;
+    char piece[16384];
+    size_t n;
+    int ok = out != NULL;
+    while (ok && (n = fread(piece, 1, sizeof piece, in)) > 0) ok = fwrite(piece, 1, n, out) == n;
+    if (in) fclose(in);
+    if (out && fclose(out)) ok = 0;
+    return ok;
+}
+
+/* a folder with all that is in it (folders too, a few deep), but temporary files; `ghosts` 1: of
+   the two older games' shared folder only this game's.  How many files */
+static int copy_folder(int game, const char *from, const char *to, int ghosts, int deep)
+{
+    int copied = 0, made = 0;
+    DIR *in = opendir(from);
+    struct dirent *f;
+    while (in && (f = readdir(in))) {
+        char a[1400], b[1400];
+        if (f->d_name[0] == '.' || strstr(f->d_name, ".tmp") || (ghosts && !old_ghost_of(game, f->d_name))) continue;
+        if (snprintf(a, sizeof a, "%s/%s", from, f->d_name) >= (int)sizeof a || snprintf(b, sizeof b, "%s/%s", to, f->d_name) >= (int)sizeof b) continue;
+        if (!made) { mkdir(to, 0755); made = 1; }
+        if (!is_dir(a)) copied += copy_file(a, b);
+        else if (deep < 4) copied += copy_folder(game, a, b, 0, deep + 1);
+    }
+    if (in) closedir(in);
+    return copied;
+}
+
+/* what `game` kept in `home` itself, copied into `to`: how many files */
+static int old_files_copy(int game, const char *home, const char *to)
+{
+    int copied = 0;
+    DIR *d = opendir(home);
+    struct dirent *e;
+    while (d && (e = readdir(d))) {
+        char from[1100], into[1100];
+        if (!old_file_of(game, e->d_name)) continue;
+        snprintf(from, sizeof from, "%s/%s", home, e->d_name);
+        snprintf(into, sizeof into, "%s/%s", to, e->d_name);
+        if (!is_dir(from)) copied += copy_file(from, into);
+        else copied += copy_folder(game, from, into, !strcmp(e->d_name, "openscreamer.ghosts"), 0);
+    }
+    if (d) closedir(d);
+    return copied;
+}
+
+static void release_folder(void)
+{
+    char notes[900], line[160];
+    snprintf(K->release_dir, sizeof K->release_dir, "%s/%s", K->home, K->release_id);
+    if (is_dir(K->release_dir)) return;
+    mkdir(K->release_dir, 0755);
+    snprintf(notes, sizeof notes, "%s/openscreamer.releases", K->home);
+    FILE *f = fopen(notes, "r");
+    int taken = 0;
+    const size_t slug = strlen(os_content_slug(K->game));
+    while (f && fgets(line, sizeof line, f)) taken |= !strncmp(line, os_content_slug(K->game), slug) && line[slug] == ' ';
+    if (f) fclose(f);
+    if (taken) return;
+    const int copied = old_files_copy(K->game, K->home, K->release_dir);
+    f = fopen(notes, "a");
+    if (f) { fprintf(f, "%s %s\n", os_content_slug(K->game), K->release_id); fclose(f); }
+    if (copied) printf("%d file%s %s kept in \"%s\" before releases were told apart %s copied to \"%s\"; the old one%s stay%s.\n",
+                       copied, copied == 1 ? "" : "s", os_content_name(K->game), K->home, copied == 1 ? "was" : "were", K->release_dir,
+                       copied == 1 ? "" : "s", copied == 1 ? "s" : "");
+}
+
+static void release_take(const content_state *s)
+{
+    static const char *const letters[] = { "", "s1", "s2", "sr" };
+    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0;
+    if (!K->packed) return;                 /* (files unpacked for the tools: no sum, no release) */
+    K->release = os_release_of(K->game, K->content);
+    K->release_known = K->release != NULL;
+    if (K->release_known) {
+        snprintf(K->release_id, sizeof K->release_id, "%s", K->release->id);
+        printf("Release: %s (%s; on the disc%s %s)\n", K->release->name, K->release->id, strchr(K->release->discs, ';') ? "s" : "", K->release->discs);
+    } else {
+        int same = 0, of = 0;
+        const char *const *t = os_release_telling(K->game);
+        K->release = os_release_nearest(K->game, s->telling, &same, &of);
+        snprintf(K->release_id, sizeof K->release_id, "%s-unknown-%016llx", letters[K->game], (unsigned long long)K->content);
+        if (K->release) printf("Release: NOT A KNOWN ONE. Its files are nearest to %s (%d of the %d containers that tell releases apart are the same): "
+                               "the game goes by that release's rules.\n", K->release->name, same, of);
+        else printf("Release: NOT A KNOWN ONE, and no release of %s is known.\n", os_content_name(K->game));
+        printf("  the row for engine/releases.c:  { %d, \"%s-NAME\", \"NAME\", \"DISCS\", \"LANGUAGE\", 0, 0x%016llxull, {", K->game, letters[K->game],
+               (unsigned long long)K->content);
+        for (int i = 0; t && t[i]; i++) printf("%s 0x%016llxull", i ? "," : "", (unsigned long long)s->telling[i]);
+        printf(" } },\n");
+    }
+    fflush(stdout);
+    release_folder();
+}
+
+const os_release *os_release_now(int *known) { if (known) *known = K ? K->release_known : 0; return K ? K->release : NULL; }
+const char *os_release_dir(void) { return K ? (K->release_dir[0] ? K->release_dir : K->home) : "."; }
+
 /* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
 static int game_check(void)
 {
     content_state s = { .hi = 1 };
     const os_content *content = g_content[K->game];
+    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0;      /* (not the last game's) */
     if (!content) return 1;
     printf("OpenScreamer %s\n", OS_VERSION);
     printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
@@ -518,6 +667,7 @@ static int game_check(void)
     else           printf("OK (unpacked files");
     printf("%s)\n", s.hi ? "" : "; no high-resolution files: low resolution only");
     fflush(stdout);
+    release_take(&s);
     return 1;
 }
 
@@ -598,6 +748,8 @@ static void os_help(const char *me)
 "  openscreamer.champ     championship    openscreamer.replays/  replays of record races\n"
 "  openscreamer.ghosts/   time-attack ghosts\n"
 "  launcher.cfg           the launcher's OPTIONS   launcher.controls   its CONTROLS, if any was chosen\n"
+"  All but the settings are kept a release of a game -- the disc its files are from -- in a\n"
+"  folder of the home directory named after it (s1-europe, s2-italy ...); the start says which.\n"
 "\n"
 "SCREAMER 2'S MUSIC is its CD's audio tracks: put them, as files, in the game's folder's\n"
 "  music folder (or the game's folder, or the home's music folder), named track_02.ogg ..\n"
@@ -973,20 +1125,23 @@ const char *os_path(const char *path)
     static int at;
     if (!K || !path) return path;
     char *out = buf[at++ & 7];
+    /* what the release keeps is in its own folder; the port's settings are every release's (release_take) */
+    const char *const kept = os_release_dir();
+    const int settings = !strcmp(path, "openscreamer.cfg") || !strcmp(path, "openscreamer.rally.cfg");
     if (!strncmp(path, "build/dec/", 10)) snprintf(out, 1024, "%s/%s", K->data, path + 10);
     else if (!strcmp(path, "build/dec")) snprintf(out, 1024, "%s", K->data);
     else if (!strncmp(path,"openscreamer.",13) && K->game==OS_GAME_RALLY && strncmp(path,"openscreamer.rally.",19))
-        snprintf(out,1024,"%s/openscreamer.rally.%s",K->home,path+13);
-    else if (!strncmp(path, "openscreamer.", 13)) snprintf(out, 1024, "%s/%s", K->home, path);
+        snprintf(out,1024,"%s/openscreamer.rally.%s",settings?K->home:kept,path+13);
+    else if (!strncmp(path, "openscreamer.", 13)) snprintf(out, 1024, "%s/%s", settings ? K->home : kept, path);
     else if (!strncmp(path, "S2REPLAYS/", 10)) {          /* Screamer 2's replays (the game's REPLAYS folder, its files as they are) */
-        snprintf(out, 1024, "%s/openscreamer.s2replays", K->home);
+        snprintf(out, 1024, "%s/openscreamer.s2replays", kept);
         mkdir(out, 0755);
-        snprintf(out, 1024, "%s/openscreamer.s2replays/%s", K->home, path + 10);
+        snprintf(out, 1024, "%s/openscreamer.s2replays/%s", kept, path + 10);
     }
     else if (!strncmp(path, "REPLAYS/", 8)) {            /* time-attack ghosts: the port's own, not the game's directory */
-        snprintf(out, 1024, "%s/openscreamer.ghosts", K->home);
+        snprintf(out, 1024, "%s/openscreamer.ghosts", kept);
         mkdir(out, 0755);
-        snprintf(out, 1024, "%s/openscreamer.ghosts/%s", K->home, path + 8);
+        snprintf(out, 1024, "%s/openscreamer.ghosts/%s", kept, path + 8);
     }
     else return path;
     return out;

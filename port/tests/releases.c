@@ -1,0 +1,49 @@
+/*
+ * releases.c - a check of the table of releases (engine/releases.c) without a game: every row
+ * can be found by its files and by nothing else, its folder's name is its own and says the game,
+ * no two rows of a game have all their telling containers the same, and files of no row get the
+ * nearest one.  No game data.
+ */
+#undef NDEBUG
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "engine/content_profile.h"
+#include "engine/releases.h"
+
+int main(void)
+{
+    static const char *const letters[] = { "", "s1-", "s2-", "sr-" };
+    int rows = 0;
+    for (int game = OS_GAME_SCREAMER; game <= OS_GAME_RALLY; game++) {
+        const char *const *names = os_release_telling(game);
+        int count = 0, of = 0, same = 0;
+        while (names[count]) count++;
+        assert(count >= 1 && count <= OS_RELEASE_TELLING);
+        assert(os_release_next(game, NULL));                    /* (a game has a release) */
+        for (const os_release *r = os_release_next(game, NULL); r; r = os_release_next(game, r), rows++) {
+            assert(r->game == game && r->content);
+            assert(!strncmp(r->id, letters[game], 3) && strlen(r->id) < 40 && !strstr(r->id, "unknown"));
+            assert(r->name[0] && r->discs[0] && strlen(r->language) == 2);
+            assert((game == OS_GAME_SCREAMER2) == (r->program != OS_PROGRAM_ONLY));
+            assert(os_release_of(game, r->content) == r);
+            for (int other = OS_GAME_SCREAMER; other <= OS_GAME_RALLY; other++)
+                assert(other == game || !os_release_of(other, r->content));
+            assert(os_release_nearest(game, r->telling, &same, &of) == r && same == count && of == count);
+            for (const os_release *o = os_release_next(game, r); o; o = os_release_next(game, o)) {
+                assert(strcmp(o->id, r->id) && strcmp(o->name, r->name) && o->content != r->content);
+                assert(memcmp(o->telling, r->telling, (size_t)count * sizeof r->telling[0]));
+            }
+            /* one container of another release: still this one's neighbour, and said so */
+            uint64_t mixed[OS_RELEASE_TELLING];
+            memcpy(mixed, r->telling, sizeof mixed);
+            mixed[0] ^= 1;
+            const os_release *near = os_release_nearest(game, mixed, &same, &of);
+            assert(near && same == count - 1 && of == count && !os_release_of(game, r->content ^ 1));
+        }
+    }
+    assert(!os_release_telling(0) && !os_release_next(0, NULL) && !os_release_of(4, 1));
+    printf("releases: %d rows, all found by their files\n", rows);
+    return 0;
+}

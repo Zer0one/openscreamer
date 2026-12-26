@@ -52,6 +52,7 @@
 #include "host/host.h"
 #include "host/log.h"
 #include "engine/content_profile.h"
+#include "engine/releases.h"
 #include "engine/state.h"
 #include "host/port.h"
 #include "host/session.h"
@@ -255,8 +256,15 @@ static int game_open(core *c)
     c->opening = 0;
     if (!opened) { core_content_refused(c); return 0; }
     picture_turns(&c->running);
-    core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
-             os_content_name(c->game), c->data, c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256", c->home);
+    int known = 0;
+    const os_release *const release = os_release_now(&known);
+    core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; release %s%s; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
+             os_content_name(c->game), c->data, c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256",
+             known ? release->name : "not known", known ? "" : release ? " (the log has the row to add)" : "", os_release_dir());
+    /* files no row of the table knows (engine/releases.h): said, with the release whose rules the game goes by */
+    if (!known && release) core_notice(RETRO_LOG_WARN, "This release of %s is not a known one: it is played by the rules of %s, the nearest.",
+                                       os_content_name(c->game), release->name);
+    else if (!known) core_notice(RETRO_LOG_WARN, "This release of %s is not a known one.", os_content_name(c->game));
     c->on = session_start();
     if (!c->on) {
         session_close();

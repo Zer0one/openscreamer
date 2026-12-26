@@ -135,7 +135,7 @@ static int sr_score_paths(char *directory,size_t dir_size,char *file,size_t file
  uint32_t time;
  memcpy(&time,&score->time,sizeof time);
  int n=snprintf(directory,dir_size,"%s/openscreamer.rally.replays/%08x-%02x%02x%02x-%u-%u",
-                os_home_dir(),(unsigned)time,(unsigned char)score->name[0],(unsigned char)score->name[1],
+                os_release_dir(),(unsigned)time,(unsigned char)score->name[0],(unsigned char)score->name[1],
                 (unsigned char)score->name[2],score->team,score->model);
  if(n<0 || (size_t)n>=dir_size)return 0;
  n=snprintf(file,file_size,"%s/%s",directory,name);
@@ -284,8 +284,8 @@ uint32_t sr_ui_content_crc(const os_rally_paths*p,int track)
 }
 void sr_ui_replay_path(char*out,size_t n,int track,int temporary)
 {
- if(temporary)snprintf(out,n,"%s/openscreamer.rally.replay%d.tmp.%ld",os_home_dir(),track,(long)getpid());
- else snprintf(out,n,"%s/openscreamer.rally.replay%d.osr",os_home_dir(),track);
+ if(temporary)snprintf(out,n,"%s/openscreamer.rally.replay%d.tmp.%ld",os_release_dir(),track,(long)getpid());
+ else snprintf(out,n,"%s/openscreamer.rally.replay%d.osr",os_release_dir(),track);
 }
 void sr_ui_put32(unsigned char*p,uint32_t x){for(int i=0;i<4;i++)p[i]=(unsigned char)(x>>(8*i));}
 uint32_t sr_ui_get32(const unsigned char*p){return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}

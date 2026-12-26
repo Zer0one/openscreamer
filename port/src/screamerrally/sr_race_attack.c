@@ -27,7 +27,7 @@
  * Native input records carry their own timebase. */
 struct sr_attack sr_attack;
 static void sr_attack_path(char*out,size_t n,int track,int temporary)
-{snprintf(out,n,"%s/openscreamer.rally.ghost%d.%s",os_home_dir(),track,temporary?"tmp":"osr");}
+{snprintf(out,n,"%s/openscreamer.rally.ghost%d.%s",os_release_dir(),track,temporary?"tmp":"osr");}
 
 /* A native recording can contain a mid-race switch of steering type.
  * A DOS recording has one controller bank for the driver's entire race.
@@ -35,7 +35,7 @@ static void sr_attack_path(char*out,size_t n,int track,int temporary)
 static int sr_attack_native_winner(int track,const os_rally_paths *paths)
 {
  char path[1200];
- snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_home_dir(),track);
+ snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_release_dir(),track);
  FILE *file=fopen(path,"rb");
  if(!file)return 0;
  unsigned char link[16];
@@ -53,7 +53,7 @@ void sr_attack_prefer_native(void)
 {
  if(!sr_attack.kept_private || !sr_ui->dos_ghost.count)return;
  char path[1200],tmp[1250];
- snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_home_dir(),sr_ui->order.choice.track);
+ snprintf(path,sizeof path,"%s/openscreamer.rally.ghost%d.winner",os_release_dir(),sr_ui->order.choice.track);
  snprintf(tmp,sizeof tmp,"%s.%ld",path,(long)getpid());
  FILE *file=fopen(tmp,"wb");if(!file)return;
  unsigned char link[16]="WIN1";
@@ -74,7 +74,7 @@ void sr_attack_select(sr_choice *choice)
  memset(dos,0,sizeof *dos);
  char name[16],local[1200];
  snprintf(name,sizeof name,"ATTACK%d.RPL",choice->track-1);
- int n=snprintf(local,sizeof local,"%s/openscreamer.rally.replays/%s",os_home_dir(),name);
+ int n=snprintf(local,sizeof local,"%s/openscreamer.rally.replays/%s",os_release_dir(),name);
  if(n<0 || (size_t)n>=sizeof local)return;
  FILE *file=fopen(local,"rb");
  if(!file)file=os_replay_open(name);
