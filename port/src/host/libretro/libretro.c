@@ -29,12 +29,13 @@
  *
  * WHEN THE GAME ENDS ITSELF (its menu's way out), the frontend is asked to close the content.
  *
- * A CHECK'S SWITCHES, read from the environment at the program's start, beside the program's own
- * (OS_SEED, OS_HOSTLOG, OS_RESTART ...):
- *   OS_CORE_GAME=1|2|3                       nothing loaded: which game of the System directory
- *   OS_CORE_START="build/dec/MAP1 1"         where to begin, as the program's arguments say it
- *   OS_CORE_KEYS="100:enter,300:up:40,..."   keys by the call of retro_run they go down at, and
- *                                            for how many calls (2): a frontend nobody sits at
+ * A CHECK'S SWITCHES.  The core takes nothing from the process's environment.  The switches of a
+ * run (the program's own test switches: OS_SEED, OS_HOSTLOG, OS_DRIVE_DEMO ...) reach it from one
+ * file of the frontend's System directory, read at each load: openscreamer/check.txt, lines
+ * NAME=VALUE (an empty line and one that begins with # say nothing).  A check writes it -- the
+ * checks' frontend, tools/state/front.c, from its own environment's switches -- and the log says
+ * so; a player has no such file, and the game runs with no switch.  One switch is the core's own:
+ *   OS_CORE_START=build/dec/MAP1 1           where to begin, as the program's arguments say it
  */
 
 #include <stdarg.h>
@@ -167,44 +168,58 @@ void retro_init(void)   { core_get(); }
 
 void retro_deinit(void)
 {
-    if (g_core) core_empty(g_core);
+    if (g_core) { core_empty(g_core); (free)(g_core->check); }
     (free)(g_core);
     g_core = NULL;
 }
 
 void retro_set_controller_port_device(unsigned port, unsigned device) { (void)port; (void)device; }
 
+/* ---- a check's switches (host/host.h): the frontend's answer, kept as NAME=VALUE one after another ---- */
+
+static void check_take(core *c)
+{
+    enum { MOST = 65536 };
+    const char *system = NULL;
+    char path[1100];
+    (free)(c->check);
+    c->check = NULL;
+    if (!c->env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system) || !system || !*system) return;
+    snprintf(path, sizeof path, "%s/openscreamer/check.txt", system);
+    FILE *f = (fopen)(path, "rb");
+    if (!f) return;
+    char *text = (malloc)(MOST + 2);
+    const size_t n = text ? fread(text, 1, MOST, f) : 0;
+    (fclose)(f);
+    if (!text) return;
+    size_t kept = 0;
+    int lines = 0;
+    for (size_t at = 0; at < n; ) {                 /* each line that says something, ended by a zero */
+        size_t end = at;
+        while (end < n && text[end] != '\n' && text[end] != '\r') end++;
+        if (end > at && text[at] != '#') {
+            memmove(text + kept, text + at, end - at);
+            kept += end - at;
+            text[kept++] = 0;
+            lines++;
+        }
+        at = end + 1;
+    }
+    text[kept] = 0;
+    if (lines) { c->check = text; core_log(RETRO_LOG_INFO, "a check's switches: %d from \"%s\"\n", lines, path); }
+    else (free)(text);
+}
+
+const char *host_switches(void) { return g_core && g_core->check ? g_core->check : "\0"; }
+
+const char *host_switch(const char *name)
+{
+    const size_t n = strlen(name);
+    for (const char *p = host_switches(); *p; p += strlen(p) + 1) if (!strncmp(p, name, n) && p[n] == '=') return p + n + 1;
+    return NULL;
+}
+
 /* ---- the game ---- */
-
-/* OS_CORE_KEYS: the names are the keys a menu and a race are led with */
-static int script_key(const char *name)
-{
-    static const struct { const char *name; int key; } named[] = {
-        { "enter", OS_KEY_RETURN }, { "esc", OS_KEY_ESCAPE }, { "up", OS_KEY_UP }, { "down", OS_KEY_DOWN },
-        { "left", OS_KEY_LEFT }, { "right", OS_KEY_RIGHT }, { "space", OS_KEY_SPACE }, { "back", OS_KEY_BACKSPACE },
-    };
-    for (size_t i = 0; i < sizeof named / sizeof *named; i++) if (!strcmp(name, named[i].name)) return named[i].key;
-    return name[0] && !name[1] ? (unsigned char)name[0] : 0;        /* a letter or a digit is its own code */
-}
-
-static void script_read(core *c, const char *text)
-{
-    for (const char *p = text; p && *p && c->scripted < CORE_SCRIPT; p = strchr(p, ','), p = p ? p + 1 : NULL) {
-        char name[16] = "";
-        int at = 0, hold = 2;
-        if (sscanf(p, "%d:%15[^:,]:%d", &at, name, &hold) < 2 || !script_key(name)) continue;
-        c->script[c->scripted].at = at; c->script[c->scripted].key = script_key(name); c->script[c->scripted].hold = hold;
-        c->scripted++;
-    }
-}
-
-static void script_play(core *c)
-{
-    for (int i = 0; i < c->scripted; i++) {
-        if ((uint64_t)c->script[i].at == c->runs) core_key(1, c->script[i].key, 0);
-        if ((uint64_t)(c->script[i].at + c->script[i].hold) == c->runs) core_key(0, c->script[i].key, 0);
-    }
-}
 
 /* the picture's two turns, where a race asks for them (the launcher's: launcher_picture_options) */
 static void picture_turns(const core_choice *as)
@@ -229,12 +244,11 @@ static int game_open(core *c)
     memcpy(c->argv, argv, sizeof argv);
     /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
        (engine/engine.h): a check's race.  Without it the game's first screen. */
-    const char *start = (getenv)("OS_CORE_START");
+    const char *start = host_switch("OS_CORE_START");
     if (start) {
         snprintf(c->start, sizeof c->start, "%s", start);
         for (char *word = strtok(c->start, " "); word && argc < CORE_ARGS; word = strtok(NULL, " ")) c->argv[argc++] = word;
     }
-    script_read(c, (getenv)("OS_CORE_KEYS"));
     g_plain = 0;
     c->opening = 1;
     const int opened = session_open(argc, c->argv);
@@ -290,6 +304,7 @@ bool retro_load_game(const struct retro_game_info *info)
 {
     core *c = core_get();
     core_empty(c);
+    check_take(c);
     c->told_w = c->told_h = 0;
     c->env(RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION, &c->messages);
     enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
@@ -377,7 +392,6 @@ void retro_run(void)
     if (c->on && core_options_changed(c)) options_live(c);
     c->poll();
     core_pads();
-    script_play(c);
 
     if (c->on && c->ahead_us >= CORE_STEP_US) {       /* the game's clock is a picture ahead: the same picture again */
         c->ahead_us -= CORE_STEP_US;

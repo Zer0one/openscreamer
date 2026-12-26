@@ -73,15 +73,12 @@ static int from_system(core *c, char *dir, size_t n, os_found *found)
         core_notice(RETRO_LOG_ERROR, "No game: load the game's " EXT " file (" HOW ").");
         return 0;
     }
-    /* OS_CORE_GAME=1|2|3: a check's switch, which of them when more than one is there */
-    const char *which = (getenv)("OS_CORE_GAME");
-    const int asked = which && which[0] >= '1' && which[0] <= '3' ? which[0] - '0' : 0;
     int games = 0, game = 0;
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) {
         char path[768];
         os_found here;
         snprintf(path, sizeof path, "%s/openscreamer/%s", system, os_content_slug(g));
-        if (!is_folder(path) || session_look(path, 0, &here) != g || (asked && asked != g)) continue;
+        if (!is_folder(path) || session_look(path, 0, &here) != g) continue;
         games++;
         if (game) continue;
         game = g; *found = here;

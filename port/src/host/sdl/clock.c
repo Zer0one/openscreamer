@@ -33,6 +33,10 @@ void host_end(void)
     SDL_Quit();
 }
 
+/* the run's switches are the environment's (host/host.h) */
+const char *host_switches(void) { return NULL; }
+const char *host_switch(const char *name) { return (getenv)(name); }
+
 void host_begin(void)
 {
     const char *step = getenv("OS_CLOCK");

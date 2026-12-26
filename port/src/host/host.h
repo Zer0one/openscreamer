@@ -26,6 +26,14 @@ extern player_input g_player[OS_PLAYERS];
 extern jmp_buf *g_next_part;
 extern int g_window_closed;
 
+/* The run's switches (OS_..., OPENSCREAMER_...), where the host has them from.  host_switches:
+   NULL when they are the process's environment's (the program with a window); else the host's
+   own, NAME=VALUE one after another, each ended by a zero and the last by two (a Libretro core:
+   from a check's file, or none).  host_switch: one of them, asked outside the options'
+   table; NULL: not given. */
+const char *host_switches(void);
+const char *host_switch(const char *name);
+
 /* once, before the program's first part: what the run asks of the host itself (host/clock.h) */
 void host_begin(void);
 /* the program's end: the window and whatever else the host opened are let go (host_begin may follow) */

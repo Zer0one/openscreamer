@@ -29,7 +29,7 @@
    go as on a machine of their day: a step of Screamer's race a picture, Rally's step at 1.1 times the
    clock (at sixty a second it was 1.2).  Decided on 25 December 2026. */
 enum { CORE_STEP_US = 20000 };
-enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18, CORE_SCRIPT = 48 };
+enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18 };
 
 /* the Core Options, as numbers (options.c) */
 typedef struct {
@@ -49,6 +49,7 @@ typedef struct {
     retro_log_printf_t          logger;
     retro_set_rumble_state_t    rumble;
     unsigned                    messages;       /* its message interface: 0 is the old one */
+    char                       *check;          /* a check's switches, as its file had them at the load (libretro.c) */
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
     char               content[1024];   /* what the frontend loaded: a file's path, or nothing */
@@ -79,8 +80,6 @@ typedef struct {
     int                first, count;
     unsigned char      held[CORE_KEYS];
     int                f5_game;
-    struct { int at, key, hold; } script[CORE_SCRIPT];   /* OS_CORE_KEYS */
-    int                scripted;
     /* controllers, as host/input.h names what is on them */
     int                pads;                         /* so many ports count as connected (controls.c) */
     unsigned char      button[CORE_PADS][OS_PAD_LT];

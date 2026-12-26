@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "host/clock.h"
+#include "host/host.h"
 #include "host/log.h"
 #include "host/port.h"
 
@@ -56,7 +57,7 @@ void host_log_open(const char *path)
 {
     char other[1024];
     if (g_log || !path) return;
-    const char *held = (getenv)("OS_HOSTLOG_HELD");
+    const char *held = host_switch("OS_HOSTLOG_HELD");
     const int second = held && held[0] && !strcmp(held, path);
     if (second) { snprintf(other, sizeof other, "%s.2", path); path = other; }
     FILE *f = (fopen)(path, "w");

@@ -694,21 +694,27 @@ int os_look(const char *dir, int whole_too, os_found *found)
 extern char **environ;
 #define os_environ environ
 #endif
+static void option_from(const char *line)
+{
+    const char *eq = strchr(line, '=');
+    char name[128];
+    if (!eq || (strncmp(line, "OS_", 3) && strncmp(line, "OPENSCREAMER_", 13)) || (size_t)(eq - line) >= sizeof name) return;
+    memcpy(name, line, (size_t)(eq - line));
+    name[eq - line] = 0;
+    os_option_set(name, eq + 1);
+}
+
+/* ... or, where the host has the switches from elsewhere (a Libretro core: host_switches), the host's. */
 static void options_from_environment(void)
 {
     os_options_begin(&K->options);
-    for (char **e = os_environ; e && *e; e++) {
-        const char *eq = strchr(*e, '=');
-        char name[128];
-        if (!eq || (strncmp(*e, "OS_", 3) && strncmp(*e, "OPENSCREAMER_", 13)) || (size_t)(eq - *e) >= sizeof name) continue;
-        memcpy(name, *e, (size_t)(eq - *e));
-        name[eq - *e] = 0;
-        os_option_set(name, eq + 1);
-    }
+    const char *given = host_switches();
+    if (given) { for (const char *p = given; *p; p += strlen(p) + 1) option_from(p); return; }
+    for (char **e = os_environ; e && *e; e++) option_from(*e);
 }
 
-/* an option, asked now: of the table, or of the environment by a part that runs without os_init */
-const char *os_option_now(const char *name) { return K ? os_option(name) : getenv(name); }
+/* an option, asked now: of the table, or of the host by a part that runs without os_init */
+const char *os_option_now(const char *name) { return K ? os_option(name) : host_switch(name); }
 
 /* the start cannot go on: `text` (NULL: it was told already), and what it had begun given back */
 static int init_failed(const char *text)

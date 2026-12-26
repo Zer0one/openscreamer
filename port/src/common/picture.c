@@ -179,7 +179,7 @@ void show_pixels(const os_pixel *pixels, int rows)
 {
     host_picture_put(pixels, FB_W, rows, show_palette());
     g_show_fade = 1.0f; g_show_to_k = 0.0f;
-    if (!g_stands && pixels == fb && (getenv)("OS_PICTURE_FORGET"))      /* a check (tools/state_check.py) */
+    if (!g_stands && pixels == fb && host_switch("OS_PICTURE_FORGET"))      /* a check (tools/state_check.py) */
         for (int i = 0; i < FB_W * FB_H; i++) fb[i] = 0x5a;
 }
 

@@ -4,7 +4,7 @@ cases.py - the cases of tools/state_check.py.
   name, what    the case, and what it is in words
   game          1 Screamer, 2 Screamer 2, 3 Screamer Rally
   keys          the frontend's keys, "picture:key[:pictures held],..." (the core's pictures: fifty a second)
-  env           switches of the program for the run (OS_...), and of the core (OS_CORE_START)
+  env           switches of the program for the run (OS_...), and of the core (OS_CORE_START); the frontend writes them where the core reads them
   other         switches more, for the process that loads a state: it begins somewhere else
   frames        the last picture
   at            the pictures N a state is kept after

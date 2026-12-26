@@ -136,6 +136,28 @@ static const char *option_now(const char *key)
     return value;
 }
 
+/* The run's switches for the core: this program's own environment, every OS_... and
+   OPENSCREAMER_... of it, written as lines NAME=VALUE into the file the core reads at a load,
+   openscreamer/check.txt of the System directory.  The core takes none from the environment
+   itself (port/src/host/libretro/libretro.c). */
+extern char **environ;
+static void check_switches(void)
+{
+    char folder[1100], path[1200];
+    int n = 0;
+    for (char **e = environ; e && *e; e++) n += !strncmp(*e, "OS_", 3) || !strncmp(*e, "OPENSCREAMER_", 13);
+    if (!F.system) { if (n) { fprintf(stderr, "front: switches, and no --system to give them in\n"); exit(2); } return; }
+    snprintf(folder, sizeof folder, "%s/openscreamer", F.system);
+    snprintf(path, sizeof path, "%s/check.txt", folder);
+    if (!n) { remove(path); return; }
+    mkdir(folder, 0777);
+    FILE *f = fopen(path, "w");
+    if (!f) { fprintf(stderr, "front: %s cannot be written\n", path); exit(2); }
+    for (char **e = environ; e && *e; e++)
+        if (!strncmp(*e, "OS_", 3) || !strncmp(*e, "OPENSCREAMER_", 13)) fprintf(f, "%s\n", *e);
+    fclose(f);
+}
+
 static bool environment(unsigned cmd, void *data)
 {
     switch (cmd) {
@@ -400,6 +422,7 @@ static int session(int opening)
         if (F.nsystems) F.system = F.systems[(cycle - 1) % F.nsystems];
         const double load0 = now();
         const struct retro_game_info game = { F.content, NULL, 0, NULL };
+        check_switches();
         if (!p_retro_load_game(F.content ? &game : NULL)) {
             fprintf(stderr, "the game was not loaded (%s)\n", F.content ? F.content : F.system);
             if (!F.nsystems) return 1;

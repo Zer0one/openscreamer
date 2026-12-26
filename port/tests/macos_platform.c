@@ -9,6 +9,8 @@
 #include "engine/key_state.h"
 /* the host's, which this probe has not */
 void host_error(const char *text, const char *window) { (void)window; fputs(text, stderr); }
+const char *host_switches(void) { return NULL; }                       /* (the environment's, as the program with a window) */
+const char *host_switch(const char *name) { return (getenv)(name); }
 static volatile int initialized = 17;
 static volatile int zeroed;
 volatile int common_value;

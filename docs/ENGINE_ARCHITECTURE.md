@@ -286,7 +286,12 @@ The only code that includes SDL or a system header:
   `getenv`, `setenv` and `unsetenv` read and write the table and nothing reaches the process around the program.
   A host with options of its own fills it from those. `HOME`, `XDG_CONFIG_HOME`, `APPDATA` and SDL's own
   `SDL_VIDEODRIVER` are still asked of the environment. A part of the program linked into a check that never
-  calls `os_init` has no table and reads the environment as before.
+  calls `os_init` has no table and asks the host (`host_switch`). Where the switches come from is the host's
+  to say (`host_switches`, `host/host.h`): the program with a window has them from the environment; the
+  Libretro core takes nothing from the environment and has them from one file of the frontend's System
+  directory, `openscreamer/check.txt` (lines `NAME=VALUE`, read at each load, told in the log) -- which a check
+  writes (the checks' frontend: its own environment's switches) and a player does not have (since 26 December
+  2026; 3.8).
 - `host/frame.c` (a race picture's turn) and the frames-a-second counter name no SDL and left `host/sdl/`.
 - `OS_HOSTLOG=<file>` writes a line for every picture shown and every quarter of a second of sound, with the
   hash the reference set uses (`host/log.h`). The whole reference set, run on the fixed clock with the sound taken
