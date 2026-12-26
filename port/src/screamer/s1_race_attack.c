@@ -49,7 +49,11 @@
  */
 #define GHOST_MAX 30000                          /* ten minutes */
 typedef struct { int32_t x, h, y; float pitch, yaw, roll; int32_t phase, env; float progress, time; } ghost_frame;
-typedef struct { ghost_frame *f; car_pose *pose; int n, car; float total; } ghost_run;
+/* ... and beside each frame, the port's own: the wheels and the body on its springs as the player's
+   car had them -- all that Screamer's routines write of a car_pose but the reflections' picture,
+   which the frame has (s1_suspension_step, s1_wheels_step) */
+typedef struct { float spin, steer, body_pitch, body_roll, body_drop, env_scroll; } ghost_pose;
+typedef struct { ghost_frame *f; ghost_pose *pose; int n, car; float total; } ghost_run;
 static ghost_run     g_run[2];
 static int           g_run_now, g_have_ghost, g_attack_flip, g_ghost_at;
 static scene_object *g_ghost;
@@ -89,7 +93,7 @@ static int s1_attack_load(void)                                    /* 0x1ba3c */
     run->n = h[2];
     run->car = h[6];
     memcpy(&run->total, &h[7], 4);
-    memset(run->pose, 0, sizeof(car_pose) * (size_t)run->n);
+    memset(run->pose, 0, sizeof(ghost_pose) * (size_t)run->n);
     g_run_now = (h[4] & 1) ^ 1;
     return 1;
 }
@@ -100,7 +104,7 @@ void s1_attack_init(int track)
     g_attack_track = track;
     for (int i = 0; i < 2; i++) {
         g_run[i].f = calloc(GHOST_MAX, sizeof(ghost_frame));
-        g_run[i].pose = calloc(GHOST_MAX, sizeof(car_pose));
+        g_run[i].pose = calloc(GHOST_MAX, sizeof(ghost_pose));
         g_run[i].n = 0;
     }
     g_ghost = &g_car[g_ncar++];
@@ -170,7 +174,7 @@ void s1_attack_step(void)
         q->pitch = g_pobj->pitch; q->yaw = g_pobj->yaw; q->roll = g_pobj->roll;
         q->phase = g_pobj->phase; q->env = g_ppose.env;
         q->progress = g_progress; q->time = g_race_clock;
-        rec->pose[rec->n] = g_ppose;
+        rec->pose[rec->n] = (ghost_pose){ g_ppose.spin, g_ppose.steer, g_ppose.body_pitch, g_ppose.body_roll, g_ppose.body_drop, g_ppose.env_scroll };
         rec->n++;
     }
     if (!g_have_ghost || gh->n < 2) { g_ghost->z = -1.0e7f; return; }
@@ -195,7 +199,10 @@ void s1_attack_step(void)
        recording has run out: if its whole time was the better one) */
     g_player_rank = 1 + (g_ghost_at < gh->n - 1 ? g_progress <= a->progress : gh->total <= g_total_time);
     g_ghost->phase = a->phase;
-    g_ghost_pose = gh->pose[i];
+    const ghost_pose *p = &gh->pose[i];
+    memset(&g_ghost_pose, 0, sizeof g_ghost_pose);
+    g_ghost_pose.spin = p->spin; g_ghost_pose.steer = p->steer; g_ghost_pose.env_scroll = p->env_scroll;
+    g_ghost_pose.body_pitch = p->body_pitch; g_ghost_pose.body_roll = p->body_roll; g_ghost_pose.body_drop = p->body_drop;
     g_ghost_pose.env = a->env;
     if (getenv("OS_MODELOG") && ((int)(g_race_clock * 50.0f)) % 250 == 0)
         printf("ghost %.0f s: %.0f units from the player, record %d of %d\n", g_race_clock,
@@ -225,7 +232,7 @@ void s1_attack_state_list(os_state *io)
 {
     for (int i = 0; i < 2; i++) {
         os_state_block(io, g_run[i].f, GHOST_MAX * sizeof(ghost_frame));
-        os_state_block(io, g_run[i].pose, GHOST_MAX * sizeof(car_pose));
+        os_state_block(io, g_run[i].pose, GHOST_MAX * sizeof(ghost_pose));
         os_state_var(io, g_run[i].n); os_state_var(io, g_run[i].car); os_state_var(io, g_run[i].total);
     }
     os_state_var(io, g_run_now); os_state_var(io, g_have_ghost); os_state_var(io, g_attack_flip); os_state_var(io, g_ghost_at);

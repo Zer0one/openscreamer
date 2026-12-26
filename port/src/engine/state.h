@@ -40,7 +40,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { OS_STATE_VERSION = 2 };
+enum { OS_STATE_VERSION = 3 };
 /* the edition of a state from before the game's first part, when colours and picture size are
    not chosen yet (engine/flow.c) */
 #define OS_STATE_NO_EDITION 0xffffffffu

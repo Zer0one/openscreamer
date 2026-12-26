@@ -113,12 +113,9 @@ into its cores and info folders yourself.
 - **Save states, rewind, run-ahead** (Screamer and Screamer 2; Screamer Rally does not have
   them yet and says so to the frontend). A state can be made anywhere: intro, menus, a race,
   the pause, the results, a replay. It holds the whole game as it stands, with the keys that
-  are held; it is 12.5 MB in Screamer and 6.9 MB in Screamer 2. In Screamer RetroArch's rewind
-  goes back up to 50 seconds of a race with its own buffer size
-  (20 MB), but starts its history over from time to time, because that buffer holds less than
-  two states: with Rewind Buffer Size at 30 MB or more (Settings, Frame Throttle, Rewind) it
-  went back a minute and a half. Screamer 2's states fit that buffer twice; its rewind was
-  checked with the project's own test frontend, not yet in RetroArch. A state of another game, of other files of the game, of the other picture size or of another
+  are held; it is 8.2 MB in Screamer and 6.9 MB in Screamer 2. With RetroArch's own Rewind
+  Buffer Size (20 MB) rewind went back 52 seconds of a race in Screamer 2 and 34 in Screamer; a
+  larger buffer (Settings, Frame Throttle, Rewind) goes back further. A state of another game, of other files of the game, of the other picture size or of another
   version of the core is refused with a notice and the game goes on. Until the first release a
   new version of the core does not read older states.
   The game's own files -- records, name, championship, settings, kept replays -- are not in a

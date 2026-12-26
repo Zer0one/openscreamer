@@ -1029,8 +1029,17 @@ RetroArch keeps the room of one whole state free in its buffer, which leaves 8 M
 history: 54 s of a race at 2.7 KB a picture. The two figures at 20 MB fit a history that starts
 over when the buffer comes round and holds less than two states (RetroArch's code was not
 read for it). A buffer of two states and what the wanted time needs -- 30 MB and more -- does
-not: Settings, Frame Throttle, Rewind, Rewind Buffer Size. A state under 10 MB would not either
-(roadmap, "Smaller states for Screamer").
+not: Settings, Frame Throttle, Rewind, Rewind Buffer Size (roadmap, "Smaller states, a
+longer rewind").
+
+Since 26 December 2026 a state of Screamer is 8,189,472 bytes: a frame of a time attack's
+recording keeps six numbers of how the car stood (the wheels' turn and steer, the body's
+pitch, roll and drop, the reflections' place) where it kept the whole record of the car's
+pose, 64 bytes a frame for 136, and the two recordings are 3.8 MB for 8.2; they are as long as
+before, and the ghost is drawn from the same numbers (the nine cases and the reference set's
+time attacks). Kept in 1.8 ms, loaded in 3.5 ms. With RetroArch's own buffer rewind went back
+34 s when asked 130 s into a race: being under 10 MB did not give the buffer's whole room to
+the history, which at 2.7 KB a picture would be a minute and a half.
 
 **How completeness is proved.** Not by reading the code for what was forgotten.
 `tools/state_check.py` runs the cases of `tools/state/cases.py` (for Screamer nine: a round of
@@ -1105,8 +1114,12 @@ own test without a game (`port/tests/state.c`).
 | Loading one into the part it was made in | mean 3.0 ms; 45 to 62 ms the few times a room's files are read again |
 | What differs between one picture's state and the next | in a race 1.2 to 2.9 KB; in the menus 3.6 to 12.8 KB |
 
-Under 10 MB, so RetroArch's own rewind buffer (20 MB) holds two states and its history does
-not start over (not yet tried in RetroArch with Screamer 2).
+In RetroArch (26 December 2026, the core built from the published commit, apart from the
+user's): a state kept and loaded in the menu, in a race and with two players on one screen,
+the menu's state loaded after RetroArch was closed, rewind in the menu, run-ahead of one and
+of two pictures from the menu into a race and of one with two players show the pictures of a
+run without them. With RetroArch's own rewind buffer (20 MB) rewind went back 51.7 s of a race
+when held for 125 s.
 
 The check's cases for Screamer 2 are eleven: a race by keys with the pause, a whole race
 with its end screen and replay, two players, time attack with its ghost, a league race in
