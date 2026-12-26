@@ -18,9 +18,12 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   of that number, to a tenth of a second and without the silence at its ends, is that recording,
   and the versions share it. From an archive a version may so play another pressing's samples of
   its music; from the disc's image it plays its own. Screamer 2's seven versions are 0.46 GB,
-  Screamer's four 0.41 GB, Screamer Rally's two 0.42 GB.
-- The fourteen discs are thirteen versions: *Screamer 2 (Brazil) (Covermount)* is its own, told
-  from *(USA)* by its program; *Screamer (Europe)* and its *(Rerelease)* are one, named for both.
+  Screamer's five 0.42 GB, Screamer Rally's two 0.42 GB.
+- The twenty-two discs are fourteen versions: *Screamer 2 (Brazil) (Covermount)* is its own, told
+  from *(USA)* by its program; *Screamer (Europe)*, its *(Rerelease)* and *(Sold Out Extreme)* are
+  one, named for the three, and so are *Screamer Rally (Europe)* and its *(Sold Out Software)*
+  discs; *Screamer (Europe) (Sold Out Software)* has the files of *(Rev 1)* and is its own, some
+  samples of its music being others.
   What a game keeps is kept a version.
 - Screamer plays its music from the disc's audio tracks where they are there, as the original
   did with "CD ROM" for its music card in SETUP: track 2 for the intro, 3 for the menu, 6, 4, 5,
@@ -68,7 +71,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   music. CHD is read with libchdr (`THIRD-PARTY-NOTICES.md`). One track by itself (an `.iso`) and
   a disc packed in a zip are not opened, and what is said of them tells what to open instead.
 - A game's releases are told apart. The program knows a copy by its files -- eleven releases of
-  the three games, from fourteen discs: the table is in the README -- and says which it is at
+  the three games, from twenty-two discs: the table is in the README -- and says which it is at
   every start. Files of no known release start with a notice that names the nearest release,
   whose rules the game then goes by, and with the line to add to the table.
 - Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory

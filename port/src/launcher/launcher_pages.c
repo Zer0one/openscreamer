@@ -138,6 +138,15 @@ void launcher_words(int page, int row)
         if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s %d/%d: %s", called[game], at, of, name);
         if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s: %s", called[game], name);
         if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s", name);
+        if (hud_text(0, 0, text, 0, 2, 0) > 316) {
+            /* (a version of several discs, whose names together are too long: the first one's, and how many they are) */
+            int discs = 1;
+            for (const char *p = name; (p = strstr(p, " / ")) != NULL; p += 3) discs++;
+            char *first = strstr(name, " / ");
+            if (first) *first = 0;
+            snprintf(text, sizeof text, "%s %d/%d: %s - %d DISCS", called[game], at, of, name, discs);
+            if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s - %d DISCS", name, discs);
+        }
         hud_text_centred(LAUNCH_VERSION_WORDS_Y, text, 0, 2);
         return;
     }

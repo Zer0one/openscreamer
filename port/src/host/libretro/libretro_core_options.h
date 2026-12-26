@@ -68,8 +68,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "system",
       {
          { "auto", "Auto" },
-         { "s1-europe", "Europe / Europe (Rerelease)" },
+         { "s1-europe", "Europe / Europe (Rerelease) / Europe (Sold Out Extreme)" },
          { "s1-europe-rev1", "Europe (Rev 1)" },
+         { "s1-europe-soldout", "Europe (Sold Out Software)" },
          { "s1-italy", "Italy" },
          { "s1-usa", "USA" },
          { NULL, NULL },
@@ -105,7 +106,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "system",
       {
          { "auto", "Auto" },
-         { "sr-europe", "Europe" },
+         { "sr-europe", "Europe / Europe (Sold Out Software) / Europe (Sold Out Software) (Rev 1)" },
          { "sr-italy", "Italy" },
          { NULL, NULL },
       },

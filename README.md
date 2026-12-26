@@ -103,25 +103,25 @@ The program knows a copy by its files and says which release it is at every star
 
 | Game | Release | Discs with these files (Redump's names) |
 |---|---|---|
-| Screamer | Europe | Screamer (Europe); Screamer (Europe) (Rerelease) |
-| | Europe (Rev 1) | Screamer (Europe) (Rev 1) |
+| Screamer | Europe | Screamer (Europe); Screamer (Europe) (Rerelease); Screamer (Europe) (Sold Out Extreme) |
+| | Europe (Rev 1) | Screamer (Europe) (Rev 1); Screamer (Europe) (Rev 1) (Alt); Screamer (Europe) (Sold Out Software) |
 | | Italy | Screamer (Italy) |
-| | USA | Screamer (USA) |
+| | USA | Screamer (USA); Screamer (USA) (Alt); Screamer (USA) (Alt 2) |
 | Screamer 2 | Europe | Screamer 2 (Europe) |
 | | Italy | Screamer 2 (Italy) |
 | | Europe (Rerelease) | Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software) |
 | | Poland | Screamer 2 (Poland) |
 | | USA | Screamer 2 (USA); Screamer 2 (Brazil) (Covermount) |
-| Screamer Rally | Europe | Screamer Rally (Europe) |
+| Screamer Rally | Europe | Screamer Rally (Europe); Screamer Rally (Europe) (Sold Out Software); Screamer Rally (Europe) (Sold Out Software) (Rev 1); Screamer Rally (Europe, Australia) (Sold Out Software) (Rev 1) |
 | | Italy | Screamer Rally (Italy) (Covermount) |
 
-Two discs on one line have the same game data (`DATA`, `GFX`) to the byte. Files that are on no
+The discs on one line have the same game data (`DATA`, `GFX`) to the byte. Files that are on no
 line still start: the program says that the release is not a known one, names the nearest and
 goes by its rules, and prints the line to add to its table (`port/src/engine/releases.c`).
 
 Read from an image, a disc is also known by its table of tracks -- and, where two discs have
-the same tracks, by a file of its own -- and named by its own name. The fourteen discs are
-thirteen versions, which is what an archive holds and what is chosen among:
+the same tracks, by a file of its own -- and named by its own name. The twenty-two discs are
+fourteen versions, which is what an archive holds and what is chosen among:
 
 - *Screamer 2 (Europe) (Sold Out Software)* beside *(Europe) (Rerelease)*: the same data and
   the same recordings, but in places a few thousandths of a second of the music are missing or
@@ -129,9 +129,17 @@ thirteen versions, which is what an archive holds and what is chosen among:
 - *Screamer 2 (Brazil) (Covermount)* beside *(USA)*: the same data and tracks, and a program
   that differs in four bytes. Two versions, `s2-usa` and `s2-brazil`, told apart by the
   program's file; a folder that has the data without it is named for both.
-- *Screamer (Europe) (Rerelease)* beside *(Europe)*: everything the game uses is the same, the
-  music to the sample, only a moment later on the disc. One version, `s1-europe`, named for
-  both.
+- *Screamer (Europe) (Sold Out Software)* beside *(Rev 1)*: the same data and the same
+  recordings, but up to a thousandth of a track's samples differ. Two versions,
+  `s1-europe-rev1` and `s1-europe-soldout`.
+- *Screamer (Europe) (Rerelease)* and *(Sold Out Extreme)* beside *(Europe)*: everything the
+  game uses is the same, the music to the sample, only a moment later on the disc. One version,
+  `s1-europe`, named for the three.
+- *Screamer Rally (Europe)* and its *(Sold Out Software)* discs: the same data, and the same
+  music to the sample but for the last half second of some fades, too faint to hear, that the
+  later discs cut. One version, `sr-europe`.
+- The discs Redump calls *(Alt)* and *(Alt 2)* have the tracks of the disc they are named after,
+  a few samples earlier or later: they are that disc's version.
 
 A disc of a known release whose tracks are no known disc's is said so, with the line to add.
 
