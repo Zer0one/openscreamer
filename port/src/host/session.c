@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "common/raster.h"
+#include "common/sound.h"
 #include "engine/content_profile.h"
 #include "engine/engine.h"
 #include "engine/flow.h"
@@ -13,6 +14,7 @@
 #include "host/log.h"
 #include "host/port.h"
 #include "host/session.h"
+#include "host/settings.h"
 #include "host/sound.h"
 #include "launcher/launcher_engine.h"
 #include "screamer/s1_engine.h"
@@ -38,6 +40,7 @@ typedef struct {
     int              code;
     int              every, times, shown;       /* OS_RESTART */
     int              frames;                    /* calls of session_frame so far */
+    int              music_told;                /* session_music_tell, in this start of the game */
     const char      *image;                     /* OS_IMAGE */
     const char      *changes;                   /* OS_IMAGE_CHANGES */
 } session;
@@ -94,13 +97,25 @@ int session_open(int argc, char **argv)
     return 1;
 }
 
+void session_music_tell(void)
+{
+    session *s = g_session;
+    if (!s || !s->game || s->engine == &launcher_engine || s->music_told) return;
+    const int songs = s->engine->game == OS_GAME_SCREAMER;       /* (the one game with songs for a sound card) */
+    if ((songs && music_from() == MUSIC_FROM_FM) || cd_audio_tracks(NULL, NULL)) return;
+    s->music_told = 1;
+    host_notice(songs ? "Music: the CD audio tracks were not found. The sound card music (FM) plays instead."
+                      : "Music: the CD audio tracks were not found. The game plays without music.");
+}
+
 static int start(int game)
 {
     session *s = g_session;
     const os_start how = { os_argc(), os_argv() };
     s->engine = engine_of(game);
     s->game = s->engine->start(&how);
-    if (s->game) return 1;
+    s->music_told = 0;
+    if (s->game) { session_music_tell(); return 1; }
     char text[100];
     snprintf(text, sizeof text, "openscreamer: %s could not be started\n", s->engine->name);
     host_error(text, NULL);

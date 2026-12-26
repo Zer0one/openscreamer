@@ -118,6 +118,11 @@ void launcher_words(int page, int row)
         launcher_options_more(&above, &below);
         if (above) more_sign(72, 0);
         if (below) more_sign(184, 1);
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_MUSIC) {
+            /* what the two values are (the font has no apostrophe) */
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - THE SOUND CARD MUSIC" : "SCREAMER - THE CD AUDIO TRACKS", 0, 2);
+            return;
+        }
         if (!game) return;
         static const char *const called[4] = { "", "SCREAMER", "SCREAMER 2", "SCREAMER RALLY" };
         char name[160], text[260];
@@ -262,6 +267,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==76 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
         if(it->line==81)g_launch.mirror=!g_launch.mirror;
         if(it->line==82)g_launch.updown=!g_launch.updown;
+        if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=!g_cfg.music_from;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}
         if(it->line==LAUNCH_LINE_BACKEND) {
             int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;

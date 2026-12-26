@@ -172,7 +172,7 @@ static void s1_comment_step(void)                                  /* 0x24820 */
  * start-up (0x127b4) it is filled from the CD_TRACKS list of MENU.DTR, eight
  * numbers: [0] game mode 0x100, [1] the menu, [2..7] the six tracks.  As
  * shipped: 1, 2, 5, 3, 4, 6, 7, 1.  The same number is the MUSICn.HMP file
- * and, plus one, the CD track.
+ * and, plus one, the CD track (THE MUSIC'S TWO WAYS, below).
  */
 static int table[8] = { 1, 2, 5, 3, 4, 6, 7, 1 }, loaded;
 
@@ -197,6 +197,62 @@ int s1_song_for(int slot)
     return table[slot & 7];
 }
 
+/*
+ * THE MUSIC'S TWO WAYS (0x127de .. 0x1284d; SETUP.EXE).  The game's SETUP has a music card, and
+ * "CD ROM" is one of its choices.  At its start the game looks for the CD drive (0x25d50); then,
+ * with a music card set (the word at 0x806c), it turns its CD audio off (0x16624 = 0) and readies
+ * the card's player.  From there on every song is asked of both, side by side -- 0x2636c the
+ * disc's track and 0x2fc7c the card's song, at 0x12b70 for a race, 0x29e5b for the menu -- and
+ * the one that was turned off does nothing: the music is the card's MUSICn.HMP, or it is the
+ * disc's own tracks, never both.
+ *
+ * The disc's track is the song's number + 1 (track 1 is the game's files), so as shipped: the
+ * intro 2, the menu 3, the six tracks 6, 4, 5, 7, 8, 2.  It is played only if it lies between
+ * the disc's first and last track of sound (0x2638e), and round and round: every eighth picture
+ * the drive is asked whether it still plays, and a drive found stopped is given the track
+ * again from its start (0x263e8).  0x2648c stops it: before a race's song, at a race's end, on
+ * leaving the menu.
+ *
+ * Port: SETUP's choice is the settings' music_from (host/settings.h).  The disc's tracks are
+ * there when the game's files came with them -- an image of the disc, an archive, or files
+ * track_NN in the game's music folder (common/cdaudio.c).  CD, the default, plays them; without
+ * them the player is told (host/session.c, session_music_tell) and the card's songs play.
+ */
+int s1_music_tracks(int *first, int *last) { return cd_audio_tracks(first, last); }
+
+/* which of the two plays, as the settings and the game's files have it; told once a run */
+int s1_music_disc(void)
+{
+    int first = 0, last = 0;
+    const int from = music_from(), have = s1_music_tracks(&first, &last), disc = have && from != MUSIC_FROM_FM;
+    if (os_once(6)) {
+        if (disc) printf("Screamer's music: the disc's tracks, %d to %d (music_from=%s)\n", first, last, music_from_word(from));
+        else if (have) printf("Screamer's music: the sound card's songs (FM), as chosen; the disc's tracks %d to %d are not played\n", first, last);
+        else printf("Screamer's music: the sound card's songs (FM): no track of the disc came with the game's files\n");
+    }
+    return disc;
+}
+
+/* song `number` of the table (s1_song_for) from its start, round and round; 0: silence */
+void s1_music(int number)
+{
+    if (number <= 0) { snd_cd(0, 0); snd_music("build/dec/MUSIC", 0); return; }
+    g_music_disc = s1_music_disc();
+    if (g_music_disc) {
+        int first = 0, last = 0;
+        s1_music_tracks(&first, &last);
+        snd_music("build/dec/MUSIC", 0);
+        /* (0x2638e: no such track of sound on the disc, and nothing plays -- nor here, where a file may be missing) */
+        if (number + 1 < first || number + 1 > last || !snd_cd(number + 1, 1)) {
+            snd_cd(0, 0);
+            fprintf(stderr, "Screamer's music: track %d of the disc is not here (those found: %d to %d): this song is not played\n", number + 1, first, last);
+        }
+    } else {
+        snd_cd(0, 0);
+        snd_music("build/dec/MUSIC", number);
+    }
+}
+
 void s1_sound_load(const char *data, int track)
 {
     char file[600];
@@ -213,10 +269,10 @@ void s1_sound_load(const char *data, int track)
            nothing (0x21e50), and the song must not be heard at full volume
            for the moment the rest of the loading takes (Danik) */
         volumes_apply(0.0f);
-        if (s1_race_order_now()->music) snd_music("build/dec/MUSIC", n);
+        if (s1_race_order_now()->music) s1_music(n);
         g_song_now = n;
         volumes_apply(0.0f);
-        if (getenv("OS_SNDLOG")) printf("music: track %d plays MUSIC%d.HMP\n", track, n);
+        if (getenv("OS_SNDLOG")) printf(g_music_disc ? "music: track %d plays the disc's track %d\n" : "music: track %d plays MUSIC%d.HMP\n", track, n + g_music_disc);
     }
 }
 
@@ -446,4 +502,5 @@ void s1_sound_state_list(os_state *io)
     os_state_var(io, g_ear); os_state_var(io, g_ear_yaw); os_state_var(io, g_ear_cut); os_state_var(io, ear_ok);
     os_state_var(io, g_doppler);
     os_state_var(io, table); os_state_var(io, loaded);
+    os_state_var(io, g_music_disc);                     /* (which of the two the music is: host/settings.h) */
 }

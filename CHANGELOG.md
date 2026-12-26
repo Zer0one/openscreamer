@@ -22,6 +22,16 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The fourteen discs are thirteen versions: *Screamer 2 (Brazil) (Covermount)* is its own, told
   from *(USA)* by its program; *Screamer (Europe)* and its *(Rerelease)* are one, named for both.
   What a game keeps is kept a version.
+- Screamer plays its music from the disc's audio tracks where they are there, as the original
+  did with "CD ROM" for its music card in SETUP: track 2 for the intro, 3 for the menu, 6, 4, 5,
+  7, 8 and 2 for the six tracks, each round and round. They are there from a disc image, from an
+  archive, or as files `track_02` to `track_08` in the game's `music` folder. The choice the
+  original's SETUP had is **SCR 1 MUSIC** on the launcher's OPTIONS page and *Screamer: Music* in
+  the core: CD, as it starts, or the sound card's FM songs. CD without the tracks plays FM. With
+  the disc's tracks the race's CD player lists the tracks that are there, goes on from where the track stopped unless another
+  was chosen, and its CD and MU volumes are each one music's alone.
+- A game whose audio tracks are not found says so on the screen, once at its start, and what
+  plays instead: Screamer its FM songs, Screamer 2 and Screamer Rally no music.
 - A zip or a folder is the same thing: an archive unpacked into a folder is read by the same
   code and plays the same, and a folder of an installed game's files counts as an archive of
   one version -- in the program, the launcher and the core.
@@ -30,7 +40,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   each of the three games that says which version is started, by its name, and chooses among
   those found in the game's folder and in the archive of its versions beside it, one list in a
   fixed order with a version found twice counted once; `-` for a game that was not found. The
-  page keeps the size of its letters: of its ten lines seven are shown, the list moves with the
+  page keeps the size of its letters: of its eleven lines seven are shown, the list moves with the
   lit line and an arrowhead says where there is more; a version's whole name is under the title.
 - The Libretro core loads an archive and finds a game's versions as the launcher does, by the
   same code and in the same order: where the `.openscreamer` file is, folders of the game's
@@ -38,6 +48,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   and the versions found (Auto: the version in the frontend's language, else the first), the
   one version where one was found, and for a disc image only the version that was loaded, which
   leaves a choice kept for an archive as it was.
+- The Core Options are in four groups (System, Video, Audio, Input), each said in one line. The
+  names of those that are not of every game begin with their games', and none is hidden any more:
+  the Version options of the games that are not loaded are listed too.
 - The core's package for macOS has `openscreamer-pack` in it.
 - Read from an image, a disc is named by its own name: two discs with the same game files may
   have another cut of the music, and the table of releases now has each disc under its release,
@@ -100,7 +113,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Settings, records, ghosts and replays are kept per game in `openscreamer/` of the Save directory;
   the game's folder is only read.
 - Core Options: Resolution (Restart), whose default Auto is each game's own size (320x200, and
-  640x400 in Screamer Rally); Screamer 2/Screamer Rally: Colors (Restart); Screamer/Screamer 2:
+  640x400 in Screamer Rally); Screamer 2/Rally: Colors (Restart); Screamer/Screamer 2:
   Mirrored Picture and Upside-Down Picture; Gamepad Rumble. A choice the game's files cannot give
   is said in a notice.
 - RetroPad for two players with every button described, analogue steering and triggers, rumble;

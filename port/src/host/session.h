@@ -37,6 +37,11 @@ int  session_open(int argc, char **argv);
 /* the first engine is started, the launcher's or a game's.  0: it could not be (the player was told) */
 int  session_start(void);
 
+/* The music chosen is not to be had -- no audio track of the CD came with the game's files: the
+   player is told what plays instead, once for each start of a game (every start asks by itself; a
+   host asks when the choice was changed while a game runs). */
+void session_music_tell(void);
+
 /* On by one picture, `elapsed_us` after the one before; the picture is shown (host_show).  When an
    engine says another one's turn has come -- the launcher a game, a game the launcher -- it is
    stopped and the other one started.  0: the game is over, and stopped; session_code has why. */

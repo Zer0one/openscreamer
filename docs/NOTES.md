@@ -1651,7 +1651,7 @@ HMI is replaced by a 32-voice STEREO SDL mixer. From the game:
   program image, 2, 3, 2, 4, 5, 2, 4, 5, are placeholders; the port used them for one
   build and Danik heard the wrong songs. A table in the data object may be overwritten
   at start-up — look for a `mov ecx, <table>` loader before trusting it.) The same
-  number + 1 is the CD track (`0x2636c`); there is no CD audio here. `MUSICn.HMP` = "HMIMIDIP013195": `+0x30` tracks, `+0x38` ticks per
+  number + 1 is the CD track (`0x2636c`): the disc's tracks are the music where SETUP has no music card (section 35). `MUSICn.HMP` = "HMIMIDIP013195": `+0x30` tracks, `+0x38` ticks per
   second (120), tracks from `0x388`, each `[number, length incl. these 12 bytes,
   channel]` + events; a delay is 7 bits a byte, LOW part first, the LAST byte has the
   top bit set; then an ordinary MIDI message (no running status); `FF 2F` ends.
@@ -2151,7 +2151,8 @@ name `CD` / `FX` / `MU` at (64, 69) and value/1024 strokes 3 apart from x 85, co
 `0x1d2b8` (digital), `0x1d2c0` (MIDI), start `0x6000`, saved. While the screen is up they
 fade to 0 at 16384/s and the music stops; leaving restores them and plays the chosen
 track. Play leaves; eject runs the disc-change texts (GAME.TXT 16–18); ESC leaves.
-Port: the seven songs stand for the disc's tracks, CD and MU both act on the music,
+Port (with the sound card's songs; with the disc's tracks see section 35): the seven songs stand
+for the disc's tracks, CD and MU both act on the music,
 eject does nothing, one press of − / + = one stroke; the volumes are in
 `openscreamer.cfg` (`volume_cd` / `_fx` / `_mu`) and `snd_masters()` applies them.
 `OS_CDTEST=n` opens it with the cursor on button n in a robot run.
@@ -2765,3 +2766,61 @@ A picture costs 13 % less processor time than with the depth buffer (first circu
 
 **Not compared with DOS**: circuits 4 to 6 (night among them), the reversed ones, which a new player's
 DOS menu does not open; the turned pictures side by side (their routines were read); a crash.
+
+### 35. THE MUSIC'S TWO WAYS: THE DISC OR THE MUSIC CARD (2026-12-26; `s1_sound.c` `s1_music`, `s1_pause.c`)
+
+Read in STARTL.EXE of the *Screamer (Italy)* disc (the program of this file) and in the texts of
+its SETUP.EXE.  Sections 17 and 28 said "there is no CD audio here": there is.
+
+**SETUP chooses.**  SETUP has a sound card and a music card; "CD ROM" is one of the music card's
+choices.  `CONFIG\SETUP.CFG` is the record at `0x8054`..: the digital device (`0x8054`, its port,
+IRQ and DMA from `0x805c`, read at `0x1f190`) and the music device (`0x806c`, its port `0x8074`).
+
+**The start (`0x127a0`).**  After `CD_TRACKS` is read into `0x1efc`, `0x25d50` looks for the CD
+drive through MSCDEX (3: no drive) and `0x16624` = "CD audio" is set from it.  Then, **with a music
+device (`0x806c` not 0), the door is unlocked, `0x16624` is cleared and the card's player is made
+ready (`0x2f7a0`)**; with none the CD audio stays.  `0x1663e` (the disc was checked, `0x1595a`)
+is the second switch of every CD routine.
+
+**A song is asked of both.**  `0x2636c(track, again)` plays a disc track and `0x2fc7c` starts the
+card's song; they are called side by side -- `0x12b70` / `0x12b7f` for a race, `0x29e5b` /
+`0x29e8f` for the menu, each under MUSIC (`0x1d2c8`) -- and the one that is off returns at once.
+So the music is the card's `MUSICn.HMP` or the disc's tracks, never both.
+
+- The track is the song's number + 1 (`inc eax` before both calls): intro 2, menu 3, the six
+  tracks 6, 4, 5, 7, 8, 2.  A race takes row `track + 2` of the table, the intro (mode `0x100`) row 0.
+- `0x2636c` plays only a track between the disc's first and last track of sound (`0x1662e`,
+  `0x16632`, read from the disc's contents at `0x2629c`, the last no more than 20), from its
+  start to its end (`0x16660`: start and length a track); else it returns 1 and nothing plays.
+- Round and round: `0x263e8`, called once a picture, asks the drive every eighth call whether it
+  plays, and gives a stopped drive the same track again if `again` (`0x1664c`) was set.
+- `0x2648c` stops the drive (twice `0x26458`): before a race's song, at a race's end (`0x15711`,
+  which also clears `again`), at `0x2a0b4` and `0x27967` among the menu's routines, at the program's end
+  (`0x128d0`).
+- Volumes (`0x1f93c(cd, digital, music)`): the card's music gets `music >> 8`, the drive
+  `(cd * 2) >> 8` of 255 on both sides (`0x26554`): 192 as the game starts.  A fade calls it with
+  the three brought down.
+
+**The CD player (`0x21328`), with the disc.**  Its list is the disc's tracks of sound, first to
+last (`0x216f3`), ten a row, the eleventh beginning a second row 7 lower; without CD audio no
+number is drawn.  The chosen track starts as the one that plays (`0x16636`), or the first.  As
+the volumes fade, the drive is stopped where it is when the CD volume reaches nothing
+(`0x2145d`, once) and the card's song when the MU volume does (`0x21497`).  On leaving
+(`0x21982`), under MUSIC: `if (flag == 0) play(chosen, again) else resume (0x26498)`.  The flag
+(`EBP+0x4a`) is cleared by previous, next and eject and **written nowhere else: it begins as
+whatever the stack held**.  Read as meant: another track chosen plays from its start, else the
+drive goes on.
+
+**Port.**  SETUP's choice is `music_from` (cd, as it starts, or fm: `openscreamer.cfg`,
+`OS_MUSICFROM`, the launcher's MUSIC line, the core's *Screamer: Music*).  CD where no track is
+found plays the card's songs, and `session_music_tell` says so on the screen, once a start.  The disc's tracks are there from an
+image, an archive, or files `track_NN` (the game's `music` folder, the game's folder, the home's
+`openscreamer.screamer.music`); a track that is not there is silence and a line in the log, as
+`0x2636c` plays nothing.  With the tracks the CD volume is theirs (192 / 255, at half in the mix
+as Screamer 2's) and MU the card's alone; with the card's songs both act on the one stream, as
+before.  The launcher's own page plays the card's song.
+
+**Screamer 2 and Screamer Rally.**  Their setup programs are the same family and still carry the
+music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,
+but neither disc has a `MUSIC.DAT` or any `.HMP` but SETUP's test song: their music is the disc's
+tracks alone, and there is nothing to choose.

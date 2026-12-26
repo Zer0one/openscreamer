@@ -7,7 +7,8 @@
  *
  * THE RULES OF THE NAMES: keys begin with openscreamer_ and never change; labels are English in
  * Title Case; an option of every game comes first in its submenu, then those of some of the games,
- * named "<game>/<game>: <option>"; "(Restart)" ends the label of one that waits for a restart.
+ * named "<game>/<game>: <option>", in the order of the games; no option is ever hidden; "(Restart)"
+ * ends the label of one that waits for a restart; what an option does is said in one line.
  * What each one does to the program is in options.c.
  */
 
@@ -35,9 +36,19 @@ extern "C" {
 
 struct retro_core_option_v2_category option_cats_us[] = {
    {
+      "system",
+      "System",
+      "Configure which version of a game is played."
+   },
+   {
       "video",
       "Video",
       "Configure video options."
+   },
+   {
+      "audio",
+      "Audio",
+      "Configure audio options."
    },
    {
       "input",
@@ -49,83 +60,12 @@ struct retro_core_option_v2_category option_cats_us[] = {
 
 struct retro_core_option_v2_definition option_defs_us[] = {
    {
-      "openscreamer_resolution",
-      "Video > Resolution (Restart)",
-      "Resolution (Restart)",
-      "The picture's size, as the original games have it: 320x200 or 640x400, both shown 4:3. Auto: 320x200 in Screamer and Screamer 2, 640x400 in Screamer Rally. 640x400 needs the game's high-resolution files. Applies on Restart.",
-      NULL,
-      "video",
-      {
-         { "auto",    "Auto" },
-         { "320x200", NULL },
-         { "640x400", NULL },
-         { NULL, NULL },
-      },
-      "auto"
-   },
-   {
-      "openscreamer_colors",
-      "Video > Screamer 2/Screamer Rally: Colors (Restart)",
-      "Screamer 2/Screamer Rally: Colors (Restart)",
-      "The colors of the picture: 256, or the 65K-color graphics of the two games. Screamer has 256 only. Applies on Restart.",
-      NULL,
-      "video",
-      {
-         { "256", NULL },
-         { "65k", "65K" },
-         { NULL, NULL },
-      },
-      "256"
-   },
-   {
-      "openscreamer_mirrored",
-      "Video > Screamer/Screamer 2: Mirrored Picture",
-      "Screamer/Screamer 2: Mirrored Picture",
-      "Races with left and right exchanged, as Screamer's cheat does. Screamer Rally has none. Applies from the next race.",
-      NULL,
-      "video",
-      {
-         { "disabled", NULL },
-         { "enabled",  NULL },
-         { NULL, NULL },
-      },
-      "disabled"
-   },
-   {
-      "openscreamer_upside_down",
-      "Video > Screamer/Screamer 2: Upside-Down Picture",
-      "Screamer/Screamer 2: Upside-Down Picture",
-      "Races with the picture upside down, as Screamer's cheat does. Screamer Rally has none. Applies from the next race.",
-      NULL,
-      "video",
-      {
-         { "disabled", NULL },
-         { "enabled",  NULL },
-         { NULL, NULL },
-      },
-      "disabled"
-   },
-   {
-      "openscreamer_rumble",
-      "Input > Gamepad Rumble",
-      "Gamepad Rumble",
-      "The controller shakes with knocks, grass and skids, where the game and the controller can.",
-      NULL,
-      "input",
-      {
-         { "enabled",  NULL },
-         { "disabled", NULL },
-         { NULL, NULL },
-      },
-      "enabled"
-   },
-   {
       "openscreamer_version_screamer",
+      "System > Screamer: Version (Restart)",
       "Screamer: Version (Restart)",
+      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
-      "Which version of Screamer is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
-      NULL,
-      NULL,
+      "system",
       {
          { "auto", "Auto" },
          { "s1-europe", "Europe / Europe (Rerelease)" },
@@ -138,11 +78,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_version_screamer2",
+      "System > Screamer 2: Version (Restart)",
       "Screamer 2: Version (Restart)",
+      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
-      "Which version of Screamer 2 is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
-      NULL,
-      NULL,
+      "system",
       {
          { "auto", "Auto" },
          { "s2-europe", "Europe" },
@@ -158,11 +98,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_version_rally",
+      "System > Screamer Rally: Version (Restart)",
       "Screamer Rally: Version (Restart)",
+      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
-      "Which version of Screamer Rally is played. The versions listed are those found where the content is: in archives of the game's versions (made with openscreamer-pack; a zip, or the folder it was unpacked into) and in folders of the game's files, each of which is one version. For a disc image the option only says which version it is. Auto: the version in the frontend's language if it was found, otherwise the first. Applies on Restart.",
-      NULL,
-      NULL,
+      "system",
       {
          { "auto", "Auto" },
          { "sr-europe", "Europe" },
@@ -170,6 +110,91 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { NULL, NULL },
       },
       "auto"
+   },
+   {
+      "openscreamer_resolution",
+      "Video > Resolution (Restart)",
+      "Resolution (Restart)",
+      "Size of the picture, shown 4:3. Auto: 640x400 in Screamer Rally, 320x200 in the other two. Applies on Restart.",
+      NULL,
+      "video",
+      {
+         { "auto",    "Auto" },
+         { "320x200", NULL },
+         { "640x400", NULL },
+         { NULL, NULL },
+      },
+      "auto"
+   },
+   {
+      "openscreamer_mirrored",
+      "Video > Screamer/Screamer 2: Mirrored Picture",
+      "Screamer/Screamer 2: Mirrored Picture",
+      "Races with left and right exchanged, as Screamer's cheat does. Applies from the next race.",
+      NULL,
+      "video",
+      {
+         { "disabled", NULL },
+         { "enabled",  NULL },
+         { NULL, NULL },
+      },
+      "disabled"
+   },
+   {
+      "openscreamer_upside_down",
+      "Video > Screamer/Screamer 2: Upside-Down Picture",
+      "Screamer/Screamer 2: Upside-Down Picture",
+      "Races with the picture upside down, as Screamer's cheat does. Applies from the next race.",
+      NULL,
+      "video",
+      {
+         { "disabled", NULL },
+         { "enabled",  NULL },
+         { NULL, NULL },
+      },
+      "disabled"
+   },
+   {
+      "openscreamer_colors",
+      "Video > Screamer 2/Rally: Colors (Restart)",
+      "Screamer 2/Rally: Colors (Restart)",
+      "Colors of the picture: 256, or the games' 65K-color graphics. Applies on Restart.",
+      NULL,
+      "video",
+      {
+         { "256", NULL },
+         { "65k", "65K" },
+         { NULL, NULL },
+      },
+      "256"
+   },
+   {
+      "openscreamer_screamer_music",
+      "Audio > Screamer: Music",
+      "Screamer: Music",
+      "The CD's audio tracks or the sound card's songs (FM); without the tracks FM plays. Applies from the next song.",
+      NULL,
+      "audio",
+      {
+         { "cd",   "CD" },
+         { "fm",   "FM" },
+         { NULL, NULL },
+      },
+      "cd"
+   },
+   {
+      "openscreamer_rumble",
+      "Input > Gamepad Rumble",
+      "Gamepad Rumble",
+      "The controller shakes with knocks, grass and skids.",
+      NULL,
+      "input",
+      {
+         { "enabled",  NULL },
+         { "disabled", NULL },
+         { NULL, NULL },
+      },
+      "enabled"
    },
    { NULL, NULL, NULL, NULL, NULL, NULL, {{0}}, NULL },
 };

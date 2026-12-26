@@ -10,6 +10,9 @@
  *
  * looked for in the game's directory's "music" folder, then in the game's directory, then in
  * the port's home's "music" folder (the first found, in that order of folders, then of kinds).
+ * The home's folder is a game's own: "music" is Screamer 2's, "openscreamer.rally.music"
+ * Screamer Rally's, "openscreamer.screamer.music" Screamer's (whose disc has tracks 2 to 8 and
+ * plays them where its SETUP has no music card: screamer/s1_sound.c).
  * The player makes them from the disc's own image once (they are the game's: never published).
  *
  * The song is read as it plays, in the mixer's thread (sound.c, under its lock): decoded a few
@@ -92,7 +95,8 @@ static void cd_directories(char dirs[3][512])
 {
     snprintf(dirs[0], 512, "%s/music", os_data_dir());
     snprintf(dirs[1], 512, "%s", os_data_dir());
-    snprintf(dirs[2], 512, "%s/%s", os_home_dir(),os_game()==OS_GAME_RALLY?"openscreamer.rally.music":"music");
+    snprintf(dirs[2], 512, "%s/%s", os_home_dir(), os_game() == OS_GAME_RALLY ? "openscreamer.rally.music"
+                                                 : os_game() == OS_GAME_SCREAMER ? "openscreamer.screamer.music" : "music");
 }
 
 /* the file of track n, or 0 */
@@ -127,6 +131,22 @@ int cd_audio_find(int track, char *out, size_t n)
         return 1;
     }
     return cd_find_track(track,out,n,NULL);
+}
+
+/* The disc's tracks of sound that are here, the first and the last: the image's own, or the
+   files found for tracks 2 to 20 (the most a game of the three looks at).  0: none. */
+int cd_audio_tracks(int *first, int *last)
+{
+    int from = 0, to = 0;
+    if (cd_disc(0)) os_music_disc(&from, &to);
+    else {
+        char path[600];
+        for (int track = 2; track <= 20; track++)
+            if (cd_find_track(track, path, sizeof path, NULL)) { if (!from) from = track; to = track; }
+    }
+    if (first) *first = from;
+    if (last) *last = to > 20 ? 20 : to;
+    return from > 0;
 }
 
 static rally_cd_toc cd_rally_scan(void)

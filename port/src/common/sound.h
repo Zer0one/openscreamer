@@ -56,6 +56,7 @@ typedef enum {
 typedef struct { int enabled, first, last; rally_cd_status status; } rally_cd_toc;
 rally_cd_toc cd_audio_rally_toc(rally_cd_toc previous);
 int  cd_audio_find(int track, char *out, size_t n);
+int  cd_audio_tracks(int *first, int *last);   /* the first and last track of sound that are here; 0: none */
 int  cd_audio_play(int track, int loop, int out_rate);
 void cd_audio_stop(void);
 int  cd_audio_track(void);

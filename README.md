@@ -6,7 +6,8 @@ original programs.
 
 - **Screamer**: the whole game — the six tracks and their reversed versions, the championship,
   time attack, cone carnage and slalom, replays, records, the menus and the intro, with the
-  original's sound and its FM music. Its races are drawn by the original's own sums, in 320 x 200
+  original's sound and its music, from the disc's audio tracks or the sound card's FM songs as the
+  original's SETUP chose. Its races are drawn by the original's own sums, in 320 x 200
   as STARTL does and in 640 x 400 as STARTH does, wavering textures included.
 - **Screamer 2**: the game's own 3D menu with its rooms, arcade, the championship's four
   leagues, time attack with its ghost car, the seven tracks with their weather, the car set-ups,
@@ -152,9 +153,10 @@ order. **OPTIONS** has a line for each of the three games (`SCR 1`, `SCR 2`, `RA
 which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
 of no known release); Enter or Right takes the next, Left the one before, and the whole name
 is written under the title while the line is lit. With one version the line says that one; a
-game that was not found has `-`. The choice is kept with the other options. The page has ten
-lines and shows seven at the size its letters always had: the list moves with the lit line,
-and a small arrowhead at the right says where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
+game that was not found has `-`. The choice is kept with the other options. **SCR 1 MUSIC** is
+Screamer's choice of music (below). The page has eleven lines and shows seven at the size its
+letters always had: the list moves with the lit line, and a small arrowhead at the right says
+where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
 is said so and the launcher stays. The last folder looked in is remembered; the launcher does
 not search for images by itself. The line is there on macOS; on Windows and Linux an image is
@@ -183,6 +185,21 @@ in development and not released yet; its first release will be for macOS on ARM6
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
 `screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
 `track_03.ogg` ... (`.ogg`, `.mp3` or `.wav`). Without them the game plays without music.
+
+**Screamer's music** was one of two, chosen in the original's SETUP with the music card: a sound
+card's songs (FM), or -- music card "CD ROM" -- the disc's own audio tracks, 2 to 8: track 2 for
+the intro, 3 for the menu, 6, 4, 5, 7, 8 and 2 for the six tracks. The disc's tracks are there
+when the game is played from a disc image or from an archive, or as files `track_02` to
+`track_08` (`.ogg`, `.mp3` or `.wav`) in a folder `music` inside `screamer`. The choice is
+**SCR 1 MUSIC** on the launcher's OPTIONS page (`music_from=cd` or `fm` in `openscreamer.cfg`;
+`OS_MUSICFROM` for one run): **CD**, as it starts, plays the disc's tracks, **FM** the songs. CD
+where the tracks are not found plays the FM songs. With the disc's tracks the race's CD player (P)
+lists the tracks that are there, its CD volume is theirs and its MU volume the FM songs' alone,
+as in the original.
+
+Screamer 2 and Screamer Rally have the disc's tracks only: there are no FM songs of theirs on the
+discs, and nothing to choose. Where a game's tracks are not found, a line at the foot of the
+picture says so for some seconds, once at its start, and what plays instead.
 
 ## Libretro core
 
@@ -230,19 +247,27 @@ into its cores and info folders yourself.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
   all but the settings in a folder for the release there.
-- **Core Options.** *Resolution (Restart)*: Auto (320x200 in Screamer and Screamer 2, 640x400 in
-  Screamer Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer 2/Screamer
-  Rally: Colors (Restart)*: 256 or 65K. *Screamer/Screamer 2: Mirrored Picture* and *Upside-Down
-  Picture*, from the next race. *Gamepad Rumble*. A choice the game's files cannot give is said in
-  a notice and the game starts with what it has; Screamer Rally has no turned picture.
-  *Screamer/Screamer 2/Screamer Rally: Version (Restart)*, one for each game, the loaded game's
-  always shown: which version is played. It lists Auto and the versions found where the
-  content is -- in folders of the game's files and archives, one list; Auto is the version in
-  the frontend's language if it is there, otherwise the first. Where one version was found it
-  says that one. A choice kept from elsewhere that is not among them is said in a notice, the
-  game starts as with Auto, and the choice stays kept (listed as "not found here"). A disc
-  image is not chosen in: the option shows the version that was loaded and nothing else, and a
-  choice kept for an archive is as it was when the archive is loaded again.
+- **Core Options.** In four groups; an option that is not of every game begins with the names of
+  its games, and none is ever hidden.
+  - *System*: *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
+    Version (Restart)*, which version is played. The loaded game's lists Auto and the versions
+    found where the content is -- in folders of the game's files and archives, one list; Auto is
+    the version in the frontend's language if it is there, otherwise the first. Where one version
+    was found it says that one. A choice kept from elsewhere that is not among them is said in a
+    notice, the game starts as with Auto, and the choice stays kept (listed as "not found here").
+    A disc image is not chosen in: the option shows the version that was loaded and nothing else,
+    and a choice kept for an archive is as it was when the archive is loaded again. The options of
+    the two games that are not loaded list every known version.
+  - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
+    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer/Screamer 2:
+    Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
+    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. A choice the game's files cannot
+    give is said in a notice and the game starts with what it has.
+  - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
+    the next song that begins (**Screamer's music**, under [Choosing a version, opening an
+    image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
+    notice says so once at the start: Screamer plays its FM songs, the other two no music.
+  - *Input*: *Gamepad Rumble*.
 - **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):
 
   | RetroPad | In a race | In a menu |

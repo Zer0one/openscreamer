@@ -8,10 +8,12 @@
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
+ *   Screamer: Music                the option OS_MUSICFROM, which a song asks for when it begins
+ *                                  (host/settings.h): the launcher's MUSIC line
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
- *                                  -version.  One option a game, and the loaded game's is always
- *                                  shown: the versions found, in archives and folders alike, and
- *                                  for a disc image the one that was loaded
+ *                                  -version.  One option a game, the loaded game's with the
+ *                                  versions found, in archives and folders alike, and for a
+ *                                  disc image with the one that was loaded
  *                                  (core_options_versions).  Read by content.c, which finds them
  *
  * They are the launcher's SCREEN, COLORS, MIRROR and UPDOWN lines.  Its RENDER and BACKEND lines
@@ -29,6 +31,7 @@
 
 #include "core.h"
 #include "engine/content_profile.h"
+#include "host/settings.h"
 
 static const char *const version_key[] = { "", "openscreamer_version_screamer", "openscreamer_version_screamer2", "openscreamer_version_rally" };
 
@@ -37,7 +40,7 @@ static const char *const version_key[] = { "", "openscreamer_version_screamer", 
  * project knows (engine/releases.c; tests/releases.c holds the two together): that is what is
  * declared while nothing is loaded, so that a choice kept by the frontend is read back whatever
  * it is.  With a game loaded its option is declared again -- the same options, other values, as
- * the frontend allows -- and shown; the other two games' are hidden.
+ * the frontend allows; the other two games' stay as the table has them.  None is ever hidden.
  *
  *   more versions than one were found   Auto and the versions, by their names
  *   one was found                       that one
@@ -105,10 +108,6 @@ void core_options_versions(retro_environment_t env, int game, const char *const 
         libretro_set_core_options(env, &categories);
     }
     version_table_kept = 1;
-    for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) {
-        struct retro_core_option_display show = { version_key[g], found > 0 && g == game };
-        env(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &show);
-    }
 }
 
 void core_options_declare(retro_environment_t env)
@@ -132,6 +131,7 @@ void core_options_read(core *c)
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
+    c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM : MUSIC_FROM_CD;
 }
 
 const char *core_options_version(core *c, int game)

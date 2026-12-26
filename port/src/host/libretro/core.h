@@ -37,6 +37,7 @@ typedef struct {
     int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
     int rumble;             /* the controllers' motors are told */
+    int music_from;         /* Screamer's music: MUSIC_FROM_CD, MUSIC_FROM_FM (host/settings.h) */
 } core_choice;
 
 typedef struct {

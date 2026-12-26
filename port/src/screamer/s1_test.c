@@ -129,7 +129,7 @@ int s1_test_intro(void)
 void s1_test_cd(void)
 {
     if (getenv("OS_CDTEST") && !g_cd.on && g_race_clock > 7.0f) {      /* a test: open it, cursor on button n */
-        s1_cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3;
+        s1_cd_open(); g_cd.sel = atoi(getenv("OS_CDTEST")) % 7; g_cd.track = 3; g_cd.changed = g_cd.track != g_song_now;
     }
 }
 

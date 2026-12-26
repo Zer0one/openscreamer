@@ -91,6 +91,10 @@ int  host_file_pick(const char *title, const char *const *endings, const char *f
    in it), `window` the same for a host that shows it in a window of its own (NULL: `text`).
    Comes back; it only tells.  A game that cannot go on: os_fail. */
 void host_error(const char *text, const char *window);
+/* Something the player should know while the game goes on, one or two short lines: over the picture
+   for some seconds, in the host's own letters and way, and where the program prints.  It is not in
+   the game's own picture (fb), nor in its state. */
+void host_notice(const char *text);
 
 /* on with another part of the game (argc, its arguments a1, a2); does not come back (engine/flow.c) */
 void os_go(int argc, const char *a1, const char *a2);

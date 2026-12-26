@@ -19,7 +19,7 @@
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0 };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -60,6 +60,8 @@ static void cfg_load(void)
         if (sscanf(line, "laps=%d", &n) == 1) g_cfg.laps = n & 3;
         if (sscanf(line, "speech=%d", &n) == 1) g_cfg.speech = n != 0;
         if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
+        if (sscanf(line, "music_from=%63s", val) == 1)
+            for (int k = 0; k < 2; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
         if (sscanf(line,"backend=%63s",val)==1) {
             int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:OS_BACKEND_DEFAULT;
@@ -85,6 +87,7 @@ void cfg_save(void)
     fprintf(f, "detail=%s\nresolution=%s\ndifficulty=%d\nlaps=%d\nspeech=%d\nmusic=%d\n", g_detail_word[g_cfg.detail & 3],
             g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
+    if (g_cfg.music_from) fprintf(f, "music_from=%s\n", music_from_word(g_cfg.music_from));
     fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
@@ -197,10 +200,35 @@ void part_begin(int argc, char **argv)
     res_init();
 }
 
+/* SCREAMER'S MUSIC, FROM THE DISC OR FROM THE CARD (the settings file's music_from=, OS_MUSICFROM) */
+const char *music_from_word(int from)
+{
+    return from == MUSIC_FROM_FM ? "fm" : "cd";
+}
+
+int music_from(void)
+{
+    const char *run = getenv("OS_MUSICFROM");
+    if (run) for (int k = 0; k < 2; k++) if (!strcmp(run, music_from_word(k))) return k;
+    return g_cfg.music_from == MUSIC_FROM_FM ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+}
+
+int g_music_disc;
+
+/* 0x1f93c: the game's three master volumes, each 0 .. 0x7fff and 0x6000 at the start.  The digital
+   one as it is; the card's music its volume >> 8; the CD's twice its volume >> 8, of 255, on both
+   sides of the drive.  A fade is the three brought down together.
+   Port: the card's songs are the one stream of music where there is no disc, and the CD and MU
+   volumes both act on it; where a track of the disc plays, each has its own, as in the game. */
 void volumes_apply(float fade)
 {
-    snd_masters((float)g_cfg.vol_fx / 24576.0f * fade,
-                (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
+    const float effects = (float)g_cfg.vol_fx / 24576.0f * fade;
+    if (g_music_disc) {
+        snd_masters(effects, (float)g_cfg.vol_mu / 24576.0f * fade);
+        snd_cd_volume((float)(((int)((float)g_cfg.vol_cd * fade) * 2) >> 8) / 255.0f);
+    } else {
+        snd_masters(effects, (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
+    }
 }
 
 /* THE SETTINGS' STATE (engine/state.h): what a game's menu keeps in the settings file, as it

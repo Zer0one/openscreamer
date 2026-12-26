@@ -89,8 +89,9 @@ def tidy(text, folder, data):
     text = text.replace(str(folder), '<run>').replace(str(data), '<data>')
     # (which release the files are, the copy of files kept before releases were told apart, and
     # the image a game is read from are said at the start: files_of lists what is kept as the
-    # reference knows it, and a game read from its disc must do what the folder's does)
-    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart|^Read from the disc\'s image|^Read from the archive|^Disc: ')
+    # reference knows it, and a game read from its disc must do what the folder's does; so is
+    # which of its two musics Screamer plays)
+    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart|^Read from the disc\'s image|^Read from the archive|^Disc: |^Screamer\'s music: ')
     return [x for x in text.splitlines() if not drop.search(x)]
 
 
@@ -118,7 +119,9 @@ def play(case, binary, lib, data, folder, fixtures, pick=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('OS_', 'IDENT_', 'SDL_', 'OPENSCREAMER'))}
     env.update(IDENT_OUT=str(out), IDENT_SCRIPT=str(folder / 'script.txt'), IDENT_END=str(round(end * 1000)),
                IDENT_STEP=str(case.get('step', 33333)), IDENT_EVERY=str(case.get('every', 90)),
-               DYLD_INSERT_LIBRARIES=str(lib), OS_ONETHREAD='1')
+               DYLD_INSERT_LIBRARIES=str(lib), OS_ONETHREAD='1',
+               OS_MUSICFROM='fm',       # (Screamer's sound card, the one music it had when the reference was made)
+               OS_FILE_PICK='')         # (OPEN DISC IMAGE: no window of the system's, as if the player closed it)
     for name, value in case.get('env', {}).items():
         if value is None:
             env.pop(name, None)

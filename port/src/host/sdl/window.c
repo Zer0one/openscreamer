@@ -87,6 +87,73 @@ void host_error(const char *text, const char *window)
 #endif
 }
 
+/*
+ * A NOTICE OVER THE PICTURE (host_notice): the text at the foot for six seconds from the first
+ * picture shown after it was told, in the port's own letters of 5 x 7 -- capitals, as no game's
+ * font is sure to be loaded.  It is put on the 32 bits that go to the window, never on fb.  A game
+ * goes through several of its parts in that time, so the notice outlives them (os_slot 13).
+ */
+typedef struct { char text[200]; uint32_t since; /* 0: not shown yet */ } notice;
+
+void host_notice(const char *text)
+{
+    (fprintf)(stderr, "%s\n", text);
+    notice *n = os_slot_kept(13, sizeof *n);
+    if (!n) return;
+    snprintf(n->text, sizeof n->text, "%s", text);
+    n->since = 0;
+}
+
+/* the letters' seven rows, five bits each, from 'A' on; the figures; and the few signs a notice has */
+static const uint8_t *notice_letter(int c)
+{
+    static const uint8_t letter[26][7] = {
+        {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30}, {14,17,16,16,16,17,14}, {30,17,17,17,17,17,30}, {31,16,16,30,16,16,31},
+        {31,16,16,30,16,16,16}, {14,17,16,23,17,17,15}, {17,17,17,31,17,17,17}, {14,4,4,4,4,4,14}, {7,2,2,2,2,18,12},
+        {17,18,20,24,20,18,17}, {16,16,16,16,16,16,31}, {17,27,21,21,17,17,17}, {17,25,21,19,17,17,17}, {14,17,17,17,17,17,14},
+        {30,17,17,30,16,16,16}, {14,17,17,17,21,18,13}, {30,17,17,30,20,18,17}, {15,16,16,14,1,1,30}, {31,4,4,4,4,4,4},
+        {17,17,17,17,17,17,14}, {17,17,17,17,17,10,4}, {17,17,17,21,21,27,17}, {17,17,10,4,10,17,17}, {17,17,10,4,4,4,4}, {31,1,2,4,8,16,31} };
+    static const uint8_t figure[10][7] = {
+        {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14}, {14,17,1,2,4,8,31}, {31,2,4,2,1,17,14}, {2,6,10,18,31,2,2},
+        {31,16,30,1,1,17,14}, {6,8,16,30,17,17,14}, {31,1,2,4,8,8,8}, {14,17,17,14,17,17,14}, {14,17,17,15,1,2,12} };
+    static const uint8_t dot[7] = {0,0,0,0,0,12,12}, comma[7] = {0,0,0,0,12,4,8}, colon[7] = {0,12,12,0,12,12,0},
+                         open[7] = {2,4,8,8,8,4,2}, closed[7] = {8,4,2,2,2,4,8}, none[7] = {0};
+    if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+    if (c >= 'A' && c <= 'Z') return letter[c - 'A'];
+    if (c >= '0' && c <= '9') return figure[c - '0'];
+    return c == '.' ? dot : c == ',' ? comma : c == ':' ? colon : c == '(' ? open : c == ')' ? closed : none;
+}
+
+static void notice_draw(uint32_t *rgb, int width, int rows)
+{
+    notice *const told = os_slot(13);
+    if (!told || !told->text[0]) return;
+    const uint32_t now = SDL_GetTicks();
+    if (!told->since) told->since = now ? now : 1;
+    if (now - told->since > 6000) { told->text[0] = 0; return; }
+    const int k = width / 320 > 0 ? width / 320 : 1, wide = (width / k - 16) / 6;       /* (a letter and its gap: six across) */
+    /* its lines, cut between words */
+    int from[6], many[6], lines = 0;
+    for (int at = 0, n = (int)strlen(told->text); at < n && lines < 6; lines++) {
+        int take = n - at <= wide ? n - at : wide;
+        if (at + take < n) { while (take > 1 && told->text[at + take] != ' ') take--; }
+        from[lines] = at; many[lines] = take;
+        for (at += take; told->text[at] == ' ';) at++;
+    }
+    const int top = rows - (lines * 10 + 8) * k;
+    for (int y = top > 0 ? top : 0; y < rows; y++)                                      /* (the picture under it a quarter as bright) */
+        for (int x = 0; x < width; x++) rgb[y * width + x] = 0xff000000u | (rgb[y * width + x] >> 2 & 0x3f3f3fu);
+    for (int l = 0; l < lines; l++)
+        for (int i = 0; i < many[l]; i++) {
+            const uint8_t *shape = notice_letter((unsigned char)told->text[from[l] + i]);
+            for (int y = 0; y < 7 * k; y++)
+                for (int x = 0; x < 5 * k; x++) {
+                    const int px = (8 + i * 6) * k + x, py = top + (5 + l * 10) * k + y;
+                    if (shape[y / k] & 16 >> x / k && px < width && py >= 0 && py < rows) rgb[py * width + px] = 0xffffffffu;
+                }
+        }
+}
+
 /* SDL's "dummy" screen */
 int host_no_screen_asked(void)
 {
@@ -198,6 +265,7 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
 {
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
     for (int i = 0; i < width * rows; i++) rgb[i] = show_pixel(pixels[i], palette);
+    notice_draw(rgb, width, rows);
     SDL_UpdateTexture(os_slot(2), NULL, rgb, width * (int)sizeof(uint32_t));
     host_log_picture(rgb, width, rows);
 }

@@ -466,7 +466,10 @@ told, the part is left as `os_go` leaves one, and `frame` answers `OS_FRAME_END`
 host then stops the game as any other, so nothing is left to be done at the program's end and
 the last two `atexit` are gone. What a player must be told goes through one service of the host,
 `host_error`: on the terminal as before, and on Windows, where a program started from its icon
-has no terminal, in a box; until now only two of these messages had one. `exit` is left in one
+has no terminal, in a box; until now only two of these messages had one. What a player should
+know while the game goes on (a game's audio tracks not found) goes through `host_notice`: some
+seconds over the picture, never in the picture itself nor in a state -- small letters of its own
+at the foot of the window's, the frontend's notice in the core. `exit` is left in one
 place: in `os_fail` itself, for a check that runs a piece of the program without the bridge.
 
 **The start answers, and has an end** (25 December 2026, B4). `os_init` returns whether there is a
@@ -838,8 +841,9 @@ the option the build is the program's, unchanged.
   screen.
 - **Files.** `<Save>/openscreamer/<game>` is the program's home for the game in hand; nothing is
   written in the game's folder, and the screenshot key is not passed on.
-- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, MIRROR and UPDOWN lines, and the
-  motors. Resolution and colours are a start's, as in the program, and wait for a restart: the games
+- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, MIRROR and UPDOWN lines,
+  each game's version, Screamer's music and the motors. An option that is not of every game is named
+  by its games, and none is hidden for the game that is loaded. Resolution and colours are a start's, as in the program, and wait for a restart: the games
   read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,
   over a race. Resolution's default, Auto, is the program's own for a game without a settings file:
   640x400 in Screamer Rally, 320x200 in the other two. The picture's turns are read by the next race. What a game's files cannot give is

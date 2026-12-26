@@ -19,6 +19,7 @@
 #include "screamer/s1_menu_records.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race_order.h"
+#include "screamer/s1_sound.h"
 #include "engine/state.h"
 
 int   g_dialog_sel, g_rpl_view = -1;
@@ -43,10 +44,19 @@ int   g_dialog_sel, g_rpl_view = -1;
  * music stops; leaving puts them back.  LEFT / RIGHT move, ENTER presses,
  * ESC leaves.
  *
- * Port: there is no disc.  The seven songs (MUSIC1..7.HMP) stand in for its
- * tracks, and since the port's music is that one stream, the CD and MU
- * volumes both act on it.  Eject does nothing.  A press of - / + is one
- * stroke of the bar (the game's is 48000 a second of key).
+ * The disc's tracks listed are those it has, from its first track of sound to its last (0x216f3;
+ * ten a row, a second row 7 lower): the chosen one is the track that plays (0x16636), or the
+ * first when none does.  When the CD volume has faded to nothing the drive is stopped where it
+ * is (0x2145d), and the card's song when the MU volume has (0x21497).  On leaving (0x21982), with
+ * MUSIC on, the chosen track plays from its start if previous, next or eject was pressed, and
+ * else the drive goes on from where it stopped (0x26498) -- by a flag the game only ever clears
+ * (EBP+0x4a: its first value is whatever the stack held), read here as it was meant.
+ *
+ * Port: with the disc's tracks for music (s1_music) the screen is the game's: the tracks that are
+ * there, the CD volume theirs alone.  With the sound card's songs the seven songs (MUSIC1..7.HMP)
+ * stand in for the tracks 2 to 8, the CD and MU volumes both act on that one stream, and leaving
+ * plays the chosen song from its start.  Eject does nothing.  A press of - / + is one stroke of
+ * the bar (the game's is 48000 a second of key).
  */
 static uint32_t born;           /* when the CD player was first shown: its cursor blinks from then */
 struct cd g_cd;
@@ -56,7 +66,13 @@ void s1_cd_open(void)
 {
     memset(&g_cd, 0, sizeof g_cd);
     g_cd.on = 1; g_cd.fade = 1.0f;
-    g_cd.track = (g_song_now >= 1 && g_song_now <= 7) ? g_song_now : 1;
+    g_cd.first = 1; g_cd.last = 7;
+    if (g_music_disc) {
+        int first = 0, last = 0;
+        if (s1_music_tracks(&first, &last)) { g_cd.first = first - 1; g_cd.last = last - 1; }
+    }
+    g_cd.track = (g_song_now >= g_cd.first && g_song_now <= g_cd.last) ? g_song_now : g_cd.first;
+    g_cd.changed = g_cd.track != g_song_now;
 }
 
 static void s1_cd_close(void)
@@ -65,7 +81,11 @@ static void s1_cd_close(void)
     cfg_save();
     volumes_apply(1.0f);
     g_song_now = g_cd.track;
-    if (s1_race_order_now()->music) snd_music("build/dec/MUSIC", g_song_now);
+    if (s1_race_order_now()->music) {
+        if (g_music_disc && !g_cd.changed && snd_cd_track()) snd_cd_pause(0);   /* (0x26498: on from where it stopped) */
+        else s1_music(g_song_now);
+    }
+    volumes_apply(1.0f);                        /* (the other way's volumes, where the choice was changed meanwhile) */
 }
 
 void s1_cd_key(int key)
@@ -78,8 +98,8 @@ void s1_cd_key(int key)
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
     case 0: s1_cd_close(); break;
-    case 2: if (g_cd.track > 1) g_cd.track--; break;
-    case 3: if (g_cd.track < 7) g_cd.track++; break;
+    case 2: if (g_cd.track > g_cd.first) { g_cd.track--; g_cd.changed = 1; } break;
+    case 3: if (g_cd.track < g_cd.last) { g_cd.track++; g_cd.changed = 1; } break;
     case 4: *vol[g_cd.chan] -= 1024; if (*vol[g_cd.chan] < 0) *vol[g_cd.chan] = 0; break;
     case 5: *vol[g_cd.chan] += 1024; if (*vol[g_cd.chan] > 0x7fff) *vol[g_cd.chan] = 0x7fff; break;
     case 6: g_cd.chan = (g_cd.chan + 1) % 3; break;
@@ -98,7 +118,11 @@ void s1_cd_draw(float dt)
     /* the race's sound dies away (0xd11: 16384 a second of 0x6000) and the music stops */
     if (g_cd.fade > 0.0f) {
         g_cd.fade -= dt * (16384.0f / 24576.0f);
-        if (g_cd.fade <= 0.0f) { g_cd.fade = 0.0f; snd_music("build/dec/MUSIC", 0); }
+        if (g_cd.fade <= 0.0f) {
+            g_cd.fade = 0.0f;
+            if (g_music_disc) snd_cd_pause(1);                  /* (the drive stopped where it is) */
+            else s1_music(0);
+        }
         volumes_apply(g_cd.fade);
     }
     g_oy = 0;
@@ -108,10 +132,10 @@ void s1_cd_draw(float dt)
     if (g_have_cdfront) pkc_draw(g_cdfront);
     char buf[8];
     int blink = (((uint32_t)host_ms() - born) / 320) & 1;
-    for (int i = 0; i < 7; i++) {
-        if (i + 1 == g_cd.track && blink) continue;
-        snprintf(buf, sizeof buf, "%d", i + 2);          /* (the disc's track 1 is the game itself) */
-        hud_text(0x40 + 13 * i, 0x4e, buf, 5, 9, 1);
+    for (int i = 0; g_cd.first + i <= g_cd.last; i++) {
+        if (g_cd.first + i == g_cd.track && blink) continue;
+        snprintf(buf, sizeof buf, "%d", g_cd.first + i + 1);     /* (the disc's track 1 is the game itself) */
+        hud_text(0x40 + 13 * (i % 10), 0x4e + 7 * (i / 10), buf, 5, 9, 1);       /* (0x21715: the eleventh begins a second row) */
     }
     if (g_cd.press != 0.0f) { g_cd.press += dt; if (g_cd.press > 0.5f) g_cd.press = 0.0f; }
     hud_sprite_draw(button[g_cd.sel][0], 0x61, button[g_cd.sel][g_cd.press != 0.0f ? 2 : 1]);

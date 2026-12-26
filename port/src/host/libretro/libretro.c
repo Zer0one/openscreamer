@@ -56,6 +56,7 @@
 #include "engine/state.h"
 #include "host/port.h"
 #include "host/session.h"
+#include "host/settings.h"
 #include "host/sound.h"
 
 static core *g_core;
@@ -229,6 +230,13 @@ static void picture_turns(const core_choice *as)
     if (as->updown) setenv("OS_UPDOWN", "1", 1); else unsetenv("OS_UPDOWN");
 }
 
+/* Screamer's music, the CD's tracks or the sound card's songs: asked by the next song that begins (the
+   launcher's MUSIC line; host/settings.h) */
+static void music_way(const core_choice *as)
+{
+    setenv("OS_MUSICFROM", music_from_word(as->music_from), 1);
+}
+
 /* The game of c->content, started from its beginning with the options as the frontend has them. */
 static int game_open(core *c)
 {
@@ -258,6 +266,7 @@ static int game_open(core *c)
     if (!opened) { core_content_refused(c); return 0; }
     core_content_started(c);
     picture_turns(&c->running);
+    music_way(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);
     const os_pressing *const disc = os_pressing_now();
@@ -307,6 +316,13 @@ static void options_live(core *c)
     if (c->game == OS_GAME_RALLY && ((c->chosen.mirror && !before.mirror) || (c->chosen.updown && !before.updown)))
         core_notice(RETRO_LOG_WARN, "Screamer Rally has no mirrored or upside-down picture.");
     if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
+    if (now.music_from != c->running.music_from) {
+        music_way(&now);
+        if (c->game == OS_GAME_SCREAMER)
+            core_log(RETRO_LOG_INFO, "Screamer: Music is now %s: the song that plays goes on, the next one that begins is the choice's\n",
+                     now.music_from == MUSIC_FROM_FM ? "FM" : "CD");
+        session_music_tell();
+    }
     c->running = now;
 }
 
