@@ -21,6 +21,16 @@
  * which release Game Version's "Auto" takes (`language`).  A saved state already belongs to the
  * files it was made with (engine/state.h).
  *
+ * A DISC UNDER A RELEASE (os_pressing).  Two discs with the same game files may still differ in
+ * what the player gets: the music, which is no file but the disc's audio tracks.  Read from an
+ * image, a disc is known by its release and by its table of tracks (os_source_toc, host/source.h:
+ * the tracks' lengths; nothing of the sound is read for it), and it keeps its own name in what
+ * the player is told.  Each has a `version`: what the player chooses a disc by and an archive
+ * keeps its music under.  Two discs share a version only when their game files are the same and
+ * their music is the same samples but for where the silence lies -- measured, never supposed.
+ * What a release keeps (records, ghosts, states) is the same for all its discs.  A folder of
+ * files has no tracks: it is known by its release alone.
+ *
  * A NEW DISC IS A ROW.  Started on files it does not know, the program prints the row to add,
  * sums and all; the name, the language and the program are the maintainer's to fill in.
  */
@@ -58,5 +68,20 @@ const os_release *os_release_nearest(int game, const uint64_t *telling, int *sam
 
 /* the rows of a game one after another: the first with `after` NULL; NULL when there are no more */
 const os_release *os_release_next(int game, const os_release *after);
+
+typedef struct os_pressing {
+    const char *release;        /* os_release.id: the row of its files */
+    uint64_t    toc;            /* os_source_toc of the disc */
+    const char *version;        /* what it is chosen by, and its music kept under: never changed once published */
+    const char *name;           /* as the player reads it: "Europe (Sold Out Software)" */
+    const char *discs;          /* the disc, by the name Redump gives it; more than one where they cannot be told
+                                   apart by their tracks and need not be (the same music) */
+} os_pressing;
+
+/* the disc of this release with these tracks, or NULL */
+const os_pressing *os_pressing_of(const os_release *release, uint64_t toc);
+
+/* a release's discs one after another: the first with `after` NULL; NULL when there are no more */
+const os_pressing *os_pressing_next(const os_release *release, const os_pressing *after);
 
 #endif

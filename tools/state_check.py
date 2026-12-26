@@ -73,7 +73,10 @@ def fill_file(path, core, names):
 
 
 def game_folder(work, data, game):
-    """a folder of links to the game's own, with the file a frontend loads in it"""
+    """a folder of links to the game's own, with the file a frontend loads in it; a game that
+    is an image of its disc is loaded as it is"""
+    if (data / SLUG[game]).is_file():
+        return (data / SLUG[game]).resolve()
     folder = work / 'games' / SLUG[game]
     if not folder.exists():
         folder.mkdir(parents=True)
@@ -381,7 +384,7 @@ def main():
         for c in cases:
             print('%-28s %s' % (c['name'], c['what']))
         return 0
-    missing = [SLUG[g] for g in sorted(set(c['game'] for c in cases)) if not (Path(args.data) / SLUG[g]).is_dir()]
+    missing = [SLUG[g] for g in sorted(set(c['game'] for c in cases)) if not (Path(args.data) / SLUG[g]).exists()]
     if missing or not args.core:
         print('not checked: %s' % ('no --core' if not args.core else 'no %s in %s (name the folder with --data)' % (', '.join(missing), args.data)))
         return 77 if args.skip else 1

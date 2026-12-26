@@ -16,13 +16,15 @@
  * and the game is known by its files, as the program knows it (host/port.c, which_game), so the
  * folder may be called anything too.  Which of a game's forms are there -- 640 x 400, 65K
  * colours -- is found the same way and chosen by the Core Options, never by the content.
- * No other file of the game is content: there is one way to start a game.
+ * No other file of the installed game is content.
+ *
+ * OR AN IMAGE OF THE GAME'S DISC (host/source.h: a .cue file with its .bin files, or a .chd): the
+ * game is read from it as it is, nothing is unpacked, and the disc's audio tracks are its music.
+ * The image is told by what is in it, the game by its files, as in a folder.
  *
  * NOTHING LOADED: the game is looked for in the frontend's System directory, as
  * openscreamer/screamer, openscreamer/screamer2 or openscreamer/screamerrally.  With one of them
  * there it is started; with more than one the core cannot know which is meant, and says so.
- *
- * A CD image or an archive is not read: the games are played from their installed folders.
  *
  * WHAT THE PROGRAM WRITES goes to openscreamer/<game> in the frontend's Save directory, a folder
  * for each game.  Nothing is written where the game is.
@@ -38,6 +40,7 @@
 #include "engine/content_profile.h"
 #include "host/port.h"
 #include "host/session.h"
+#include "host/source.h"
 
 #define EXT "." CORE_CONTENT_EXTENSION
 #define HOW "an empty file with the game's name and the extension " EXT ", made in the installed game's folder"
@@ -125,13 +128,17 @@ int core_content(core *c, const char *path)
     if (!path || !*path) {
         if (!from_system(c, dir, sizeof dir, &found)) return 0;
     } else if (!ends_with(path, EXT)) {
-        static const char *const image[] = { ".cue", ".iso", ".bin", ".chd", ".img", ".mdf", ".ccd", ".zip", ".7z", ".rar" };
-        int packed = 0;
-        for (size_t i = 0; i < sizeof image / sizeof *image; i++) packed |= ends_with(path, image[i]);
-        if (packed) core_notice(RETRO_LOG_ERROR, "A CD image or an archive cannot be played: install the game and load its " EXT " file (" HOW ").");
-        else core_notice(RETRO_LOG_ERROR, "This is not a game's " EXT " file: load " HOW ".");
-        core_log(RETRO_LOG_ERROR, "content \"%s\": not a file with the extension " EXT "\n", path);
-        return 0;
+        /* an image of the game's disc: the game is in it, or the image says what is wrong with it */
+        char why[500] = "";
+        os_source *image = is_folder(path) ? NULL : os_source_open(path, why, sizeof why);
+        if (image) os_source_close(image);
+        if (image && session_look(path, 0, &found)) snprintf(dir, sizeof dir, "%s", path);
+        else {
+            if (image) core_notice(RETRO_LOG_ERROR, "This disc holds none of the three games: Screamer, Screamer 2 and Screamer Rally are known by the DATA and GFX folders on their discs.");
+            else core_notice(RETRO_LOG_ERROR, "This is neither a game's " EXT " file nor an image of its disc that can be read (a .cue file with its .bin files, or a .chd).");
+            core_log(RETRO_LOG_ERROR, "content \"%s\": %s\n", path, image ? "a disc without a game's DATA and GFX folders" : why[0] ? why : "not a disc image");
+            return 0;
+        }
     } else if (!folder_of(path, dir, sizeof dir, &found)) {
         core_notice(RETRO_LOG_ERROR, "This " EXT " file is not in a folder of Screamer, Screamer 2 or Screamer Rally: "
                     "keep it in the installed game's folder, beside DATA and GFX.");

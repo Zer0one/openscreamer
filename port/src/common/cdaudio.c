@@ -1,7 +1,10 @@
 /*
- * THE CD'S SONGS, AS FILES.  Screamer 2 plays its music from the disc's audio tracks (the CD
- * driver's "play track n", 0x4d5b4; the menu song 2, a race the song MISC.DTR's CD_TRACKS has
- * for its track, both round and round).  The port has no disc: track n is a file
+ * THE CD'S SONGS.  Screamer 2 plays its music from the disc's audio tracks (the CD driver's
+ * "play track n", 0x4d5b4; the menu song 2, a race the song MISC.DTR's CD_TRACKS has for its
+ * track, both round and round).
+ *
+ * A game read from an image of its disc (host/source.h) plays the image's own tracks, as they
+ * are on the disc.  Else the port has no disc, and track n is a file
  *
  *     track_NN.ogg / track_NN.mp3 / track_NN.wav     (NN = 02 .. 99, two digits)
  *
@@ -20,6 +23,7 @@
 #include <sys/stat.h>
 #include <errno.h>
 #include "host/port.h"
+#include "host/source.h"
 #include "engine/state.h"
 #include "common/sound.h"
 
@@ -28,7 +32,7 @@
 #include "common/third_party/dr_mp3.h"
 #include "common/third_party/dr_wav.h"
 
-enum { CD_NONE, CD_OGG, CD_MP3, CD_WAV };
+enum { CD_NONE, CD_OGG, CD_MP3, CD_WAV, CD_DISC };
 static struct {
     int kind, loop, track;
     int channels, rate;
@@ -38,7 +42,9 @@ static struct {
     int out_rate;                   /* the frames a second it is played into */
     int64_t played;                 /* song frames taken since the song's start: where a state finds it again */
 } g_cd;
-static struct { stb_vorbis *ogg; drmp3 mp3; drwav wav; } g_cd_file;     /* the song's file, open, and its decoder */
+/* the song's file, open, and its decoder; or the disc's image, open for the music alone (the
+   game's own way into it is host/port.c's: the two never share one) */
+static struct { stb_vorbis *ogg; drmp3 mp3; drwav wav; os_source *disc; } g_cd_file;
 /* The song decoded round the place played, as two sides.  What was played in the last second
    and a half is kept, so that a state from a moment ago (running ahead, rewind) finds its place
    without the file: going back in an MP3 file is decoding it from its start. */
@@ -76,6 +82,7 @@ void cd_audio_stop(void)
     if (g_cd.kind == CD_OGG && g_cd_file.ogg) stb_vorbis_close(g_cd_file.ogg);
     if (g_cd.kind == CD_MP3) drmp3_uninit(&g_cd_file.mp3);
     if (g_cd.kind == CD_WAV) drwav_uninit(&g_cd_file.wav);
+    if (g_cd_file.disc) os_source_close(g_cd_file.disc);
     memset(&g_cd, 0, sizeof g_cd);
     memset(&g_cd_file, 0, sizeof g_cd_file);
     g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = 0;
@@ -104,8 +111,21 @@ static int cd_find_track(int track, char *out, size_t n, int *read_error)
     return 0;
 }
 
+/* the disc's image, when the game is read from one that has music; and whether it has track n */
+static const char *cd_disc(int track)
+{
+    int first = 0, last = 0;
+    const char *image = os_music_disc(&first, &last);
+    return image && (!track || (track >= first && track <= last)) ? image : NULL;
+}
+
 int cd_audio_find(int track, char *out, size_t n)
 {
+    if (cd_disc(0)) {                           /* (a disc's music is its own tracks, and no file's) */
+        if (!cd_disc(track)) return 0;
+        snprintf(out, n, "track %d of the disc", track);
+        return 1;
+    }
     return cd_find_track(track,out,n,NULL);
 }
 
@@ -115,6 +135,11 @@ static rally_cd_toc cd_rally_scan(void)
     char dirs[3][512], path[600];
     struct stat status;
     int not_ready=0;
+    if (cd_disc(0)) {                           /* the disc itself: its own first and last track of sound */
+        int first = 0, last = 0;
+        os_music_disc(&first, &last);
+        return (rally_cd_toc){.enabled=1,.first=first,.last=last>20?20:last,.status=RALLY_CD_READY};
+    }
     cd_directories(dirs);
     /* 0x40824 caps the last track at twenty and skips leading data tracks. */
     for (int track=2;track<=20;track++) {
@@ -157,10 +182,19 @@ int cd_audio_play(int track, int loop, int out_rate)
     char path[600];
     cd_audio_stop();
     if (!cd_audio_find(track, path, sizeof path)) {
-        if (getenv("OS_MUSICLOG")) printf("cd: no file for track %d\n", track);
+        if (getenv("OS_MUSICLOG")) printf("cd: no %s track %d\n", cd_disc(0) ? "such track on the disc:" : "file for", track);
         return 0;
     }
-    if (!cd_open_file(path)) { fprintf(stderr, "cd: %s cannot be read\n", path); return 0; }
+    if (cd_disc(track)) {
+        char why[300] = "";
+        g_cd_file.disc = os_source_open_music(cd_disc(track), why, sizeof why);
+        if (!g_cd_file.disc || !os_source_track_frames(g_cd_file.disc, track)) {
+            fprintf(stderr, "cd: track %d of the disc cannot be read (%s)\n", track, why);
+            cd_audio_stop();
+            return 0;
+        }
+        g_cd.kind = CD_DISC; g_cd.channels = 2; g_cd.rate = 44100;
+    } else if (!cd_open_file(path)) { fprintf(stderr, "cd: %s cannot be read\n", path); return 0; }
     g_cd.loop = loop; g_cd.track = track; g_cd.out_rate = out_rate;
     g_cd.step = (float)g_cd.rate / (float)out_rate;
     if (getenv("OS_MUSICLOG")) printf("cd: track %d from %s (%d a second, %d side(s))%s\n", track, path, g_cd.rate, g_cd.channels, loop ? ", round and round" : "");
@@ -185,7 +219,10 @@ static int cd_decode(void)
     for (int tries = 0; tries < 2; tries++) {
         int16_t *const to = g_cd_ahead.buf + 2 * g_cd_ahead.have;
         long got = 0;
-        if (g_cd.kind == CD_OGG) {
+        if (g_cd.kind == CD_DISC) {
+            /* (the disc's samples as they are, from the frame after the last one decoded) */
+            got = os_source_track_read(g_cd_file.disc, g_cd.track, (long)(g_cd_ahead.from + g_cd_ahead.have), to, want);
+        } else if (g_cd.kind == CD_OGG) {
             /* (stb_vorbis gives the sides it is asked for: one, or two) */
             got = stb_vorbis_get_samples_short_interleaved(g_cd_file.ogg, ch >= 2 ? 2 : 1, raw, want * (ch >= 2 ? 2 : 1));
             if (got > 0) {
@@ -262,6 +299,7 @@ void cd_audio_state_list(os_state *io)
         if (g_cd.kind == CD_OGG) { if (from > 0) stb_vorbis_seek(g_cd_file.ogg, (unsigned)from); else stb_vorbis_seek_start(g_cd_file.ogg); }
         if (g_cd.kind == CD_MP3) drmp3_seek_to_pcm_frame(&g_cd_file.mp3, (drmp3_uint64)from);
         if (g_cd.kind == CD_WAV) drwav_seek_to_pcm_frame(&g_cd_file.wav, (drwav_uint64)from);
+        /* (a disc is read from the place asked: there is nothing to move) */
         g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = from;
         for (int i = 0; i < CD_BLOCKS && g_cd_ahead.from + g_cd_ahead.have < played && g_cd.kind; i++) {
             g_cd_ahead.at = g_cd_ahead.have;

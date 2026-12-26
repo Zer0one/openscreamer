@@ -122,7 +122,7 @@ void retro_get_system_info(struct retro_system_info *info)
     memset(info, 0, sizeof *info);
     info->library_name = "OpenScreamer";
     info->library_version = OS_VERSION;
-    info->valid_extensions = CORE_CONTENT_EXTENSION;    /* the game's placeholder: content.c */
+    info->valid_extensions = CORE_CONTENT_EXTENSIONS;   /* the game's placeholder, or an image of its disc: content.c */
     info->need_fullpath = true;
     info->block_extract = true;
 }
@@ -258,9 +258,11 @@ static int game_open(core *c)
     picture_turns(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);
-    core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; release %s%s; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
+    const os_pressing *const disc = os_pressing_now();
+    core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; release %s%s%s%s; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
              os_content_name(c->game), c->data, c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256",
-             known ? release->name : "not known", known ? "" : release ? " (the log has the row to add)" : "", os_release_dir());
+             known ? release->name : "not known", known ? "" : release ? " (the log has the row to add)" : "",
+             disc ? ", disc " : "", disc ? disc->discs : "", os_release_dir());
     /* files no row of the table knows (engine/releases.h): said, with the release whose rules the game goes by */
     if (!known && release) core_notice(RETRO_LOG_WARN, "This release of %s is not a known one: it is played by the rules of %s, the nearest.",
                                        os_content_name(c->game), release->name);

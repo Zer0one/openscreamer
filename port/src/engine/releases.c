@@ -16,7 +16,8 @@ static const char *const telling_s2[] = { "GAME", "LOCAL", "MAP4", "GAME1", "GRA
 static const char *const telling_sr[] = { "LOCAL", "GAME1", "GAME2", "GRAF2", "MENU11", NULL };
 
 /* The first row of a game is the one taken where nothing chooses another.  Two discs on a row
-   have the same game files to the byte (their music may differ: that is the disc's, not the row's). */
+   have the same game files to the byte (their music may differ: that is the disc's, not the row's:
+   `pressings` below). */
 static const os_release releases[] = {
     { OS_GAME_SCREAMER, "s1-europe", "Europe", "Screamer (Europe); Screamer (Europe) (Rerelease)", "en", OS_PROGRAM_ONLY, 0x2f9be71193d26356ull,
       { 0xd4c56d0af9cef413ull, 0xb155b3ca025fe8a8ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
@@ -42,6 +43,54 @@ static const os_release releases[] = {
       { 0x303f3d0ab862f1c9ull, 0xd4d2d6ffdb539889ull, 0xe43e459607c4511aull, 0x52cc3158423042b8ull, 0x3da9f1a240e1a248ull } },
     { 0, NULL, NULL, NULL, NULL, 0, 0, { 0 } }
 };
+
+/*
+ * The discs, each under the row of its files.  The sums are of the tracks' lengths as the
+ * program reads them from an image (the same in every form of the same disc).
+ *
+ * WHICH DISCS SHARE A VERSION was measured on the samples of every track, each pair set side by
+ * side at the shift that fits it best:
+ *   Screamer (Europe) / (Europe) (Rerelease)       the same samples in all seven tracks; each
+ *       track begins 0.010 to 0.022 s later on the second, which has two seconds more silence
+ *       a track.  One version.
+ *   Screamer 2 (USA) / (Brazil) (Covermount)       the same samples in all eight tracks, the
+ *       whole disc 659 frames (0.015 s) later on the second; one sample of one track differs.
+ *       Their tracks have the same lengths, so the two cannot be told apart, and need not be.
+ *       One version.
+ *   Screamer 2 (Europe) (Rerelease) / (Europe) (Sold Out Software)      the same recordings, not
+ *       the same samples: in four tracks one to three places where 36 to 397 samples (1 to 9
+ *       thousandths of a second) are missing or twice on one of the two, in the other four 50 to
+ *       195 frames that differ.  Neither silence nor level: two versions.
+ */
+static const os_pressing pressings[] = {
+    { "s1-europe",           0xf3ce553c9bf2d76aull, "s1-europe",           "Europe",                      "Screamer (Europe)" },
+    { "s1-europe",           0xd2905836511d8bbeull, "s1-europe",           "Europe (Rerelease)",          "Screamer (Europe) (Rerelease)" },
+    { "s1-europe-rev1",      0x0310595a332c4ad1ull, "s1-europe-rev1",      "Europe (Rev 1)",              "Screamer (Europe) (Rev 1)" },
+    { "s1-italy",            0x604e70dd91c395cfull, "s1-italy",            "Italy",                       "Screamer (Italy)" },
+    { "s1-usa",              0x7203c4f3913886e8ull, "s1-usa",              "USA",                         "Screamer (USA)" },
+    { "s2-europe",           0x53fdc4db1cb48ffdull, "s2-europe",           "Europe",                      "Screamer 2 (Europe)" },
+    { "s2-italy",            0x53fdc4db1cb48ffdull, "s2-italy",            "Italy",                       "Screamer 2 (Italy)" },
+    { "s2-europe-rerelease", 0x74a7a006b4c9a566ull, "s2-europe-rerelease", "Europe (Rerelease)",          "Screamer 2 (Europe) (Rerelease)" },
+    { "s2-europe-rerelease", 0x05730d37481cfcffull, "s2-europe-soldout",   "Europe (Sold Out Software)",  "Screamer 2 (Europe) (Sold Out Software)" },
+    { "s2-poland",           0xff2e98f33455c81bull, "s2-poland",           "Poland",                      "Screamer 2 (Poland)" },
+    { "s2-usa",              0xaa97e1abff37793cull, "s2-usa",              "USA",                         "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)" },
+    { "sr-europe",           0x24dc2b34135dcf6bull, "sr-europe",           "Europe",                      "Screamer Rally (Europe)" },
+    { "sr-italy",            0xa95ffbfd6c93d32dull, "sr-italy",            "Italy",                       "Screamer Rally (Italy) (Covermount)" },
+    { NULL, 0, NULL, NULL, NULL }
+};
+
+const os_pressing *os_pressing_next(const os_release *release, const os_pressing *after)
+{
+    if (!release) return NULL;
+    for (const os_pressing *p = after ? after + 1 : pressings; p->release; p++) if (!strcmp(p->release, release->id)) return p;
+    return NULL;
+}
+
+const os_pressing *os_pressing_of(const os_release *release, uint64_t toc)
+{
+    for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) if (p->toc == toc) return p;
+    return NULL;
+}
 
 const char *const *os_release_telling(int game)
 {

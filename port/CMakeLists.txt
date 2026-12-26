@@ -122,6 +122,8 @@ set(OS_SOURCES
   src/common/fmchip.c
   src/common/nuked/opl3.c
   src/host/port.c
+  src/host/source.c
+  src/host/source_chd.c
   src/engine/options.c
   src/engine/flow.c
   src/engine/releases.c
@@ -212,6 +214,40 @@ add_custom_target(os_version
           -P ${CMAKE_CURRENT_SOURCE_DIR}/version.cmake
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/os_version.h)
 add_dependencies(openscreamer os_version)
+
+# A DISC KEPT AS A CHD (src/host/source_chd.c): libchdr with the three unpackers it brings
+# (LZMA, zstd, and miniz, which also reads and writes the zips of the packing tool), as they are in
+# src/common/third_party/libchdr; their licences are in ../THIRD-PARTY-NOTICES.md.  miniz with its
+# archives, their writing too (tools/pack), and files; no assembly (one build for every processor).
+set(MINIZ_ARCHIVE_APIS ON CACHE BOOL "" FORCE)
+set(MINIZ_DEFLATE_APIS ON CACHE BOOL "" FORCE)
+set(MINIZ_STDIO        ON CACHE BOOL "" FORCE)
+set(WITH_LZMA_ASM      OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS  OFF CACHE BOOL "" FORCE)
+add_subdirectory(src/common/third_party/libchdr EXCLUDE_FROM_ALL)
+foreach(part chdr-static miniz chdr-lzma zstd)
+  set_property(TARGET ${part} PROPERTY POSITION_INDEPENDENT_CODE ON)
+  set_property(TARGET ${part} PROPERTY C_VISIBILITY_PRESET hidden)      # (in the core only the Libretro API leaves the library)
+  target_compile_options(${part} PRIVATE -w)      # (not this project's code: its warnings are not read here)
+endforeach()
+# (zstd marks its calls to be seen from outside a library whatever the build says: not here)
+target_compile_definitions(zstd PRIVATE ZSTDLIB_VISIBLE= ZSTDERRORLIB_VISIBLE= ZSTDLIB_STATIC_API=)
+set(OS_DISC_LIBS chdr-static miniz)
+set(OS_DISC_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/libchdr/include
+                     ${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/libchdr/deps/miniz-3.1.1)
+set(OS_DISC_SOURCES src/host/source.c src/host/source_chd.c)
+set(OS_DISC_ZIP_SOURCES src/host/source_zip.c)      # a disc in a zip: for the tool that packs archives alone, not in the program
+target_include_directories(openscreamer PRIVATE ${OS_DISC_INCLUDES})
+target_link_libraries(openscreamer PRIVATE ${OS_DISC_LIBS})
+if(OS_LIBRETRO)
+  # libchdr marks its own calls to be seen from outside whatever the build says, and its header
+  # stays as it came: the linker is told what leaves the core
+  if(APPLE)
+    target_link_options(openscreamer PRIVATE "LINKER:-exported_symbol,_retro_*")
+  elseif(NOT WIN32)
+    target_link_options(openscreamer PRIVATE "LINKER:--exclude-libs,ALL")
+  endif()
+endif()
 
 # headers are named by their path from src: "screamerrally/sr_sim.h"
 target_include_directories(openscreamer PRIVATE src ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
@@ -319,8 +355,9 @@ if(OS_PLATFORM_TESTS)
   add_test(NAME maths COMMAND os_maths_test)
 endif()
 if(OS_PLATFORM_TESTS AND APPLE)
-  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/engine/releases.c src/common/glide/render_3dfx_stub.c)
-  target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR})
+  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/engine/releases.c ${OS_DISC_SOURCES} src/common/glide/render_3dfx_stub.c)
+  target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR} ${OS_DISC_INCLUDES})
+  target_link_libraries(os_macos_platform_test PRIVATE ${OS_DISC_LIBS})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)
   add_dependencies(os_macos_platform_test os_version)
   add_test(NAME macos_platform COMMAND os_macos_platform_test)
@@ -333,6 +370,10 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_state_test tests/state.c src/engine/state.c)
   target_include_directories(os_state_test PRIVATE src)
   add_test(NAME state COMMAND os_state_test)
+  add_executable(os_source_test tests/source.c ${OS_DISC_SOURCES} ${OS_DISC_ZIP_SOURCES})
+  target_include_directories(os_source_test PRIVATE src ${OS_DISC_INCLUDES})
+  target_link_libraries(os_source_test PRIVATE ${OS_DISC_LIBS})
+  add_test(NAME source COMMAND os_source_test)
   add_executable(os_releases_test tests/releases.c src/engine/releases.c)
   target_include_directories(os_releases_test PRIVATE src)
   add_test(NAME releases COMMAND os_releases_test)

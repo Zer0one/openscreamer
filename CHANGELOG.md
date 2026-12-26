@@ -7,6 +7,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Read from an image, a disc is named by its own name: two discs with the same game files may
+  have another cut of the music, and the table of releases now has each disc under its release,
+  known by its tracks.
+- A game is read straight from an image of its disc, named with `-data`: a `.cue` file with its
+  `.bin` files, or a `.chd`. Nothing is unpacked to the disk, and the disc's audio tracks are the
+  music. CHD is read with libchdr (`THIRD-PARTY-NOTICES.md`). One track by itself (an `.iso`) and
+  a disc packed in a zip are not opened, and what is said of them tells what to open instead.
 - A game's releases are told apart. The program knows a copy by its files -- eleven releases of
   the three games, from fourteen discs: the table is in the README -- and says which it is at
   every start. Files of no known release start with a notice that names the nearest release,
@@ -29,6 +36,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- Content may be an image of the game's disc -- a `.cue` file with its `.bin` files, or a `.chd`
+  -- beside the `.openscreamer` file of an installed game.
 - The core runs from macOS 11. Built without a word on it, it asked for the macOS of the Mac
   that built it.
 - A package of the core holds `LICENSE`, `THIRD-PARTY-NOTICES.md` -- the list of the parts by

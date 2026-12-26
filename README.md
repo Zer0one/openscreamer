@@ -32,6 +32,21 @@ anything missing is listed by name.
 With both folders there, a first page asks which game to play (the last one chosen is lit);
 `-game 1` or `-game 2` starts one straight away.
 
+### From an image of the disc
+
+A game can also be read straight from an image of its disc: `-data "Screamer 2 (Italy).cue"`.
+Two forms are read:
+
+| Form | What it is |
+| --- | --- |
+| `.cue` with its `.bin` files | a file a track as Redump has them, or one for the whole disc |
+| `.chd` | MAME's packed form of the same |
+
+The image is known by what is in it, not by its name; nothing is unpacked or written beside it,
+and the disc's audio tracks are the game's music as they are. The same disc gives the same game
+and the same sound to the sample in either form. One track by itself (an `.iso`, a lone `.bin`)
+and a disc packed in a zip are not opened: unpack the zip and open its `.cue`, or make a `.chd`.
+
 ### The releases of a game
 
 The games were sold on more discs than one: other countries, other languages, later printings.
@@ -54,6 +69,14 @@ The program knows a copy by its files and says which release it is at every star
 Two discs on one line have the same game files to the byte. Files that are on no line still
 start: the program says that the release is not a known one, names the nearest and goes by its
 rules, and prints the line to add to its table (`port/src/engine/releases.c`).
+
+Read from an image, a disc is also known by its table of tracks and named by its own name: two
+discs with the same game files can still have another cut of the music, which is no file but the
+disc's audio tracks. So it is with *Screamer 2 (Europe) (Sold Out Software)* beside *(Europe)
+(Rerelease)*: the same recordings, but in places a few thousandths of a second are missing or
+there twice. *Screamer (Europe) (Rerelease)* and *Screamer 2 (Brazil) (Covermount)* have the
+music of the first disc on their line to the sample, only a moment later. A disc of a known
+release whose tracks are no known disc's is said so, with the line to add.
 
 Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory
 named after it (`s1-italy`, `s2-europe-rerelease` ...): they only hold on the files they were made
@@ -107,14 +130,17 @@ into its cores and info folders yourself.
   `Screamer 2.openscreamer`, `Screamer Rally.openscreamer` -- and load it. It is the way of other
   cores whose games are folders (Cannonball's `.game`). RetroArch names a playlist's line, the saves,
   the save states and a game's own options after that file; the core reads neither its name nor
-  what is in it. Two copies of a game are kept apart there by two names; the game's own records
-  and settings are one set a game. No other file of a game loads.
-  The game is known by what the folder holds, not by its name, and the folder is only read. A CD
-  image or an archive is not read: the core says so. Without content the core starts the one game it
+  what is in it. Two copies of a game are kept apart there by two names; the game's own settings
+  are one set a game, its records one set a [release](#the-releases-of-a-game). No other file of
+  an installed game loads.
+  The game is known by what the folder holds, not by its name, and the folder is only read.
+  Or load an [image of the game's disc](#from-an-image-of-the-disc) -- a `.cue` file with its `.bin`
+  files, or a `.chd`: the game is read from it as it is. Without content the core starts the one game it
   finds in `openscreamer/screamer`, `openscreamer/screamer2` or `openscreamer/screamerrally` of the
   frontend's System directory. The program's launcher is not in the core yet.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
-  `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory.
+  `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
+  all but the settings in a folder for the release there.
 - **Core Options.** *Resolution (Restart)*: Auto (320x200 in Screamer and Screamer 2, 640x400 in
   Screamer Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer 2/Screamer
   Rally: Colors (Restart)*: 256 or 65K. *Screamer/Screamer 2: Mirrored Picture* and *Upside-Down
@@ -270,6 +296,11 @@ project's releases; `tools/release_libretro_macos.sh` makes the core's package f
 - *Screamer 2*'s music files are read with [stb_vorbis](https://github.com/nothings/stb) by Sean
   Barrett and [dr_mp3 / dr_wav](https://github.com/mackron/dr_libs) by David Reid
   (`port/src/common/third_party/`, public domain or MIT-0).
+- A disc kept as a CHD is read with [libchdr](https://github.com/rtissera/libchdr) by Romain
+  Tisserand and others (BSD 3-Clause), which brings the LZMA SDK's decoder (public domain),
+  Zstandard's (BSD 3-Clause), dr_flac (public domain or MIT-0) and
+  [miniz](https://github.com/richgel999/miniz) (MIT)
+  (`port/src/common/third_party/libchdr/`).
 - The 3Dfx editions' Metal and OpenGL drawing on macOS is adapted from sp00nz's Glide code for
   POD (`port/src/common/third_party/pod_glide/`, MIT). It is not in the Libretro core.
 - The Libretro host includes the API's header, `libretro.h`, by the RetroArch team
@@ -279,7 +310,7 @@ project's releases; `tools/release_libretro_macos.sh` makes the core's package f
 
 GPL-3.0, see `LICENSE`. That covers this source only, not the games or their data.
 `port/src/common/nuked/` keeps its own licence (LGPL 2.1 or later, its text beside it),
-`port/src/common/third_party/` its own (public domain, MIT-0 or MIT) and
+`port/src/common/third_party/` its own (public domain, MIT-0, MIT or BSD 3-Clause) and
 `port/src/host/libretro/libretro.h` its own (MIT), stated in their files.
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them with their notices and goes with
 every built package.

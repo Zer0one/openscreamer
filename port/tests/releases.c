@@ -15,7 +15,7 @@
 int main(void)
 {
     static const char *const letters[] = { "", "s1-", "s2-", "sr-" };
-    int rows = 0;
+    int rows = 0, discs = 0;
     for (int game = OS_GAME_SCREAMER; game <= OS_GAME_RALLY; game++) {
         const char *const *names = os_release_telling(game);
         int count = 0, of = 0, same = 0;
@@ -35,6 +35,15 @@ int main(void)
                 assert(strcmp(o->id, r->id) && strcmp(o->name, r->name) && o->content != r->content);
                 assert(memcmp(o->telling, r->telling, (size_t)count * sizeof r->telling[0]));
             }
+            /* its discs: at least one, each found by its tracks under this release and no two alike; the
+               first has the release's own version (what a folder of its files, which has no tracks, goes by) */
+            const os_pressing *first = os_pressing_next(r, NULL);
+            assert(first && !strcmp(first->version, r->id) && !os_pressing_of(r, 0) && !os_pressing_of(r, 12345));
+            for (const os_pressing *p = first; p; p = os_pressing_next(r, p), discs++) {
+                assert(!strcmp(p->release, r->id) && p->toc && os_pressing_of(r, p->toc) == p);
+                assert(!strncmp(p->version, letters[game], 3) && p->name[0] && strstr(r->discs, p->discs[0] ? p->discs : "?") != NULL);
+                for (const os_pressing *o = os_pressing_next(r, p); o; o = os_pressing_next(r, o)) assert(o->toc != p->toc && strcmp(o->discs, p->discs));
+            }
             /* one container of another release: still this one's neighbour, and said so */
             uint64_t mixed[OS_RELEASE_TELLING];
             memcpy(mixed, r->telling, sizeof mixed);
@@ -44,6 +53,7 @@ int main(void)
         }
     }
     assert(!os_release_telling(0) && !os_release_next(0, NULL) && !os_release_of(4, 1));
-    printf("releases: %d rows, all found by their files\n", rows);
+    assert(!os_pressing_next(NULL, NULL));
+    printf("releases: %d rows, all found by their files; %d discs, all found by their tracks\n", rows, discs);
     return 0;
 }

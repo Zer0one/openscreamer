@@ -829,8 +829,8 @@ the option the build is the program's, unchanged.
   looked at for what it holds: the containers that tell a game apart are the engines' own lists (`os_content`, through
   `session_look`), so a folder's name says nothing and an unusual one works. Nothing loaded: the one
   game found in `openscreamer/screamer`, `screamer2` or `screamerrally` of the System directory; none
-  or more than one is said, since the program's launcher is not in the core. A CD image or an
-  archive is refused in words of its own. What the choice is lives in that one file: another rule
+  or more than one is said, since the program's launcher is not in the core. An image of the
+  game's disc is content too (3.11): the game is read from it as it is. What the choice is lives in that one file: another rule
   (a text file, the launcher) replaces `core_content` and nothing else.
 - **The program's start in the core's words.** The start's messages are the program's ("-data
   DIR"); while it starts the adapter keeps them from the notices (`host_error`), and a refusal is
@@ -1302,9 +1302,59 @@ the same game files are one release, and a folder copied from a disc is that dis
   kept before releases were told apart; they are copied, never moved.
 - **A rule of a release** is asked of the row (`os_release_now()`), not of the game's files and
   not of a build switch: one engine, the table decides.
+- **A disc under a release** (`os_pressing`, the second table of `engine/releases.c`). The music
+  is no file of the game but the disc's audio tracks, and two discs with the same files may have
+  another cut of it. Read from an image (3.11), a disc is known by its release and by a sum of
+  its tracks' lengths (`os_source_toc`: no sound is read for it), and is named by its own name at
+  the start. Each has a `version`, what a disc is chosen by and its music kept under; two discs
+  share one only where their music was measured to be the same samples but for where the silence
+  lies -- the measurements are in the table's comment. What a release keeps is for all its discs.
+  A folder has no tracks and is its release's first disc.
 
 To add a disc: start the program on its files, copy the printed row, give it its `id`, name,
 discs, language and program.
+
+### 3.11 Where a game's files are: the source
+
+A game is read from the folder it was installed in or straight from an image of its disc, where
+the files lie as on an installed copy (ISO 9660 on the first track) and the music is the audio
+tracks after it. `host/source.c` answers the same questions for either -- is this file there,
+its bytes, how many audio tracks and their samples -- and whoever asks does not know which it
+is. It has no engine and no window in it and is tested by itself on discs made by the test
+(`tests/source.c`: every form must give the same files and the same sound to the byte).
+
+- **Three parts.** A *disc* is sectors by number with the table of its tracks, whatever keeps
+  them (`source_disc.h`); the *files* are the first data track's file system, read once into a
+  list; a *source* is a folder, or a disc with its list. A new way of keeping a disc is one more
+  keeper of sectors and nothing above it changes.
+- **Two keepers, and a third for the packing tool.** A cue sheet's files (`source.c`), and a CHD
+  (`source_chd.c`, libchdr), whose tracks are cut as a cue sheet's are, so that a CHD made from a
+  Redump set gives the same samples; a CHD is entered anywhere, a few sectors at a time. An
+  image is one of these two and nothing else (the maintainer's decision, 26 December 2026): one
+  track by itself, an `.iso`, has no music and is refused with a line that says so, and so is a
+  disc packed in a zip. The third keeper reads that zip -- the same cue sheet and files, as a
+  Redump set is passed on (`source_zip.c`, miniz): the sheet's reader is the same and only where
+  its files' bytes come from differs (`os_disc_store`). It is for the tool that packs archives
+  alone, which says `os_disc_zip_allow()` before it opens anything; the program and the core do
+  not hold the file. A packed file of a zip cannot be entered in the middle, so what is unpacked
+  of it stays in memory, which a tool that reads a disc once through can afford and a game that
+  plays from it could not well.
+- **Told by content.** What a file is, is read from it, not from the ending of its name; the
+  game's folder on a disc is the one nearest the root that holds `DATA` and `GFX`.
+- **A track of sound** begins at the cue sheet's INDEX 01 and ends where the next track begins,
+  as a drive's table of contents has it; what lies before INDEX 01 in a track's own file, as
+  Redump cuts them, is the end of the track before.
+- **`host/port.c` asks a source for every file of the game** (`source_get`): the containers, the
+  check at the start, the files of `CONFIG`. The few sources asked for stay open while the
+  program runs; nothing is written to one and nothing is unpacked beside it. A release is known
+  from an image as from a folder (3.10), since the sums are of the same bytes.
+- **The music** of a game read from an image is the image's tracks (`common/cdaudio.c`, kind
+  `CD_DISC`); the sound's thread opens its own way into the image (`os_source_open_music`), so
+  it shares no handle and no place with the game's reading. A state finds its place in a track
+  by the frame, with nothing to decode. A game read from a folder plays `track_NN` files as
+  before; an image without audio tracks has no music of its own.
+- **In the core** content may be the image (`content.c`); the program with a window takes one
+  with `-data`.
 
 ## 4. The Libretro decision, looked at again
 

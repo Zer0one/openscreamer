@@ -87,9 +87,10 @@ def recorder(work):
 def tidy(text, folder, data):
     """What is printed, without what may change from one run or build to the next."""
     text = text.replace(str(folder), '<run>').replace(str(data), '<data>')
-    # (which release the files are, and the copy of files kept before releases were told apart, are
-    # said at the start: files_of lists what is kept as the reference knows it)
-    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart')
+    # (which release the files are, the copy of files kept before releases were told apart, and
+    # the image a game is read from are said at the start: files_of lists what is kept as the
+    # reference knows it, and a game read from its disc must do what the folder's does)
+    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart|^Read from the disc\'s image|^Disc: ')
     return [x for x in text.splitlines() if not drop.search(x)]
 
 
@@ -367,7 +368,7 @@ def main():
         return 0
     if not args.binary.is_file():
         sys.exit(f'no program at {args.binary}')
-    if not (args.data / 'screamer').is_dir():
+    if not (args.data / 'screamer').exists():         # (a folder, or an image of the disc)
         sys.exit(f'no games in {args.data}: name the folder with --data')
     return record(args) if args.what == 'record' else check(args)
 

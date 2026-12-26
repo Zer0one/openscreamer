@@ -3,6 +3,7 @@
 #include "os_version.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/source.h"
 #include "engine/engine.h"
 #include "engine/releases.h"
 #include "common/glide/render_3dfx.h"
@@ -50,6 +51,7 @@ typedef struct block { struct block *prev, *next; size_t size; uint64_t magic; }
 #define MAGIC 0x4f53626c6f636b21ull
 
 #define PACKS 6          /* containers kept in memory at once */
+#define SOURCES 4        /* sources kept open at once (source_get) */
 
 /* everything that must outlive os_state_restore() lives in this one block */
 typedef struct kept { struct kept *next; void *memory; size_t size; } kept;     /* what os_keep_calloc gave */
@@ -76,6 +78,7 @@ typedef struct {
        knows them; the name of its folder; where it keeps its files ("": in `home`, files unpacked) */
     const os_release *release;
     int    release_known;
+    const struct os_pressing *pressing;     /* read from an image whose tracks are a known disc's: which (else NULL) */
     char   release_id[48], release_dir[832];
     int writes_held;            /* a saved state is being loaded: no file is opened for writing */
     unsigned parts;                     /* how often the program's data was put back: which part of the run this is */
@@ -89,7 +92,12 @@ typedef struct {
     int    both;                        /* both games were found and none was asked for */
     char   found[4][800];
     char   other[800];                  /* (then the other game's folder: os_select_game) */
-    char   dir_data[800], dir_gfx[800], dir_anims[800];
+    /* where the game's files are (host/source.h): the source of `data`, whether it has an ANIMS
+       folder, and the sources open (source_get) */
+    os_source *src;
+    int    src_mine, has_anims;
+    struct { char path[800]; os_source *source; unsigned stamp; } source[SOURCES];
+    unsigned source_clock;
     struct pack { char name[16]; unsigned char *bytes; long len, dir; int nent; unsigned stamp; } pack[PACKS];
     unsigned pack_clock;
 } keep;
@@ -135,18 +143,6 @@ static int is_file(const char *dir, const char *name)
  * bit first, 256 = start again, 257 = end, first free code 258, one more bit
  * when the next free code reaches 512 / 1024 / 2048.
  */
-static int ci_find(const char *dir, const char *name, char *out, size_t outsize)
-{
-    DIR *d = opendir(dir);
-    if (!d) return 0;
-    struct dirent *e;
-    int ok = 0;
-    while ((e = readdir(d)) != NULL)
-        if (!strcasecmp(e->d_name, name)) { snprintf(out, outsize, "%s/%s", dir, e->d_name); ok = 1; break; }
-    closedir(d);
-    return ok;
-}
-
 static uint32_t le32(const unsigned char *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
 static long lzw_decode(const unsigned char *src, long n, unsigned char *out, long want)
@@ -184,6 +180,35 @@ static long lzw_decode(const unsigned char *src, long n, unsigned char *out, lon
     return got;
 }
 
+/*
+ * WHERE A GAME'S FILES ARE (host/source.h): a folder, or a disc's image.  A source stays open
+ * while the program runs -- the few it was asked for; the one longest unused goes when another
+ * is wanted, never the one of the game in hand -- because opening one may be work.  Before the
+ * start there is nowhere to keep one (os_look): then it is opened for the question, *mine says
+ * so, and source_done closes it.
+ */
+static os_source *source_get(const char *path, int *mine)
+{
+    if (mine) *mine = 0;
+    if (!K) { if (mine) *mine = 1; return mine ? os_source_open(path, NULL, 0) : NULL; }
+    int use = -1;
+    for (int i = 0; i < SOURCES; i++)
+        if (K->source[i].source && !strcmp(K->source[i].path, path)) { K->source[i].stamp = ++K->source_clock; return K->source[i].source; }
+    if (strlen(path) >= sizeof K->source[0].path) return NULL;
+    os_source *s = os_source_open(path, NULL, 0);
+    if (!s) return NULL;
+    for (int i = 0; i < SOURCES; i++) {
+        if (!K->source[i].source) { use = i; break; }
+        if (K->source[i].source != K->src && (use < 0 || K->source[i].stamp < K->source[use].stamp)) use = i;
+    }
+    if (K->source[use].source) os_source_close(K->source[use].source);
+    strcpy(K->source[use].path, path);
+    K->source[use].source = s; K->source[use].stamp = ++K->source_clock;
+    return s;
+}
+
+static void source_done(os_source *s, int mine) { if (s && mine) os_source_close(s); }
+
 static struct pack *pack_get(const char *name)
 {
     struct pack *use = NULL;
@@ -196,18 +221,17 @@ static struct pack *pack_get(const char *name)
         if (!p->bytes) { use = p; break; }
         if (!use || p->stamp < use->stamp) use = p;
     }
-    char file[32], path[1024];
-    snprintf(file, sizeof file, "%.15s.DAT", name);
-    if (!ci_find(K->dir_data, file, path, sizeof path) && !ci_find(K->dir_gfx, file, path, sizeof path) &&
-        !(K->dir_anims[0] && ci_find(K->dir_anims, file, path, sizeof path))) return NULL;
-    FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    fseek(f, 0, SEEK_END);
-    long len = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    unsigned char *b = len >= 36 ? malloc((size_t)len) : NULL;
-    if (!b || fread(b, 1, (size_t)len, f) != (size_t)len) { free(b); fclose(f); return NULL; }
-    fclose(f);
+    /* DATA's, else GFX's, else ANIMS's: the first folder that has it */
+    static const char *const in[] = { "DATA", "GFX", "ANIMS" };
+    char file[40] = "";
+    int found = 0;
+    for (int i = 0; K->src && i < (K->has_anims ? 3 : 2) && !found; i++) {
+        snprintf(file, sizeof file, "%s/%.15s.DAT", in[i], name);
+        found = os_source_is(K->src, file) != 0;
+    }
+    long len = 0;
+    unsigned char *b = found ? os_source_read(K->src, file, &len) : NULL;
+    if (!b || len < 36) { free(b); return NULL; }
     long dsize = (long)le32(b + len - 4);
     if (dsize <= 0 || dsize % 32 || dsize > len - 4) { free(b); return NULL; }
     free(use->bytes);
@@ -279,6 +303,36 @@ static int mem_close(void *c)
 
 #endif
 
+/* Bytes held in memory as a stream to read: they are the stream's from here on, and go when it
+   is closed (or now, if it cannot be made). */
+static FILE *bytes_stream(unsigned char *buf, long real)
+{
+#ifdef _WIN32
+    /* WINDOWS: the bytes in a temporary file ("T": kept in memory if
+       it can be; "D": gone when it is closed) */
+    char dir[MAX_PATH], name[MAX_PATH];
+    FILE *f = NULL;
+    if (GetTempPathA(sizeof dir, dir) && GetTempFileNameA(dir, "osc", 0, name)) f = fopen(name, "w+bTD");
+    if (f && (fwrite(buf, 1, (size_t)real, f) != (size_t)real || fflush(f) != 0)) { fclose(f); f = NULL; }
+    if (f) rewind(f);
+    free(buf);
+    return f;
+#else
+    /* a stream over the bytes, which go when it is closed (mem_close) */
+    membuf *m = malloc(sizeof *m);
+    if (!m) { free(buf); return NULL; }
+    m->bytes = buf; m->len = real; m->at = 0;
+#ifdef __APPLE__
+    FILE *f = funopen(m, mem_read, NULL, mem_seek, mem_close);
+#else
+    static const cookie_io_functions_t io = { mem_read, NULL, mem_seek, mem_close };
+    FILE *f = fopencookie(m, "rb", io);
+#endif
+    if (!f) { free(buf); free(m); }
+    return f;
+#endif
+}
+
 /* "<CONTAINER>/<FILE>" out of the game's containers, as a stream to read; NULL if it is not there */
 static FILE *packed_open(const char *rel)
 {
@@ -317,32 +371,7 @@ static FILE *packed_open(const char *rel)
             FILE *o = fopen(fn, "wb");
             if (o) { fwrite(buf, 1, (size_t)real, o); fclose(o); }
         }
-#ifdef _WIN32
-        {
-            /* WINDOWS: the bytes in a temporary file ("T": kept in memory if
-               it can be; "D": gone when it is closed) */
-            char dir[MAX_PATH], name[MAX_PATH];
-            FILE *f = NULL;
-            if (GetTempPathA(sizeof dir, dir) && GetTempFileNameA(dir, "osc", 0, name)) f = fopen(name, "w+bTD");
-            if (f && (fwrite(buf, 1, (size_t)real, f) != (size_t)real || fflush(f) != 0)) { fclose(f); f = NULL; }
-            if (f) rewind(f);
-            free(buf);
-            return f;
-        }
-#else
-        /* a stream over the bytes, which go when it is closed (mem_close) */
-        membuf *m = malloc(sizeof *m);
-        if (!m) { free(buf); return NULL; }
-        m->bytes = buf; m->len = real; m->at = 0;
-#ifdef __APPLE__
-        FILE *f = funopen(m, mem_read, NULL, mem_seek, mem_close);
-#else
-        static const cookie_io_functions_t io = { mem_read, NULL, mem_seek, mem_close };
-        FILE *f = fopencookie(m, "rb", io);
-#endif
-        if (!f) { free(buf); free(m); }
-        return f;
-#endif
+        return bytes_stream(buf, real);
     }
     return NULL;
 }
@@ -370,16 +399,11 @@ static uint64_t bytes_sum(uint64_t h, const unsigned char *b, size_t n)
     return h;
 }
 
-static int pack_whole(const char *path, int *files, uint64_t *sum, uint64_t *own)
+static int pack_whole(os_source *src, const char *name, int *files, uint64_t *sum, uint64_t *own)
 {
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
-    fseek(f, 0, SEEK_END);
-    long len = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    unsigned char *b = len >= 36 ? malloc((size_t)len) : NULL;
-    int ok = b && fread(b, 1, (size_t)len, f) == (size_t)len;
-    fclose(f);
+    long len = 0;
+    unsigned char *b = os_source_read(src, name, &len);
+    int ok = b && len >= 36;
     long dsize = ok ? (long)le32(b + len - 4) : 0;
     if (ok && (dsize <= 0 || dsize % 32 || dsize > len - 4)) ok = 0;
     long dir = len - 4 - dsize;
@@ -405,15 +429,14 @@ static int pack_whole(const char *path, int *files, uint64_t *sum, uint64_t *own
 
 /* the game itself (its DATA and GFX folders, whatever their letters' case), or files unpacked
    from it? */
-static void game_dirs_of(keep *k)
+static void game_dirs_in(keep *k, os_source *src)
 {
-    k->packed = ci_find(k->data, "DATA", k->dir_data, sizeof k->dir_data)
-             && ci_find(k->data, "GFX", k->dir_gfx, sizeof k->dir_gfx)
-             && is_dir(k->dir_data) && is_dir(k->dir_gfx);
-    if (!k->packed || !ci_find(k->data, "ANIMS", k->dir_anims, sizeof k->dir_anims) || !is_dir(k->dir_anims)) k->dir_anims[0] = 0;
+    k->src = src;
+    k->packed = src && os_source_is(src, "DATA") == OS_SOURCE_DIR && os_source_is(src, "GFX") == OS_SOURCE_DIR;
+    k->has_anims = k->packed && os_source_is(src, "ANIMS") == OS_SOURCE_DIR;
 }
 
-static void game_dirs(void) { game_dirs_of(K); }
+static void game_dirs(void) { K->src = NULL; game_dirs_in(K, source_get(K->data, NULL)); }
 
 
 /*
@@ -450,13 +473,12 @@ static int telling_place(int game, const char *name)
    in its place (`second` 1).  `whole` 0: a container is only looked for, not read through. */
 static void content_scan(const keep *k, const os_content *content, int second, int whole_too, content_state *s)
 {
-    char path[1024], file[32];
+    char path[1024], file[48];
     const char *const *const sets[5] = { content->data ? content->data : none, content->gfx ? content->gfx : none,
         content->there ? content->there : none, content->anims ? content->anims : none, content->high ? content->high : none };
     if (!second) for (int set = 0; set < 5; set++) {             /* DATA, GFX, more GFX, ANIMS, the optional high-resolution files */
         const char *const *list = sets[set];
-        const char *dir = set == 0 ? k->dir_data : set == 3 ? k->dir_anims : k->dir_gfx;
-        if (k->packed && !dir[0] && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
+        if (k->packed && set == 3 && !k->has_anims && list[0]) {      /* no ANIMS folder at all: said once, not file by file */
             size_t at = strlen(s->bad);
             snprintf(s->bad + at, sizeof s->bad - at, "\n  %s/  missing (the whole folder)", folder[set]);
             s->nbad++;
@@ -466,11 +488,11 @@ static void content_scan(const keep *k, const os_content *content, int second, i
             int ok;
             const char *what = "missing";
             if (k->packed) {
-                snprintf(file, sizeof file, "%s.DAT", list[i]);
-                ok = ci_find(dir, file, path, sizeof path);
+                snprintf(file, sizeof file, "%s/%s.DAT", folder[set], list[i]);
+                ok = os_source_is(k->src, file) != 0;
                 /* (the identity: the containers every form of the game has, DATA's and GFX's, in the lists' order) */
                 const int tells = set < 2 ? telling_place(k->game, list[i]) : -1;
-                if (ok && whole[set] && whole_too && !pack_whole(path, &s->files, set < 2 ? &s->sum : NULL, tells >= 0 ? &s->telling[tells] : NULL)) { ok = 0; what = "damaged"; }
+                if (ok && whole[set] && whole_too && !pack_whole(k->src, file, &s->files, set < 2 ? &s->sum : NULL, tells >= 0 ? &s->telling[tells] : NULL)) { ok = 0; what = "damaged"; }
             } else {                                /* files unpacked by tools/extract.sh: the folder must be there */
                 snprintf(path, sizeof path, "%s/%s", k->data, list[i]);
                 ok = is_dir(path);
@@ -485,15 +507,14 @@ static void content_scan(const keep *k, const os_content *content, int second, i
     }
     else for (int set = 1; set < 5; ++set) {
         const char *const *list = sets[set];
-        const char *dir = set == 3 ? k->dir_anims : k->dir_gfx;
         for (int i = 0; list[i]; ++i) {
             char name2[32]; snprintf(name2, sizeof name2, "%s", list[i]);
             size_t len = strlen(name2); if (!len || name2[len - 1] != '1') continue;
             name2[len - 1] = '2'; int ok;
             if (k->packed) {
-                snprintf(file, sizeof file, "%s.DAT", name2);
-                ok = ci_find(dir, file, path, sizeof path);
-                if (ok && whole[set] && whole_too) ok = pack_whole(path, &s->files, NULL, NULL);
+                snprintf(file, sizeof file, "%s/%s.DAT", folder[set], name2);
+                ok = (set != 3 || k->has_anims) && os_source_is(k->src, file) != 0;
+                if (ok && whole[set] && whole_too) ok = pack_whole(k->src, file, &s->files, NULL, NULL);
             } else {
                 snprintf(path, sizeof path, "%s/%s", k->data, name2); ok = is_dir(path);
             }
@@ -611,13 +632,19 @@ static void release_folder(void)
 static void release_take(const content_state *s)
 {
     static const char *const letters[] = { "", "s1", "s2", "sr" };
-    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0;
+    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0; K->pressing = NULL;
     if (!K->packed) return;                 /* (files unpacked for the tools: no sum, no release) */
     K->release = os_release_of(K->game, K->content);
     K->release_known = K->release != NULL;
     if (K->release_known) {
         snprintf(K->release_id, sizeof K->release_id, "%s", K->release->id);
         printf("Release: %s (%s; on the disc%s %s)\n", K->release->name, K->release->id, strchr(K->release->discs, ';') ? "s" : "", K->release->discs);
+        /* read from an image with its tracks: which disc of the release it is (engine/releases.h) */
+        const uint64_t toc = K->src ? os_source_toc(K->src) : 0;
+        K->pressing = toc ? os_pressing_of(K->release, toc) : NULL;
+        if (K->pressing) printf("Disc: %s (%s)\n", K->pressing->discs, K->pressing->version);
+        else if (toc) printf("Disc: NOT A KNOWN ONE of this release: its files are the release's, its tracks no known disc's (another cut of the music?).\n"
+                             "  the row for engine/releases.c:  { \"%s\", 0x%016llxull, \"VERSION\", \"NAME\", \"DISC\" },\n", K->release->id, (unsigned long long)toc);
     } else {
         int same = 0, of = 0;
         const char *const *t = os_release_telling(K->game);
@@ -636,6 +663,7 @@ static void release_take(const content_state *s)
 }
 
 const os_release *os_release_now(int *known) { if (known) *known = K ? K->release_known : 0; return K ? K->release : NULL; }
+const os_pressing *os_pressing_now(void) { return K ? K->pressing : NULL; }
 const char *os_release_dir(void) { return K ? (K->release_dir[0] ? K->release_dir : K->home) : "."; }
 
 /* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
@@ -643,7 +671,7 @@ static int game_check(void)
 {
     content_state s = { .hi = 1 };
     const os_content *content = g_content[K->game];
-    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0;      /* (not the last game's) */
+    K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0; K->pressing = NULL;      /* (not the last game's) */
     if (!content) return 1;
     printf("OpenScreamer %s\n", OS_VERSION);
     printf("Checking %s data in %s ... ", os_content_name(K->game), K->data);
@@ -666,6 +694,13 @@ static int game_check(void)
     if (K->packed) printf("OK (%d containers, %d files", s.packs, s.files);
     else           printf("OK (unpacked files");
     printf("%s)\n", s.hi ? "" : "; no high-resolution files: low resolution only");
+    if (os_source_kind(K->src) == OS_SOURCE_DISC) {     /* read from an image of the disc: which, and its music */
+        int first = 0, last = 0;
+        const int tracks = os_source_tracks(K->src, &first, &last);
+        printf("Read from the disc's image (%s), volume \"%s\"; ", os_source_form(K->src), os_source_volume(K->src));
+        if (tracks) printf("its music: %d audio tracks, %d to %d\n", tracks, first, last);
+        else printf("no audio tracks: no music from it\n");
+    }
     fflush(stdout);
     release_take(&s);
     return 1;
@@ -692,7 +727,8 @@ static void os_help(const char *me)
 "\n"
 "OPTIONS\n"
 "  -h, --help     this text\n""  --version      the version, and nothing else\n"
-"  -data DIR      your copy of the game: the folder that holds its DATA and GFX folders\n"
+"  -data DIR      your copy of the game: the folder that holds its DATA and GFX folders,\n"
+"                 or an image of its disc (.cue with its .bin files, or .chd)\n"
 "                 default: $OPENSCREAMER_DATA, ./screamer, <program>/screamer\n"
 "                 (a folder of files already unpacked with tools/extract.sh works too)\n"
 "  -game N        1 = Screamer, 2 = Screamer 2, 3 = Rally content viewer.  Default: the one whose files are found\n"
@@ -793,32 +829,42 @@ int os_console(void) { return win_console; }
 
 /* which game a data directory holds: Screamer 2's tracks are MAP1L01 (track, resolution,
    look, colours), Screamer's MAP1L.  0 = neither */
+static int game_in(os_source *s)
+{
+    if (!s) return 0;
+    if (os_source_is(s, "GFX") == OS_SOURCE_DIR) {
+        if (os_source_is(s, "GFX/MAP11.DAT") && os_source_is(s, "GFX/GRAF2.DAT")) return OS_GAME_RALLY;
+        if (os_source_is(s, "GFX/MAP1L01.DAT")) return 2;
+        if (os_source_is(s, "GFX/MAP1L.DAT")) return 1;
+    }
+    if (os_source_is(s, "MAP11") == OS_SOURCE_DIR && os_source_is(s, "GRAF2") == OS_SOURCE_DIR) return OS_GAME_RALLY;
+    if (os_source_is(s, "MAP1L01") == OS_SOURCE_DIR) return 2;
+    if (os_source_is(s, "MAP1L") == OS_SOURCE_DIR) return 1;
+    return 0;
+}
+
 static int which_game(const char *dir)
 {
-    char gfx[800], path[1024];
-    if (!is_dir(dir)) return 0;
-    if (ci_find(dir, "GFX", gfx, sizeof gfx) && is_dir(gfx)) {
-        if (ci_find(gfx,"MAP11.DAT",path,sizeof path) && ci_find(gfx,"GRAF2.DAT",path,sizeof path)) return OS_GAME_RALLY;
-        if (ci_find(gfx, "MAP1L01.DAT", path, sizeof path)) return 2;
-        if (ci_find(gfx, "MAP1L.DAT", path, sizeof path)) return 1;
-    }
-    if (ci_find(dir,"MAP11",path,sizeof path) && is_dir(path) && ci_find(dir,"GRAF2",path,sizeof path) && is_dir(path))return OS_GAME_RALLY;
-    if (ci_find(dir, "MAP1L01", path, sizeof path) && is_dir(path)) return 2;
-    if (ci_find(dir, "MAP1L", path, sizeof path) && is_dir(path)) return 1;
-    return 0;
+    int mine;
+    os_source *s = source_get(dir, &mine);
+    const int game = game_in(s);
+    source_done(s, mine);
+    return game;
 }
 
 /* WHAT A FOLDER HOLDS (port.h), asked without a start: nothing of this stays */
 int os_look(const char *dir, int whole_too, os_found *found)
 {
     memset(found, 0, sizeof *found);
-    found->game = which_game(dir);
+    int mine;
+    os_source *src = source_get(dir, &mine);
+    found->game = game_in(src);
     const os_content *content = found->game ? g_content[found->game] : NULL;
     keep *k = content ? calloc(1, sizeof *k) : NULL;
-    if (!k) return found->game;
+    if (!k) { source_done(src, mine); return found->game; }
     snprintf(k->data, sizeof k->data, "%s", dir);
     k->game = found->game;
-    game_dirs_of(k);
+    game_dirs_in(k, src);
     content_state s = { .hi = 1 }, second = { .hi = 1 };
     content_scan(k, content, 0, whole_too, &s);
     found->packed = k->packed;
@@ -835,6 +881,7 @@ int os_look(const char *dir, int whole_too, os_found *found)
         found->high65 = s.hi;
     }
     free(k);
+    source_done(src, mine);
     return found->game;
 }
 
@@ -1017,7 +1064,26 @@ int os_init(int argc, char **argv)
 #ifdef _WIN32
     win_output();
 #endif
-    if (!is_dir(K->data)) {
+    if (!K->src && stat(K->data, &(struct stat){ 0 }) == 0) {         /* something is there, and it is nothing that is read: said as the source says it */
+        char why[500] = "", text[1400];
+        os_source *s = os_source_open(K->data, why, sizeof why);
+        if (s) os_source_close(s);
+        printf("Checking game data ... FAILED\n");
+        fflush(stdout);
+        snprintf(text, sizeof text, "openscreamer: %s\nA game is read from its folder (the one that holds its DATA and GFX folders) or from an "
+                 "image of its disc (a .cue file with its .bin files, or a .chd).\n", why[0] ? why : "the game's files cannot be read.");
+        host_error(text, why[0] ? why : "The game's files cannot be read.");
+        return init_failed(NULL);
+    }
+    if (K->src && os_source_kind(K->src) == OS_SOURCE_DISC && !K->packed) {
+        char text[1400];
+        printf("Checking game data ... FAILED\n");
+        fflush(stdout);
+        snprintf(text, sizeof text, "openscreamer: the disc in \"%s\" holds none of the three games (no folder with DATA and GFX in it).\n", K->data);
+        host_error(text, "This disc holds none of the three games.");
+        return init_failed(NULL);
+    }
+    if (!K->src) {
         printf("Checking game data ... FAILED\n");
         fflush(stdout);
         char text[1200];
@@ -1101,6 +1167,15 @@ void *os_slot_kept(int id, size_t bytes)
 
 uint64_t os_content_identity(void) { return K ? K->content : 0; }
 
+/* The game is read from an image of its disc, and the disc has music: the image, and the first
+   and last of its audio tracks.  NULL: the game's music is not on a disc here (common/cdaudio.c
+   then looks for the tracks as files). */
+const char *os_music_disc(int *first, int *last)
+{
+    if (!K || !K->src || os_source_kind(K->src) != OS_SOURCE_DISC) return NULL;
+    return os_source_tracks(K->src, first, last) ? K->data : NULL;
+}
+
 int os_once(int id)
 {
     unsigned bit = 1u << (id & 31), *w = &K->once[(id >> 5) & 3];
@@ -1148,12 +1223,22 @@ const char *os_path(const char *path)
 }
 
 /* a file of the game's CONFIG folder (CONTROLS.CFG), any letter case; NULL when
-   the data directory is not a copy of the game or has no such file */
+   the game's source is not a copy of the game or has no such file */
 static FILE *open_subfile_of(const char *data,const char *folder,const char *name)
 {
-    char dir[1024], file[1300];
-    if (!ci_find(data, folder, dir, sizeof dir) || !ci_find(dir, name, file, sizeof file)) return NULL;
-    return fopen(file, "rb");
+    char rel[400], real[1024];
+    int mine;
+    FILE *f = NULL;
+    os_source *s = source_get(data, &mine);
+    if (!s || snprintf(rel, sizeof rel, "%s/%s", folder, name) >= (int)sizeof rel) { source_done(s, mine); return NULL; }
+    if (os_source_real(s, rel, real, sizeof real)) f = fopen(real, "rb");
+    else if (os_source_kind(s) == OS_SOURCE_DISC) {             /* (on a disc: its bytes, as a stream) */
+        long len = 0;
+        unsigned char *b = os_source_read(s, rel, &len);
+        if (b) f = bytes_stream(b, len);
+    }
+    source_done(s, mine);
+    return f;
 }
 
 static FILE *open_game_subfile(const char *folder,const char *name) { return K ? open_subfile_of(K->data,folder,name) : NULL; }
@@ -1592,6 +1677,7 @@ void os_end(void)
         free(note);
     }
     for (int i = 0; i < PACKS; i++) free(k->pack[i].bytes);
+    for (int i = 0; i < SOURCES; i++) if (k->source[i].source) os_source_close(k->source[i].source);
     for (int i = 0; i < 3; i++) { free(k->changes.was[i]); free(k->changes.mark[i]); }
 #ifdef __APPLE__
     for (size_t i = 0; i < 3; ++i) if (k->sections[i].copy) munmap(k->sections[i].copy, k->sections[i].len);
