@@ -82,7 +82,7 @@ before/after cases preserve exact images and states. All eleven CTest checks pas
 The implementation keeps SDL/Cocoa ownership in the standalone frontend.
 Reflection coordinate conversion has explicit arguments and no frontend state.
 No Libretro core, commit or push is part of this checkpoint. The updated bundle
-was installed atomically at `Retro/Apps/OpenScreamer/OpenScreamer.app`, and its
+was installed atomically in the maintainer's applications folder, and its
 strict recursive code-signature verification passes. CUA observed the final
 installed launcher from Finder, the original GOG menu, Cmd+F11 fullscreen and
 window restoration, then normal close returning to the launcher. Both bundled

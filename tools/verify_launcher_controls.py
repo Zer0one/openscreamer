@@ -30,7 +30,7 @@ parser.add_argument('--only', default='', help='names that contain this')
 args = parser.parse_args()
 binary, work = args.binary.resolve(), args.output.resolve()
 work.mkdir(parents=True, exist_ok=True)
-data = Path(os.environ.get('OPENSCREAMER_GAMES', str(Path.home() / 'Retro/Apps/OpenScreamer')))
+data = Path(os.environ.get('OPENSCREAMER_GAMES', str(Path(__file__).resolve().parent.parent / 'build/games')))
 library = identity_set.recorder(work)
 
 

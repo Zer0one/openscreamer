@@ -67,7 +67,7 @@ written files under `Save/<core>/`; save states validate version and content and
 The framework has no rule for a game with its own main loop (a search of its documents for
 coroutine, thread, main loop, blocking found nothing).
 
-**Finished cores under `~/dev` (read-only survey; only xrick2 was checked by me line by line).**
+**Finished cores of the maintainer's (read-only survey; only xrick2 was checked by me line by line).**
 
 | Core | How `retro_run` gets one frame | Save states | Picture |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ with a frontend-owned GPU context.
 `pod-recomp/docs/FRONTEND_ARCHITECTURE.md` lists, for a translated Windows game, the same blockers
 found here, and its `AGENTS.md` says the standalone comes first.
 
-**`~/dev/open-screamer-libretro` (measured: `ls -la`, `git status`).** An empty folder made on
+**A folder `open-screamer-libretro` beside this repository (measured: `ls -la`, `git status`).** An empty folder made on
 15 November 2026. Not a Git repository, no file. Nothing useful in it; nothing was written there.
 Removed on 25 December 2026, when the core's place was decided.
 

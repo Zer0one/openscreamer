@@ -57,31 +57,22 @@ compatibility testing. No remote publication is implied.
 
 ## Content preparation
 
-The user's Italian Redump ZIPs remain unchanged in iCloud Downloads. Their complete
-BIN/CUE sets were extracted directly into these directories on the external volume:
+The games came from the maintainer's own disc images (Redump sets of the Italian discs: BIN/CUE,
+one file a track). The images themselves were left as they are; a CHD copy of each was made and
+passes chdman's raw and overall SHA-1 verification. Authenticity against an independent Redump DAT
+was not checked.
 
-- `Retro/_Media/PC (Microsoft - MS-DOS)/Games.ISO/Screamer (Italy)` — 8 CD tracks.
-- `Retro/_Media/PC (Microsoft - MS-DOS)/Games.ISO/Screamer 2 (Italy)` — 9 CD tracks.
-- `Retro/_Media/PC (Microsoft - MS-DOS)/Games.CHD/Screamer (Italy).chd`.
-- `Retro/_Media/PC (Microsoft - MS-DOS)/Games.CHD/Screamer 2 (Italy).chd`.
-
-`Games.ISO` contains the original BIN/CUE representation, preserving audio tracks; no
-flattened data-only ISO replaces the disc. Both CHDs pass chdman's raw and overall SHA-1
-verification. The archive CRC checks passed during extraction. Authenticity against an
-independent Redump DAT was not checked.
-
-The playable containers are under `Games (_Custom)/OpenScreamer/screamer[2]` on the same
-volume. DATA/GFX/CONFIG and Screamer 2 ANIMS were read directly from raw Mode 1 CD sectors,
+The playable folders `screamer` and `screamer2` were made from them outside the repository:
+DATA/GFX/CONFIG and Screamer 2 ANIMS were read directly from raw Mode 1 CD sectors,
 without a temporary ISO. 35 and 148 extracted files respectively were verified by readback
 SHA-256. Screamer 2's tracks 02–09 are lossless 44.1 kHz stereo PCM WAV files; track 02's
 INDEX 00 pregap was skipped according to the CUE. All eight WAV PCM payloads match the
 corresponding BIN bytes after that offset, verified by SHA-256. CHD hashes and PCM hashes
 are retained in `build/verification/media-integrity.json`. Screamer 1 uses upstream's FM soundtrack;
-its original CD audio is preserved in the BIN/CUE and CHD copies.
+its original CD audio stays in the disc image.
 
-The development build uses symlinks beside the app to these external playable directories.
-The signed app contains no game links or assets. The external volume must be available
-when launching this local setup.
+The development build uses symlinks beside the app to these playable folders.
+The signed app contains no game links or assets.
 
 ## Verification and evidence
 

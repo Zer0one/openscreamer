@@ -207,7 +207,7 @@ Metal and OpenGL agreed on all six S2/Rally 3Dfx race captures across three
 tracks and weather conditions. Physics traces and the twelve indexed/65K
 reference images were unchanged. Both backends passed the nine S2 shadow
 pairs across seven tracks, with additional camera, mirror and low-resolution
-checks. The signed bundle under `~/Retro/Apps/OpenScreamer/` reproduced the
+checks. The installed signed bundle reproduced the
 build output on both backends for one circuit per game. OpenGL remains
 more expensive than the previous renderer. Two timed 80-render runs on the
 sixth Rally track averaged 3.66 ms with geometric batching versus 1.75 ms
@@ -334,7 +334,7 @@ S2 body/window and ground-shadow checks. All 11 tests passed, including a
 synthetic perspective/filter boundary that distinguishes the SST-1 reciprocal
 from ordinary division.
 
-The standalone ARM64 bundle under `~/Retro/Apps/OpenScreamer/` passed strict
+The installed standalone ARM64 bundle passed strict
 recursive signature verification. For each game, the installed executable
 matched the build on the first circuit in daylight and the third in fog,
 on Metal and OpenGL. The audit stays at three of six families and three of
