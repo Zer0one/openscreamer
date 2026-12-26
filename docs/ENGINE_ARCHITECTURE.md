@@ -602,7 +602,7 @@ dummy video driver and test switches), later `libretro`, and `mister` if the arc
 | --- | --- |
 | `port/src/host/` | `host.h` (the services) and one folder per host: `sdl/`, `headless/`, later `libretro/` |
 | `port/src/engine/` | The contract's header, `player_input.h`, the picture's description, the options table, the save block's envelope |
-| `port/src/common/` | Services every engine uses: triangle filler and picture, palettes and materials, fonts and sprites, containers and meshes, mixer, music and CD decoders, the 3Dfx interface. And, in `common/series/`, what Screamer 2 and Rally share by proof (shadow, lean, split-view layout, text layer) |
+| `port/src/common/` | Services every engine uses: triangle filler and picture, palettes and materials, fonts and sprites, containers and meshes, mixer, music and CD decoders, the 3Dfx interface. And, in `common/series/`, what Screamer 2 and Rally share by proof (shadow, lean, split-view layout, text layer, the place of a sound) |
 | `port/src/screamer/` | Screamer |
 | `port/src/screamer2/` | Screamer 2; its translated routines in `screamer2/routines/` |
 | `port/src/screamerrally/` | Screamer Rally |
@@ -665,6 +665,17 @@ commit of names only for each engine, with the same machine code before and afte
   this kind and stay.
 
 Done for the three games. Old names lead to new ones in [FILE_NAMES.md](FILE_NAMES.md#names-of-routines).
+
+**What more than one game uses is in the shared folders** (26 December 2026). After A2 some services of the three
+games were still in the folder of the game they were first written for, with its prefix: the race's drawing sums in
+Rally's `sr_draw_*.h`, the dashboard's needle in Rally's HUD, a few helpers in Screamer's and Screamer 2's files. They
+are in `common/` now, with names that carry no game's prefix, and no line of them changed (the two programs' machine
+code is the same before and after the move of the eight drawing headers). Two pieces that existed as a copy in each of
+two games are one, each with the proof that the originals are equal (rule 4): the place of a sound
+(`common/series/sound_position.h`) and what the two 3Dfx programs do alike with a material
+(`common/glide/glide_material.c`). What still sits in a game's folder though another game calls it, and why, is in the
+roadmap's row "Pieces that are the same in the originals"; the names are in
+[FILE_NAMES.md](FILE_NAMES.md#moved-to-the-shared-folders).
 
 ### 3.5 What changes for each engine
 

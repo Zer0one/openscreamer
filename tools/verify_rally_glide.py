@@ -24,13 +24,11 @@ a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);(a.output/'results.j
 image=a.image.read_bytes();digest=hashlib.sha256(image).hexdigest()
 assert digest=='a1a839720b3e73381655e7c0db6b3b227935ce4a154e6f2457217645e8597154'
 lib=a.output.resolve()/'rally-glide.dylib'
-subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/screamerrally/sr_draw_glide.c','port/src/screamer2/s2_draw_glide.c','-o',str(lib)],check=True)
+subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-fno-fast-math','-Iport/src','port/src/common/glide/glide_material.c','port/src/screamerrally/sr_draw_glide.c','port/src/screamer2/s2_draw_glide.c','-o',str(lib)],check=True)
 l=C.CDLL(str(lib));l.sr_glide_texture.argtypes=[C.POINTER(Info),C.POINTER(C.c_uint),C.c_size_t,C.c_void_p,C.c_size_t,C.POINTER(C.c_ushort),C.c_uint,C.c_uint,C.c_uint,C.c_float,C.POINTER(C.c_uint)]
 l.s2_glide_texture.argtypes=[C.c_ushort,*l.sr_glide_texture.argtypes]
-l.sr_glide_material_state.argtypes=[C.POINTER(State),C.c_uint,C.c_int,C.c_uint]
-l.sr_glide_fog_table.argtypes=[C.POINTER(C.c_ubyte),C.c_int,C.c_int]
-l.s2_glide_material_state.argtypes=l.sr_glide_material_state.argtypes
-l.s2_glide_fog_table.argtypes=l.sr_glide_fog_table.argtypes
+l.glide_material_state.argtypes=[C.POINTER(State),C.c_uint,C.c_int,C.c_uint]
+l.glide_fog_table.argtypes=[C.POINTER(C.c_ubyte),C.c_int,C.c_int]
 source,out,pal=0x260000,0x2a0000,0x290000
 o=GlideImage(image);u=o.u;calls=o.calls;run=o.execute
 cross=None
@@ -154,7 +152,7 @@ for kind,mode in [(16,0),(64,1),(160,5),(224,3),(256,6),(288,7)]:
         if kind!=288 and glow:continue
         calls.clear();o.i(o.STACK+0x2c,mode);o.i(0x173fb8,-1);o.i(0x173ff8,-1);o.i(0x12373c,1);o.i(0x147a08,glow);o.i(0x1479e8,0x12ab34)
         u.reg_write(UC_X86_REG_ESI,0x1479d4);run(0xcc388,0xcc5e8)
-        captured={n:args for n,args in calls};state=State();assert l.sr_glide_material_state(C.byref(state),kind,glow,0x12ab34)
+        captured={n:args for n,args in calls};state=State();assert l.glide_material_state(C.byref(state),kind,glow,0x12ab34)
         assert list(state.p[16:20])==list(captured['_GRALPHABLENDFUNCTION@16']),(kind,glow,captured)
         assert list(state.p[26:28])==list(captured['_GRTEXCLAMPMODE@12'][1:])
         assert state.p[10]==captured['_GRCHROMAKEYMODE@4'][0]
@@ -164,22 +162,18 @@ for kind,mode in [(16,0),(64,1),(160,5),(224,3),(256,6),(288,7)]:
             other.i(0x154dd8,glow);other.i(0x154db8,0x12ab34)
             other.u.reg_write(UC_X86_REG_ESI,0x154da4);other.execute(0xcdde8,0xce048)
             assert other.calls==calls,(kind,other.calls,calls)
-            native=State()
-            assert l.s2_glide_material_state(C.byref(native),kind,glow,0x12ab34) and bytes(native)==bytes(state)
             cross['states_equal']+=1
         state_cases+=1
 fog_cases=0
 for distance in [-1,-800,-6000,-15000,-25000,-35000,-43808,-90000]:
     for coloured in [0,1]:
         calls.clear();u.mem_write(0x173f3c,bytes(64));o.i(0x174000,0);o.i(0x174004,0);o.i(0x174008,coloured)
-        run(0x5527a,eax=distance,edx=0);actual=(C.c_ubyte*64)();assert l.sr_glide_fog_table(actual,distance,coloured)
+        run(0x5527a,eax=distance,edx=0);actual=(C.c_ubyte*64)();assert l.glide_fog_table(actual,distance,coloured)
         assert bytes(actual)==u.mem_read(0x173f3c,64),(distance,coloured,list(actual),list(u.mem_read(0x173f3c,64)))
         if cross:
             other.u.mem_write(0x18130c,bytes(64));other.i(0x1813d0,0);other.i(0x1813d4,0);other.i(0x1813d8,coloured)
             other.execute(0x56ca6,eax=distance,edx=0)
-            native=(C.c_ubyte*64)()
-            assert l.s2_glide_fog_table(native,distance,coloured)
-            assert bytes(native)==bytes(actual)==other.u.mem_read(0x18130c,64)
+            assert bytes(actual)==other.u.mem_read(0x18130c,64)
             cross['fog_equal']+=1
         fog_cases+=1
 (a.output/'results.json').write_text(json.dumps(dict(passed=True,s2_comparison=cross,s2_native_texture_cases=cases if cross else 0,real_s2_frames=verified_assets,s2_bank_cases=bank_cases,texture_cases=cases,formats=formats,state_cases=state_cases,fog_cases=fog_cases,reference_image_sha256=digest,scope='original texture conversion, resizing, material Glide calls and fog table; not full-scene pixel parity'),indent=2)+'\n')

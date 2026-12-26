@@ -137,7 +137,7 @@ The commits from a80aa8b to 4a5de36 of that day have Rally's files as `rally/ral
 | `s2_mem.h` | `screamer2/s2_sim_mem.h` |
 | `s2_menu_hooks.h` | `screamer2/s2_menu.h` |
 | `s2_port.h` | `screamer2/s2_sim.h` |
-| `s2_positional_sound.h` | `screamer2/s2_sound_position.h` |
+| `s2_positional_sound.h` | `common/series/sound_position.h` (one file with Rally's since 26 December 2026) |
 | `s2r_car.h` | `screamer2/routines/s2_routines.h` |
 | `scene.c` | `common/scene.c` |
 | `scene.h` | `common/scene.h` |
@@ -268,3 +268,20 @@ name to today's:
 
 A correction taken from the original project uses the names of the left column. In `common/`, `host/`, `engine/` and
 `port/tests/` names that begin with `rally_` stay; so do the `OS_RALLY_` switches.
+
+## Moved to the shared folders
+
+On 26 December 2026 what more than one game used left the folder of the game it was written for
+([ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md), 3.4). A name lost its game's prefix and nothing else, but for the
+ones listed. The dated records keep the names of their day.
+
+| Before | Now | Names |
+| --- | --- | --- |
+| `screamerrally/sr_draw_projection.h`, `sr_draw_column.h`, `sr_draw_transform.h`, `sr_draw_backdrop.h`, `sr_draw_order.h`, `sr_draw_clip.h`, `sr_draw_visibility.h`, `sr_draw_indexed.h` | `common/draw_projection.h`, `draw_column.h`, `draw_transform.h`, `draw_backdrop.h`, `draw_order.h`, `draw_clip.h`, `draw_visibility.h`, `draw_indexed.h` | `sr_` and `SR_` dropped: `sr_project_software` is `project_software`, `SR_COLUMN_GLASS` is `COLUMN_GLASS`. Not by that rule: the type `sr_rotation` is `draw_rotation`, `sr_block_eye` is `eye_of_block`, `sr_block_eye_by` is `eye_of_block_by` |
+| `screamerrally/sr_hud_instruments.h` (the needle and the 3Dfx sprite rows) | `common/instruments.h` | `glide_hud_y`, `glide_sprite_row`, `needle_pixel`, `software_needle_line`, `needle_points`; Rally's own instruments stay in `sr_hud_instruments.h` |
+| `screamerrally/sr_hud.c`: `sr_glide_dial`, `sr_needle_put` | `common/needle.c` | `glide_dial`, `needle_put` |
+| `screamer2/s2_draw.c`: `s2_half_turn`, `s2_between`, `s2_angle_between` | `common/view.c` | `half_turn`, `value_between`, `angle_between` |
+| `screamer2/s2_race.c`: `s2_track_data`; `screamer/s1_draw.c`: `s1_car_ground` | `common/track.c` | `track_data_read`, `car_ground` |
+| `screamerrally/sr_sound_position.h`, `screamer2/s2_sound_position.h` (two copies) | `common/series/sound_position.h` | `voice_levels`, `positional_sound` for `sr_voice_levels`, `s2_voice_levels`, `sr_positional_sound`, `s2_positional_sound` |
+| `screamerrally/sr_draw_glide.c`, `screamer2/s2_draw_glide.c`: size, resampling, material state, fog table (two copies) | `common/glide/glide_material.c`, `.h` | `glide_dimensions`, `glide_resample`, `glide_material_state`, `glide_fog_table`, `glide_rgb444`, `glide_pack444`, `glide_palette_rgb`; `sr_glide_texture`, `s2_glide_texture` and `s2_glide_bank_key` stay |
+| the same lines in several files of the port's own | `host/port.c`, `common/rumble.c` | `os_slot_kept` (a slot's record made at its first use), `rumble_fade`, `rumble_give` |

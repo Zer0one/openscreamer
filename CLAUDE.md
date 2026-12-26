@@ -372,8 +372,9 @@ No Libretro core is released; retain caller ownership and opaque boundaries. The
 
 
 Rally's 3DFX profile is separate from S2: `sr_draw_glide.c` reconstructs original
-texture resampling/conversion, material state and fog tables (private original
-oracle: `verify_rally_glide.py`). Preserve explicit native scene visibility depth
+texture conversion (private original oracle: `verify_rally_glide.py`); since 26 December 2026
+texture size, resampling, material state and fog tables, proven equal in the two original 3Dfx
+programs, are one file for both, `common/glide/glide_material.c`. Preserve explicit native scene visibility depth
 until original painter subdivision is integrated; do not claim Voodoo pixel
 parity. Launcher stable saved IDs 5/6/7 mean Rally indexed/65K/3DFX; Backend stays
 last and letter height must not shrink. Menu GRAF2 RGB565 must restore the chosen

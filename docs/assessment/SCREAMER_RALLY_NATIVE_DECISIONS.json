@@ -555,20 +555,20 @@
     {
       "source": "port/src/screamerrally/sr_draw_glide.c",
       "names": [
-        "sr_dimension",
-        "sr_pack444",
-        "sr_palette_rgb",
-        "sr_glide_dimensions",
-        "sr_glide_fog_table",
-        "sr_glide_material_state",
-        "sr_glide_resample",
+        "glide_dimension",
+        "glide_pack444",
+        "glide_palette_rgb",
+        "glide_dimensions",
+        "glide_fog_table",
+        "glide_material_state",
+        "glide_resample",
         "sr_glide_texture",
-        "sr_rgb444",
-        "sr_sample_axis"
+        "glide_rgb444",
+        "glide_sample_axis"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [],
-      "reason": "Keep verified texture, material and fog calculations including SR differences. Reconcile calling material, UVs, blend, depth and final rasterization separately; preserve S2 users.",
+      "reason": "Keep verified texture, material and fog calculations including SR differences (since 26 December 2026 the glide_ names are in port/src/common/glide/glide_material.c and .h, shared with Screamer 2 by proof). Reconcile calling material, UVs, blend, depth and final rasterization separately; preserve S2 users.",
       "evidence": [
         "docs/assessment/SCREAMER_RALLY_3DFX.md",
         "docs/assessment/SCREAMER_RALLY_REUSE.md"

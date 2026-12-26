@@ -1,5 +1,6 @@
 #include "common/glide/render_3dfx.h"
 #include "common/glide/glide_gpu.h"
+#include "common/glide/glide_material.h"
 #include "engine/render_format.h"
 #include "screamerrally/sr_draw_glide.h"
 #include "screamer2/s2_draw_glide.h"
@@ -221,9 +222,7 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
         s.f[GS_SST1_WRITE] = 1.f;
         unsigned slot=s.p[GS_TEXTURE];int glow=slot?r->cache[slot-1].brighten:0;
         uint32_t key=slot?r->cache[slot-1].key:0;
-        int configured = r->profile==OS_3DFX_PROFILE_S2 ? s2_glide_material_state(&s,m->type,glow,key)
-                                                       : sr_glide_material_state(&s,m->type,glow,key);
-        if(!configured)return -1;
+        if(!glide_material_state(&s,m->type,glow,key))return -1;
         /* Rally races use the DOS painter list. The separate menu
          * compositor still requests depth for overlapping objects. */
         if(r->scene_depth){s.p[GS_DEPTH_MODE]=1;s.p[GS_DEPTH_CMP]=6;s.p[GS_DEPTH_WRITE]=m->type!=224 && m->type!=256 && m->type!=288;}
@@ -241,9 +240,7 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
              * observes the colour last programmed via 54e99. */
             if (distance != r->fog_distance || (rally ? near != r->fog_near : coloured != r->fog_coloured)) {
                 uint8_t table[64];
-                int valid=rally ? sr_glide_fog_table(table,distance,r->fog_coloured)
-                                : s2_glide_fog_table(table,distance,coloured);
-                if(!valid)return -1;
+                if(!glide_fog_table(table,distance,rally ? r->fog_coloured : coloured))return -1;
                 for (unsigned i=0; i<64; ++i) r->fog_table[i]=table[i];
                 r->fog_distance=distance;
                 r->fog_near=near;
