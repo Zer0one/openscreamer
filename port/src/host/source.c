@@ -1,12 +1,13 @@
 /*
- * source.c - where a game's files are: a folder, or a disc's image (source.h).
+ * source.c - where a game's files are: a folder, a disc's image, or an archive (source.h).
  *
  * THE PARTS, from the bottom:
  *   a DISC     sectors by their number, whatever keeps them: the files of a cue sheet (here)
  *              or a CHD (source_chd.c).  It has the table of the tracks and gives one sector at a time:
  *              of a data track the 2048 bytes of the files, of an audio track its 2352 of samples.
  *   the FILES  the first data track's ISO 9660 file system, read once into a list.
- *   a SOURCE   a folder, or a disc with its list of files.
+ *   a SOURCE   a folder, a disc with its list of files, or one version of an archive
+ *              (source_archive.c).
  *
  * A disc is asked by two readers that do not know of each other: the game for its files, and
  * the sound's thread for the music.  Each has its own way into the disc (`who`: its own file
@@ -28,6 +29,7 @@
 
 #include "host/source.h"
 #include "host/source_disc.h"
+#include "host/source_archive.h"
 
 /* ------------------------------------------------------------------------------------------ */
 /* small things */
@@ -339,7 +341,7 @@ os_disc *os_disc_open(const char *path, int files, char *why, size_t n)
         ok = 0; break;
     case KIND_ZIP:
         if (os_disc_zip_reader) { ok = os_disc_zip_reader(d, path, why, n); break; }
-        say(why, n, "\"%s\" is a zip: a disc's image is not read from a zip. Unpack it and open its .cue file, or make a .chd of it.", path);
+        say(why, n, "\"%s\" is a zip, and no archive of OpenScreamer's: a disc's image is not read from a zip. Unpack it and open its .cue file, or make a .chd of it.", path);
         ok = 0; break;
     default: say(why, n, "\"%s\" is no kind of disc image that is read (a .cue file with its .bin files, or a .chd).", path); ok = 0;
     }
@@ -453,6 +455,8 @@ struct os_source {
     int   kind;
     char  path[1024], form[16];
     os_disc *disc;
+    os_archive *archive;
+    int   version;              /* of an archive: which of its versions this answers as */
     iso_list files;
     char  top[512];             /* on a disc: the folder that holds DATA and GFX, "" the root */
 };
@@ -469,6 +473,14 @@ static os_source *source_open(const char *path, int files, char *why, size_t n)
         return s;
     }
     if (file_size(path) < 0) { say(why, n, "\"%s\" is not there.", path); free(s); return NULL; }
+    int archive = 0;
+    s->archive = os_archive_open(path, &archive, why, n);
+    if (archive) {                          /* a zip with an archive's list in it */
+        if (!s->archive) { free(s); return NULL; }
+        s->kind = OS_SOURCE_ARCHIVE;
+        strcpy(s->form, "archive");
+        return s;
+    }
     s->kind = OS_SOURCE_DISC;
     s->disc = os_disc_open(path, files, why, n);
     if (s->disc && files && !iso_read(s->disc, &s->files)) {
@@ -507,6 +519,7 @@ void os_source_close(os_source *s)
     if (!s) return;
     iso_free(&s->files);
     os_disc_close(s->disc);
+    os_archive_close(s->archive);
     free(s);
 }
 
@@ -546,8 +559,23 @@ static int folder_file(const os_source *s, const char *name, char *out, size_t n
     return snprintf(out, n, "%s", at) < (int)n;
 }
 
+int os_source_versions(const os_source *s) { return s->archive ? os_archive_versions(s->archive) : 0; }
+const char *os_source_version_id(const os_source *s, int i) { return s->archive ? os_archive_version_id(s->archive, i) : ""; }
+const char *os_source_version_name(const os_source *s, int i) { return s->archive ? os_archive_version_name(s->archive, i) : ""; }
+const char *os_source_version_release(const os_source *s, int i) { return s->archive ? os_archive_version_release(s->archive, i) : ""; }
+uint64_t os_source_version_toc(const os_source *s, int i) { return s->archive ? os_archive_version_toc(s->archive, i) : 0; }
+int os_source_version(const os_source *s) { return s->version; }
+
+int os_source_version_take(os_source *s, const char *id)
+{
+    for (int i = 0; s->archive && i < os_archive_versions(s->archive); i++)
+        if (!strcmp(os_archive_version_id(s->archive, i), id)) { s->version = i; return 1; }
+    return 0;
+}
+
 int os_source_is(os_source *s, const char *name)
 {
+    if (s->kind == OS_SOURCE_ARCHIVE) return os_archive_is(s->archive, s->version, name);
     if (s->kind == OS_SOURCE_FOLDER) {
         char path[1024];
         if (!folder_file(s, name, path, sizeof path)) return 0;
@@ -563,9 +591,67 @@ int os_source_real(os_source *s, const char *name, char *out, size_t n)
     return s->kind == OS_SOURCE_FOLDER && folder_file(s, name, out, n);
 }
 
+/* the files of a folder of the disk, and of the folders in it; `shown`: the name from the top so far */
+static int folder_list(const char *dir, const char *shown, void (*each)(void *ctx, const char *name, long size), void *ctx, int deep)
+{
+    DIR *d = deep < 8 ? opendir(dir) : NULL;
+    struct dirent *e;
+    int n = 0;
+    while (d && (e = readdir(d)) != NULL) {
+        char path[1024], name[600];
+        if (e->d_name[0] == '.') continue;
+        if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path ||
+            snprintf(name, sizeof name, "%s%s%s", shown, shown[0] ? "/" : "", e->d_name) >= (int)sizeof name) continue;
+        for (char *c = name; *c; c++) *c = (char)toupper((unsigned char)*c);
+        if (is_dir(path)) n += folder_list(path, name, each, ctx, deep + 1);
+        else { each(ctx, name, file_size(path)); n++; }
+    }
+    if (d) closedir(d);
+    return n;
+}
+
+int os_source_list(os_source *s, const char *folder, void (*each)(void *ctx, const char *name, long size), void *ctx)
+{
+    int n = 0;
+    char upper[600];
+    while (*folder == '/') folder++;
+    if (snprintf(upper, sizeof upper, "%s", folder) >= (int)sizeof upper) return 0;
+    size_t len = strlen(upper);
+    while (len && upper[len - 1] == '/') upper[--len] = 0;
+    for (char *c = upper; *c; c++) *c = (char)toupper((unsigned char)*c);
+    if (s->kind == OS_SOURCE_FOLDER) {
+        char path[1024];
+        if (!folder_file(s, upper, path, sizeof path) || !is_dir(path)) return 0;
+        return folder_list(path, upper, each, ctx, 0);
+    }
+    if (s->kind == OS_SOURCE_ARCHIVE) {
+        for (int i = 0; i < os_archive_files(s->archive, s->version); i++) {
+            long size = 0;
+            const char *name = os_archive_file_at(s->archive, s->version, i, &size);
+            if (len && (strncasecmp(name, upper, len) || name[len] != '/')) continue;
+            char shown[600];
+            snprintf(shown, sizeof shown, "%s", name);
+            for (char *c = shown; *c; c++) *c = (char)toupper((unsigned char)*c);
+            each(ctx, shown, size); n++;
+        }
+        return n;
+    }
+    const size_t top = strlen(s->top);
+    for (int i = 0; i < s->files.n; i++) {
+        const iso_file *f = &s->files.file[i];
+        if (f->dir) continue;
+        const char *name = f->name;
+        if (top) { if (strncmp(name, s->top, top) || name[top] != '/') continue; name += top + 1; }
+        if (len && (strncmp(name, upper, len) || name[len] != '/')) continue;
+        each(ctx, name, f->size); n++;
+    }
+    return n;
+}
+
 unsigned char *os_source_read(os_source *s, const char *name, long *size)
 {
     if (size) *size = 0;
+    if (s->kind == OS_SOURCE_ARCHIVE) return os_archive_read(s->archive, s->version, name, size);
     if (s->kind == OS_SOURCE_FOLDER) {
         char path[1024];
         if (!folder_file(s, name, path, sizeof path)) return NULL;
@@ -589,6 +675,7 @@ unsigned char *os_source_read(os_source *s, const char *name, long *size)
 
 int os_source_tracks(const os_source *s, int *first, int *last)
 {
+    if (s->archive) return os_archive_tracks(s->archive, s->version, first, last);
     int n = 0, a = 0, b = 0;
     for (int i = 0; s->disc && i < s->disc->ntracks; i++) {
         const os_disc_track *t = &s->disc->track[i];
@@ -603,6 +690,7 @@ int os_source_tracks(const os_source *s, int *first, int *last)
 
 uint64_t os_source_toc(const os_source *s)
 {
+    if (s->archive) return os_archive_version_toc(s->archive, s->version);
     if (!s->disc || !os_source_tracks(s, NULL, NULL)) return 0;
     uint64_t h = 1469598103934665603ull;
     for (int i = 0; i < s->disc->ntracks; i++) {
@@ -616,12 +704,14 @@ uint64_t os_source_toc(const os_source *s)
 
 long os_source_track_frames(const os_source *s, int track)
 {
+    if (s->archive) return os_archive_track_frames(s->archive, s->version, track);
     const os_disc_track *t = s->disc ? os_disc_track_of(s->disc, track) : NULL;
     return t && t->audio ? t->sectors * FRAMES : 0;
 }
 
 long os_source_track_read(os_source *s, int track, long from, int16_t *out, long frames)
 {
+    if (s->archive) return os_archive_track_read(s->archive, s->version, track, from, out, frames);
     const os_disc_track *t = s->disc ? os_disc_track_of(s->disc, track) : NULL;
     if (!t || !t->audio || from < 0) return 0;
     const long total = t->sectors * FRAMES;

@@ -7,6 +7,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- One archive a game holds its versions. The new tool `openscreamer-pack` looks through a folder
+  of disc images -- `.cue` with `.bin`, `.chd`, and zips of a cue sheet with its files, which
+  only the tool reads -- and writes `Screamer.zip`, `Screamer 2.zip` and `Screamer Rally.zip`,
+  each with every known version found, a distinct file once and the music once as FLAC, checked
+  against the discs before it is kept. A disc the table of releases does not know is reported
+  and not packed. `-data "Screamer 2.zip"` plays from it, `-version s2-italy` chooses the
+  version. The Libretro core does not open archives yet.
 - Read from an image, a disc is named by its own name: two discs with the same game files may
   have another cut of the music, and the table of releases now has each disc under its release,
   known by its tracks.

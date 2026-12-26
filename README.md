@@ -47,6 +47,38 @@ and the disc's audio tracks are the game's music as they are. The same disc give
 and the same sound to the sample in either form. One track by itself (an `.iso`, a lone `.bin`)
 and a disc packed in a zip are not opened: unpack the zip and open its `.cue`, or make a `.chd`.
 
+### An archive of a game's versions
+
+`openscreamer-pack`, built beside the program, makes one archive a game out of a folder of disc
+images:
+
+```
+openscreamer-pack ~/discs --out ~/games
+```
+
+It looks through the folder, and the folders in it, for images of the three games' discs: `.cue`
+with its `.bin` files, `.chd`, and -- this tool alone -- a zip that holds a cue sheet and its
+files, as Redump's sets are passed on. A disc is known by what is on it, not by its name, and
+anything else is passed over. For each game found it writes `Screamer.zip`, `Screamer 2.zip` or
+`Screamer Rally.zip` with every version of the game that was found:
+
+- a version is a disc as its buyer got it: a release's files (the table below) with its cut of
+  the music. Each distinct file is kept once and each distinct piece of music once, as FLAC, so
+  that what comes out is the disc's to the byte and to the sample -- every version is read back
+  and set against its disc before the archive takes its name. The six versions of Screamer 2
+  from the table's seven discs make 1.2 GB, the four of Screamer 0.5 GB, Rally's two 0.4 GB;
+- a disc the table does not know -- files of no release, or a known release with tracks of no
+  known disc -- is reported with the line to add to the table and **not** packed. The program
+  still starts such a disc from its image, with a notice;
+- the same version found twice is taken once; an archive that is there is added to and keeps
+  what it has; nothing is written over a file that is no archive unless `--force` says so;
+  `--dry-run` only says what would be done. The folder of images is never written to.
+
+`-data "Screamer 2.zip"` plays from the archive: its first version, or the one `-version` names
+(`-version s2-italy`; the start prints the names it has). An archive is an ordinary zip with a
+list in it (`openscreamer.txt`), the files and the music as they are; the Libretro core does
+not open one yet.
+
 ### The releases of a game
 
 The games were sold on more discs than one: other countries, other languages, later printings.
@@ -76,7 +108,9 @@ disc's audio tracks. So it is with *Screamer 2 (Europe) (Sold Out Software)* bes
 (Rerelease)*: the same recordings, but in places a few thousandths of a second are missing or
 there twice. *Screamer (Europe) (Rerelease)* and *Screamer 2 (Brazil) (Covermount)* have the
 music of the first disc on their line to the sample, only a moment later. A disc of a known
-release whose tracks are no known disc's is said so, with the line to add.
+release whose tracks are no known disc's is said so, with the line to add. In an archive these
+are the versions: `s2-europe-rerelease` and `s2-europe-soldout` are two, `s1-europe` and `s2-usa`
+one each for the two discs on their lines.
 
 Best times, leagues, ghosts and replays are kept a release, in a folder of the home directory
 named after it (`s1-italy`, `s2-europe-rerelease` ...): they only hold on the files they were made

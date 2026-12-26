@@ -80,6 +80,7 @@ set(OS_SOURCES
   src/screamer/s1_race_order.c
   src/screamer/s1_race_setup.c
   src/screamer/s1_engine.c
+  src/screamer/s1_content.c
   src/screamer/s1_test.c
   src/screamer/s1_sim_collision.c
   src/screamer/s1_sim_ai.c
@@ -103,6 +104,7 @@ set(OS_SOURCES
   src/screamer2/s2_race_order.c
   src/screamer2/s2_race_setup.c
   src/screamer2/s2_engine.c
+  src/screamer2/s2_content.c
   src/screamer2/s2_test.c
   src/screamer2/s2_hud.c
   src/screamer2/s2_hud_cockpit.c
@@ -122,8 +124,10 @@ set(OS_SOURCES
   src/common/fmchip.c
   src/common/nuked/opl3.c
   src/host/port.c
+  src/host/content_look.c
   src/host/source.c
   src/host/source_chd.c
+  src/host/source_archive.c
   src/engine/options.c
   src/engine/flow.c
   src/engine/releases.c
@@ -167,6 +171,7 @@ set(OS_SOURCES
   src/screamerrally/sr_pause_host.c
   src/screamerrally/sr_race.c
   src/screamerrally/sr_engine.c
+  src/screamerrally/sr_content.c
   src/screamerrally/sr_race_attack.c
   src/screamerrally/sr_race_host.c
   src/screamerrally/sr_race_loading.c
@@ -235,7 +240,7 @@ target_compile_definitions(zstd PRIVATE ZSTDLIB_VISIBLE= ZSTDERRORLIB_VISIBLE= Z
 set(OS_DISC_LIBS chdr-static miniz)
 set(OS_DISC_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/libchdr/include
                      ${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/libchdr/deps/miniz-3.1.1)
-set(OS_DISC_SOURCES src/host/source.c src/host/source_chd.c)
+set(OS_DISC_SOURCES src/host/source.c src/host/source_chd.c src/host/source_archive.c)
 set(OS_DISC_ZIP_SOURCES src/host/source_zip.c)      # a disc in a zip: for the tool that packs archives alone, not in the program
 target_include_directories(openscreamer PRIVATE ${OS_DISC_INCLUDES})
 target_link_libraries(openscreamer PRIVATE ${OS_DISC_LIBS})
@@ -248,6 +253,16 @@ if(OS_LIBRETRO)
     target_link_options(openscreamer PRIVATE "LINKER:--exclude-libs,ALL")
   endif()
 endif()
+
+# THE TOOL THAT PACKS DISCS INTO ARCHIVES (src/host/pack/pack.c): the program's own readers and
+# its table of releases, the reader of zipped discs that only it has, and the FLAC writer.  No
+# window, no engine, nothing of SDL; built beside the program, and beside the core.
+set(OS_PACK_SOURCES src/host/pack/pack.c src/common/flac_write.c src/engine/releases.c src/host/content_look.c
+    src/screamer/s1_content.c src/screamer2/s2_content.c src/screamerrally/sr_content.c ${OS_DISC_SOURCES} ${OS_DISC_ZIP_SOURCES})
+add_executable(openscreamer-pack ${OS_PACK_SOURCES})
+target_include_directories(openscreamer-pack PRIVATE src ${OS_DISC_INCLUDES})
+target_link_libraries(openscreamer-pack PRIVATE ${OS_DISC_LIBS})
+target_compile_options(openscreamer-pack PRIVATE -Wall -Wextra)
 
 # headers are named by their path from src: "screamerrally/sr_sim.h"
 target_include_directories(openscreamer PRIVATE src ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
@@ -355,7 +370,7 @@ if(OS_PLATFORM_TESTS)
   add_test(NAME maths COMMAND os_maths_test)
 endif()
 if(OS_PLATFORM_TESTS AND APPLE)
-  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/engine/releases.c ${OS_DISC_SOURCES} src/common/glide/render_3dfx_stub.c)
+  add_executable(os_macos_platform_test tests/macos_platform.c src/engine/options.c src/engine/releases.c src/host/content_look.c ${OS_DISC_SOURCES} src/common/glide/render_3dfx_stub.c)
   target_include_directories(os_macos_platform_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR} ${OS_DISC_INCLUDES})
   target_link_libraries(os_macos_platform_test PRIVATE ${OS_DISC_LIBS})
   target_compile_options(os_macos_platform_test PRIVATE -fcommon)
@@ -374,6 +389,12 @@ if(OS_PLATFORM_TESTS AND APPLE)
   target_include_directories(os_source_test PRIVATE src ${OS_DISC_INCLUDES})
   target_link_libraries(os_source_test PRIVATE ${OS_DISC_LIBS})
   add_test(NAME source COMMAND os_source_test)
+  add_executable(os_pack_test tests/pack.c src/host/pack/pack.c src/common/flac_write.c src/host/content_look.c
+      src/screamer/s1_content.c src/screamer2/s2_content.c src/screamerrally/sr_content.c ${OS_DISC_SOURCES} ${OS_DISC_ZIP_SOURCES})
+  target_include_directories(os_pack_test PRIVATE src ${OS_DISC_INCLUDES})
+  target_link_libraries(os_pack_test PRIVATE ${OS_DISC_LIBS})
+  target_compile_definitions(os_pack_test PRIVATE OS_PACK_NO_MAIN)
+  add_test(NAME pack COMMAND os_pack_test)
   add_executable(os_releases_test tests/releases.c src/engine/releases.c)
   target_include_directories(os_releases_test PRIVATE src)
   add_test(NAME releases COMMAND os_releases_test)

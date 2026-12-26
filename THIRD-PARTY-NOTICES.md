@@ -174,7 +174,9 @@ THE SOFTWARE.
 ```
 
 The **LZMA SDK**'s decoder and **dr_flac** are used under their public-domain dedications
-(`deps/lzma-25.01/LICENSE`; the end of `dr_flac.h`).
+(`deps/lzma-25.01/LICENSE`; the end of `dr_flac.h`). dr_flac also reads the music of an archive
+of a game's versions; what writes that music as FLAC (`port/src/common/flac_write.c`) is this
+project's own code, under its licence, and miniz writes the archive itself.
 
 ## The games
 

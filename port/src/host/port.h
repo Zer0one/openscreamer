@@ -96,9 +96,12 @@ uint64_t os_content_identity(void);
    files are unpacked ones).  And the folder of what the release keeps -- best times, leagues,
    ghosts, replays: os_path sends the games' own files there; the home directory itself (os_home_dir)
    has what is every release's, the port's settings and the music folders. */
-/* The game is read from an image of its disc and the disc has audio tracks (host/source.h): the
-   image's path and the numbers of the first and the last of them; else NULL. */
+/* The game is read from an image of its disc, or from an archive, and has audio tracks
+   (host/source.h): the image's or the archive's path and the numbers of the first and the last of them; else NULL. */
 const char *os_music_disc(int *first, int *last);
+/* Where that is an archive: the version of it in hand, which the music's own reader takes too
+   (os_source_version_take); NULL: an image. */
+const char *os_music_version(void);
 struct os_release;
 const struct os_release *os_release_now(int *known);
 /* the disc the game is read from, when it is an image whose tracks a row knows; else NULL */

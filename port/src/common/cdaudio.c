@@ -188,6 +188,10 @@ int cd_audio_play(int track, int loop, int out_rate)
     if (cd_disc(track)) {
         char why[300] = "";
         g_cd_file.disc = os_source_open_music(cd_disc(track), why, sizeof why);
+        if (g_cd_file.disc && os_music_version() && !os_source_version_take(g_cd_file.disc, os_music_version())) {      /* (an archive: the version in hand) */
+            os_source_close(g_cd_file.disc);
+            g_cd_file.disc = NULL;
+        }
         if (!g_cd_file.disc || !os_source_track_frames(g_cd_file.disc, track)) {
             fprintf(stderr, "cd: track %d of the disc cannot be read (%s)\n", track, why);
             cd_audio_stop();

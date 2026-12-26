@@ -90,7 +90,7 @@ def tidy(text, folder, data):
     # (which release the files are, the copy of files kept before releases were told apart, and
     # the image a game is read from are said at the start: files_of lists what is kept as the
     # reference knows it, and a game read from its disc must do what the folder's does)
-    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart|^Read from the disc\'s image|^Disc: ')
+    drop = re.compile(r'^OpenScreamer \d|/T/|0x[0-9a-f]{9,}|^Release: |before releases were told apart|^Read from the disc\'s image|^Read from the archive|^Disc: ')
     return [x for x in text.splitlines() if not drop.search(x)]
 
 

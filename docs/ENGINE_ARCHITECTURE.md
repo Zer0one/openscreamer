@@ -1325,7 +1325,7 @@ is. It has no engine and no window in it and is tested by itself on discs made b
 
 - **Three parts.** A *disc* is sectors by number with the table of its tracks, whatever keeps
   them (`source_disc.h`); the *files* are the first data track's file system, read once into a
-  list; a *source* is a folder, or a disc with its list. A new way of keeping a disc is one more
+  list; a *source* is a folder, a disc with its list, or one version of an archive. A new way of keeping a disc is one more
   keeper of sectors and nothing above it changes.
 - **Two keepers, and a third for the packing tool.** A cue sheet's files (`source.c`), and a CHD
   (`source_chd.c`, libchdr), whose tracks are cut as a cue sheet's are, so that a CHD made from a
@@ -1339,6 +1339,23 @@ is. It has no engine and no window in it and is tested by itself on discs made b
   not hold the file. A packed file of a zip cannot be entered in the middle, so what is unpacked
   of it stays in memory, which a tool that reads a disc once through can afford and a game that
   plays from it could not well.
+- **An archive** (`source_archive.c`, its form in `source_archive.h`) holds the versions of one
+  game: an ordinary zip, every member stored as it is, with a list `openscreamer.txt` that names
+  for each version its files and its tracks, `files/<sum>-<NAME>` for each distinct file and
+  `music/<sum>.flac` for each distinct piece of music. A track is kept as the sound between its
+  first and last sample that is not silence, with the lengths of the silence in the list, so
+  that two discs with the same music at other offsets keep it once; read, it is the disc's
+  track to the sample. FLAC is written by a small encoder of the program's own
+  (`common/flac_write.c`, whole numbers, the same bytes everywhere) and read by dr_flac straight
+  from the stored member. A source opened on an archive answers as its first version until
+  another is taken (`os_source_version_take`); `port.c` takes the one asked for (`-version`) and
+  the music's own reader the same. A version asked for that the archive has not is an error
+  that names what it has, never another version.
+- **The packing tool** (`host/pack/pack.c`, `openscreamer-pack`; `tests/pack.c` runs it on discs
+  the test makes) is the program's own readers, look (`host/content_look.c`) and table
+  (`engine/releases.c`) without an engine or a window. A version is a row of the table's discs;
+  a disc with no row is reported with the row to add and not packed. An archive is written
+  beside its name, read back version by version against the discs, and only then renamed.
 - **Told by content.** What a file is, is read from it, not from the ending of its name; the
   game's folder on a disc is the one nearest the root that holds `DATA` and `GFX`.
 - **A track of sound** begins at the cue sheet's INDEX 01 and ends where the next track begins,

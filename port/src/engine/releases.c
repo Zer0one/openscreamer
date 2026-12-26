@@ -41,6 +41,9 @@ static const os_release releases[] = {
       { 0x2045f59cc5e2cfbaull, 0x94f5dff2333aebd2ull, 0x27187a3cfe1de98dull, 0xa89e7aa6f6e07b76ull, 0x09d1c7eb0b6fcbbfull } },
     { OS_GAME_RALLY, "sr-italy", "Italy", "Screamer Rally (Italy) (Covermount)", "it", OS_PROGRAM_ONLY, 0x9632f0c7da1e8ca6ull,
       { 0x303f3d0ab862f1c9ull, 0xd4d2d6ffdb539889ull, 0xe43e459607c4511aull, 0x52cc3158423042b8ull, 0x3da9f1a240e1a248ull } },
+#ifdef OS_RELEASES_TEST_ROWS
+    OS_RELEASES_TEST_ROWS       /* (the discs a test makes: tests/pack.c takes this file in with its own rows after the table's) */
+#endif
     { 0, NULL, NULL, NULL, NULL, 0, 0, { 0 } }
 };
 
@@ -76,6 +79,9 @@ static const os_pressing pressings[] = {
     { "s2-usa",              0xaa97e1abff37793cull, "s2-usa",              "USA",                         "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)" },
     { "sr-europe",           0x24dc2b34135dcf6bull, "sr-europe",           "Europe",                      "Screamer Rally (Europe)" },
     { "sr-italy",            0xa95ffbfd6c93d32dull, "sr-italy",            "Italy",                       "Screamer Rally (Italy) (Covermount)" },
+#ifdef OS_PRESSINGS_TEST_ROWS
+    OS_PRESSINGS_TEST_ROWS
+#endif
     { NULL, 0, NULL, NULL, NULL }
 };
 
