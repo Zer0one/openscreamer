@@ -270,9 +270,22 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
     host_log_picture(rgb, width, rows);
 }
 
+/* FRAME RATE at 30: the picture waits for its place, thirty of which are in a second of the
+   clock.  (At 50 and 60 the clock's pace is all: a game shows what it shows, Rally a picture
+   every two ticks, the others as many as the screen takes) */
+static void wait_place(void)
+{
+    static uint64_t last;
+    if (host_clock_is_fixed() || host_frame_rate_now() != HOST_RATE_SLOW) return;
+    uint64_t place;
+    while ((place = host_fine() / (host_fine_rate() / HOST_RATE_SLOW)) == last) host_wait(1);
+    last = place;
+}
+
 void host_show(void)
 {
     SDL_Renderer *ren = os_slot(1);
+    wait_place();
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, os_slot(2), NULL, NULL);
     SDL_RenderPresent(ren);

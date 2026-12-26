@@ -49,12 +49,20 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - A game's versions are listed in one order everywhere, the English ones first (*Europe* at their
   head), then *Italy* and *Poland*, and the first that was found is the one played until another
   is chosen: in the program, the launcher and the core, whatever the frontend's language is.
+- **Frame Rate**: 30, 50 or 60 pictures a second for the three games, *Frame Rate* in the core's
+  options and FRAMES on the launcher's OPTIONS page, for 3DFX too. 50, the default, is as before
+  and the speed of the original. At 60 the same steps of the game come 60 times in a second: the
+  game is 1.2 times faster than the original, music and sound are not. 30 is the speed of 50 with
+  fewer pictures; Screamer Rally's cars have a top speed about a tenth higher there, by the
+  original's own rule. The
+  core tells the frontend the new rate at once, and a state made at one rate is loaded at the
+  others. States of earlier builds are not read.
 - The launcher has **OPEN DISC IMAGE** after the games: it asks for a `.cue` or `.chd` file in
   the system's window (macOS) and starts that disc's game. Its **OPTIONS** page has a line for
   each of the three games that says which version is started, by its name, and chooses among
   those found in the game's folder and in the archive of its versions beside it, one list in a
   fixed order with a version found twice counted once; `-` for a game that was not found. The
-  page keeps the size of its letters: of its eleven lines seven are shown, the list moves with the
+  page keeps the size of its letters: of its twelve lines seven are shown, the list moves with the
   lit line and an arrowhead says where there is more; a version's whole name is under the title.
 - The Libretro core loads an archive and finds a game's versions as the launcher does, by the
   same code and in the same order: where the `.openscreamer` file is, folders of the game's

@@ -23,7 +23,12 @@
  * has moved the clock already: what it waited is taken off the picture's time, and what it
  * waited beyond that is owed -- the next calls show the same picture again and do not ask the
  * engine, until the frontend's pictures have caught up with the game's clock.  The sound is
- * asked for one picture's time every call, whether the engine was asked or not.  A frontend that
+ * asked for one picture's time every call, whether the engine was asked or not.  FRAME RATE is how
+ * many calls the frontend is told to make in a second.  50 or 60 is nothing of the game's: a call
+ * is the same picture's time on the game's clock at both, so the same steps come sooner, and only
+ * the sound of a call is as long as the call is in the player's time (882 frames or 735).  At 30
+ * a call is a thirtieth of a second on the game's clock too, as on a PC that drew no more.  A state
+ * says nothing of the rate, and one made at any is loaded at the others.  A frontend that
  * calls faster (fast forward) gets the same pictures and sound sooner: nothing here asks the
  * computer for the time.
  *
@@ -138,7 +143,8 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
     info->geometry.max_width = FB_MAXW;
     info->geometry.max_height = FB_MAXH + 40;
     info->geometry.aspect_ratio = 4.0f / 3.0f;
-    info->timing.fps = 1000000.0 / CORE_STEP_US;
+    if (!c->told_rate) c->told_rate = c->running.rate ? c->running.rate : HOST_RATE;
+    info->timing.fps = c->told_rate;
     info->timing.sample_rate = HOST_SOUND_RATE;
 }
 
@@ -292,12 +298,12 @@ static void stats(core *c);
    was told of the picture's size */
 static void game_close(core *c)
 {
-    const int w = c->told_w, h = c->told_h;
+    const int w = c->told_w, h = c->told_h, rate = c->told_rate;
     session_close();
     core_rumble_off();
     stats(c);
     core_empty(c);
-    c->told_w = w; c->told_h = h;
+    c->told_w = w; c->told_h = h; c->told_rate = rate;
 }
 
 /* AN OPTION WAS CHANGED WHILE A GAME RUNS.  The picture's turns are taken by the next race.  The
@@ -333,7 +339,7 @@ bool retro_load_game(const struct retro_game_info *info)
     core *c = core_get();
     core_empty(c);
     check_take(c);
-    c->told_w = c->told_h = 0;
+    c->told_w = c->told_h = c->told_rate = 0;
     c->env(RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION, &c->messages);
     enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
     if (!c->env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
@@ -393,11 +399,29 @@ void retro_reset(void)
     if (!game_open(c)) c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
 }
 
+/* the frontend told of another number of pictures a second, when Frame Rate was changed or a restart took it */
+static void rate_tell(core *c)
+{
+    if (c->running.rate == c->told_rate) c->rate_refused = 0;
+    else if (c->told_rate && c->running.rate != c->rate_refused) {
+        const int before = c->told_rate;
+        struct retro_system_av_info info;
+        c->told_rate = c->running.rate;
+        retro_get_system_av_info(&info);
+        if (!c->env(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info)) {
+            c->told_rate = before;              /* (it goes on asking as before, and is given what it asks for) */
+            c->rate_refused = c->running.rate;
+            core_notice(RETRO_LOG_WARN, "The frontend does not change its frame rate while a game runs: load the game again.");
+        }
+    }
+    host_frame_rate(c->told_rate ? c->told_rate : HOST_RATE);      /* (what the FPS counter counts by) */
+}
+
 /* one picture's worth of the game, and how long it took */
-static void engine_frame(core *c)
+static void engine_frame(core *c, uint32_t step_us)
 {
     const uint64_t t0 = now_ns();
-    c->on = session_frame(CORE_STEP_US);
+    c->on = session_frame(step_us);
     const uint64_t took = now_ns() - t0;
     c->frame_ns_sum += took; c->frame_calls++;
     if (took > c->frame_ns_max) c->frame_ns_max = took;
@@ -418,28 +442,28 @@ void retro_run(void)
     g_plain = c->runs;
 
     if (c->on && core_options_changed(c)) options_live(c);
+    if (c->on) rate_tell(c);
     c->poll();
     core_pads();
 
-    if (c->on && c->ahead_us >= CORE_STEP_US) {       /* the game's clock is a picture ahead: the same picture again */
-        c->ahead_us -= CORE_STEP_US;
+    /* (a thirtieth of a second is no whole number of microseconds: they are counted from the calls) */
+    const int64_t step_us = c->told_rate == HOST_RATE_SLOW ? (int64_t)((c->runs + 1) * 1000000 / HOST_RATE_SLOW - c->runs * 1000000 / HOST_RATE_SLOW) : CORE_STEP_US;
+    if (c->on && c->ahead_us >= step_us) {       /* the game's clock is a picture ahead: the same picture again */
+        c->ahead_us -= step_us;
         c->frames_skipped++;
     } else if (c->on) {
         const uint64_t from = host_fine();
         c->frames_asked++;
-        engine_frame(c);
+        engine_frame(c, (uint32_t)step_us);
         const int64_t passed = c->ahead_us + (int64_t)(host_fine() - from);   /* what the parts waited */
-        if (passed < CORE_STEP_US) { host_clock_on((uint64_t)(CORE_STEP_US - passed)); c->ahead_us = 0; }
-        else c->ahead_us = passed - CORE_STEP_US;
+        if (passed < step_us) { host_clock_on((uint64_t)(step_us - passed)); c->ahead_us = 0; }
+        else c->ahead_us = passed - step_us;
     }
 
-    /* this picture's sound: 44100 a second counted from the calls, none lost and none made twice */
-    const uint64_t due = (c->runs * CORE_STEP_US) * HOST_SOUND_RATE / 1000000;
-    int n = (int)(due - c->sound_done);
-    if (n > 2048) n = 2048;
+    /* this picture's sound: 44100 frames a second, a whole number of them a picture at every rate */
+    const int n = HOST_SOUND_RATE / (c->told_rate ? c->told_rate : HOST_RATE);
     session_sound(frames, n);
     host_log_sound(frames, n);
-    c->sound_done += (uint64_t)n;
     c->audio(frames, (size_t)n);
 
     if (c->put && (c->width != c->told_w || c->height != c->told_h)) {
@@ -467,7 +491,6 @@ void host_state_list(os_state *io)
     core *c = core_get();
     os_state_var(io, c->runs);
     os_state_var(io, c->ahead_us);
-    os_state_var(io, c->sound_done);
     os_state_var(io, c->queue);
     os_state_var(io, c->first);
     os_state_var(io, c->count);

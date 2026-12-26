@@ -24,10 +24,11 @@
 #include "engine/keys.h"
 #include "host/input.h"
 
-/* A picture's time: fifty a second.  It is the most the originals show -- each waits for ticks of its
+/* A picture's time, on the game's clock: fifty a second.  It is the most the originals show -- each waits for ticks of its
    clock of 1/100 s before a picture, two in Screamer and Screamer 2 -- and the one rate at which the three
    go as on a machine of their day: a step of Screamer's race a picture, Rally's step at 1.1 times the
-   clock (at sixty a second it was 1.2).  Decided on 25 December 2026. */
+   clock (at sixty a second it was 1.2).  Decided on 25 December 2026.  With Frame Rate at 60 the
+   frontend asks for sixty such pictures in a second: the same steps, sooner.  At 30 a picture is a thirtieth of a second on the game's clock too. */
 enum { CORE_STEP_US = 20000 };
 enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18 };
 
@@ -37,6 +38,7 @@ typedef struct {
     int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
     int rumble;             /* the controllers' motors are told */
+    int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_CD, MUSIC_FROM_FM (host/settings.h) */
 } core_choice;
 
@@ -73,10 +75,11 @@ typedef struct {
     int                width, height;   /* of the picture handed over last */
     int                put;             /* one was handed over since the last one went to the frontend */
     int                told_w, told_h;  /* the size the frontend knows */
+    int                told_rate;       /* and the pictures a second: what it goes by, whatever was chosen since */
+    int                rate_refused;    /* the number it would not change to: asked and said once */
     /* time */
     uint64_t           runs;            /* calls of retro_run */
     int64_t            ahead_us;        /* the game's clock ahead of the frontend's pictures */
-    uint64_t           sound_done;      /* frames of sound made */
     uint64_t           frames_asked, frames_skipped;
     /* events and what is held */
     os_event           queue[CORE_EVENTS];

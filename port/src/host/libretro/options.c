@@ -4,6 +4,8 @@
  *
  *   Resolution (Restart)           the program's -res at the start; Auto is the size the program
  *                                  starts a game in when nothing is chosen
+ *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
+ *                                  game each (libretro.c, TIME; host/clock.h)
  *   ...: Colors (Restart)          the program's -colors at the start
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
@@ -31,6 +33,7 @@
 
 #include "core.h"
 #include "engine/content_profile.h"
+#include "host/clock.h"
 #include "host/settings.h"
 
 static const char *const version_key[] = { "", "openscreamer_version_screamer", "openscreamer_version_screamer2", "openscreamer_version_rally" };
@@ -57,10 +60,10 @@ static struct retro_core_option_value version_table[4][VERSION_SLOTS];      /* a
 static char version_text[VERSION_SLOTS][2][112];                            /* what was found: values and labels */
 static int  version_table_kept;
 
-static struct retro_core_option_v2_definition *version_def(int game)
+static struct retro_core_option_v2_definition *def_of(const char *key)
 {
     struct retro_core_option_v2_definition *def = option_defs_us;
-    while (def->key && strcmp(def->key, version_key[game])) def++;
+    while (def->key && strcmp(def->key, key)) def++;
     return def->key ? def : NULL;
 }
 
@@ -68,7 +71,7 @@ void core_options_versions(retro_environment_t env, int game, const char *const 
 {
     int changed = 0;
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) {
-        struct retro_core_option_v2_definition *def = version_def(g);
+        struct retro_core_option_v2_definition *def = def_of(version_key[g]);
         struct retro_core_option_value now[VERSION_SLOTS];
         if (!def) return;
         if (!version_table_kept) memcpy(version_table[g], def->values, sizeof version_table[g]);
@@ -114,6 +117,7 @@ void core_options_read(core *c)
        no settings file -- Screamer Rally in 640x400 (res_init), the other two in 320x200 */
     c->chosen.high     = is(c, "openscreamer_resolution", "640x400")
                       || (!is(c, "openscreamer_resolution", "320x200") && c->game == OS_GAME_RALLY);
+    c->chosen.rate     = is(c, "openscreamer_frame_rate", "60") ? HOST_RATE_FAST : is(c, "openscreamer_frame_rate", "30") ? HOST_RATE_SLOW : HOST_RATE;
     c->chosen.colors65 = is(c, "openscreamer_colors", "65k");
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");

@@ -14,17 +14,17 @@
    (host_file_window), OPTIONS, CONTROLS. */
 #define LAUNCH_LINE_IMAGE 84
 extern s1_menu_item g_page_game[6];
-/* The options' page: SCREEN, COLORS, RENDER, MIRROR, UPDOWN, a line for each of the three games
+/* The options' page: SCREEN, COLORS, RENDER, FRAMES (30, 50 or 60: host/clock.h, the frame rate), MIRROR, UPDOWN, a line for each of the three games
    that says which version of it is begun (LAUNCH_LINE_VERSION + the game, 1 to 3: those found in
    its folder and in its archive, one list, and a disc image opened -- os_game_versions; with one
    version the line says that one, and "-" for a game that was not found), Screamer's
    music (the CD's tracks or the sound card's songs; host/settings.h), BACKEND, BACK.
    Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
    has its own columns at the right, so that the words at the left stay where they are.
-   Eleven lines, and seven are shown, the most the letters' size leaves room for: the list moves
+   Twelve lines, and seven are shown, the most the letters' size leaves room for: the list moves
    under the lit line when that is at its first or last place and there is more beyond, and a
    small arrowhead over the list or under it says so (launcher_options_more). */
-#define LAUNCH_OPTIONS_MOST 11
+#define LAUNCH_OPTIONS_MOST 12
 #define LAUNCH_OPTIONS_SHOWN 7
 #define LAUNCH_OPTIONS_WIDE 15
 #define LAUNCH_VALUE_AT 7
@@ -32,6 +32,7 @@ extern s1_menu_item g_page_game[6];
 #define LAUNCH_LINE_BACKEND 77
 #define LAUNCH_LINE_VERSION 84          /* + 1, 2, 3 */
 #define LAUNCH_LINE_MUSIC 88
+#define LAUNCH_LINE_FRAMES 89
 extern s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 int launcher_options(void);                 /* the options' lines that are shown, made, and how many they are */
 int launcher_options_move(int by);          /* the list moved by a line, up (-1) or down; 0: there is no more that way */
@@ -43,7 +44,7 @@ int launcher_line_version(int line);        /* the game whose version a line of 
 void launcher_version_text(int game, char *out, size_t size);
 
 extern struct launch {
-    int res, colors, renderer, backend, mirror, updown, loaded;
+    int res, colors, renderer, backend, mirror, updown, frames, loaded;
     char version[4][800];           /* the version of each game chosen last (os_game_version_key) */
     char image_folder[800];         /* where a disc image was last picked */
 } g_launch;

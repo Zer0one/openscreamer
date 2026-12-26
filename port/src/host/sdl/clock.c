@@ -24,6 +24,8 @@ void     host_real_wait(unsigned ms) { SDL_Delay(ms); }
  *                             computer.
  *   OS_SEED=<number>          with it: the seed of what the games draw by lot (0 if not given)
  *   OS_CLOCK_END=<ms>         with it: the window is closed when that much has passed
+ *   OS_FRAMERATE=30|50|60     the Frame Rate, with either clock (host/clock.h), until the
+ *                             launcher sets its own
  *   OS_HOSTLOG=<file>         every picture shown and the sound played, a line each (host/log.h)
  */
 /* (SDL lets go of the controllers and its threads itself) */
@@ -41,6 +43,7 @@ void host_begin(void)
 {
     const char *step = getenv("OS_CLOCK");
     host_log_open(getenv("OS_HOSTLOG"));
+    if (getenv("OS_FRAMERATE")) host_frame_rate(atoi(getenv("OS_FRAMERATE")));
     if (!step) return;
     const char *seed = getenv("OS_SEED"), *end = getenv("OS_CLOCK_END");
     host_clock_fixed(strtoull(step, NULL, 10), seed ? (uint32_t)strtoul(seed, NULL, 10) : 0);

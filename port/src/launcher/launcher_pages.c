@@ -118,6 +118,11 @@ void launcher_words(int page, int row)
         launcher_options_more(&above, &below);
         if (above) more_sign(72, 0);
         if (below) more_sign(184, 1);
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_FRAMES) {
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.frames == HOST_RATE_FAST ? "60 FPS - FASTER THAN THE ORIGINAL"
+                             : g_launch.frames == HOST_RATE_SLOW ? "30 FPS - AS ON A SLOWER PC" : "50 FPS - THE SPEED OF THE ORIGINAL", 0, 2);
+            return;
+        }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_MUSIC) {
             /* what the two values are (the font has no apostrophe) */
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - THE SOUND CARD MUSIC" : "SCREAMER - THE CD AUDIO TRACKS", 0, 2);
@@ -274,6 +279,10 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==74)g_launch.res=!g_launch.res;
         if(it->line==75)g_launch.colors=!g_launch.colors;
         if(it->line==76 && os_3dfx_available())g_launch.renderer=!g_launch.renderer;
+        if(it->line==LAUNCH_LINE_FRAMES){      /* 30, 50, 60 and round */
+            g_launch.frames=g_launch.frames==HOST_RATE_SLOW?HOST_RATE:g_launch.frames==HOST_RATE?HOST_RATE_FAST:HOST_RATE_SLOW;
+            host_frame_rate(g_launch.frames);
+        }
         if(it->line==81)g_launch.mirror=!g_launch.mirror;
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=!g_cfg.music_from;cfg_save();}      /* (the settings file's, as the volumes are) */

@@ -805,7 +805,8 @@ the option the build is the program's, unchanged.
   44,100 Hz. Fifty is the most the originals show: each takes a picture's time from a clock of
   1/100 s (an event of the sound library's timer) and first waits for ticks of it, two in Screamer
   (`0x1fc30`: race, introduction and menu) and in Screamer 2 (`0x4cd24`, in its 3Dfx program too),
-  one in Screamer Rally (`0x400a4`), whose step is never under 0.02 s; none waits for the screen.
+  one in Screamer Rally (`0x400a4`), whose step is never under 0.02 s; none waits for the screen but
+  the two 3Dfx programs, which also hand each picture over at the retrace of a card opened at 60 Hz.
   At fifty a picture is one step of Screamer's race (3,000 pictures of 3,000 measured), and
   Rally's race goes at 1.10 times the clock, as on a machine of its day -- at 59.9988, the rate
   until 25 December 2026, Screamer drew one picture in six without a step and Rally went at
@@ -817,6 +818,12 @@ the option the build is the program's, unchanged.
   picture's time at every call, 882 frames, counted from the calls so that none is
   lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
   back to its beginning when a game is loaded.
+  **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. At 60 the calls are 60 a second
+  and each still moves the clock by 20,000 microseconds, so a game's steps are to the bit those of 50
+  and only sooner; a call has 735 frames of sound. At 30 a call moves the clock by a thirtieth of a
+  second and has 1,470 frames. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
+  state. With a window it is the clock itself that goes 60/50 times faster (`host_clock_pace`), the
+  sound's own time excepted (`host_clock_heard`), and at 30 `host_show` waits for a picture's place.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts
   the image's data back: a plain static of the adapter's goes back with it. Everything that changes
   is therefore in one block from the C library, whose pointer is set before the state is saved. A

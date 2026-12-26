@@ -175,7 +175,10 @@ which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNK
 of no known release); Enter or Right takes the next, Left the one before, and the whole name
 is written under the title while the line is lit. With one version the line says that one; a
 game that was not found has `-`. The choice is kept with the other options. **SCR 1 MUSIC** is
-Screamer's choice of music (below). The page has eleven lines and shows seven at the size its
+Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
+50 FPS, the speed of the original; 60 FPS, where the game runs 1.2 times faster than the
+original while music and sound keep theirs; 30 FPS, the speed of 50 with fewer pictures, as on
+a slower PC. The page has twelve lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -279,7 +282,8 @@ into its cores and info folders yourself.
     archive is as it was when the archive is loaded again. The options of
     the two games that are not loaded list every known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
-    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer/Screamer 2:
+    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30, 50 (as it
+    starts) or 60 FPS for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
     Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
     picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
@@ -326,9 +330,16 @@ into its cores and info folders yourself.
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
-- The picture is 50 a second, the most the originals show, with the sound of each picture: on a
-  screen of 60 Hz a frontend shows one picture in five twice. Fast forward, reset and closing the
-  content are the frontend's.
+- <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most the originals
+  show, with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
+  twice. At 60 every picture is a new one and the game is faster than the original: the same steps
+  of the game as at 50, 60 of them in a second, so all that a game times goes 1.2 times faster,
+  the clocks of its races too, and only music and sound keep their pace. At 30 a game has the
+  speed of 50 and shows fewer pictures. In Screamer Rally the cars are not quite the same at 30:
+  the original drives them by steps as long as a picture, and at the longer steps their top speed
+  is about a tenth higher. Records made at different rates are in one table. A state made at one rate is loaded at
+  the others.
+- Fast forward, reset and closing the content are the frontend's.
 
 ## Download
 

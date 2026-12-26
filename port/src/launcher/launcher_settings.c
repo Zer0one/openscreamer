@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "host/clock.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
@@ -22,7 +23,7 @@
 s1_menu_item g_page_game[6];
 s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,LAUNCH_LINE_BACKEND,78};
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int launcher_options(void)
 {
@@ -99,7 +100,7 @@ void launcher_settings_load(void)
 {
  if(g_launch.loaded)return;
  g_launch.res=g_cfg.res; g_launch.colors=os_highcolor();
- g_launch.renderer=os_renderer();g_launch.backend=os_backend();
+ g_launch.renderer=os_renderer();g_launch.backend=os_backend();g_launch.frames=host_frame_rate_now();
  /* Migrate the old saved variant only when no global preference file exists. */
  for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game) {
   g_launch.colors=os_launch_profiles[i].highcolor;g_launch.renderer=os_launch_profiles[i].renderer;
@@ -120,6 +121,7 @@ void launcher_settings_load(void)
    if(!strcmp(word,"colors"))g_launch.colors=value!=0;
    if(!strcmp(word,"renderer"))g_launch.renderer=value!=0;
    if(!strcmp(word,"backend") && os_gpu_backend_available(value))g_launch.backend=value;
+   if(!strcmp(word,"frame_rate"))g_launch.frames=value==HOST_RATE_FAST || value==HOST_RATE_SLOW?value:HOST_RATE;
    if(!strcmp(word,"mirrored"))g_launch.mirror=value!=0;
    if(!strcmp(word,"upside_down"))g_launch.updown=value!=0;
   }
@@ -128,6 +130,7 @@ void launcher_settings_load(void)
  /* the version of each game that was chosen last, if it is still found */
  for(int game=1;game<=3;game++)for(int i=0;i<os_game_versions(game);i++)
   if(g_launch.version[game][0] && !strcmp(os_game_version_key(game,i),g_launch.version[game]))os_game_version_choose(game,i);
+ host_frame_rate(g_launch.frames);
  g_launch.loaded=1;
 }
 void launcher_settings_save(void)
@@ -137,8 +140,8 @@ void launcher_settings_save(void)
  snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
  FILE*f=fopen(temporary,"w");
  if(!f){perror("launcher preferences");return;}
- fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nmirrored=%d\nupside_down=%d\n",
-         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.mirror,g_launch.updown);
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\n",
+         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown);
  for(int game=1;game<=3;game++) {
   /* (a game found in one version has nothing chosen: what was kept for it stays; so does it for a disc
      image the player opened, which is not kept) */
@@ -180,6 +183,7 @@ void launcher_options_text(void)
  OPTION(76,"RENDER",g_launch.renderer?"3DFX":"SOFTWARE");
  OPTION(LAUNCH_LINE_BACKEND,"BACKEND",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
  strcpy(g_menu_text[78],"BACK");
+ OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60 FPS":g_launch.frames==HOST_RATE_SLOW?"30 FPS":"50 FPS");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
  /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */

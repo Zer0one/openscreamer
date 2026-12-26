@@ -235,6 +235,11 @@ static bool environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY: *(const char **)data = F.system; return true;
     case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY: *(const char **)data = F.save; return true;
     case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK: F.keyboard = ((struct retro_keyboard_callback *)data)->callback; return true;
+    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+        const struct retro_system_av_info *av = data;
+        printf("picture %d: %.3f pictures a second from here, sound %.0f Hz\n", F.frame, av->timing.fps, av->timing.sample_rate);
+        return true;
+    }
     case RETRO_ENVIRONMENT_SET_GEOMETRY: {
         const struct retro_game_geometry *g = data;
         if ((int)g->base_width != F.geometry_w || (int)g->base_height != F.geometry_h)

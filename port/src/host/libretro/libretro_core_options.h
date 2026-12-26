@@ -125,6 +125,21 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "auto"
    },
    {
+      "openscreamer_frame_rate",
+      "Video > Frame Rate",
+      "Frame Rate",
+      "Pictures a second. 50 is the original's speed; at 60 the game runs 1.2 times faster than the original, music and sound do not. 30 is the speed of 50 with fewer pictures, as on a slower PC.",
+      NULL,
+      "video",
+      {
+         { "30", "30 FPS" },
+         { "50", "50 FPS" },
+         { "60", "60 FPS" },
+         { NULL, NULL },
+      },
+      "50"
+   },
+   {
       "openscreamer_mirrored",
       "Video > Screamer/Screamer 2: Mirrored Picture",
       "Screamer/Screamer 2: Mirrored Picture",

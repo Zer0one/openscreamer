@@ -87,6 +87,7 @@ int session_open(int argc, char **argv)
     const int began = os_init(argc, argv);
     g_code = began == OS_INIT_FAILED;
     if (began != OS_INIT_READY) return 0;
+    host_clock_open();
     host_begin();
     g_session = os_keep_calloc(1, sizeof *g_session);
     host_sound_from(session_sound);

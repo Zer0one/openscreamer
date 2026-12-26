@@ -196,7 +196,7 @@ void fps_draw(void)
     if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
     uint32_t now = (uint32_t)host_ms();
     frames++;
-    if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }
+    if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) * (float)host_clock_pace() / HOST_RATE + 0.5f); frames = 0; since = now; }
     if (g_fps_on) tiny_number(g_fps_shown, 0);
 #undef since
 #undef frames
