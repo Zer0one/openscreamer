@@ -39,8 +39,12 @@ static struct {
     int64_t played;                 /* song frames taken since the song's start: where a state finds it again */
 } g_cd;
 static struct { stb_vorbis *ogg; drmp3 mp3; drwav wav; } g_cd_file;     /* the song's file, open, and its decoder */
+/* The song decoded round the place played, as two sides.  What was played in the last second
+   and a half is kept, so that a state from a moment ago (running ahead, rewind) finds its place
+   without the file: going back in an MP3 file is decoding it from its start. */
+enum { CD_BLOCK = 4096, CD_BLOCKS = 16, CD_BACK = 12 * CD_BLOCK };
 static struct {
-    int16_t buf[4096 * 2];          /* decoded ahead of the place played, as two sides */
+    int16_t buf[CD_BLOCKS * CD_BLOCK * 2];
     int have, at;                   /* frames in buf, the next one */
     int64_t from;                   /* which of the song's frames buf begins with */
 } g_cd_ahead;
@@ -74,7 +78,7 @@ void cd_audio_stop(void)
     if (g_cd.kind == CD_WAV) drwav_uninit(&g_cd_file.wav);
     memset(&g_cd, 0, sizeof g_cd);
     memset(&g_cd_file, 0, sizeof g_cd_file);
-    g_cd_ahead.have = g_cd_ahead.at = 0;
+    g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = 0;
 }
 
 static void cd_directories(char dirs[3][512])
@@ -168,20 +172,26 @@ void cd_audio_pause(int on) { g_cd.paused = on != 0; }
 int cd_audio_paused(void) { return g_cd.kind && g_cd.paused; }
 void cd_audio_volume(float v) { g_cd_volume = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
 
-/* more of the song into buf; 0 at its end (when not looping) */
+/* a block more of the song after what buf has; 0 at its end (when not looping) */
 static int cd_decode(void)
 {
-    static int16_t raw[4096 * 8];
-    const int want = 4096, ch = g_cd.channels;
+    static int16_t raw[CD_BLOCK * 8];
+    const int want = CD_BLOCK, ch = g_cd.channels;
+    if (g_cd_ahead.have > (CD_BLOCKS - 1) * CD_BLOCK) {             /* no room for it: the oldest go */
+        const int drop = g_cd_ahead.have - (CD_BLOCKS - 1) * CD_BLOCK;
+        memmove(g_cd_ahead.buf, g_cd_ahead.buf + 2 * drop, (size_t)(g_cd_ahead.have - drop) * 2 * sizeof g_cd_ahead.buf[0]);
+        g_cd_ahead.have -= drop; g_cd_ahead.at -= drop; g_cd_ahead.from += drop;
+    }
     for (int tries = 0; tries < 2; tries++) {
+        int16_t *const to = g_cd_ahead.buf + 2 * g_cd_ahead.have;
         long got = 0;
         if (g_cd.kind == CD_OGG) {
             /* (stb_vorbis gives the sides it is asked for: one, or two) */
             got = stb_vorbis_get_samples_short_interleaved(g_cd_file.ogg, ch >= 2 ? 2 : 1, raw, want * (ch >= 2 ? 2 : 1));
             if (got > 0) {
                 for (long i = 0; i < got; i++) {
-                    g_cd_ahead.buf[2 * i] = raw[ch >= 2 ? 2 * i : i];
-                    g_cd_ahead.buf[2 * i + 1] = raw[ch >= 2 ? 2 * i + 1 : i];
+                    to[2 * i] = raw[ch >= 2 ? 2 * i : i];
+                    to[2 * i + 1] = raw[ch >= 2 ? 2 * i + 1 : i];
                 }
             }
         } else {
@@ -189,17 +199,18 @@ static int cd_decode(void)
             got = g_cd.kind == CD_MP3 ? (long)drmp3_read_pcm_frames_s16(&g_cd_file.mp3, (drmp3_uint64)n, raw)
                                       : (long)drwav_read_pcm_frames_s16(&g_cd_file.wav, (drwav_uint64)n, raw);
             for (long i = 0; i < got; i++) {
-                g_cd_ahead.buf[2 * i] = raw[i * ch];
-                g_cd_ahead.buf[2 * i + 1] = raw[i * ch + (ch >= 2 ? 1 : 0)];
+                to[2 * i] = raw[i * ch];
+                to[2 * i + 1] = raw[i * ch + (ch >= 2 ? 1 : 0)];
             }
         }
-        if (got > 0) { g_cd_ahead.have = (int)got; g_cd_ahead.at = 0; g_cd_ahead.from = g_cd.played; return 1; }
+        if (got > 0) { g_cd_ahead.have += (int)got; return 1; }
         if (!g_cd.loop) return 0;
         /* the end: from the start again (0x4d630 plays it again as the drive stops) */
         if (g_cd.kind == CD_OGG) stb_vorbis_seek_start(g_cd_file.ogg);
         if (g_cd.kind == CD_MP3) drmp3_seek_to_pcm_frame(&g_cd_file.mp3, 0);
         if (g_cd.kind == CD_WAV) drwav_seek_to_pcm_frame(&g_cd_file.wav, 0);
         g_cd.played = 0;
+        g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = 0;
     }
     return 0;
 }
@@ -241,16 +252,23 @@ void cd_audio_state_list(os_state *io)
     if (!os_state_reading(io)) return;
     if (track <= 0 || rate <= 0) { cd_audio_stop(); return; }
     /* (the same song open already -- rewind, running ahead: only its place is set, and a place
-       within what was decoded ahead needs nothing of the file) */
+       within what is decoded needs nothing of the file.  Any other place: the file from a little
+       before it, so that the next states of a rewind find theirs decoded) */
     const int open = g_cd.kind && g_cd.track == track && g_cd.out_rate == rate;
     if (!open && !cd_audio_play(track, loop, rate)) { cd_audio_stop(); return; }
-    if (open && g_cd_ahead.have > 0 && played >= g_cd_ahead.from && played <= g_cd_ahead.from + g_cd_ahead.have)
-        g_cd_ahead.at = (int)(played - g_cd_ahead.from);
-    else {
-        if (g_cd.kind == CD_OGG) { if (played > 0) stb_vorbis_seek(g_cd_file.ogg, (unsigned)played); else stb_vorbis_seek_start(g_cd_file.ogg); }
-        if (g_cd.kind == CD_MP3) drmp3_seek_to_pcm_frame(&g_cd_file.mp3, (drmp3_uint64)played);
-        if (g_cd.kind == CD_WAV) drwav_seek_to_pcm_frame(&g_cd_file.wav, (drwav_uint64)played);
-        g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = played;
-    }
     g_cd.loop = loop; g_cd.played = played; g_cd.frac = frac; g_cd.paused = paused;
+    if (!(open && g_cd_ahead.have > 0 && played >= g_cd_ahead.from && played <= g_cd_ahead.from + g_cd_ahead.have)) {
+        const int64_t from = played > CD_BACK ? played - CD_BACK : 0;
+        if (g_cd.kind == CD_OGG) { if (from > 0) stb_vorbis_seek(g_cd_file.ogg, (unsigned)from); else stb_vorbis_seek_start(g_cd_file.ogg); }
+        if (g_cd.kind == CD_MP3) drmp3_seek_to_pcm_frame(&g_cd_file.mp3, (drmp3_uint64)from);
+        if (g_cd.kind == CD_WAV) drwav_seek_to_pcm_frame(&g_cd_file.wav, (drwav_uint64)from);
+        g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = from;
+        for (int i = 0; i < CD_BLOCKS && g_cd_ahead.from + g_cd_ahead.have < played && g_cd.kind; i++) {
+            g_cd_ahead.at = g_cd_ahead.have;
+            if (!cd_decode() || g_cd.played != played) break;      /* (the song is shorter than the state's place) */
+        }
+        if (!g_cd.kind) return;
+        g_cd.played = played;
+    }
+    g_cd_ahead.at = played >= g_cd_ahead.from && played <= g_cd_ahead.from + g_cd_ahead.have ? (int)(played - g_cd_ahead.from) : g_cd_ahead.have;
 }

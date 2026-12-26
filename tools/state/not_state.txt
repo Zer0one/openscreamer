@@ -48,7 +48,7 @@ cache   pal_near.seen           # the palette's nearest colour to one asked for,
 cache   pal_near.gives
 cache   pal_near.ok
 cache   pal_near.sum_was
-cache   g_cd_ahead              # the CD's song decoded ahead of the place played: by the song's frame it begins with
+cache   g_cd_ahead              # the CD's song decoded round the place played (the last second and a half and a block ahead): by the song's frame it begins with
 cache   g_s2_cock               # Screamer 2: the dashboard's picture, by which dashboard it is
 cache   g_s2_cock_n
 cache   g_s2_cock_ok

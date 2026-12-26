@@ -24,6 +24,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer's state is 8.2 MB, where it was 12.5: a frame of a time attack's recording keeps six
   numbers of how the car stood, not the whole record of it. Recordings are as long as before.
   States made by an earlier build are refused with a notice.
+- Run-ahead and rewind with the CD's music as MP3 files: going back in the song took up to a
+  tenth of a second some way into it, at every third picture with run-ahead on. The last second
+  and a half of music now stays decoded, and a load takes 4 ms.
 - Screamer 2 has save states, rewind and run-ahead, anywhere in the game: its menu and rooms,
   a race, two players on one screen, the pause, the results, a replay. A state is 6.9 MB.
   States made by an earlier build are refused with a notice.
