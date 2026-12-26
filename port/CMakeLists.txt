@@ -1,4 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
+
+# THE LIBRETRO CORE'S OLDEST macOS is 11, the first for Apple's ARM64 processors: without a word
+# here the core would ask for the system it was built on.  Said before project(), which reads it.
+# The program with a window links the SDL2 that is installed, built for its own system: no word for it.
+if(CMAKE_HOST_APPLE AND OS_LIBRETRO AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "the oldest macOS the Libretro core runs on" FORCE)
+endif()
+
 project(openscreamer C)
 
 set(CMAKE_C_STANDARD 11)

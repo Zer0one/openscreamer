@@ -19,8 +19,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The test switches `OS_TALL` and `OS_WIDE` (320 x 240, 640 x 200, 640 x 240: sizes no original
   has) are gone.
 
-### Libretro core (in development, not in a release)
+### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- The core runs from macOS 11. Built without a word on it, it asked for the macOS of the Mac
+  that built it.
+- A package of the core holds `LICENSE`, `THIRD-PARTY-NOTICES.md` -- the list of the parts by
+  others with their notices -- and the text of Nuked OPL3's licence, LGPL 2.1, which is now also
+  beside its code.
 - The core takes nothing from the environment of the frontend's process: the test switches
   (`OS_...`) that the program with a window reads there reach the core only from a check's file,
   `openscreamer/check.txt` of the System directory. `OS_CORE_GAME` and `OS_CORE_KEYS` are gone.

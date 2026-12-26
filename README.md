@@ -49,7 +49,8 @@ The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
 original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.
 The fixed [R3/R4 scope and completion percentage](docs/assessment/SCREAMER_RALLY_PROGRESS.md) separates the [S2 reuse audit](docs/assessment/SCREAMER_RALLY_REUSE.md) from implementation and game verification.
 A [Libretro core](#libretro-core) plays the three games in software from the same engines. It is
-in development and not released.
+in development and not released yet; its first release will be for macOS on ARM64
+([Download](#download)).
 
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
 `screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
@@ -60,8 +61,9 @@ in development and not released.
 `openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
 ([how it is made](docs/ENGINE_ARCHITECTURE.md#38-the-libretro-host),
 [what was measured](docs/assessment/LIBRETRO_READINESS.md#9-the-core-for-the-three-games-stage-c1-25-december-2026)).
-It is in development: software renderers only,
-not in a release, and tried only with scripted input on macOS ARM64.
+It is in development: software renderers only, and tried only with scripted input. It is not
+in a release yet: the first will be for macOS on Apple's ARM64 processors (macOS 11 or later);
+Windows and Linux follow in a later one.
 
 ```sh
 cmake -S port -B build/core -DOS_LIBRETRO=ON
@@ -134,7 +136,21 @@ into its cores and info folders yourself.
 
 ## Download
 
-Built programs are on the [releases page](https://github.com/ItsDanik/openscreamer/releases):
+The Libretro core of this fork will be on its
+[releases page](https://github.com/Zer0one/openscreamer/releases) from its first release; none
+is out yet, and until then the core is built from this source ([Libretro core](#libretro-core)):
+
+- **macOS** (ARM64, macOS 11 or later): `openscreamer_libretro-<version>-macos-arm64.zip` will hold
+  `openscreamer_libretro.dylib`, `openscreamer_libretro.info` and the licences (`LICENSE`,
+  `LICENSE-LGPL-2.1`, `THIRD-PARTY-NOTICES.md`). Copy the first into RetroArch's `cores` folder and the second into
+  its `info` folder, then load a game as [Libretro core](#libretro-core) says. The core is not
+  notarised by Apple: a browser's download is held back by macOS until the file's quarantine mark
+  is taken off (`xattr -d com.apple.quarantine openscreamer_libretro.dylib`).
+- Windows and Linux: not yet; the core is built from this source as shown above.
+
+The program with a window is not in this fork's releases: on macOS it is built from this source
+([Building](#building)). The original project's programs, without Screamer Rally and without the
+core, are on its [releases page](https://github.com/ItsDanik/openscreamer/releases):
 
 - **Linux** (x86-64): `openscreamer-<version>-linux-x86_64.tar.gz`. It needs SDL2 installed
   (`libsdl2-2.0-0`, `SDL2` or `sdl2`, by distribution) and runs on any distribution of 2018 or
@@ -207,27 +223,35 @@ pause are fixed.
 The original project also runs on the MiSTer FPGA as a hybrid core:
 [openscreamer_MiSTer](https://github.com/ItsDanik/openscreamer_MiSTer). This fork no longer carries the
 code for it: its last state here is the tag `archive/mister`.
-`tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the releases.
+`tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the original
+project's releases; `tools/release_libretro_macos.sh` makes the core's package for macOS.
 
 ## Credits
 
-- *Screamer* is by Graffiti (later Milestone), *Screamer 2* by Milestone, both published by
-  Virgin Interactive Entertainment. This project is not affiliated with them.
-- Written by Danik with Claude (Anthropic); the first day's groundwork with DeepSeek.
+- *Screamer* is by Graffiti (later Milestone), *Screamer 2* and *Screamer Rally* by Milestone, all
+  published by Virgin Interactive Entertainment. This project is not affiliated with them.
+- Written by Danik with Claude (Anthropic); the first day's groundwork with DeepSeek. That is
+  the original project, [ItsDanik/openscreamer](https://github.com/ItsDanik/openscreamer). This
+  fork, by Zer0one, adds the macOS program, Screamer Rally, the 3Dfx editions and the Libretro
+  core.
 - The music's FM chip is [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT
-  (`port/src/nuked/`, LGPL 2.1 or later).
+  (`port/src/common/nuked/`, LGPL 2.1 or later).
 - The sine, cosine and power functions (`port/src/common/maths.h`) are those of FreeBSD's
   [msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun), once Sun's fdlibm, under
   Sun's permissive licence: the same numbers on every system.
 - *Screamer 2*'s music files are read with [stb_vorbis](https://github.com/nothings/stb) by Sean
   Barrett and [dr_mp3 / dr_wav](https://github.com/mackron/dr_libs) by David Reid
-  (`port/src/third_party/`, public domain or MIT-0).
+  (`port/src/common/third_party/`, public domain or MIT-0).
+- The 3Dfx editions' Metal and OpenGL drawing on macOS is adapted from sp00nz's Glide code for
+  POD (`port/src/common/third_party/pod_glide/`, MIT). It is not in the Libretro core.
 - The Libretro host includes the API's header, `libretro.h`, by the RetroArch team
   (`port/src/host/libretro/`, MIT).
 
 ## License
 
 GPL-3.0, see `LICENSE`. That covers this source only, not the games or their data.
-`port/src/nuked/` keeps its own licence (LGPL 2.1 or later), `port/src/third_party/` its
-own (public domain or MIT-0) and `port/src/host/libretro/libretro.h` its own (MIT), stated in
-their files.
+`port/src/common/nuked/` keeps its own licence (LGPL 2.1 or later, its text beside it),
+`port/src/common/third_party/` its own (public domain, MIT-0 or MIT) and
+`port/src/host/libretro/libretro.h` its own (MIT), stated in their files.
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them with their notices and goes with
+every built package.
