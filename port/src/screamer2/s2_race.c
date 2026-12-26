@@ -317,11 +317,7 @@ static void s2_rumble_step(float dt)
     s2_feel f;
     s2_feel_read(&f);
     float low = 0.0f, high = 0.0f;
-    if (g_kick.hold > 0.0f) g_kick.hold -= dt;
-    else {
-        g_kick.low -= dt * 5.0f;  if (g_kick.low < 0.0f) g_kick.low = 0.0f;
-        g_kick.high -= dt * 5.0f; if (g_kick.high < 0.0f) g_kick.high = 0.0f;
-    }
+    rumble_fade(dt);
     if (f.knock > 50.0f) {
         const float k = f.knock / 3000.0f > 1.0f ? 1.0f : f.knock / 3000.0f;
         rumble_kick(0.2f + 0.8f * k, 0.2f + 0.5f * k, 0.05f + 0.15f * k);
@@ -337,9 +333,7 @@ static void s2_rumble_step(float dt)
         const float s = (0.93f - f.slip) * 4.0f;
         high += 0.25f + 0.3f * (s > 1.0f ? 1.0f : s);
     }
-    low += g_kick.low; high += g_kick.high;
-    g_rumble_low = low > 1.0f ? 1.0f : low;
-    g_rumble_high = high > 1.0f ? 1.0f : high;
+    rumble_give(low, high);
     g_s2_feel_finished = f.finished;
     if (getenv("OS_S2FEELLOG")) printf("feel knock %.0f slip %.3f speed %.1f down %d grass %d\n", (double)f.knock, (double)f.slip, (double)f.speed, f.down, f.grass);   /* a test */
 }

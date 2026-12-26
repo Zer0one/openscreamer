@@ -49,12 +49,8 @@ void s2_race_order_from_options(s2_race_order *order)
 
 static s2_race_order *kept(void)
 {
-    s2_race_order *k = os_slot(11);
-    if (!k) {
-        k = os_keep_calloc(1, sizeof *k);
-        if (!k) os_fail("openscreamer: no memory for Screamer 2's race order\n");
-        os_slot_set(11, k);
-    }
+    s2_race_order *k = os_slot_kept(11, sizeof *k);
+    if (!k) os_fail("openscreamer: no memory for Screamer 2's race order\n");
     return k;
 }
 

@@ -46,6 +46,24 @@ void rumble_kick(float low, float high, float seconds)
     if (seconds > g_kick.hold) g_kick.hold = seconds;
 }
 
+/* once a step of a race: a knock is held, then dies away in about a fifth of a second ... */
+void rumble_fade(float dt)
+{
+    if (g_kick.hold > 0.0f) g_kick.hold -= dt;
+    else {
+        g_kick.low -= dt * 5.0f;  if (g_kick.low < 0.0f) g_kick.low = 0.0f;
+        g_kick.high -= dt * 5.0f; if (g_kick.high < 0.0f) g_kick.high = 0.0f;
+    }
+}
+
+/* ... and the two motors get what goes on (the game's own sums) and what is left of the knock */
+void rumble_give(float low, float high)
+{
+    low += g_kick.low; high += g_kick.high;
+    g_rumble_low = low > 1.0f ? 1.0f : low;
+    g_rumble_high = high > 1.0f ? 1.0f : high;
+}
+
 /* once a picture: `driving` is 0 whenever the player is not at the wheel */
 void rumble_show(int driving)
 {

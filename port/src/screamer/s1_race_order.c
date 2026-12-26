@@ -20,12 +20,8 @@ static int g_order_taken;
 
 s1_kept *s1_kept_get(void)
 {
-    s1_kept *k = os_slot(4);
-    if (!k) {
-        k = os_keep_calloc(1, sizeof *k);
-        if (!k) os_fail("openscreamer: no memory for Screamer's record\n");
-        os_slot_set(4, k);
-    }
+    s1_kept *k = os_slot_kept(4, sizeof *k);
+    if (!k) os_fail("openscreamer: no memory for Screamer's record\n");
     return k;
 }
 

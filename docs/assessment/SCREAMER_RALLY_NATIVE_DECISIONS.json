@@ -1023,9 +1023,9 @@
       ]
     },
     {
-      "source": "port/src/screamerrally/sr_sound_position.h",
+      "source": "port/src/common/series/sound_position.h",
       "names": [
-        "sr_positional_sound"
+        "positional_sound"
       ],
       "action": "retain_scoped_and_reconcile_caller",
       "startl_anchors": [

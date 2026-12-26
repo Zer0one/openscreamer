@@ -21,7 +21,7 @@
 #include "screamerrally/sr_sim_sparks.h"
 #include "screamerrally/sr_sound.h"
 #include "screamerrally/sr_sound_ambient.h"
-#include "screamerrally/sr_sound_position.h"
+#include "common/series/sound_position.h"
 
 /* Standalone sound adapter; native simulation emits state/events, never audio calls. */
 struct sr_sound sr_sound[128];
@@ -137,7 +137,7 @@ static void sr_road_voice(int entrant,sr_tyre_sound cue)
 static void sr_audio_position(int voice,int sample,float *previous,int dx,int dz,
                                  float heading,int range,float octaves)
 {
- sr_voice_levels mix=sr_positional_sound(previous,dx,dz,heading,range,octaves,
+ voice_levels mix=positional_sound(previous,dx,dz,heading,range,octaves,
                                                  sr_sound[sample].rate,sr_sound[sample].volume);
  snd_volume(voice,mix.volume/32767.f);
  snd_pan(voice,(mix.pan-32768)/32768.f);

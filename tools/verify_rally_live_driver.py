@@ -36,9 +36,9 @@ def main():
     report = {}
     with tempfile.TemporaryDirectory() as work:
         wrapper = Path(work) / 'voice.c'
-        wrapper.write_text('#include "screamerrally/sr_sound_position.h"\n'
-                           'sr_voice_levels voice(float *prev,int x,int z,float yaw,int range,'
-                           'float oct,int rate,int gain){return sr_positional_sound('
+        wrapper.write_text('#include "common/series/sound_position.h"\n'
+                           'voice_levels voice(float *prev,int x,int z,float yaw,int range,'
+                           'float oct,int rate,int gain){return positional_sound('
                            'prev,x,z,yaw,range,oct,rate,gain);}\n')
         lib = wrapper.with_suffix('.dylib')
         subprocess.run(['cc','-dynamiclib','-O2','-ffp-contract=off','-Iport/src',wrapper,'-o',lib], check=True)

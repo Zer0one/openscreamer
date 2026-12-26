@@ -180,11 +180,7 @@ void s1_rumble_step(float dt)
 {
     const s1_car_state *c = &g_pc;
     float low = 0.0f, high = 0.0f;
-    if (g_kick.hold > 0.0f) g_kick.hold -= dt;
-    else {                                           /* a knock dies away in about a fifth of a second */
-        g_kick.low -= dt * 5.0f;  if (g_kick.low < 0.0f) g_kick.low = 0.0f;
-        g_kick.high -= dt * 5.0f; if (g_kick.high < 0.0f) g_kick.high = 0.0f;
-    }
+    rumble_fade(dt);
     if (!g_crash.on) {
         float v = c->speed / 8000.0f;
         if (v > 1.0f) v = 1.0f;
@@ -202,9 +198,7 @@ void s1_rumble_step(float dt)
         if (c->launch) { high += 0.4f; low += 0.15f; }
         if (c->spin) low += 0.3f;
     }
-    low += g_kick.low; high += g_kick.high;
-    g_rumble_low = low > 1.0f ? 1.0f : low;
-    g_rumble_high = high > 1.0f ? 1.0f : high;
+    rumble_give(low, high);
 }
 
 /*

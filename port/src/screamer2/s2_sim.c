@@ -31,8 +31,8 @@
 #include "screamer2/s2_sim.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "common/series/sound_position.h"
 #include "common/sound.h"
-#include "screamer2/s2_sound_position.h"
 
 uint8_t  s2_mem[S2_SIZE];
 static struct { uint32_t page; uint8_t bytes[0x1000]; } s2_code[32];
@@ -311,7 +311,7 @@ static int FUN_000af168(uint32_t m, uint32_t rec)
     if (!s2_sound_on || !s2_slot_live(slot)) return 0;
     const int sample = s2_slot[slot].sample;
     const int range = I32(rec + 0x18);
-    const s2_voice_levels mix = s2_positional_sound(&s2_slot[slot].last,
+    const voice_levels mix = positional_sound(&s2_slot[slot].last,
         I32(rec + 0x10) - I32(rec + 4), I32(rec + 0x14) - I32(rec + 8),
         F32(rec + 0xc), range, F32(rec + 0x1c), s2_sample[sample].rate, s2_sample[sample].volume);
     if (getenv("OS_SNDLOG")) { static int n_; if (n_++ % 71 == 0) printf("sound: slot %d (sample 0x%x) heard at distance %.0f of %d, pitch %.3f -> rate %d volume %d pan %d\n", slot, sample, s2_slot[slot].last, range, (double)F32(rec + 0x1c), mix.frequency, mix.volume, mix.pan); }
@@ -646,8 +646,8 @@ typedef struct {
 } s2_menu_kept_t;
 static void s2_menu_keep(void)
 {
-    s2_menu_kept_t *k = os_slot(9);
-    if (!k) { k = os_keep_calloc(1, sizeof *k); if (!k) return; os_slot_set(9, k); }
+    s2_menu_kept_t *k = os_slot_kept(9, sizeof *k);
+    if (!k) return;
     memcpy(k->mem, s2_mem, S2_SIZE);
     memcpy(k->code, s2_code, sizeof k->code);
     k->heap = s2_heap; k->sp = s2_sp; k->sp_most = s2_sp_most; k->nobject = s2_nobject;
@@ -668,8 +668,8 @@ static void s2_menu_keep(void)
 typedef struct { int ok; uint8_t record[0x124], cars[4 * 0xcc0], places[0x44], records[S2K_REC_SIZE]; } s2_race_kept_t;
 void s2_race_results_keep(void)
 {
-    s2_race_kept_t *k = os_slot(10);
-    if (!k) { k = os_keep_calloc(1, sizeof *k); if (!k) return; os_slot_set(10, k); }
+    s2_race_kept_t *k = os_slot_kept(10, sizeof *k);
+    if (!k) return;
     /* taken as the race's own end screen is left with ENTER (0x47e75, not in a replay: main.c),
        and again as the part is left -- but not from a replay over it: the cars are then where
        the replay left them (ESC in it: a few seconds in, the player "done" but not finished,
@@ -1237,9 +1237,7 @@ void s2_race_leave(void)
  */
 static s2_replay_t *s2_replay_kept(void)
 {
-    s2_replay_t *k = os_slot(8);
-    if (!k) { k = os_keep_calloc(1, sizeof *k); if (k) os_slot_set(8, k); }
-    return k;
+    return os_slot_kept(8, sizeof(s2_replay_t));
 }
 
 /*

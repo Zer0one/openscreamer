@@ -118,6 +118,7 @@ void os_next_done(void);                 /* the next part's arguments have been 
 int  os_once(int id);                   /* 1 the first time it is asked about `id`, 0 after */
 void *os_slot(int id);                  /* a pointer that outlives the parts (window, renderer, texture), ids 0..15; what it points at must too (os_keep_calloc) */
 void os_slot_set(int id, void *p);
+void *os_slot_kept(int id, size_t bytes);    /* the slot's record, made of zeros at its first use; NULL when there is no memory */
 
 
 /*

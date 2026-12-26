@@ -47,7 +47,7 @@ static unsigned char sr_record_header[SR_DOS_HEADER];
 int sr_record_usable;
 sr_ui_state*sr_ui_state_get(void)
 {
- sr_ui_state*k=os_slot(12);if(!k){k=os_keep_calloc(1,sizeof *k);if(!k)return NULL;os_slot_set(12,k);}sr_ui=k;
+ sr_ui_state*k=os_slot_kept(12,sizeof *k);if(!k)return NULL;sr_ui=k;
  if(!k->loaded){
   k->random_state=1;
   k->menu_cd_track=3;

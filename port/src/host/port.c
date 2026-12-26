@@ -934,6 +934,12 @@ int   os_has_next(void) { return K->has_next; }
 void  os_next_done(void) { K->has_next = 0; }
 void *os_slot(int id) { return K->slot[id & 15]; }
 void  os_slot_set(int id, void *p) { K->slot[id & 15] = p; }
+void *os_slot_kept(int id, size_t bytes)
+{
+    void *k = os_slot(id);
+    if (!k) { k = os_keep_calloc(1, bytes); if (k) os_slot_set(id, k); }
+    return k;
+}
 
 uint64_t os_content_identity(void) { return K ? K->content : 0; }
 
