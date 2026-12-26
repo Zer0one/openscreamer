@@ -3,20 +3,13 @@
  *
  * What a call of os_flow_frame does is what main() used to do itself: a part, then the sound
  * closed and the program's state put back, then the part it named -- stopping where a picture
- * is ready.  A part begins on the host's own stack and says how it goes on:
+ * is ready.  A part runs on the host's own stack and says how it goes on:
  *
  *   by steps (os_flow_steps)   its step is called from here, once a picture, and returns
- *   as a loop (os_flow_loop)   its routine runs on a coroutine of its own and stops where it
- *                              presents a picture (os_flow_present): Screamer 2's own menu
  *   not at all                 it returns its answer at once
  *
- * os_go still leaves a part from anywhere inside it -- a longjmp to the turn below, or to the
- * loop's own entry when it is called on the coroutine -- and so does os_fail, after which no
- * part follows: a game never ends the program itself.
- *
- * A LOOP'S STACK is 8 MB, the size a program's first thread has on macOS and Linux.  Only what
- * is used is ever real memory.  OS_FLOWLOG=1 prints how much the loops used when the flow is
- * stopped.
+ * os_go still leaves a part from anywhere inside it -- a longjmp to the turn below -- and so
+ * does os_fail, after which no part follows: a game never ends the program itself.
  *
  * Variables of the program in this file are put back with all the others between the parts
  * (os_state_restore): g_flow and g_next_part are set again each turn.  The flow itself is kept
@@ -29,7 +22,6 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
-#include "engine/coroutine.h"
 #include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
@@ -37,8 +29,6 @@
 #include "common/raster.h"
 #include "common/sound.h"
 #include "launcher/launcher_engine.h"
-
-enum { FLOW_STACK = 8 << 20 };
 
 /* what a part was begun with: its arguments and the flow's marks; the engine's record beside
    them is a block of its own (os_flow.begun_inputs) */
@@ -61,23 +51,16 @@ struct os_flow {
     int       other;                    /* the engine whose part was asked for, not one of `games`; -1: none */
     int       failed;                   /* os_fail: no part follows */
     int       over;                     /* no part follows: the flow has ended */
-    /* how the part in hand goes on: by steps ... */
+    /* how the part in hand goes on: by steps */
     os_step  *step;
     void     *state;
-    /* ... or as a loop on its coroutine */
-    os_coroutine *loop;
-    os_part  *loop_part;
-    int       loop_argc;
-    char    **loop_argv;
-    int       loop_left;                /* it was left by os_go or os_fail, not by its end */
-    size_t    stack_used;               /* the most a loop has used */
     /* its state (flow.h) */
     const os_flow_states *states;
     begun     begun;                    /* the part in hand */
     unsigned char *begun_inputs;        /* a block of states->inputs, as the part in hand found them */
     size_t    inputs_size;
     int       loading;                  /* a state's part is being begun again */
-    jmp_buf   back, loop_back;          /* where os_go and os_fail jump to: the turn, the loop's entry */
+    jmp_buf   back;                     /* where os_go and os_fail jump to: the turn */
 };
 
 static os_flow *g_flow;                 /* the one that is running its parts now */
@@ -124,22 +107,6 @@ void os_return_to_launcher(void)
     os_next(1, NULL, NULL);
 }
 
-/*
- * A loop's picture is finished.  On its coroutine the loop stops here until the host has shown
- * it and asks for the next; the host's loop does the showing (host_show).  A loop that somebody
- * runs without a flow -- a check that links it by itself -- has it shown from where it stands.
- */
-void os_flow_present(void)
-{
-    os_flow *flow = g_flow;
-    if (flow && flow->loop && os_coroutine_inside(flow->loop)) {
-        flow->shown = 1;
-        os_coroutine_yield(flow->loop);
-        return;
-    }
-    host_show();
-}
-
 /* the part in hand goes on by steps */
 void os_flow_steps(os_step *step, void *state)
 {
@@ -156,36 +123,10 @@ void os_flow_steps(os_step *step, void *state)
 
 static void begun_take(os_flow *flow, int argc, char **argv);
 
-/* what runs on a loop's coroutine */
-static void loop_entry(void *with)
-{
-    os_flow *flow = with;
-    if (setjmp(flow->loop_back) == 0) flow->code = flow->loop_part(flow->loop_argc, flow->loop_argv);
-    else flow->loop_left = 1;
-}
-
-/* the part in hand goes on as a loop of its own */
-int os_flow_loop(os_part *loop, int argc, char **argv)
-{
-    os_flow *flow = g_flow;
-    if (!flow || !flow->inside) return loop(argc, argv);     /* nobody's flow: it runs where the part stands */
-    flow->loop_part = loop; flow->loop_argc = argc; flow->loop_argv = argv; flow->loop_left = 0;
-    flow->loop = os_coroutine_new(loop_entry, flow, FLOW_STACK);
-    if (!flow->loop) os_fail("openscreamer: no memory for a part of the game\n");
-    return 0;
-}
-
 /* the part in hand has ended: nothing of it stays */
 static void part_gone(os_flow *flow)
 {
-    if (flow->loop) {
-        if (getenv("OS_FLOWLOG")) {          /* (the measure reads the whole stack: only when asked for) */
-            const size_t used = os_coroutine_stack_used(flow->loop);
-            if (used > flow->stack_used) flow->stack_used = used;
-        }
-        os_coroutine_free(flow->loop);       /* (a loop left in the middle is not unwound: what it held goes with the state) */
-    }
-    flow->loop = NULL; flow->step = NULL; flow->state = NULL;
+    flow->step = NULL; flow->state = NULL;
 }
 
 /*
@@ -198,32 +139,25 @@ static void turn(os_flow *flow)
     g_flow = flow;
     flow->inside = 1;
     if (setjmp(flow->back) == 0) {
-        if (flow->loop) {
-            g_next_part = &flow->loop_back;
-            if (os_coroutine_resume(flow->loop)) { flow->inside = 0; return; }      /* (it stopped at a picture) */
-            g_next_part = &flow->back;
-            if (flow->loop_left) goto left;
-        } else if (flow->step) {
-            g_next_part = &flow->back;
+        g_next_part = &flow->back;
+        if (flow->step) {
             int code = 0;
             const os_step_next next = flow->step(flow->state, &code);
             if (next != OS_STEP_OVER) { flow->shown = next == OS_STEP_PICTURE; flow->inside = 0; return; }
             flow->code = code;
         } else {
-            g_next_part = &flow->back;
             int ac = flow->began ? os_argc() : flow->argc;
             char **av = flow->began ? os_argv() : flow->argv;
             flow->began = 1;
             os_next_done();
             begun_take(flow, ac, av);
             flow->code = flow->part(ac, av);
-            if (flow->loop || flow->step) { flow->inside = 0; return; }             /* it goes on, by steps or as a loop */
+            if (flow->step) { flow->inside = 0; return; }                           /* it goes on, by steps */
         }
         /* the part has come to its end */
         glide_close();
         if (!os_has_next()) flow->over = 1;
     }
-left:
     flow->inside = 0;
     part_gone(flow);
     if (flow->over) return;
@@ -345,7 +279,7 @@ size_t os_flow_save_size(os_flow *flow)
 
 int os_flow_save(os_flow *flow, void *block, size_t size)
 {
-    if (!flow->states || flow->loop || flow->over) return 0;
+    if (!flow->states || flow->over) return 0;
     if (!flow->step) {
         if (flow->began) return 0;          /* no part in hand that goes by steps */
         /* Nothing is begun yet (a frontend's rewind asks for its first state before the first
@@ -366,7 +300,7 @@ int os_flow_save(os_flow *flow, void *block, size_t size)
 
 int os_flow_load(os_flow *flow, const void *block, size_t size)
 {
-    if (!flow->states || flow->loop || flow->over) return 0;
+    if (!flow->states || flow->over) return 0;
     os_state_whose whose = whose_of(flow);
     int nothing = 0;                        /* the state is from before the first part */
     g_stated = flow;
@@ -461,16 +395,9 @@ void os_flow_frame(os_flow *flow, os_frame_out *out)
     out->next = !flow->over ? OS_FRAME_ON : flow->other >= 0 ? OS_FRAME_GAME : OS_FRAME_END;
 }
 
-size_t os_flow_stack_used(const os_flow *flow)
-{
-    const size_t now = flow->loop ? os_coroutine_stack_used(flow->loop) : 0;
-    return now > flow->stack_used ? now : flow->stack_used;
-}
-
 void os_flow_stop(os_flow *flow)
 {
     if (!flow) return;
-    if (getenv("OS_FLOWLOG")) { printf("flow: %zu bytes of stack used\n", os_flow_stack_used(flow)); fflush(stdout); }
     const int other = flow->other;
     part_gone(flow);                         /* (a part left in the middle is not unwound: what it held goes below) */
     os_keep_free(flow->begun_inputs);

@@ -175,8 +175,8 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `host/log.c`, `.h` | New in stage A3: `OS_HOSTLOG`, a line for every picture shown and every quarter of a second of sound. |
 | `engine/options.c`, `.h` | New in stage A3: the options of a run, a table in place of the environment. |
 | `engine/engine.h` | New in stage A4: the contract between a host and a game, types only. |
-| `engine/coroutine.c`, `.h` | New in stage A4: a routine that stops in the middle and goes on later, by the system's own calls. |
-| `engine/flow.c`, `.h` | New in stage A4: the bridge. The games' parts one after another on a coroutine, a stop at each picture; `os_go`. What `main()` did until then. |
+| `engine/coroutine.c`, `.h` | New in stage A4: a routine that stops in the middle and goes on later, by the system's own calls. Removed in stage A6, when its last user (Screamer 2's own menu) went by steps. |
+| `engine/flow.c`, `.h` | New in stage A4: the bridge. The games' parts one after another, a stop at each picture; `os_go`. What `main()` did until then. On a coroutine at first, by steps alone since stage A6. |
 | `engine/state.c`, `.h` | New in stage A6: the form of a game's state, for the three games. A module lists its variables in `<module>_state_list`; a block has a head and one named piece a module, and is looked at whole before it is read. |
 | `host/sdl/keys.c`, `.h` | New in stage A3: SDL's keys and events turned into those of `engine/keys.h`, the only ones the games know. |
 | `host/settings.c`, `.h` | openscreamer.cfg and the picture's size. Reading and writing the settings, low or high resolution with the fall-back after a crash, the volumes. |

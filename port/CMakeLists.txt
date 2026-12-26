@@ -115,7 +115,6 @@ set(OS_SOURCES
   src/common/nuked/opl3.c
   src/host/port.c
   src/engine/options.c
-  src/engine/coroutine.c
   src/engine/flow.c
   src/engine/state.c
   src/host/control_choice.c
@@ -321,13 +320,10 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_mesh_reach_test tests/mesh_reach.c src/common/mesh.c)
   target_include_directories(os_mesh_reach_test PRIVATE src)
   add_test(NAME mesh_reach COMMAND os_mesh_reach_test)
-  add_executable(os_coroutine_test tests/coroutine.c src/engine/coroutine.c)
-  target_include_directories(os_coroutine_test PRIVATE src)
-  add_test(NAME coroutine COMMAND os_coroutine_test)
   add_executable(os_state_test tests/state.c src/engine/state.c)
   target_include_directories(os_state_test PRIVATE src)
   add_test(NAME state COMMAND os_state_test)
-  add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/coroutine.c src/engine/state.c)
+  add_executable(os_flow_test tests/flow.c src/engine/flow.c src/engine/state.c)
   target_include_directories(os_flow_test PRIVATE src)
   add_test(NAME flow COMMAND os_flow_test)
   add_executable(os_player_input_test tests/player_input.c)

@@ -66,8 +66,8 @@
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
 
-/* a part: what every part begins with, then Screamer's own.  Both go by steps from here: no
-   coroutine is made (engine/flow.h) */
+/* a part: what every part begins with, then Screamer's own.  Both go by steps from here
+   (engine/flow.h) */
 static int part(int argc, char **argv)
 {
     part_begin(argc, argv);

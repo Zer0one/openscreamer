@@ -163,7 +163,7 @@ port/src/host/session.h   the hosts' one loop: which engine has the game in hand
 port/src/host/sdl/main.c  main(): the program with a window: the start, and the session's pictures one after another
                      (`<game>_engine.c`; a race made ready in `<game>_race_setup.c`, its flow in `<game>_race.c`;
                      what a menu tells a race: `<game>_race_order.c`, docs/ENGINE_ARCHITECTURE.md 3.3)
-port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, by steps (the three games, the launcher); one loop on a coroutine, Screamer 2's own menu (os_flow_loop, coroutine.c)
+port/src/engine/engine.h  the contract between a host and a game; flow.c: the games' parts behind it, by steps (the three games, the launcher; Screamer 2's own menu too: `S2M_SHOW` / `S2M_CALL` in s2_menu.h; no coroutine since stage A6)
 port/src/common/     raster.c picture.c materials.c view.c draw.c track.c text.c ...: what the three games draw with
                      (what came from main.c and where it is: the second table of `docs/FILE_NAMES.md`)
 port/src/common/mesh.c unr.c scene.c   objects, MAPn.UNR, MAPn.MMP
@@ -221,7 +221,7 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 `OS_PITCH`, `OS_OVERHEAD`, `OS_INSPECT`, `OS_ANIMCLOCK`, `OS_SNDWAV=<file>`, `OS_SNDLOG`,
 `OS_MUSIC=n`, `OS_MUSICVOL`, `OS_SFXVOL`, `OS_SFXLP`, `OS_MUSICLOG`, `OS_PADTEST`,
 `OS_REPLAYCHECK`, `OS_CYCLETEST`, `OS_LOAD_SHOT`, `OS_FRAMELOG=1` (frames a second and the port's work on one),
-`OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`, `OS_RESTART=<pictures>,<times>` (the game stopped and started again), `OS_FLOWLOG=1` (stack used by the parts); off-switches `OS_NOCARS NOOPP NOHUD
+`OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`, `OS_RESTART=<pictures>,<times>` (the game stopped and started again); off-switches `OS_NOCARS NOOPP NOHUD
 NOTIMER NOPROPS NOANIMS NOSOUND NOMUSIC NOSPEECH NOREPLAY NOCRASH NOLEAN NOSNAP NOTIE
 NORUMBLE`; dumps `OS_WALLCHECK HOLES TRACKMASK WHATAT HITDUMP GROUNDDUMP OPPDUMP PROPDUMP
 MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.

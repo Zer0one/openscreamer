@@ -4,7 +4,7 @@
  *
  * THE ENTRIES.  Start, frame and stop are the flow's (engine/flow.h): the game's parts one
  * after another, each on by a picture a call.  The menu (sr_menu) and the race (sr_viewer) both
- * go by steps, so Rally makes no coroutine.  A part that asks for another game's part -- the
+ * go by steps.  A part that asks for another game's part -- the
  * way back to the chooser -- ends the flow, and `frame` tells the host which game.
  *
  *   start   nothing runs yet; the first frame begins the first part

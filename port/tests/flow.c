@@ -57,25 +57,35 @@ static void deep(int n)
     room[0] = 1; g_after++;
 }
 
-static int loop(int argc, char **argv)
+/* Three parts, each a picture or two and then its way out: the first leaves by os_go from inside
+   its step, the second names the third and ends with an answer, the third is another game's
+   part, or the end of it all */
+static int g_part, g_pictures;
+static os_step_next part_step(void *state, int *code)
 {
-    (void)argv;
-    os_flow_present();
-    if (argc == 1) { os_go(2, NULL, NULL); g_after++; }                         /* the first: on to the second, from inside */
-    if (argc == 2) { os_flow_present(); os_next(3, NULL, NULL); return 5; }        /* the second names the third and ends */
-    if (g_game == OS_GAME_RALLY) { os_return_to_launcher(); return 0; }         /* the third: another game's part ... */
+    (void)state;
+    if (g_pictures++ == 0) return OS_STEP_PICTURE;
+    if (g_part == 1) { os_go(2, NULL, NULL); g_after++; }                       /* the first: on to the second, from inside */
+    if (g_part == 2) {                                                          /* the second names the third and ends */
+        if (g_pictures == 2) return OS_STEP_PICTURE;
+        os_next(3, NULL, NULL); *code = 5; return OS_STEP_OVER;
+    }
+    if (g_game == OS_GAME_RALLY) { os_return_to_launcher(); return OS_STEP_OVER; }      /* the third: another game's part ... */
     os_next(1, NULL, NULL);                                                     /* (one that was named does not follow a failure) */
     deep(20);                                                                   /* ... or the end of it */
-    return 0;
+    return OS_STEP_OVER;
 }
 
 static int part(int argc, char **argv)
 {
-    return os_flow_loop(loop, argc, argv);
+    (void)argv;
+    g_part = argc; g_pictures = 0;
+    os_flow_steps(part_step, NULL);
+    return 0;
 }
 
-/* A part that goes by steps: three pictures and a turn without one, then the second part, which
-   is the loop's (argc 2); from its third picture it leaves by os_go, from inside a step. */
+/* A part with a turn that has no picture: three pictures and that turn, then the second part
+   above (argc 2); from its third picture it leaves by os_go, from inside a step. */
 static int g_steps;
 static os_step_next step(void *state, int *code)
 {
@@ -89,7 +99,7 @@ static os_step_next step(void *state, int *code)
 static int stepped(int argc, char **argv)
 {
     static int count;
-    if (argc != 1) return os_flow_loop(loop, argc, argv);
+    if (argc != 1) return part(argc, argv);
     count = 0;
     os_flow_steps(step, &count);
     return 0;
@@ -141,7 +151,7 @@ int main(void)
         os_flow_frame(flow, &out);
         assert(out.picture && out.next == OS_FRAME_ON);
         out = run(flow, &pictures);
-        /* two more of the steps (the turn without a picture is not seen from outside), then the loop's parts to their end */
+        /* two more of the steps (the turn without a picture is not seen from outside), then the other parts to their end */
         assert(pictures == 2 + 3 && out.next == OS_FRAME_END && out.code == 1 && g_told == 1 && !g_after);
         os_flow_stop(flow);
     }
