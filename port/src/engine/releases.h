@@ -16,10 +16,10 @@
  * game goes by its rules.  Nothing is guessed in silence.
  *
  * WHAT A RELEASE DECIDES: where the game keeps its files (a folder a release, named by `id`:
- * best times, leagues, ghosts and replays only hold on the files they were made with), which of
- * the original programs' ways the engine follows where two programs differ (`program`), and
- * which release Game Version's "Auto" takes (`language`).  A saved state already belongs to the
- * files it was made with (engine/state.h).
+ * best times, leagues, ghosts and replays only hold on the files they were made with) and which of
+ * the original programs' ways the engine follows where two programs differ (`program`).  A
+ * saved state already belongs to the files it was made with (engine/state.h).  THE TABLE'S ORDER
+ * is the order versions are listed in, and the first one there is the default: English first.
  *
  * A DISC UNDER A RELEASE (os_pressing).  Two discs with the same game files may still differ in
  * what the player gets: the music, which is no file but the disc's audio tracks.  Read from an
@@ -102,6 +102,9 @@ const os_pressing *os_pressing_version(const os_release *release, const char *ve
 /* A version's name as the player chooses it: its discs' names, " / " between them where it has
    more than one ("Europe / Europe (Rerelease)").  Into `out`; 0: the release has no such version. */
 int os_version_name(const os_release *release, const char *version, char *out, size_t size);
+
+/* where a version stands in its game's order, from 0; one the table has not comes after all of them */
+int os_version_rank(int game, const char *version);
 
 /* a release's discs one after another: the first with `after` NULL; NULL when there are no more */
 const os_pressing *os_pressing_next(const os_release *release, const os_pressing *after);

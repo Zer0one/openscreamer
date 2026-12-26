@@ -40,10 +40,9 @@
  * OR AN ARCHIVE ITSELF, a zip: by the game's name ("Screamer 2.zip") it is the game of its
  * folder, found as above; by any other name it is its own versions and no more.
  *
- * ONE VERSION IS PLAYED: the one the game's Version option names if it was found; with Auto, or
- * a version that was not found (which is said), the version in the frontend's language, else the
- * first -- they stand in the order they were found in, an archive's in the table's order
- * (engine/releases.c).  The log says which and why.  The program is told with -data and -version.
+ * ONE VERSION IS PLAYED: the one the game's Version option names if it was found, else the first
+ * of the list, which stands in the table's order (engine/releases.c): English, then the other
+ * languages.  The log says which and why.  The program is told with -data and -version.
  *
  * NOTHING LOADED: the game is looked for in the frontend's System directory's openscreamer
  * folder, by the three names above.  With one game there it is started; with more than one the
@@ -200,47 +199,14 @@ static int unusable(const os_found *found, const char *dir)
     return 0;
 }
 
-/* the frontend's language as the table of releases writes one ("it"); "": none the table could have */
-static const char *front_language(core *c)
-{
-    unsigned language = RETRO_LANGUAGE_ENGLISH;
-    if (!c->env(RETRO_ENVIRONMENT_GET_LANGUAGE, &language)) return "";
-    switch (language) {
-    case RETRO_LANGUAGE_ENGLISH: case RETRO_LANGUAGE_BRITISH_ENGLISH: return "en";
-    case RETRO_LANGUAGE_ITALIAN:    return "it";
-    case RETRO_LANGUAGE_POLISH:     return "pl";
-    case RETRO_LANGUAGE_FRENCH:     return "fr";
-    case RETRO_LANGUAGE_GERMAN:     return "de";
-    case RETRO_LANGUAGE_SPANISH:    return "es";
-    case RETRO_LANGUAGE_PORTUGUESE_BRAZIL: case RETRO_LANGUAGE_PORTUGUESE_PORTUGAL: return "pt";
-    case RETRO_LANGUAGE_JAPANESE:   return "ja";
-    default: return "";
-    }
-}
-
-/* the release the version `id` is of; NULL: none the table has */
-static const os_release *release_of(int game, const char *id)
-{
-    for (const os_release *r = os_release_next(game, NULL); r; r = os_release_next(game, r)) if (os_pressing_version(r, id)) return r;
-    return NULL;
-}
-
-/* a version by its name, for a notice */
-static void version_called(int game, const char *id, char *name, size_t size)
-{
-    const os_release *of = release_of(game, id);
-    if (!of || !os_version_name(of, id, name, size)) snprintf(name, size, "%s", id);
-}
-
 /* a version found, as the option's value: the version it is known by; files of no known version are "unknown" */
 static const char *value_of(const os_version_found *v) { return v->id[0] ? v->id : "unknown"; }
 
-/* WHICH OF THE VERSIONS FOUND IS PLAYED: said in the log, and on the screen when the option
-   names one that was not found.  The game's Version option then lists what was found (options.c). */
+/* WHICH OF THE VERSIONS FOUND IS PLAYED: the option's, else the first; said in the log.  The
+   game's Version option then lists what was found (options.c), and has the same default. */
 static const os_version_found *version_choose(core *c, int game, os_version_found *list, int n)
 {
-    const char *language = front_language(c), *how = NULL, *want = core_options_version(c, game);
-    const char *ids[VERSIONS], *names[VERSIONS];
+    const char *want = core_options_version(c, game), *ids[VERSIONS], *names[VERSIONS];
     char has[900] = "", asked[48] = "";
     int take = -1;
     if (want) { snprintf(asked, sizeof asked, "%s", want); want = asked; }     /* (the frontend's text does not outlive the options' declaring) */
@@ -248,21 +214,11 @@ static const os_version_found *version_choose(core *c, int game, os_version_foun
         os_version_known(game, &list[i]);
         ids[i] = value_of(&list[i]); names[i] = list[i].name;
         if (at < (int)sizeof has - 130) at += snprintf(has + at, sizeof has - (size_t)at, "%s%s", i ? ", " : "", list[i].name);
-        if (want && take < 0 && !strcmp(ids[i], want)) { take = i; how = "the Version option's"; }
+        if (want && take < 0 && !strcmp(ids[i], want)) take = i;
     }
-    const int missing = want && take < 0;
-    for (int i = 0; i < n && take < 0 && language[0]; i++) {
-        const os_release *r = release_of(game, list[i].id);
-        if (r && !strcmp(r->language, language)) { take = i; how = "Auto: the one in the frontend's language"; }
-    }
-    if (take < 0) { take = 0; how = n == 1 ? "the one that was found" : "Auto: none in the frontend's language, the first"; }
-    if (missing) {
-        char name[160];
-        version_called(game, want, name, sizeof name);
-        core_notice(RETRO_LOG_WARN, "%s: the version chosen, %s, was not found here (found: %s). %s%s.", os_content_name(game), name, has,
-                    n > 1 ? "Auto: " : "Playing ", list[take].name);
-    }
-    core_options_versions(c->env, game, ids, names, n, want, 0);
+    const char *how = n == 1 ? "the one that was found" : take < 0 ? "the first of those found" : "the Version option's";
+    if (take < 0) take = 0;
+    core_options_versions(c->env, game, ids, names, n, want);
     c->declared = 1;
     core_log(RETRO_LOG_INFO, "%s: version %s (%s) from \"%s\", %s; found: %s\n", os_content_name(game), ids[take], list[take].name, list[take].path, how, has);
     return &list[take];
@@ -343,8 +299,7 @@ int core_content(core *c, const char *path)
         core_notice(RETRO_LOG_ERROR, "The frontend names no Save directory: %s has nowhere to keep its files.", os_content_name(found.game));
         return 0;
     }
-    if (!c->declared) core_options_versions(c->env, found.game, NULL, NULL, 0, NULL, 0);
-    c->folder = !image;
+    if (!c->declared) core_options_versions(c->env, found.game, NULL, NULL, 0, NULL);
     c->game = found.game;
     c->number[0] = (char)('0' + found.game);
     c->has.high = found.high;
@@ -362,11 +317,7 @@ int core_content(core *c, const char *path)
 
 /* THE PROGRAM STARTED from the one folder of the game's files that was found, or from a disc
    image: it has read every file and knows which version it is, and the game's Version option
-   says so (options.c).
-   - A folder of files is one version: a choice kept for another is said in a notice, as
-     wherever the version chosen was not found, and stays kept.
-   - A disc image is what was loaded and nothing is chosen for it: the option shows its version
-     and no more, as the name of whatever choice is kept -- which so stays what it was. */
+   shows that version and no more (options.c). */
 void core_content_started(core *c)
 {
     int known = 0;
@@ -377,14 +328,8 @@ void core_content_started(core *c)
     if (c->declared) return;                                /* (said when the version was chosen) */
     if (kept) { snprintf(asked, sizeof asked, "%s", kept); kept = asked; }     /* (the frontend's text does not outlive the options' declaring) */
     if (release && known) snprintf(name, sizeof name, "%s", disc ? disc->name : release->name);
-    const int own = kept && release && known && os_pressing_version(release, kept) && (!disc || !strcmp(disc->version, kept));
-    const char *id = own ? kept : "", *called = name;
-    if (c->folder && kept && !own) {
-        char chosen[160];
-        version_called(c->game, kept, chosen, sizeof chosen);
-        core_notice(RETRO_LOG_WARN, "%s: the version chosen, %s, was not found here (found: %s). Playing %s.", os_content_name(c->game), chosen, name, name);
-    }
-    core_options_versions(c->env, c->game, &id, &called, 1, kept, !c->folder);
+    const char *id = !release || !known ? "unknown" : disc ? disc->version : release->id, *called = name;
+    core_options_versions(c->env, c->game, &id, &called, 1, kept);
     c->declared = 1;
 }
 

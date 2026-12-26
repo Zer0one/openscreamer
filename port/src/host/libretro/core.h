@@ -64,7 +64,6 @@ typedef struct {
     /* the game and its forms (content.c), the options (options.c) */
     int                game;            /* OS_GAME_ */
     char               version[48];     /* read from an archive (host/source.h): the version of it that is played; "" otherwise */
-    int  folder;                /* the content is a folder of the game's files (no archive, no disc image) */
     int  declared;        /* the Version option says what was found (else: when the program has started) */
     struct { int high, colors65, high65; } has;   /* what the game's files have: 640 x 400, 65K colours, both */
     core_choice        chosen;          /* as the frontend has them now */
@@ -115,11 +114,11 @@ void  core_content_refused(core *c);                 /* the program's start foun
 /* options.c */
 void  core_options_declare(retro_environment_t env);  /* the frontend is told the Core Options */
 void  core_options_read(core *c);                     /* c->chosen, from the frontend */
-/* Version, of `game`: the version chosen, as the table of releases names it ("s2-italy"); NULL: Auto */
+/* Version, of `game`: the version chosen, as the table of releases names it ("s2-italy"); NULL: the frontend has none */
 const char *core_options_version(core *c, int game);
 /* the game's Version option declared for what was found: `found` versions by `ids` and `names`; `kept`: the choice
-   the frontend has (NULL: Auto); `image`: a disc image, which shows its version and no more.  found 0: nothing yet */
-void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept, int image);
+   the frontend has, which stays where one version was found.  found 0: nothing yet */
+void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept);
 void core_content_started(core *c);         /* the program started: the version of a folder of files or of a disc image, to the options */
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */

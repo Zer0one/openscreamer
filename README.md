@@ -84,7 +84,7 @@ anything else is passed over. For each game found it writes `Screamer.zip`, `Scr
   what it has; nothing is written over a file that is no archive unless `--force` says so;
   `--dry-run` only says what would be done. The folder of images is never written to.
 
-`-data "Screamer 2.zip"` plays from the archive: its first version, or the one `-version` names
+`-data "Screamer 2.zip"` plays from the archive: its first version (the English one, below), or the one `-version` names
 (`-version s2-italy`; the start prints the names it has). The launcher finds an archive that
 lies where it looks for the game's folder, and the [Libretro core](#libretro-core) loads one as
 content. An archive is an ordinary zip with a list in it (`openscreamer.txt`), the files and the
@@ -105,13 +105,13 @@ The program knows a copy by its files and says which release it is at every star
 |---|---|---|
 | Screamer | Europe | Screamer (Europe); Screamer (Europe) (Rerelease); Screamer (Europe) (Sold Out Extreme) |
 | | Europe (Rev 1) | Screamer (Europe) (Rev 1); Screamer (Europe) (Rev 1) (Alt); Screamer (Europe) (Sold Out Software) |
-| | Italy | Screamer (Italy) |
 | | USA | Screamer (USA); Screamer (USA) (Alt); Screamer (USA) (Alt 2) |
+| | Italy | Screamer (Italy) |
 | Screamer 2 | Europe | Screamer 2 (Europe) |
-| | Italy | Screamer 2 (Italy) |
 | | Europe (Rerelease) | Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software) |
-| | Poland | Screamer 2 (Poland) |
 | | USA | Screamer 2 (USA); Screamer 2 (Brazil) (Covermount) |
+| | Italy | Screamer 2 (Italy) |
+| | Poland | Screamer 2 (Poland) |
 | Screamer Rally | Europe | Screamer Rally (Europe); Screamer Rally (Europe) (Sold Out Software); Screamer Rally (Europe) (Sold Out Software) (Rev 1); Screamer Rally (Europe, Australia) (Sold Out Software) (Rev 1) |
 | | Italy | Screamer Rally (Italy) (Covermount) |
 
@@ -167,8 +167,10 @@ and **CONTROLS**. A game's versions are looked for in one fixed order: its folde
 then, where that folder is looked for, a folder by the game's name (`Screamer 2`), then the
 archive by it (`Screamer 2.zip`). Each may be a folder of the game's files or an archive, and
 their versions make one list; a version that is in two places counts once, the first's, and the
-start says so. The [Libretro core](#libretro-core) finds them by the same code, in the same
-order. **OPTIONS** has a line for each of the three games (`SCR 1`, `SCR 2`, `RALLY`) that says
+start says so. The list stands in one order wherever the versions were found: the English ones
+first, *Europe* at their head, then *Italy* and *Poland*; files of no known release come last.
+**The first of the list is the one played until another is chosen**, so English where it is
+there. The [Libretro core](#libretro-core) has the same list and the same default. **OPTIONS** has a line for each of the three games (`SCR 1`, `SCR 2`, `RALLY`) that says
 which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
 of no known release); Enter or Right takes the next, Left the one before, and the whole name
 is written under the title while the line is lit. With one version the line says that one; a
@@ -255,8 +257,8 @@ into its cores and info folders yourself.
   same order. The `.openscreamer` file leads to a place, the folder it is in: that folder may
   be the game -- its files, or an archive unpacked -- and may hold the game as `screamer2`,
   `Screamer 2` or `Screamer 2.zip`; where the folder is itself `screamer2` or `Screamer 2`,
-  what lies beside it by those names counts too. All of it is one list, folders before the
-  archive, a version that is in two places once. With more games than one in the place the
+  what lies beside it by those names counts too. All of it is one list, English
+  first, a version that is in two places once. With more games than one in the place the
   file's name picks the game (`Screamer 2.openscreamer`); the core does not guess, and says so.
   An archive loaded itself by the game's name (`Screamer 2.zip`) is the game of its folder in
   the same way; by another name it is its own versions alone. A disc image is one version and
@@ -269,13 +271,12 @@ into its cores and info folders yourself.
 - **Core Options.** In four groups; an option that is not of every game begins with the names of
   its games, and none is ever hidden.
   - *System*: *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
-    Version (Restart)*, which version is played. The loaded game's lists Auto and the versions
-    found where the content is -- in folders of the game's files and archives, one list; Auto is
-    the version in the frontend's language if it is there, otherwise the first. Where one version
-    was found it says that one. A choice kept from elsewhere that is not among them is said in a
-    notice, the game starts as with Auto, and the choice stays kept (listed as "not found here").
-    A disc image is not chosen in: the option shows the version that was loaded and nothing else,
-    and a choice kept for an archive is as it was when the archive is loaded again. The options of
+    Version (Restart)*, which version is played. The loaded game's lists the versions found
+    where the content is -- in folders of the game's files and archives, one list -- in the
+    launcher's order: the English ones first, and the first is the default. A choice kept from
+    elsewhere that is not among them gives way to the default. Where one version was found the
+    option shows that one and nothing else, and so it does for a disc image; a choice kept for an
+    archive is as it was when the archive is loaded again. The options of
     the two games that are not loaded list every known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Screamer/Screamer 2:

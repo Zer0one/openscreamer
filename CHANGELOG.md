@@ -46,6 +46,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - A zip or a folder is the same thing: an archive unpacked into a folder is read by the same
   code and plays the same, and a folder of an installed game's files counts as an archive of
   one version -- in the program, the launcher and the core.
+- A game's versions are listed in one order everywhere, the English ones first (*Europe* at their
+  head), then *Italy* and *Poland*, and the first that was found is the one played until another
+  is chosen: in the program, the launcher and the core, whatever the frontend's language is.
 - The launcher has **OPEN DISC IMAGE** after the games: it asks for a `.cue` or `.chd` file in
   the system's window (macOS) and starts that disc's game. Its **OPTIONS** page has a line for
   each of the three games that says which version is started, by its name, and chooses among
@@ -55,10 +58,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   lit line and an arrowhead says where there is more; a version's whole name is under the title.
 - The Libretro core loads an archive and finds a game's versions as the launcher does, by the
   same code and in the same order: where the `.openscreamer` file is, folders of the game's
-  files and archives make one list. It has a *Version (Restart)* option for each game: Auto
-  and the versions found (Auto: the version in the frontend's language, else the first), the
-  one version where one was found, and for a disc image only the version that was loaded, which
-  leaves a choice kept for an archive as it was.
+  files and archives make one list. It has a *Version (Restart)* option for each game: the
+  versions found, the first of them the default, and where one was found or a disc image was
+  loaded that one alone, which leaves a choice kept for an archive as it was.
 - The Core Options are in four groups (System, Video, Audio, Input), each said in one line. The
   names of those that are not of every game begin with their games', and none is hidden any more:
   the Version options of the games that are not loaded are listed too.

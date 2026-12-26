@@ -63,54 +63,51 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_screamer",
       "System > Screamer: Version (Restart)",
       "Screamer: Version (Restart)",
-      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
       "system",
       {
-         { "auto", "Auto" },
          { "s1-europe", "Europe / Europe (Rerelease) / Europe (Sold Out Extreme)" },
          { "s1-europe-rev1", "Europe (Rev 1)" },
          { "s1-europe-soldout", "Europe (Sold Out Software)" },
-         { "s1-italy", "Italy" },
          { "s1-usa", "USA" },
+         { "s1-italy", "Italy" },
          { NULL, NULL },
       },
-      "auto"
+      "s1-europe"
    },
    {
       "openscreamer_version_screamer2",
       "System > Screamer 2: Version (Restart)",
       "Screamer 2: Version (Restart)",
-      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
       "system",
       {
-         { "auto", "Auto" },
          { "s2-europe", "Europe" },
-         { "s2-italy", "Italy" },
          { "s2-europe-rerelease", "Europe (Rerelease)" },
          { "s2-europe-soldout", "Europe (Sold Out Software)" },
-         { "s2-poland", "Poland" },
          { "s2-usa", "USA" },
          { "s2-brazil", "Brazil (Covermount)" },
+         { "s2-italy", "Italy" },
+         { "s2-poland", "Poland" },
          { NULL, NULL },
       },
-      "auto"
+      "s2-europe"
    },
    {
       "openscreamer_version_rally",
       "System > Screamer Rally: Version (Restart)",
       "Screamer Rally: Version (Restart)",
-      "Version of the game to play: Auto or one of those found, in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
       NULL,
       "system",
       {
-         { "auto", "Auto" },
          { "sr-europe", "Europe / Europe (Sold Out Software) / Europe (Sold Out Software) (Rev 1)" },
          { "sr-italy", "Italy" },
          { NULL, NULL },
       },
-      "auto"
+      "sr-europe"
    },
    {
       "openscreamer_resolution",

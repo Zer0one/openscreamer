@@ -42,17 +42,15 @@ static const char *const version_key[] = { "", "openscreamer_version_screamer", 
  * it is.  With a game loaded its option is declared again -- the same options, other values, as
  * the frontend allows; the other two games' stay as the table has them.  None is ever hidden.
  *
- *   more versions than one were found   Auto and the versions, by their names
- *   one was found                       that one
- *   a disc image                        the version loaded, and nothing else
+ *   more versions than one were found   those, by their names; the first is the default
+ *   one was found, or a disc image      that one, and nothing else
  *
  * The versions found are content.c's list: of an archive, zipped or unpacked, of a folder of the
- * game's files, which is one version, or of the two together.  The one version is the value the
- * frontend keeps, under its name: "auto" in most cases, so that showing it changes nothing kept.
- * A kept choice that is not among those found stays in the list, marked so: the frontend would
- * otherwise put the default in its place and write that, and the choice made where the game has
- * more versions would be lost.  A disc image is not a place a version is chosen in: its one
- * value is whatever is kept, called by the image's version, and so the choice stays.
+ * game's files, which is one version, or of the two together, English first (the table's order).
+ * A value the frontend keeps that is not among several found is replaced by the default, as
+ * frontends do with a value an option has not.  Where there is one version nothing is chosen:
+ * its one value is whatever is kept, called by that version's name, and so a choice made where
+ * the game has more versions stays what it was.
  */
 enum { VERSION_SLOTS = RETRO_NUM_CORE_OPTION_VALUES_MAX };
 static struct retro_core_option_value version_table[4][VERSION_SLOTS];      /* as the table of options has them */
@@ -66,7 +64,7 @@ static struct retro_core_option_v2_definition *version_def(int game)
     return def->key ? def : NULL;
 }
 
-void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept, int image)
+void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept)
 {
     int changed = 0;
     for (int g = OS_GAME_SCREAMER; g <= OS_GAME_RALLY; g++) {
@@ -76,22 +74,11 @@ void core_options_versions(retro_environment_t env, int game, const char *const 
         if (!version_table_kept) memcpy(version_table[g], def->values, sizeof version_table[g]);
         memcpy(now, version_table[g], sizeof now);
         if (found > 0 && g == game) {
-            int n = found > 1, there = !kept || image;          /* (more than one: Auto first, as the table has it) */
-            for (int i = 0; i < found && n < VERSION_SLOTS - 2; i++, n++) {
-                const int it = kept && !strcmp(kept, ids[i]);
-                snprintf(version_text[n][0], sizeof version_text[n][0], "%s", image ? (kept ? kept : "auto") : found > 1 || it ? ids[i] : "auto");
-                snprintf(version_text[n][1], sizeof version_text[n][1], "%s", names[i]);
-                there |= it;
+            int n = 0;
+            for (; n < found && n < VERSION_SLOTS - 1; n++) {
+                snprintf(version_text[n][0], sizeof version_text[n][0], "%s", found == 1 && kept ? kept : ids[n]);
+                snprintf(version_text[n][1], sizeof version_text[n][1], "%s", names[n]);
                 now[n].value = version_text[n][0]; now[n].label = version_text[n][1];
-            }
-            if (!there) {
-                const char *name = kept;
-                for (int i = 1; i < VERSION_SLOTS && version_table[g][i].value; i++)
-                    if (!strcmp(version_table[g][i].value, kept)) name = version_table[g][i].label;
-                snprintf(version_text[n][0], sizeof version_text[n][0], "%s", kept);
-                snprintf(version_text[n][1], sizeof version_text[n][1], "%s (not found here)", name);
-                now[n].value = version_text[n][0]; now[n].label = version_text[n][1];
-                n++;
             }
             now[n].value = now[n].label = NULL;
         }
@@ -101,7 +88,7 @@ void core_options_versions(retro_environment_t env, int game, const char *const 
             if (!a && !b) break;
         }
         memcpy(def->values, now, sizeof now);
-        def->default_value = now[0].value;          /* ("auto", or the one version when that is what is kept) */
+        def->default_value = now[0].value;          /* (English, where it was found: the table's order) */
     }
     if (changed || !version_table_kept) {
         bool categories = false;
@@ -112,7 +99,7 @@ void core_options_versions(retro_environment_t env, int game, const char *const 
 
 void core_options_declare(retro_environment_t env)
 {
-    core_options_versions(env, 0, NULL, NULL, 0, NULL, 0);
+    core_options_versions(env, 0, NULL, NULL, 0, NULL);
 }
 
 static int is(core *c, const char *key, const char *value)
@@ -138,7 +125,7 @@ const char *core_options_version(core *c, int game)
 {
     if (game < OS_GAME_SCREAMER || game > OS_GAME_RALLY) return NULL;
     struct retro_variable var = { version_key[game], NULL };
-    return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && strcmp(var.value, "auto") ? var.value : NULL;
+    return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value ? var.value : NULL;
 }
 
 int core_options_changed(core *c)

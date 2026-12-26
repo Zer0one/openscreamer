@@ -64,18 +64,18 @@ int main(void)
             assert(near && same == count - 1 && of == count && !os_release_of(game, r->content ^ 1));
         }
     }
-    /* the core's Version option of each game: Auto, then every version of the table, once, as the table has them */
+    /* the core's Version option of each game: every version of the table, once, as the table has them; the first is the default */
     static const char *const option[] = { "", "openscreamer_version_screamer", "openscreamer_version_screamer2", "openscreamer_version_rally" };
     int choices = 0;
     for (int game = OS_GAME_SCREAMER; game <= OS_GAME_RALLY; game++) {
         const struct retro_core_option_v2_definition *def = option_defs_us;
         while (def->key && strcmp(def->key, option[game])) def++;
-        assert(def->key && !strcmp(def->default_value, "auto") && !strcmp(def->values[0].value, "auto"));
-        int at = 1;
+        assert(def->key && !strcmp(def->default_value, def->values[0].value));
+        int at = 0;
         for (const os_release *r = os_release_next(game, NULL); r; r = os_release_next(game, r))
             for (const os_pressing *p = os_pressing_next(r, NULL); p; p = os_pressing_next(r, p)) {
                 int before = 0;
-                for (int k = 1; k < at; k++) before |= !strcmp(def->values[k].value, p->version);
+                for (int k = 0; k < at; k++) before |= !strcmp(def->values[k].value, p->version);
                 if (before) continue;                           /* (two discs, one version) */
                 char name[200];
                 os_version_name(r, p->version, name, sizeof name);
@@ -85,6 +85,12 @@ int main(void)
                 at++; choices++;
             }
         assert(!def->values[at].value);
+        /* the order: English first, Europe at its head, then the other languages; and where a version stands in it */
+        assert(!strcmp(os_release_next(game, NULL)->language, "en") && !strcmp(os_pressing_next(os_release_next(game, NULL), NULL)->name, "Europe"));
+        for (const os_release *r = os_release_next(game, NULL), *o; r && (o = os_release_next(game, r)) != NULL; r = o)
+            assert(!strcmp(r->language, "en") || strcmp(o->language, "en"));
+        for (int k = 1; k < at; k++) assert(os_version_rank(game, def->values[k - 1].value) < os_version_rank(game, def->values[k].value));
+        assert(!os_version_rank(game, def->values[0].value) && os_version_rank(game, "") > os_version_rank(game, def->values[at - 1].value));
     }
     assert(!os_release_telling(0) && !os_release_next(0, NULL) && !os_release_of(4, 1));
     assert(!os_pressing_next(NULL, NULL));

@@ -138,8 +138,8 @@ typedef struct os_version_found {
 enum { OS_GAME_PLACES = 3 };
 void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800]);
 int  os_same_place(const char *a, const char *b);      /* two names of one file or folder */
-/* The versions of `game` in the place `path`, added to the `*n` of `list` (room for `room`); 0: it is no place of
-   that game. */
+/* The versions of `game` in the place `path`, added to the `*n` of `list` (room for `room`), which stands in the
+   table's order after it (os_version_rank): its first is the default.  0: it is no place of that game. */
 int  os_versions_from(int game, const char *path, os_version_found *list, int *n, int room);
 /* a folder of files read through, to know its name and id (done by os_versions_from when it has to be) */
 void os_version_known(int game, os_version_found *found);

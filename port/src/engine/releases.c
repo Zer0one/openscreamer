@@ -15,7 +15,9 @@ static const char *const telling_s1[] = { "LOCAL", "SOUND", "GRAF", "MAP5L", NUL
 static const char *const telling_s2[] = { "GAME", "LOCAL", "MAP4", "GAME1", "GRAF1", NULL };
 static const char *const telling_sr[] = { "LOCAL", "GAME1", "GAME2", "GRAF2", "MENU11", NULL };
 
-/* The first row of a game is the one taken where nothing chooses another.  Two discs on a row
+/* THE ORDER IS WHAT THE PLAYER SEES, in the launcher, in the core's Version options and in an
+   archive's list, and the first of a game's versions that is there is the one played where nothing
+   was chosen: the English ones first, Europe at their head, then the other languages.  Two discs on a row
    have the same game files to the byte (their music may differ: that is the disc's, not the row's:
    `pressings` below), and the row's name says them all: it is what a folder of files is called,
    which no tracks tell further. */
@@ -24,20 +26,20 @@ static const os_release releases[] = {
       { 0xd4c56d0af9cef413ull, 0xb155b3ca025fe8a8ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
     { OS_GAME_SCREAMER, "s1-europe-rev1", "Europe (Rev 1) / Europe (Sold Out Software)", "Screamer (Europe) (Rev 1); Screamer (Europe) (Rev 1) (Alt); Screamer (Europe) (Sold Out Software)", "en", OS_PROGRAM_ONLY, 0x2a056e26923c4168ull,
       { 0xd4c56d0af9cef413ull, 0xce7fff9832e7b304ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
-    { OS_GAME_SCREAMER, "s1-italy", "Italy", "Screamer (Italy)", "it", OS_PROGRAM_ONLY, 0x1e16649c52f95218ull,
-      { 0x303e5f09642ff398ull, 0xce7fff9832e7b304ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
     { OS_GAME_SCREAMER, "s1-usa", "USA", "Screamer (USA); Screamer (USA) (Alt); Screamer (USA) (Alt 2)", "en", OS_PROGRAM_ONLY, 0x3b539a142d871c8aull,
       { 0xd4c56d0af9cef413ull, 0xce7fff9832e7b304ull, 0x223a129b9977b660ull, 0x599213b2a93c4d1bull } },
+    { OS_GAME_SCREAMER, "s1-italy", "Italy", "Screamer (Italy)", "it", OS_PROGRAM_ONLY, 0x1e16649c52f95218ull,
+      { 0x303e5f09642ff398ull, 0xce7fff9832e7b304ull, 0xf64a498293ebd0feull, 0x8ac4eb239267a841ull } },
     { OS_GAME_SCREAMER2, "s2-europe", "Europe", "Screamer 2 (Europe)", "en", OS_S2_PROGRAM_A, 0xeeaff30d2a654d43ull,
       { 0x5e499823d01e8e30ull, 0x377803a672195b36ull, 0x43d753aeb393885bull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
-    { OS_GAME_SCREAMER2, "s2-italy", "Italy", "Screamer 2 (Italy)", "it", OS_S2_PROGRAM_A, 0xf4deace5506db19eull,
-      { 0x5e499823d01e8e30ull, 0xe3fb81f71cacf4dcull, 0x43d753aeb393885bull, 0x2f549476b2c5f757ull, 0x25177d0954f206e5ull } },
     { OS_GAME_SCREAMER2, "s2-europe-rerelease", "Europe (Rerelease) / Europe (Sold Out Software)", "Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software)", "en", OS_S2_PROGRAM_B, 0x181e7dfbf49c3583ull,
       { 0x28c673a3cbf14aa4ull, 0xd2e4e41ba53f6af7ull, 0xfa22ab662679d714ull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
-    { OS_GAME_SCREAMER2, "s2-poland", "Poland", "Screamer 2 (Poland)", "pl", OS_S2_PROGRAM_B, 0xd876b949ca784dd3ull,
-      { 0x28c673a3cbf14aa4ull, 0x797f7c9b798957ffull, 0xfa22ab662679d714ull, 0xfabc59e6c65d5d40ull, 0x4d8df91d548e02e4ull } },
     { OS_GAME_SCREAMER2, "s2-usa", "USA / Brazil (Covermount)", "Screamer 2 (USA); Screamer 2 (Brazil) (Covermount)", "en", OS_S2_PROGRAM_B, 0xd56e9d115b71f0c3ull,
       { 0x6be8a923c4829a0eull, 0x44e80d2f38b4e331ull, 0xfa22ab662679d714ull, 0x667d9a15c7e1bbd5ull, 0x4d7dff856b67d9c7ull } },
+    { OS_GAME_SCREAMER2, "s2-italy", "Italy", "Screamer 2 (Italy)", "it", OS_S2_PROGRAM_A, 0xf4deace5506db19eull,
+      { 0x5e499823d01e8e30ull, 0xe3fb81f71cacf4dcull, 0x43d753aeb393885bull, 0x2f549476b2c5f757ull, 0x25177d0954f206e5ull } },
+    { OS_GAME_SCREAMER2, "s2-poland", "Poland", "Screamer 2 (Poland)", "pl", OS_S2_PROGRAM_B, 0xd876b949ca784dd3ull,
+      { 0x28c673a3cbf14aa4ull, 0x797f7c9b798957ffull, 0xfa22ab662679d714ull, 0xfabc59e6c65d5d40ull, 0x4d8df91d548e02e4ull } },
     { OS_GAME_RALLY, "sr-europe", "Europe / Europe (Sold Out Software) / Europe (Sold Out Software) (Rev 1)", "Screamer Rally (Europe); Screamer Rally (Europe) (Sold Out Software); Screamer Rally (Europe) (Sold Out Software) (Rev 1); Screamer Rally (Europe, Australia) (Sold Out Software) (Rev 1)", "en", OS_PROGRAM_ONLY, 0x6045a48f8937d97dull,
       { 0x2045f59cc5e2cfbaull, 0x94f5dff2333aebd2ull, 0x27187a3cfe1de98dull, 0xa89e7aa6f6e07b76ull, 0x09d1c7eb0b6fcbbfull } },
     { OS_GAME_RALLY, "sr-italy", "Italy", "Screamer Rally (Italy) (Covermount)", "it", OS_PROGRAM_ONLY, 0x9632f0c7da1e8ca6ull,
@@ -89,17 +91,17 @@ static const os_pressing pressings[] = {
     { "s1-europe",           0xd359951f6a593804ull, "s1-europe",           "Europe (Sold Out Extreme)",   "Screamer (Europe) (Sold Out Extreme)", NULL, 0, 0 },
     { "s1-europe-rev1",      0x0310595a332c4ad1ull, "s1-europe-rev1",      "Europe (Rev 1)",              "Screamer (Europe) (Rev 1)", NULL, 0, 0 },
     { "s1-europe-rev1",      0x0bed0ac0b1af847aull, "s1-europe-soldout",   "Europe (Sold Out Software)",  "Screamer (Europe) (Sold Out Software)", NULL, 0, 0 },
-    { "s1-italy",            0x604e70dd91c395cfull, "s1-italy",            "Italy",                       "Screamer (Italy)", NULL, 0, 0 },
     { "s1-usa",              0x7203c4f3913886e8ull, "s1-usa",              "USA",                         "Screamer (USA)", NULL, 0, OS_TRACK(7) },
+    { "s1-italy",            0x604e70dd91c395cfull, "s1-italy",            "Italy",                       "Screamer (Italy)", NULL, 0, 0 },
     { "s2-europe",           0x53fdc4db1cb48ffdull, "s2-europe",           "Europe",                      "Screamer 2 (Europe)", NULL, 0, 0 },
-    { "s2-italy",            0x53fdc4db1cb48ffdull, "s2-italy",            "Italy",                       "Screamer 2 (Italy)", NULL, 0, 0 },
     { "s2-europe-rerelease", 0x74a7a006b4c9a566ull, "s2-europe-rerelease", "Europe (Rerelease)",          "Screamer 2 (Europe) (Rerelease)", NULL, 0, 0 },
     { "s2-europe-rerelease", 0x05730d37481cfcffull, "s2-europe-soldout",   "Europe (Sold Out Software)",  "Screamer 2 (Europe) (Sold Out Software)", NULL, 0, 0 },
-    { "s2-poland",           0xff2e98f33455c81bull, "s2-poland",           "Poland",                      "Screamer 2 (Poland)", NULL, 0, 0 },
     { "s2-usa",              0xaa97e1abff37793cull, "s2-usa",              "USA",                         "Screamer 2 (USA)",
       "START0/STARTL.EXE", 0x7879b4a4deb824ecull, 0 },
     { "s2-usa",              0xaa97e1abff37793cull, "s2-brazil",           "Brazil (Covermount)",         "Screamer 2 (Brazil) (Covermount)",
       "START0/STARTL.EXE", 0x88feb2657fb7f53eull, 0 },
+    { "s2-italy",            0x53fdc4db1cb48ffdull, "s2-italy",            "Italy",                       "Screamer 2 (Italy)", NULL, 0, 0 },
+    { "s2-poland",           0xff2e98f33455c81bull, "s2-poland",           "Poland",                      "Screamer 2 (Poland)", NULL, 0, 0 },
     { "sr-europe",           0x24dc2b34135dcf6bull, "sr-europe",           "Europe",                      "Screamer Rally (Europe)", NULL, 0, 0 },
     { "sr-europe",           0x20def5fd0f3e7638ull, "sr-europe",           "Europe (Sold Out Software)",  "Screamer Rally (Europe) (Sold Out Software)", NULL, 0, 0 },
     { "sr-europe",           0x5c2d1aded373e23eull, "sr-europe",           "Europe (Sold Out Software) (Rev 1)", "Screamer Rally (Europe) (Sold Out Software) (Rev 1)", NULL, 0, 0 },
@@ -134,6 +136,14 @@ const os_pressing *os_pressing_version(const os_release *release, const char *ve
 {
     for (const os_pressing *p = os_pressing_next(release, NULL); p; p = os_pressing_next(release, p)) if (!strcmp(p->version, version)) return p;
     return NULL;
+}
+
+int os_version_rank(int game, const char *version)
+{
+    int at = 0;
+    for (const os_release *r = os_release_next(game, NULL); r; r = os_release_next(game, r))
+        for (const os_pressing *p = os_pressing_next(r, NULL); p; p = os_pressing_next(r, p), at++) if (!strcmp(p->version, version)) return at;
+    return at;
 }
 
 int os_version_name(const os_release *release, const char *version, char *out, size_t size)

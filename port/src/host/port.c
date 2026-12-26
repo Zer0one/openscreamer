@@ -371,13 +371,20 @@ static void game_dirs_in(keep *k, os_source *src)
 }
 
 /* The game's source taken in hand.  Of an archive (host/source.h) the version that was asked
-   for, or its first: a version asked for that it has not is no reason to take another, and
+   for, or its first in the table's order (engine/releases.c), whatever order it was packed in: a version asked for that it has not is no reason to take another, and
    game_check says so. */
 static void game_dirs(void)
 {
     K->src = NULL;
     os_source *s = source_get(K->data, NULL);
     K->version_missing = s && os_source_kind(s) == OS_SOURCE_ARCHIVE && K->version[0] && !os_source_version_take(s, K->version);
+    if (s && os_source_kind(s) == OS_SOURCE_ARCHIVE && !K->version[0]) {
+        const int game = os_content_game(s);
+        int first = 0;
+        for (int v = 1; v < os_source_versions(s); v++)
+            if (os_version_rank(game, os_source_version_id(s, v)) < os_version_rank(game, os_source_version_id(s, first))) first = v;
+        os_source_version_take(s, os_source_version_id(s, first));
+    }
     game_dirs_in(K, s);
 }
 
@@ -957,11 +964,17 @@ int os_init(int argc, char **argv)
                 places += (int)got;
             }
             if (places > 1) {
-                printf("%s was found in %d places, read in this order:", os_content_name(g), places);
-                for (int i = 0; i < K->nchoice[g]; i++) if (!i || strcmp(K->choice[g][i].path, K->choice[g][i - 1].path)) printf(" \"%s\"", K->choice[g][i].path);
-                printf(". A version in more than one of them counts once, the first's.\n");
+                printf("%s was found in %d places:", os_content_name(g), places);
+                for (int i = 0; i < K->nchoice[g]; i++) {
+                    int said = 0;
+                    for (int j = 0; j < i; j++) said |= !strcmp(K->choice[g][i].path, K->choice[g][j].path);
+                    if (!said) printf(" \"%s\"", K->choice[g][i].path);
+                }
+                printf(". A version in more than one of them counts once.\n");
             }
-            if (K->nchoice[g] && !found[g][0]) snprintf(found[g], sizeof found[g], "%s", K->choice[g][0].path);
+            /* what is played of it: the version -version names, else the first of the list, wherever it is */
+            for (int i = 0; K->version[0] && i < K->nchoice[g]; i++) if (!strcmp(K->choice[g][i].id, K->version)) K->chosen[g] = i;
+            if (K->nchoice[g]) snprintf(found[g], sizeof found[g], "%s", K->choice[g][K->chosen[g]].path);
             more |= K->nchoice[g] > 1;
         }
         /* no -game: the one that is there; both there: Screamer (the choice between them is the menu's) */
@@ -969,8 +982,8 @@ int os_init(int argc, char **argv)
         for(int g=1;g<=3;g++)snprintf(K->found[g],sizeof K->found[g],"%s",found[g]);
         snprintf(K->data, sizeof K->data, "%.700s", found[game][0] ? found[game] : os_content_slug(game));
         if (K->both && game<3) snprintf(K->other, sizeof K->other, "%.700s", found[3 - game]);
-        /* (an archive alone: its first version, or the one -version asks for) */
-        if (K->nchoice[game] && !K->version[0]) snprintf(K->version, sizeof K->version, "%s", K->choice[game][0].version);
+        /* (of an archive: which of its versions) */
+        if (K->nchoice[game] && !K->version[0]) snprintf(K->version, sizeof K->version, "%s", K->choice[game][K->chosen[game]].version);
     }
     K->game = game ? game : 1;
     snprintf(K->found[K->game],sizeof K->found[0],"%s",K->data);
@@ -1114,7 +1127,9 @@ int os_select_game(int g)
  * files is called by what its files are -- "Italy"; "Unknown version" when no row knows them --
  * which means reading it through: once, when its name is first asked, or as soon as the game is
  * found in another place too, since a version that is in two places counts once.
- * Nothing here needs the program started.
+ * The list stands in the table's order (engine/releases.c: English first), not in that of the
+ * places, and files of no known version come last; its first is the one played until another is
+ * chosen.  Nothing here needs the program started.
  */
 void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800])
 {
@@ -1201,6 +1216,11 @@ int os_versions_from(int g, const char *path, os_version_found *list, int *n, in
         }
     }
     os_source_close(s);
+    for (int i = 1; i < *n; i++)            /* (those alike in rank, files of no known version, as they were found) */
+        for (int j = i; j > 0 && os_version_rank(g, list[j].id) < os_version_rank(g, list[j - 1].id); j--) {
+            const os_version_found t = list[j];
+            list[j] = list[j - 1]; list[j - 1] = t;
+        }
     return 1;
 }
 
