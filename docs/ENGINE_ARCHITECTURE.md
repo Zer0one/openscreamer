@@ -37,7 +37,8 @@ counts were taken on an earlier tree; where a number was taken again today it sa
   naming scheme for the three games; shared code only where the originals are proven to agree.
 - For Libretro the contract is per frame for all three. Behind it, races and the launcher's,
   Screamer's and Rally's menus become real step functions; a coroutine stays only inside
-  Screamer 2's engine, for the game's own menu routines. The standalone is the SDL host and
+  Screamer 2's engine, for the game's own menu routines (until stage A6, which wrote that menu
+  by steps too and removed the coroutine: 3.7, 3.9). The standalone is the SDL host and
   keeps working at every stage.
 - The work is large. It starts with moves that change no behaviour and are checked against a
   recorded set of pictures, races, replays and saves.
@@ -383,7 +384,7 @@ half second in which picture and sound go down, a picture a call too, then the r
 menu. `host/frame.c` is cut at the picture for it: `frame_picture` before, `frame_shown` after;
 `frame_fade_out_begin` and `frame_fade_out_turn`. The set-up runs on the host's
 stack where the part begins; the menu, and the loading picture it shows before a race, are
-still a loop on a coroutine.
+still a loop on a coroutine (they became steps later the same day, below).
 
 **Screamer's menu by steps** (25 December 2026, `screamer/s1_menu.c`). The loop had five
 places that show a picture -- a screen going dark, the name and the records, a championship
@@ -407,7 +408,8 @@ picture (`..._draw`) and then its keys (`..._keys`); `s2_menu_step` takes the ke
 picture that was shown and draws the screen they leave the menu on. Where the set-up page is
 left, the page's keys go on with what is still waiting, as they did when the call returned.
 Screamer 2 makes a coroutine for one part only: the game's own menu (`s2_menu3d`), which
-shows its pictures from inside the program's converted routines.
+shows its pictures from inside the program's converted routines -- until stage A6, which wrote
+those routines by steps (3.9, "Screamer 2").
 
 **The launcher by steps** (25 December 2026, `launcher/launcher_engine.c`). Its loop was
 already "a picture, then its keys at the next call" (`picture`); the loop round it is the
@@ -716,6 +718,12 @@ limits, the sound device at 44100 Hz, the shorter start check of the files.
 
 ### 3.7 The coroutine
 
+**Removed on 26 December 2026** (stage A6): its last user, Screamer 2's own menu, goes by steps
+(3.9), so `engine/coroutine.c`, its check and the flow's `os_flow_loop` / `os_flow_present` are
+gone, and with them the open work of building it for Linux and Windows and the question of C
+libraries without the contexts. Every part of the three games and the launcher runs on the
+host's own stack. What follows is the record of what it was.
+
 A routine that stops in the middle and is gone on with later, on a stack of its own
 (`engine/coroutine.h`): what lets a loop that shows pictures stand behind a host that asks for one
 picture a call. Written on 24 December 2026, with the system's own calls and nothing to install:
@@ -845,7 +853,8 @@ checks are its section 9.
 Stage A6, begun on 25 December 2026 with Screamer, ahead of the order of section 5: the maintainer
 wants save states, fast forward and rewind to judge Screamer's driving, and states made by
 replaying a race (B6, C2) would give no rewind and be thrown away afterwards. **Screamer has its
-states; Screamer 2 and Screamer Rally follow with the same format, helpers and check.** This
+states since 25 December 2026 and Screamer 2 since the 26th ("Screamer 2" at the end of this
+section); Screamer Rally follows with the same format, helpers and check.** This
 section was written as the design before the code and says where the code came out otherwise.
 
 **What was measured first.** `OS_IMAGE="<picture>:<file>,..."` writes everything the program can
@@ -1060,6 +1069,58 @@ of the core's build: `ctest` there runs it and names a variable that was added t
 to no list; it is skipped where the games are not found. The format and its helpers have their
 own test without a game (`port/tests/state.c`).
 
+**Screamer 2** (26 December 2026). The same format, helpers, check and limits; what is its own:
+
+- *The game's memory is one block.* The converted routines work on `s2_mem`, 8 MB that stand
+  for the DOS program's memory. A state holds one constant room of it, 4.5 MB
+  (`S2_STATE_ROOM`): the program's data and stack and what it allocated, in three forms the
+  piece tells apart -- a race, the menu, the menu kept while its race runs. What the game
+  reads from its files into that memory (models, textures, tables) is in there too: it is
+  the game's own memory, the routines write into it, and telling the read from the written
+  would need every routine known. The port's own tables beside it (materials, the track,
+  sounds) are read again by a part's begin, as in Screamer.
+- *The menu by steps.* The game's menu is loops within loops inside the converted routines,
+  showing a picture from 26 places; until this stage it ran as a loop on a coroutine, whose
+  stack cannot be in a state. Each routine on the way to a picture now returns there and is
+  called again to go on (`S2M_SHOW`, `S2M_CALL`, `S2M_END` in `s2_menu.h`): where it stands
+  and the numbers it holds across the picture are in a record of its own, and the records
+  are bytes of the state. Nothing of the menu is on the machine's stack between two
+  pictures. The reference set's 87 Screamer 2 scenarios showed the same pictures and sound
+  after each batch of routines and after the coroutine was taken out.
+- *What the menu has read.* A room's models, the material libraries a page loads on top of
+  them and the menu's sounds depend on where the menu stands, not on the part's arguments. A
+  state names them (the room, the libraries in order, the sounds' table) and a load reads
+  again what differs from what is in memory -- nothing, in rewind's case.
+- *The network game* is not in the port: the MULTIPLAYER page says that the network could
+  not be started, as the original does without one, and the routine behind it ends the
+  program with a message if it is ever reached.
+- *The port's plain test menu* (`OS_S2PLAINMENU`, from before the game's own menu was in) is
+  a loop's worth of variables in no list: while it is on the screen a state is refused with
+  a notice. A race started from it has its states.
+
+| | |
+| --- | --- |
+| A state | 6,864,176 bytes in every part and both picture sizes: 4.7 MB the game's memory, 1.2 MB the picture's room, 0.5 MB what the menu keeps over a race, 0.4 MB everything else |
+| Keeping one | mean 1.5 ms, longest 2.2 ms |
+| Loading one into the part it was made in | mean 3.0 ms; 45 to 62 ms the few times a room's files are read again |
+| What differs between one picture's state and the next | in a race 1.2 to 2.9 KB; in the menus 3.6 to 12.8 KB |
+
+Under 10 MB, so RetroArch's own rewind buffer (20 MB) holds two states and its history does
+not start over (not yet tried in RetroArch with Screamer 2).
+
+The check's cases for Screamer 2 are eleven: a race by keys with the pause, a whole race
+with its end screen and replay, two players, time attack with its ghost, a league race in
+640 x 400 and 65K colours; and from the game's menu: its pages, rooms and settings, an
+arcade race from the menu and back with the results, a league in 640 x 400 with its report,
+the two players' pages and their race, the attract race, the MULTIPLAYER page. What the
+first runs named and what became of it: the menu's view and see-through tables (state); a
+closed file's record that kept its length (cleared); two caches of the drawing that were
+keyed by a piece's number alone and went stale from one room to the next (`draw_scene_forget`);
+material libraries read twice and never given back, and a room's models never given back
+when the next room was loaded (freed now: `scene_release`); a mark of the triangles' list
+left set by the menu (cleared). For the rooms the check learned to follow a block to the
+variable it is reached from through other blocks (a model's versions for a distance).
+
 **How the putting back of the program's data between parts goes away.** It is not needed for
 states, and it stays until the states are proved: the load in another part uses it, as a part's
 start does today. It goes away after that, with the same lists and the same tool. Before the
@@ -1233,7 +1294,7 @@ correction that is ported, since upstream has published nothing after the merge 
   declared `static` inside functions were not looked for, in any engine.
 - Nothing was built, run or measured for this document beyond the counts of 2.1. Sizes and hours
   are estimates.
-- The coroutine carries the whole program on macOS arm64 (3.7). It was not built for Linux or
-  Windows, and the whole program was not run as x86_64 (SDL2 is installed for arm64 only).
+- The whole program was not run as x86_64 (SDL2 is installed for arm64 only). (The coroutine
+  this line was about is gone since A6: 3.7.)
 - The identity set repeats for every part it covers (A0). It says nothing about a real screen's
   timing, physical controllers or how the sound is heard.

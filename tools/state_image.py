@@ -23,6 +23,7 @@ It is the tool behind two questions of stage A6: which variables change while a 
 (two files of one run), and whether a kept state is whole (the file of a run that went on, and
 the file of a run that was made again from the state).
 """
+import array
 import argparse
 import bisect
 import struct
@@ -155,7 +156,9 @@ def compare(a, b, pa, pb):
 
 
 def owners(ranges, places, syms):
-    """{block index: the variable that points at its start}"""
+    """{block index: the variable that points at its start} -- or at the start of a block that
+    points at it (a model's versions for a distance are a block of the model's own, and their
+    arrays blocks of that one): the variable the block is reached from"""
     out = {}
     starts = {r['addr']: i for i, r in enumerate(ranges) if r['kind'] == 1}
     for r in ranges:
@@ -167,6 +170,16 @@ def owners(ranges, places, syms):
             v, = struct.unpack_from('<Q', data, w)
             if v in starts and starts[v] not in out:
                 out[starts[v]] = '%s+%d' % name_at(table, w)
+    reached, addresses = list(out), set(starts)
+    while reached:
+        i = reached.pop()
+        data = ranges[i]['bytes']
+        words = array.array('Q')
+        words.frombytes(bytes(data[:len(data) & ~7]))
+        for v in addresses.intersection(words):
+            if starts[v] not in out:
+                out[starts[v]] = out[i]
+                reached.append(starts[v])
     return out
 
 

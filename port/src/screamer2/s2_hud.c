@@ -11,6 +11,7 @@
 
 #include "engine/content_profile.h"
 #include "engine/render_format.h"
+#include "engine/state.h"
 #include "host/port.h"
 #include "common/needle.h"
 #include "common/picture.h"
@@ -47,6 +48,8 @@ char g_s2_gt[64][40];        /* GAME.TXT's lines, the notes (*) left out: 0 1ST 
                                        5 CONGRATULATIONS !, 11 REPLAY, 12 RACE AGAIN, 13 EXIT, 20 THIS LAP ... */
 #define g_s2_text (g_s2_gt + 20)    /* THIS LAP, TOTAL, BEST LAP, BEST TOTAL, BEST LAP!, WRONG WAY, POSITION, LAP */
 float g_s2_dial_speed, g_s2_dial_revs;
+static int   g_s2_end_first;                 /* the end's list of best times: its first row shown, and how far it has slid to the next */
+static float g_s2_end_part, g_s2_wrong_on;   /* ... and the seconds WRONG WAY has been up */
 
 void s2_hud_load(void)
 {
@@ -458,7 +461,8 @@ void s2_hud_draw(float dt)
              * is shown whole or not at all.)
              */
             {
-                static int first; static float part;
+#define first g_s2_end_first
+#define part g_s2_end_part
                 const int mine = s2_records_enter();
                 const uint8_t *list = s2_records_list();
                 int want = mine < 0 ? 0 : mine - 2;
@@ -477,6 +481,8 @@ void s2_hud_draw(float dt)
                     if (team >= 0 && team < 4 && model >= 0 && model < 5) hud_sprite_draw(0x86, y - 1, model + team * 5 + 0x2e);   /* (every row: an untouched one is "MIL", team row & 3, model 0) */
                 }
                 if (first < want && g_s2_end_t >= 4.5f && (part += dt * 4.0f) > 1.0f) { part = 0.0f; first++; }
+#undef first
+#undef part
             }
         }
         g_s2_end_t += dt;
@@ -486,11 +492,19 @@ void s2_hud_draw(float dt)
     *h.message_left -= dt; if (*h.message_left < 0.0f) *h.message_left = 0.0f;
     *h.best_lap_left -= dt; if (*h.best_lap_left < 0.0f) *h.best_lap_left = 0.0f;
     if (h.wrong_way) {
-        static float on;
-        on += dt;
-        if ((int)on & 1) s2_text_centred(0xf, g_s2_text[5], 0, 1, 2);
+        g_s2_wrong_on += dt;
+        if ((int)g_s2_wrong_on & 1) s2_text_centred(0xf, g_s2_text[5], 0, 1, 2);
     }
     /* the start (0x45882's end): a sprite for each of the first four seconds */
     if (h.bend >= 0 && !(s2_race_turns() & 0x10)) s2_sprite_centred(0x32, h.bend);          /* the bend's arrow (0x454fc) */
     if (h.clock < 4.0f && !h.finished) s2_sprite_centred(0x3c, 0x42 + (int)h.clock);
+}
+
+/* THE RACE SCREEN'S STATE (engine/state.h): where the dials' needles have got to, the end's list
+   and how long WRONG WAY has been shown. */
+void s2_hud_state_list(os_state *io)
+{
+    os_state_var(io, g_s2_dial_speed); os_state_var(io, g_s2_dial_revs);
+    os_state_var(io, g_s2_two_speed); os_state_var(io, g_s2_two_revs);
+    os_state_var(io, g_s2_end_first); os_state_var(io, g_s2_end_part); os_state_var(io, g_s2_wrong_on);
 }

@@ -9,6 +9,7 @@
 
 #include "engine/keys.h"
 #include "engine/render_format.h"
+#include "engine/state.h"
 #include "host/host.h"
 #include "common/picture.h"
 #include "common/sound.h"
@@ -150,4 +151,10 @@ int s2_pause_key(int k)
         return pick == 3 || pick == 1;
     }
     return 0;
+}
+
+/* THE PAUSE SCREEN'S STATE (engine/state.h) */
+void s2_pause_state_list(os_state *io)
+{
+    os_state_var(io, g_s2_pz);
 }

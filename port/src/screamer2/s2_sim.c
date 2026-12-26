@@ -21,19 +21,22 @@
 #include <strings.h>
 #include <ctype.h>
 
+#include "engine/flow.h"
+#include "engine/state.h"
 #include "screamer2/s2_sim_mem.h"
 #ifdef S2_REFERENCE
 #include "screamer2/routines/s2_exe.h"                     /* (the player's STARTL.EXE: the reference build's alone) */
 #endif
 #include "screamer2/s2_race_order.h"
 #include "screamer2/s2_sim.h"
+#include "host/host.h"
 #include "host/port.h"
 #include "common/sound.h"
 #include "screamer2/s2_sound_position.h"
 
 uint8_t  s2_mem[S2_SIZE];
 static struct { uint32_t page; uint8_t bytes[0x1000]; } s2_code[32];
-uint32_t s2_sp;
+uint32_t s2_sp, s2_sp_most;
 static uint32_t s2_heap;
 
 #define HEAP_AT  0x140000u          /* past the data object (it ends at 0x139c90) and S2_TMP */
@@ -124,7 +127,7 @@ int s2_reset(void)
     return 0;
 #endif
     s2_heap = HEAP_AT;
-    s2_sp = STACK_AT;
+    s2_sp = s2_sp_most = STACK_AT;
     return 1;
 }
 
@@ -636,7 +639,7 @@ static void s2_ease_tables(void);
    pages, and its own tables (os_slot 9; os_keep_calloc: the parts' memory goes between them) */
 typedef struct {
     int resume, nobject, exit_code;
-    uint32_t heap, sp, heap_lo, heap_hi, ease_row, last_block, camera;
+    uint32_t heap, sp, sp_most, heap_lo, heap_hi, ease_row, last_block, camera;
     char cont[16], lib[32], name[S2_OBJECTS][16], ocont[S2_OBJECTS][16], olib[S2_OBJECTS][32];
     struct { uint32_t page; uint8_t bytes[0x1000]; } code[32];
     uint8_t mem[S2_SIZE];
@@ -647,7 +650,7 @@ static void s2_menu_keep(void)
     if (!k) { k = os_keep_calloc(1, sizeof *k); if (!k) return; os_slot_set(9, k); }
     memcpy(k->mem, s2_mem, S2_SIZE);
     memcpy(k->code, s2_code, sizeof k->code);
-    k->heap = s2_heap; k->sp = s2_sp; k->nobject = s2_nobject;
+    k->heap = s2_heap; k->sp = s2_sp; k->sp_most = s2_sp_most; k->nobject = s2_nobject;
     k->heap_lo = s2_menu_heap_lo; k->heap_hi = s2_menu_heap_hi; k->ease_row = s2_menu_ease_row; k->last_block = s2_menu_last_block; k->camera = s2_menu_camera;
     memcpy(k->cont, s2_menu_cont, sizeof k->cont); memcpy(k->lib, s2_menu_lib, sizeof k->lib);
     memcpy(k->name, s2_menu_obj_name, sizeof k->name); memcpy(k->ocont, s2_menu_obj_cont, sizeof k->ocont); memcpy(k->olib, s2_menu_obj_lib, sizeof k->olib);
@@ -755,7 +758,7 @@ static int s2_menu_unkeep(void)
     k->resume = 0;
     memcpy(s2_mem, k->mem, S2_SIZE);
     memcpy(s2_code, k->code, sizeof k->code);
-    s2_heap = k->heap; s2_sp = k->sp; s2_nobject = k->nobject;
+    s2_heap = k->heap; s2_sp = k->sp; s2_sp_most = k->sp_most; s2_nobject = k->nobject;
     s2_menu_heap_lo = k->heap_lo; s2_menu_heap_hi = k->heap_hi; s2_menu_ease_row = k->ease_row; s2_menu_last_block = k->last_block; s2_menu_camera = k->camera;
     memcpy(s2_menu_cont, k->cont, sizeof k->cont); memcpy(s2_menu_lib, k->lib, sizeof k->lib);
     memcpy(s2_menu_obj_name, k->name, sizeof k->name); memcpy(s2_menu_obj_cont, k->ocont, sizeof k->ocont); memcpy(s2_menu_obj_lib, k->olib, sizeof k->olib);
@@ -777,19 +780,27 @@ static int s2_menu_left(void)
     return s2_menu_exit_code;
 }
 
-/* Only a normal return from the original loop is a game exit. Window closes,
-   resolution changes and engine errors unwind the loop through s2_menu_out. */
-static int s2_menu_loop(void)
+/*
+ * A STEP OF THE MENU (engine/flow.h): the game's loop (0x38540) gone on with to its next picture,
+ * or to its end.  Only a normal return from the loop is a game exit; a closed window, a change
+ * of resolution and the game's own exit (0xae662) come out through s2_menu_out, which every
+ * step sets anew -- nothing of the menu is on the machine's stack between two steps (s2_menu.h,
+ * "the menu by steps").
+ */
+os_step_next s2_menu_own_step(void)
 {
     if (setjmp(s2_menu_out)) {
-        return s2_menu_left();
+        s2m_records_clear();
+        s2_menu_left();
+        return OS_STEP_OVER;
     }
-    FUN_00038540();
-    int code = s2_menu_left();
+    if (FUN_00038540()) return s2m_picture ? OS_STEP_PICTURE : OS_STEP_ON;
+    s2_menu_left();
     os_return_to_launcher();
-    return code;
+    return OS_STEP_OVER;
 }
 
+/* the game's own menu made ready: fresh, or as its race left it (1; 0: it cannot be) */
 int s2_menu_run(void)
 {
     char path[512];
@@ -798,7 +809,8 @@ int s2_menu_run(void)
         s2_in_menu = 1; s2_menu_exit_code = 0; s2m_resume = (U32(0x130d10) & 0x80) ? 2 : I32(0x1324dc) < 0 ? 3 : 1;   /* (2: after the attract race, 3: after a replay) */
         s2_menu_objects_clear();
         s2_master = I32(0x130d58);                       /* (the sounds' volume as the race's end leaves it: 0x31495) */
-        return s2_menu_loop();
+        s2m_records_clear();
+        return 1;
     }
     if (!s2_reset()) return 0;
 #ifdef S2_REFERENCE
@@ -826,10 +838,12 @@ int s2_menu_run(void)
     s2_dtr("build/dec/GAME/MISC.DTR", "DAMAGES", 0x11cce0, 4, 4);
     s2_menu_heap_start(); s2_menu_ease_row = 0;
     s2_in_menu = 1; s2_menu_exit_code = 0;
-    return s2_menu_loop();
+    s2m_records_clear();
+    return 1;
 }
 #else
 int s2_menu_run(void) { fprintf(stderr, "screamer 2: the game's own menu needs the converted build\n"); return 0; }
+os_step_next s2_menu_own_step(void) { return OS_STEP_OVER; }
 static void s2_menu_race_record(void) {}
 void s2_race_results_keep(void) {}
 static void s2_menu_race_records(uint8_t *r, uint32_t at, uint32_t size) { (void)r; (void)at; (void)size; }   /* (no routines in this build) */
@@ -903,6 +917,7 @@ static void s2_paths_load(const char *file)
             int bad = 0;
             for (int k = 0; k < 3 && !bad; k++) {
                 s2_channel tmp;
+                memset(&tmp, 0, sizeof tmp);            /* (all of it is kept: nothing of the stack's) */
                 if (fread(ch, 1, 0x30, f) != 0x30) { bad = 1; break; }
                 int32_t n; memcpy(&n, ch + 0x1c, 4);
                 tmp.n = 0;
@@ -1053,6 +1068,7 @@ int s2_anims(s2_anim *out, int max)
     for (uint32_t i = 0; i < (uint32_t)s2_nanim && n < max; i++) {
         const uint32_t r = 0x126d5c + i * 0x4c;
         if (!I32(r + 0x40)) continue;
+        memset(&out[n], 0, sizeof out[n]);
         out[n].id = (int)i;
         out[n].name = (const char *)MP(r);
         out[n].x = (float)I32(r + 0x30); out[n].height = (float)I32(r + 0x34); out[n].y = (float)I32(r + 0x38);
@@ -1117,6 +1133,17 @@ typedef struct { int play, count, me; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_rep
 static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8], rec[S2_GHOST_MAX][0x20]; } s2_ghost;
 static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0 */
 
+/* what outlives the port's parts of a race (os_slot 5): a free run's best lap and its splits (further on), and the ghost
+   a time attack found in its file as it was made ready -- which car it is and whose: what is loaded depends on it, so a
+   state's race, begun again, takes it from here and not from the file as it is by then (engine/flow.h: os_flow_found) */
+typedef struct { int track; float split[5]; float best_lap; int ghost_ok, ghost_car, ghost_team, ghost_model; } s2_kept;
+static s2_kept *s2_keep(void)
+{
+    s2_kept *k = os_slot(5);
+    if (!k) { k = os_keep_calloc(1, sizeof *k); if (k) { k->track = -1; os_slot_set(5, k); } }
+    return k;
+}
+
 static void s2_ghost_name(char *out, size_t size, int track)
 {
     snprintf(out, size, "REPLAYS/s2attack%d.rpl", track);          /* (os_fopen: the port's openscreamer.ghosts) */
@@ -1128,24 +1155,40 @@ int s2_attack_plan(int track, int *team, int *model)
     char name[64];
     int32_t head[5];
     FILE *f;
+    s2_kept *kept = s2_keep();
     s2_ghost.ok = 0; s2_ghost.count = 0; s2_ghost.track = track;
     s2_me = 0;
     if (s2_mode != 4) return 0;
     const int my_team = team[0], my_model = model[0];
     team[1] = team[0]; model[1] = model[0];
+    if (os_flow_loading()) {                                 /* a state's race begun again: the ghost as that race found it (its frames come with the state) */
+        if (kept && kept->ghost_ok && (kept->ghost_car == 0 || kept->ghost_car == 1)) {
+            s2_ghost.ok = 1; s2_ghost.car = kept->ghost_car;
+            s2_me = 1 - s2_ghost.car;
+            team[s2_ghost.car] = kept->ghost_team; model[s2_ghost.car] = kept->ghost_model;
+            team[s2_me] = my_team; model[s2_me] = my_model;
+        }
+        return s2_ghost.ok;
+    }
     s2_ghost_name(name, sizeof name, track);
     f = os_fopen(name, "rb");
-    if (!f) return 0;
-    if (fread(head, 4, 5, f) == 5 && head[0] == 0x4732534f && head[1] == 2 && head[2] == track && head[3] > 1 && head[3] < S2_GHOST_MAX
-        && (head[4] == 0 || head[4] == 1) && fread(s2_ghost.entry, 4, 11, f) == 11 && fread(s2_ghost.keys, 1, 0xa8, f) == 0xa8
-        && fread(s2_ghost.rec, 0x20, (size_t)head[3], f) == (size_t)head[3]
-        && s2_ghost.entry[0] >= 0 && s2_ghost.entry[0] < 4 && s2_ghost.entry[1] >= 0 && s2_ghost.entry[1] < 5) {
-        s2_ghost.ok = 1; s2_ghost.count = head[3]; s2_ghost.car = head[4];
-        s2_me = 1 - s2_ghost.car;
-        team[s2_ghost.car] = s2_ghost.entry[0]; model[s2_ghost.car] = s2_ghost.entry[1];
-        team[s2_me] = my_team; model[s2_me] = my_model;
+    if (f) {
+        if (fread(head, 4, 5, f) == 5 && head[0] == 0x4732534f && head[1] == 2 && head[2] == track && head[3] > 1 && head[3] < S2_GHOST_MAX
+            && (head[4] == 0 || head[4] == 1) && fread(s2_ghost.entry, 4, 11, f) == 11 && fread(s2_ghost.keys, 1, 0xa8, f) == 0xa8
+            && fread(s2_ghost.rec, 0x20, (size_t)head[3], f) == (size_t)head[3]
+            && s2_ghost.entry[0] >= 0 && s2_ghost.entry[0] < 4 && s2_ghost.entry[1] >= 0 && s2_ghost.entry[1] < 5) {
+            s2_ghost.ok = 1; s2_ghost.count = head[3]; s2_ghost.car = head[4];
+            s2_me = 1 - s2_ghost.car;
+            team[s2_ghost.car] = s2_ghost.entry[0]; model[s2_ghost.car] = s2_ghost.entry[1];
+            team[s2_me] = my_team; model[s2_me] = my_model;
+        }
+        fclose(f);
     }
-    fclose(f);
+    if (kept) {
+        kept->ghost_ok = s2_ghost.ok; kept->ghost_car = s2_ghost.ok ? s2_ghost.car : 0;
+        kept->ghost_team = s2_ghost.ok ? s2_ghost.entry[0] : 0; kept->ghost_model = s2_ghost.ok ? s2_ghost.entry[1] : 0;
+        os_flow_found();
+    }
     return s2_ghost.ok;
 }
 
@@ -1523,13 +1566,6 @@ const void *s2_records_list(void) { const int kind = s2_kind(); return kind < 0 
  * as the game is not left for the menu (0x3f7a3 clears them): kept here in a slot that
  * outlives the port's parts.
  */
-typedef struct { int track; float split[5]; float best_lap; } s2_kept;
-static s2_kept *s2_keep(void)
-{
-    s2_kept *k = os_slot(5);
-    if (!k) { k = os_keep_calloc(1, sizeof *k); if (k) { k->track = -1; os_slot_set(5, k); } }
-    return k;
-}
 void s2_splits_forget(void) { s2_kept *k = s2_keep(); if (k) k->track = -1; }
 
 /* the race screen's part of it (0x45882, mode 8), once a frame of the game's */
@@ -2083,21 +2119,20 @@ void s2_put(int i, int x, int y, float heading)
 /* a test: the player's car driven by the game's own driver (its controls record, car +0xb4,
    taken away) or given back -- given back when it has done its laps (the game drives a car that
    has, 0x201ee; and a human car's times go into the best times, 0x353b3) */
+static uint32_t s2_robot_kept[2];           /* the controls' record taken from the player's car, and the second player's, while the game's driver has it */
 void s2_robot(int on)
 {
-    static uint32_t kept;
     if (U8(CAR(s2_me) + 0x4c) & 2) on = 0;
-    if (on && U32(CAR(s2_me) + 0xb4)) { kept = U32(CAR(s2_me) + 0xb4); U32(CAR(s2_me) + 0xb4) = 0; }
-    else if (!on && kept) { U32(CAR(s2_me) + 0xb4) = kept; kept = 0; }
+    if (on && U32(CAR(s2_me) + 0xb4)) { s2_robot_kept[0] = U32(CAR(s2_me) + 0xb4); U32(CAR(s2_me) + 0xb4) = 0; }
+    else if (!on && s2_robot_kept[0]) { U32(CAR(s2_me) + 0xb4) = s2_robot_kept[0]; s2_robot_kept[0] = 0; }
 }
 /* ... and the second player's, two players */
 void s2_robot_second(int on)
 {
-    static uint32_t kept;
     if (!S2_TWO) return;
     if (U8(CAR(1) + 0x4c) & 2) on = 0;
-    if (on && U32(CAR(1) + 0xb4)) { kept = U32(CAR(1) + 0xb4); U32(CAR(1) + 0xb4) = 0; }
-    else if (!on && kept) { U32(CAR(1) + 0xb4) = kept; kept = 0; }
+    if (on && U32(CAR(1) + 0xb4)) { s2_robot_kept[1] = U32(CAR(1) + 0xb4); U32(CAR(1) + 0xb4) = 0; }
+    else if (!on && s2_robot_kept[1]) { U32(CAR(1) + 0xb4) = s2_robot_kept[1]; s2_robot_kept[1] = 0; }
 }
 /* the smoke: every puff that is on -- which of the two (1 asmoke, 2 a2smoke: by the road's
    kind), where the engine has it (the object's place, 0x2073c) and how far through, 0 .. 65535 */
@@ -2147,6 +2182,7 @@ int s2_obstacles(s2_obstacle *out, int max)
         const uint32_t b = 0x124664 + k * 0x3c;
         const int o = I32(b + 0x28);
         if (o < 0 || o >= s2_nobject) continue;          /* (+0x30 is "to be placed again", cleared once done: 0x2c475) */
+        memset(&out[n], 0, sizeof out[n]);
         out[n].id = (int)k;
         out[n].name = s2_object[o].name[0];
         out[n].x = F32(b); out[n].height = F32(b + 4); out[n].y = F32(b + 8);
@@ -2359,3 +2395,286 @@ void s2_feel_read(s2_feel *f)
 /* the engine's constant in its code (0xb04a8; 0.008 in the program): 0x1f1ef writes 0.002, or 0.03
    in a tunnel, for the car the camera follows */
 float s2_env_rate(void) { return F32(0xb04a8); }
+
+/*
+ * THE STATE OF THE GAME'S ROUTINES (engine/state.h, docs/ENGINE_ARCHITECTURE.md 3.9).
+ *
+ * THE BLOCK is 8 MB of which a race uses under 1 and the menu under 3; a state holds what is in
+ * use.  A race's block: from its start to where the heap has got (s2_alloc only ever goes on).
+ * The menu's: from its start to its first block, then block after block -- the 16 bytes before
+ * each, and what is in it when it is taken (a free one holds noughts: s2_menu.h).  Of the
+ * routines' stack, in both: from its foot to where it has ever reached (s2_sp_most), which
+ * takes in what a routine left behind, so that a block read back is the block as it was.
+ *
+ * THE MENU KEPT OVER A RACE (os_slot 9) is a second block in the same form.  The two share one
+ * room of S2_STATE_ROOM bytes: a piece's length is the same wherever the game stands.  If the
+ * two should ever need more, no state is made (os_state_cannot); the game is not held to it.
+ */
+#ifdef S2_CONVERTED
+#define S2_STATE_ROOM 0x480000u            /* 4.5 MB: measured, a race from the menu at 640 x 400 has 3.6 MB in the two */
+
+typedef struct { uint32_t heap, lo, hi, most; } s2_form;       /* lo: where the menu's blocks begin, 0 in a race's block */
+
+static int32_t s2_form_word(const uint8_t *mem, uint32_t a) { int32_t v; memcpy(&v, mem + (a - S2_BASE), 4); return v; }
+static int s2_form_sane(const s2_form *f)
+{
+    if (f->most < STACK_AT || f->most > S2_BASE + S2_SIZE) return 0;
+    if (!f->lo) return f->heap >= HEAP_AT && f->heap <= STACK_AT;
+    return f->lo >= HEAP_AT && f->lo <= f->hi && f->hi <= STACK_AT;
+}
+/* how many bytes a block takes in a state */
+static size_t s2_form_size(const uint8_t *mem, const s2_form *f)
+{
+    if (!s2_form_sane(f)) return 0;
+    size_t n = (f->lo ? f->lo : f->heap) - S2_BASE;
+    for (uint32_t at = f->lo; f->lo && at < f->hi; ) {
+        if (f->hi - at < 16) break;
+        const int32_t size = s2_form_word(mem, at);
+        n += 16;
+        if (size < 16 || (uint32_t)size > f->hi - at) break;         /* (broken: the allocator says so when it gets there) */
+        if (!s2_form_word(mem, at + 4)) n += (size_t)size - 16;
+        at += (uint32_t)size;
+    }
+    return n + (f->most - STACK_AT);
+}
+/* a block written or read: `f` its form (when reading: the state's), `was` the form of what `mem` holds */
+static size_t s2_form_state(os_state *io, uint8_t *mem, const s2_form *f, const s2_form *was)
+{
+    const int reading = os_state_reading(io);
+    if (!s2_form_sane(f)) return 0;
+    const uint32_t low = f->lo ? f->lo : f->heap;
+    size_t n = low - S2_BASE;
+    os_state_bytes(io, mem, n);
+    if (reading && !f->lo && was && !was->lo && was->heap > low) memset(mem + (low - S2_BASE), 0, was->heap - low);
+    for (uint32_t at = f->lo; f->lo && at < f->hi; ) {
+        if (f->hi - at < 16) break;
+        uint8_t *b = mem + (at - S2_BASE);
+        os_state_bytes(io, b, 16);
+        n += 16;
+        const int32_t size = s2_form_word(mem, at);
+        if (size < 16 || (uint32_t)size > f->hi - at) break;
+        if (!s2_form_word(mem, at + 4)) { os_state_bytes(io, b + 16, (size_t)size - 16); n += (size_t)size - 16; }
+        else if (reading) memset(b + 16, 0, (size_t)size - 16);
+        at += (uint32_t)size;
+    }
+    os_state_bytes(io, mem + (STACK_AT - S2_BASE), f->most - STACK_AT);
+    n += f->most - STACK_AT;
+    if (reading) {
+        const uint32_t top = was && s2_form_sane(was) ? was->most : S2_BASE + S2_SIZE;
+        if (top > f->most) memset(mem + (f->most - S2_BASE), 0, top - f->most);
+    }
+    return n;
+}
+
+static s2_menu_kept_t *s2_menu_kept_made(int there)
+{
+    s2_menu_kept_t *k = os_slot(9);
+    if (there && !k) {
+        k = os_keep_calloc(1, sizeof *k);
+        if (!k) os_fail("openscreamer: no memory for Screamer 2's menu\n");
+        os_slot_set(9, k);
+    } else if (!there && k) {
+        os_keep_free(k);
+        os_slot_set(9, NULL);
+        k = NULL;
+    }
+    return k;
+}
+
+void s2_block_state_list(os_state *io)
+{
+    const int reading = os_state_reading(io), writing = os_state_writing(io);
+    if (!reading && !writing) { os_state_pass(io, NULL, S2_STATE_ROOM); return; }
+    s2_menu_kept_t *k = os_slot(9);
+    struct { uint32_t heap, sp, most, lo, hi; int32_t in_menu, there, resume; } v;
+    const size_t kept_head = offsetof(s2_menu_kept_t, mem);
+    memset(&v, 0, sizeof v);
+    v.heap = s2_heap; v.sp = s2_sp; v.most = s2_sp_most; v.lo = s2_menu_heap_lo; v.hi = s2_menu_heap_hi; v.in_menu = s2_in_menu;
+    v.there = k != NULL; v.resume = k && k->resume;
+    const s2_form was = { s2_heap, s2_in_menu ? s2_menu_heap_lo : 0, s2_menu_heap_hi, s2_sp_most };
+    if (writing) {
+        size_t need = sizeof v + s2_form_size(s2_mem, &was);
+        if (v.resume) {
+            const s2_form kf = { k->heap, k->heap_lo, k->heap_hi, k->sp_most };
+            need += kept_head + s2_form_size(k->mem, &kf);
+        }
+        if (need > S2_STATE_ROOM) {
+            fprintf(stderr, "screamer 2: the game holds %zu bytes, a saved state has room for %u: no state is made\n", need, S2_STATE_ROOM);
+            os_state_cannot(io, "Screamer 2 holds more than a saved state has room for here.");
+            os_state_pass(io, NULL, S2_STATE_ROOM);
+            return;
+        }
+    }
+    size_t used = sizeof v;
+    os_state_var(io, v);
+    if (reading) { s2_heap = v.heap; s2_sp = v.sp; s2_sp_most = v.most; s2_menu_heap_lo = v.lo; s2_menu_heap_hi = v.hi; s2_in_menu = v.in_menu; }
+    {
+        const s2_form f = { v.heap, v.in_menu ? v.lo : 0, v.hi, v.most };
+        used += s2_form_state(io, s2_mem, &f, &was);
+    }
+    if (reading) k = s2_menu_kept_made(v.there);
+    if (k && v.resume) {
+        const int lives = k->resume;
+        const s2_form kwas = { k->heap, k->heap_lo, k->heap_hi, k->sp_most };
+        if (reading && !lives) memset(k->mem, 0, sizeof k->mem);
+        os_state_bytes(io, k, kept_head);
+        used += kept_head;
+        const s2_form kf = { k->heap, k->heap_lo, k->heap_hi, k->sp_most };
+        used += s2_form_state(io, k->mem, &kf, lives ? &kwas : NULL);
+    } else if (k && reading) k->resume = 0;
+    if (used < S2_STATE_ROOM) os_state_pass(io, NULL, S2_STATE_ROOM - used);
+    if (getenv("OS_S2STATELOG") && writing) { printf("s2 state: %zu bytes of %u in use (the block %zu, the menu kept %s)\n", used, S2_STATE_ROOM, s2_form_size(s2_mem, &was), v.resume ? "too" : "not"); fflush(stdout); }   /* a test */
+}
+
+/* what a race's beginning reads of the menu that is kept: its race record and its best times
+   (s2_menu_race_record, s2_menu_detail, s2_menu_race_records) -- an engine's inputs (engine/flow.h) */
+void s2_menu_kept_begin_state_list(os_state *io)
+{
+    s2_menu_kept_t *k = os_slot(9);
+    int32_t there = k != NULL, resume = k && k->resume;
+    os_state_number(io, &there); os_state_number(io, &resume);
+    if (os_state_reading(io)) {
+        k = s2_menu_kept_made(there);
+        if (k) k->resume = resume;
+    }
+    if (k && resume) {
+        os_state_bytes(io, k->mem + (0x130c48u - S2_BASE), 0x130d6cu - 0x130c48u);
+        os_state_bytes(io, k->mem + (S2K_REC_AT - S2_BASE), S2K_REC_SIZE);
+    } else os_state_pass(io, NULL, 0x130d6cu - 0x130c48u + S2K_REC_SIZE);
+}
+
+/* a record that outlives the parts (os_slot), which may not have been made yet: whether it is
+   there, then its bytes.  Read: it is made, or let go, as the state has it */
+void *s2_slot_state(os_state *io, int id, size_t size)
+{
+    void *k = os_slot(id);
+    int32_t there = k != NULL;
+    os_state_number(io, &there);
+    if (os_state_reading(io)) {
+        if (there && !k) {
+            k = os_keep_calloc(1, size);
+            if (!k) os_fail("openscreamer: no memory for a saved state's records\n");
+            os_slot_set(id, k);
+        } else if (!there && k) {
+            os_keep_free(k);
+            os_slot_set(id, NULL);
+            k = NULL;
+        }
+    }
+    os_state_block(io, k, size);
+    return k;
+}
+
+/* what the routines' side keeps between the parts: a free run's best lap and the ghost found
+   (5), the best times (6), the race recorded for its replay (8), a race's result for the menu
+   (10).  The championship is s2_save.c's, the order s2_race_order.c's, the menu the block's. */
+void s2_kept_state_list(os_state *io)
+{
+    s2_slot_state(io, 5, sizeof (s2_kept));
+    s2_slot_state(io, 6, S2_REC_SIZE);
+    s2_slot_state(io, 8, sizeof (s2_replay_t));
+    s2_slot_state(io, 10, sizeof (s2_race_kept_t));
+}
+/* ... and of them what a part is begun with: of the recorded race only whether it is to be
+   played and how long it is -- its frames are read as the race goes */
+void s2_kept_begin_state_list(os_state *io)
+{
+    s2_replay_t *r = os_slot(8);
+    int32_t replay[3] = { r ? r->play : 0, r ? r->count : 0, r ? r->me : 0 };
+    s2_slot_state(io, 5, sizeof (s2_kept));
+    s2_slot_state(io, 6, S2_REC_SIZE);
+    os_state_var(io, replay);
+    if (os_state_reading(io) && (replay[0] || r)) {
+        r = s2_replay_kept();
+        if (r) { r->play = replay[0]; r->count = replay[1]; r->me = replay[2]; }
+    }
+    s2_slot_state(io, 10, sizeof (s2_race_kept_t));
+    s2_menu_kept_begin_state_list(io);
+}
+
+/* the routines' own variables beside the block: the pages of the game's code object they
+   write to, the random numbers, the sound's slots, the objects the engine was told of */
+void s2_sim_state_list(os_state *io)
+{
+    os_state_var(io, s2_code);
+    os_state_var(io, s2_seed); os_state_var(io, s2_race_seed);
+    os_state_var(io, s2_master); os_state_var(io, s2_slot);
+    os_state_var(io, s2_hundredths); os_state_var(io, s2_raw_step);
+    os_state_var(io, s2_found); os_state_var(io, s2_knock_most);
+    os_state_var(io, s2_nobject); os_state_var(io, s2_object);
+    os_state_var(io, s2_nanim); os_state_var(io, s2_song); os_state_var(io, s2_me);
+    os_state_var(io, s2_mode); os_state_var(io, s2_ghost_on); os_state_var(io, s2_level); os_state_var(io, s2_laps);
+    os_state_var(io, s2_name);
+    os_state_bytes(io, &s2_ghost, offsetof(__typeof__(s2_ghost), rec));      /* (its frames are in the block once the race is made ready) */
+    os_state_var(io, s2_robot_kept);
+}
+
+/*
+ * THE GAME'S OWN MENU.  Its memory is the block's; here what stands beside it: the records of
+ * its routines by steps (s2_menu.h: where each stands and what it holds across a picture), and
+ * what the answers under them keep -- the container and library in hand, each object's, the
+ * page that runs, the camera's record, the controls' bits.  A file of the engine's that a
+ * routine holds open is not a state's: none is open at a picture, and should one be, no state
+ * is made.
+ */
+void s2_menu_state_list(os_state *io)
+{
+    for (size_t i = 0; i < sizeof s2m_records / sizeof s2m_records[0]; i++) os_state_bytes(io, s2m_records[i].record, s2m_records[i].size);
+    os_state_var(io, s2m_resume); os_state_var(io, s2_menu_exit_code);
+    os_state_var(io, s2_menu_last_block); os_state_var(io, s2_menu_camera); os_state_var(io, s2_menu_ease_row);
+    os_state_var(io, s2_menu_page); os_state_var(io, s2_menu_pad_bits); os_state_var(io, s2_menu_two_was);
+    os_state_var(io, s2_menu_cont); os_state_var(io, s2_menu_lib);
+    os_state_var(io, s2_menu_obj_name); os_state_var(io, s2_menu_obj_cont); os_state_var(io, s2_menu_obj_lib);
+    os_state_var(io, s2_turn_kept);
+    os_state_var(io, s2_menu_view_rows); os_state_var(io, s2_menu_view_eye);
+    os_state_var(io, s2_sound_on);
+    if (os_state_writing(io)) {
+        int open = 0;
+        for (int k = 0; k < S2_MENU_FILES; k++) open |= s2_menu_file[k].data != NULL;
+        for (int k = 0; k < S2_MENU_CFILES; k++) open |= s2_menu_cfile[k] != NULL;
+        if (open) os_state_cannot(io, "Screamer 2's menu is reading a file.");
+    }
+}
+
+/* the sounds the menu has read (0xafc70: MENU.DTR's samples), as the name of their table: files,
+   read again when a state's are not the ones in hand -- before the mixer's voices, which name
+   their samples by number; and the mixer begun, as the menu's first sound or song begins it */
+void s2_menu_sounds_state_list(os_state *io)
+{
+    char file[sizeof s2_menu_sounds];
+    int32_t begun = snd_open() != 0;
+    memset(file, 0, sizeof file);
+    snprintf(file, sizeof file, "%s", s2_menu_sounds);
+    os_state_number(io, &begun);
+    os_state_var(io, file);
+    if (!os_state_reading(io)) return;
+    file[sizeof file - 1] = 0;
+    if (begun && !snd_open()) snd_init("build/dec/SOUND", "build/dec/SOUND/none");
+    if (strcmp(file, s2_menu_sounds)) s2_menu_sounds_read(file);
+}
+
+/* a name the routines' side gave out (s2_obstacles, s2_anims): an address in the block, or in the
+   engine's list of objects -- kept as which of the two and how far in */
+void s2_name_state(os_state *io, const char **name)
+{
+    int32_t in = 0, at = 0;
+    if (os_state_writing(io) && *name) {
+        const uint8_t *p = (const uint8_t *)*name;
+        if (p >= s2_mem && p < s2_mem + S2_SIZE) { in = 1; at = (int32_t)(p - s2_mem); }
+        else if (p >= (const uint8_t *)s2_object && p < (const uint8_t *)s2_object + sizeof s2_object) { in = 2; at = (int32_t)(p - (const uint8_t *)s2_object); }
+    }
+    os_state_number(io, &in); os_state_number(io, &at);
+    if (os_state_reading(io))
+        *name = in == 1 && at >= 0 && (uint32_t)at < S2_SIZE ? (const char *)s2_mem + at
+              : in == 2 && at >= 0 && (size_t)at < sizeof s2_object ? (const char *)s2_object + at : NULL;
+}
+#else
+void s2_name_state(os_state *io, const char **name) { (void)io; (void)name; }
+void s2_menu_state_list(os_state *io) { (void)io; }
+void s2_menu_sounds_state_list(os_state *io) { (void)io; }
+void s2_block_state_list(os_state *io) { (void)io; }
+void s2_kept_state_list(os_state *io) { (void)io; }
+void s2_kept_begin_state_list(os_state *io) { (void)io; }
+void s2_sim_state_list(os_state *io) { (void)io; }
+void *s2_slot_state(os_state *io, int id, size_t size) { (void)io; (void)id; (void)size; return NULL; }
+#endif

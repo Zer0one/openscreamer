@@ -64,4 +64,7 @@ void s2_camera_show(camera *cam, float t);
 void s2_render(const camera *cam, const sky *sk);
 void s2_blend_make(const int smoke[3], const int dust[3]);
 
+struct os_state;
+void s2_draw_state_list(struct os_state *io);
+
 #endif

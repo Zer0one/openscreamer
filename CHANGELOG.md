@@ -21,6 +21,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### Libretro core (in development, not in a release)
 
+- Screamer 2 has save states, rewind and run-ahead, anywhere in the game: its menu and rooms,
+  a race, two players on one screen, the pause, the results, a replay. A state is 6.9 MB.
+  States made by an earlier build are refused with a notice.
 - The core plays Screamer, Screamer 2 and Screamer Rally in software. Content is an empty file with
   the extension `.openscreamer`, made in the installed game's folder and named after the game
   (`Screamer 2.openscreamer`); or keep one game in `openscreamer/` of the System directory and

@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "engine/content_profile.h"
+#include "engine/state.h"
 #include "engine/flow.h"
 #include "engine/key_state.h"
 #include "engine/keys.h"
@@ -192,18 +193,43 @@ int g_s2m_nmesh;
 struct s2_menu_mlb g_s2m_mlb[48];
 int g_s2m_nmlb;
 static char g_s2m_env[32];          /* "CONTAINER/NAME" of the reflections' map (0xae4e8), "" none */
+/* library `i` of the list read: "CONTAINER/NAME", after the materials there are; the number its
+   first material gets, or -1 */
+static int s2_menu_library(int i, const char *lib)
+{
+    char file[160];
+    const int base = g_nmat;
+    memset(&g_s2m_mlb[i], 0, sizeof g_s2m_mlb[i]);
+    snprintf(g_s2m_mlb[i].lib, sizeof g_s2m_mlb[i].lib, "%s", lib);
+    snprintf(file, sizeof file, "build/dec/%s.MLB", lib);
+    g_s2m_mlb[i].base = mlb_read(file, base, &g_s2m_mlb[i].storage) ? base : -1;
+    return g_s2m_mlb[i].base;
+}
+/* the libraries from the i-th on let go, with the objects' meshes, which stand on them */
+static void s2_menu_libraries_keep(int i)
+{
+    for (int k = 0; k < g_s2m_nmesh; k++) { if (g_s2m_mesh[k].ok) mesh_drop(&g_s2m_mesh[k].m); }
+    memset(g_s2m_mesh, 0, sizeof g_s2m_mesh);
+    g_s2m_nmesh = 0;
+    if (i >= g_s2m_nmlb) return;
+    if (i == 0) mlb_none();
+    else for (int k = i; k < g_s2m_nmlb; k++) if (g_s2m_mlb[k].base >= 0) { mlb_keep(g_s2m_mlb[k].base); break; }
+    for (int k = i; k < g_s2m_nmlb; k++) {
+        if (g_mlb == g_s2m_mlb[k].storage) g_mlb = NULL;
+        free(g_s2m_mlb[k].storage);
+        memset(&g_s2m_mlb[k], 0, sizeof g_s2m_mlb[k]);
+    }
+    g_s2m_nmlb = i;
+}
 void s2_menu_materials(const char *cont, const char *name, int flags)   /* 0x4feb4 */
 {
-    char file[160], lib[32];
+    char lib[32];
     snprintf(lib, sizeof lib, "%s/%s", cont, name);
     if (flags & 4) snprintf(g_s2m_env, sizeof g_s2m_env, "%s", lib);
     for (int i = 0; i < g_s2m_nmlb; i++)
         if (!strcmp(g_s2m_mlb[i].lib, lib)) { if (flags & 4) g_env_mat = g_s2m_mlb[i].base; return; }
     if (g_s2m_nmlb >= 48) return;
-    snprintf(file, sizeof file, "build/dec/%s/%s.MLB", cont, name);
-    const int base = mlb_add(file);
-    snprintf(g_s2m_mlb[g_s2m_nmlb].lib, sizeof g_s2m_mlb[0].lib, "%s", lib);
-    g_s2m_mlb[g_s2m_nmlb++].base = base;
+    const int base = s2_menu_library(g_s2m_nmlb++, lib);
     if (flags & 4) g_env_mat = base;
 }
 void s2_menu_materials_go(const char *cont, const char *name)
@@ -250,16 +276,30 @@ static void s2_menu_turn(const int a[3], float m[3][3])
 scene g_s2m_scene;
 sky   g_s2m_sky;
 int   g_s2m_have_scene, g_s2m_have_sky;
-void s2_menu_scene_load(const char *cont, const char *name)
+static char g_s2m_room[32];         /* "CONTAINER/NAME" of the room loaded last, "" none: the materials' first library is its */
+/* the room's files: its library first of the materials, its scene, its backdrop */
+static void s2_menu_room_load(const char *cont, const char *name)
 {
     char dir[64], file[160];
     const int n = atoi(name + 3) > 0 ? atoi(name + 3) : 1;
     snprintf(dir, sizeof dir, "build/dec/%s", cont);
-    snprintf(file, sizeof file, "%s/MAP%d.MLB", dir, n);
-    mlb_load(file);
-    g_s2m_nmesh = 0;                                         /* (the objects' meshes again, on their libraries) */
-    g_s2m_nmlb = 0;
-    snprintf(g_s2m_mlb[0].lib, sizeof g_s2m_mlb[0].lib, "%s/MAP%d", cont, n); g_s2m_mlb[0].base = 0; g_s2m_nmlb = 1;
+    s2_menu_libraries_keep(0);                               /* (the objects' meshes again, on their libraries) */
+    mlb_none();
+    memset(g_s2m_room, 0, sizeof g_s2m_room);
+    snprintf(g_s2m_room, sizeof g_s2m_room, "%s/%s", cont, name);
+    snprintf(file, sizeof file, "%s/MAP%d", cont, n);
+    if (s2_menu_library(0, file) < 0) g_s2m_mlb[0].base = 0;     /* (the room's is the first, there or not) */
+    g_s2m_nmlb = 1;
+    draw_scene_forget();
+    scene_release(&g_s2m_scene);                             /* (the room before this one) */
+    g_s2m_have_scene = scene_load(&g_s2m_scene, dir, n) > 0;
+    snprintf(file, sizeof file, "%s/MAP%d.BCK", dir, n);
+    if (g_s2m_have_sky) { free(g_s2m_sky.pix); g_s2m_sky.pix = NULL; }
+    g_s2m_have_sky = sky_load(&g_s2m_sky, file) == 0;
+}
+void s2_menu_scene_load(const char *cont, const char *name)
+{
+    s2_menu_room_load(cont, name);
     if (g_s2m_env[0]) {                                      /* (the reflections' map stays what it was: again after the room's) */
         char c2[32], *slash;
         snprintf(c2, sizeof c2, "%s", g_s2m_env);
@@ -272,13 +312,67 @@ void s2_menu_scene_load(const char *cont, const char *name)
         for (int t = 0; t < 256; t++) if (count[t]) printf(" routine %d x%d", t, count[t]);
         printf("\n");
     }
-    g_s2m_have_scene = scene_load(&g_s2m_scene, dir, n) > 0;
-    snprintf(file, sizeof file, "%s/MAP%d.BCK", dir, n);
-    if (g_s2m_have_sky) { free(g_s2m_sky.pix); g_s2m_sky.pix = NULL; }
-    g_s2m_have_sky = sky_load(&g_s2m_sky, file) == 0;
     if (getenv("OS_S2MLOG")) printf("menu: room %s/%s: %d objects, backdrop %s\n", cont, name, g_s2m_have_scene ? g_s2m_scene.count : 0, g_s2m_have_sky ? "yes" : "no");
 }
 void s2_menu_scene_free(void) { g_s2m_have_scene = 0; }
+
+/*
+ * THE MENU'S STATE (engine/state.h).
+ *
+ * What it has read of the game's files -- the room, the material libraries in the order they
+ * came -- is in a state by name: s2_menu_things_state_list, ahead of the materials' own list.
+ * Read where other things are in hand, the libraries the two have in common stay and the rest
+ * are read again in that order, so that every material has its number again; the objects'
+ * meshes are found again as they are drawn.
+ *
+ * The rest is the screen under the routines: the palette shown and the game's, the keys held,
+ * the clocks, the clip boxes, the reflections' map by its name.
+ */
+typedef struct { char room[32]; int32_t count, have_scene; struct { char lib[32]; int32_t base; } mlb[48]; } s2_menu_things;
+static void s2_menu_things_now(s2_menu_things *t)
+{
+    memset(t, 0, sizeof *t);
+    strncpy(t->room, g_s2m_room, sizeof t->room - 1);
+    t->count = g_s2m_nmlb; t->have_scene = g_s2m_have_scene;
+    for (int i = 0; i < g_s2m_nmlb && i < 48; i++) { strncpy(t->mlb[i].lib, g_s2m_mlb[i].lib, sizeof t->mlb[i].lib - 1); t->mlb[i].base = g_s2m_mlb[i].base; }
+}
+void s2_menu_things_state_list(os_state *io)
+{
+    s2_menu_things now, is;
+    s2_menu_things_now(&now);
+    is = now;
+    os_state_var(io, is);
+    if (!os_state_reading(io) || os_game() != OS_GAME_SCREAMER2) return;
+    if (is.count < 0 || is.count > 48) return;
+    is.room[sizeof is.room - 1] = 0;
+    const int have_scene = is.have_scene;
+    is.have_scene = now.have_scene;
+    if (memcmp(&is, &now, sizeof is)) {
+        char both[32], *slash;
+        int same = strcmp(is.room, now.room) ? -1 : 0;       /* how many libraries the two begin with alike (-1: another room) */
+        while (same >= 0 && same < is.count && same < now.count && !memcmp(&is.mlb[same], &now.mlb[same], sizeof is.mlb[0])) same++;
+        snprintf(both, sizeof both, "%s", is.room);
+        if (same > 0 || (same == 0 && !is.room[0])) s2_menu_libraries_keep(same);
+        else if ((slash = strchr(both, '/')) != NULL) { *slash = 0; s2_menu_room_load(both, slash + 1); }
+        else { s2_menu_libraries_keep(0); memset(g_s2m_room, 0, sizeof g_s2m_room); }
+        for (int i = g_s2m_nmlb; i < is.count; i++) {
+            is.mlb[i].lib[sizeof is.mlb[i].lib - 1] = 0;
+            s2_menu_library(i, is.mlb[i].lib);
+            g_s2m_nmlb = i + 1;
+        }
+    }
+    g_s2m_have_scene = have_scene;
+}
+void s2_menu_host_state_list(os_state *io)
+{
+    os_state_var(io, g_s2m_hw); os_state_var(io, g_s2m_base);
+    os_state_var(io, g_s2m_keys); os_state_var(io, g_s2m_key);
+    os_state_var(io, g_s2m_ticks); os_state_var(io, g_s2m_hundredths);
+    os_state_var(io, g_s2m_clip); os_state_var(io, g_s2m_env);
+    os_state_var(io, g_s2m_frames);
+    os_state_var(io, g_have_smg); os_state_var(io, g_smg_rows); os_state_var(io, g_smg);       /* (0x504f2: made from the palette a room had) */
+    os_state_var(io, g_high565_to); os_state_var(io, g_high565_amount);
+}
 
 static int g_s2m_view_h; static float g_s2m_view_cy;   /* (a two-player half's rows and eye line: s2_menu_draw_view) */
 void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
@@ -350,6 +444,7 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
         for (int i = 0; i < m; i++) draw_object(&obj[i], (room && g_s2m_have_scene ? g_s2m_scene.count : 0) + i, pass, &cam);
     g_scene = keep_scene;
     raster_flush();
+    g_tri_listing = 0;
     g_s2m_objects = 0;
     if (room && g_rally_race_projection == RALLY_PROJECT_GLIDE)
         for (int y = 0; y < FB_H; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
@@ -376,11 +471,15 @@ void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int
     memcpy(fb, kept, FB_BYTES);
 }
 
-/* 0x7f5a2: the picture shown -- through the palette last set -- and the keys and the clock read */
+/* 0x7f5a2: the picture shown -- through the palette last set -- and the keys and the clock read.
+   In two halves, for the menu by steps (s2_menu.h): the first makes the picture ready and says
+   whether there is one to show (1; 0 with no screen), the host shows it, and the second reads
+   the keys that came meanwhile and says whether the menu goes on (0: the window was closed) */
 int g_s2m_frames;                                    /* the menu's pictures shown (tests: OS_S2MPAD) */
-int s2_menu_show_frame(void)
+static os_pixel g_s2m_all[FB_MAXW * (FB_MAXH + TALL_ROWS)];   /* the picture with its black rows, as it is shown */
+int s2_menu_show_first(void)
 {
-    static os_pixel all[FB_MAXW * (FB_MAXH + TALL_ROWS)];
+    os_pixel *const all = g_s2m_all;
     g_s2m_frames++;
     if (getenv("OS_SNDWAV")) snd_render(1.0f / 30.0f);  /* (a test: the menu's sound into the file, a frame's worth a frame) */
     fps_draw();                                         /* (the frames a second, F5: the game draws its whole screen again each frame) */
@@ -401,9 +500,13 @@ int s2_menu_show_frame(void)
     if (g_s2m_shown) {
         show_pixels(all, FB_H + 2 * g_s2m_band);
         g_show_src = g_s2m_hw;
-        os_flow_present();
-        res_started();                       /* (a picture shown: this size starts -- the mark for the next start goes) */
     }
+    return g_s2m_shown;
+}
+int s2_menu_show_second(void)
+{
+    os_pixel *const all = g_s2m_all;
+    if (g_s2m_shown) res_started();          /* (a picture shown: this size starts -- the mark for the next start goes) */
     if (getenv("OS_S2MSHOT")) {                       /* a test: OS_S2MSHOT=<frame>,<file>: that frame written, and the end */
         static int f;
         int at = 0; char name[256] = "menu.ppm";
@@ -503,5 +606,6 @@ int s2_menu3d(void)
     memset(g_s2m_base, 0xff, sizeof g_s2m_base);
     s2_menu_clip_start();
     os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
+    picture_stands();                        /* (a page shows its last picture again as it fades: the picture is a state's) */
     return s2_menu_run();
 }

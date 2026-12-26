@@ -40,6 +40,8 @@ void snd_masters(float effects, float music);   /* 1 = the game's starting level
 struct os_state;
 void snd_state_list(struct os_state *io);   /* the mixer's part of a game's state (engine/state.h) */
 void music_state_list(struct os_state *io); /* the music player's and its driver's */
+void snd_cd_state_list(struct os_state *io);   /* the CD's song: its track and how far in it is */
+void cd_audio_state_list(struct os_state *io);
 int  snd_open(void);                   /* the device is open (or the test's WAV file) */
 void snd_forget(void);                 /* every sample let go, the device left open (the CD's song plays on) */
 

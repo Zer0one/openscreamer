@@ -14,9 +14,10 @@
    to a whole number every frame).  At the game's own frame rates (the step 1/50 s or more) as
    it is; under that -- the port draws the menu as fast as the screen shows it -- what is cut off
    is kept, by the number's address, and added the next time, so that a turn takes its time */
+static struct { uint32_t at; float part; } s2_turn_kept[64];
 static int32_t s2_turn_by(uint32_t at, float k)
 {
-    static struct { uint32_t at; float part; } kept[64];
+    __typeof__(s2_turn_kept[0]) *const kept = s2_turn_kept;
     const float v = (float)*(int32_t *)MP(at) + *(float *)MP(0x133350u) * k;
     if (*(float *)MP(0x133350u) >= 0.02f) return (int32_t)v;
     int i = 0;
@@ -35,7 +36,10 @@ static int s2_menu_exit_code;
 
 /* ---- memory: the menu's blocks come and go (the engine's named blocks, malloc / free).
    First fit over what is left of the block after the menu's start, each with 16 bytes before it:
-   its size (with them) and whether it is free; free neighbours are joined as they are passed. */
+   its size (with them) and whether it is free; free neighbours are joined as they are passed.
+   A free block holds noughts -- it is cleared as it is freed, and so are the 16 bytes of one
+   that is joined to the block before it: a state (s2_sim.c) writes the blocks that are taken,
+   and the block read back is the block as it was, byte for byte. */
 static uint32_t s2_menu_heap_hi;
 static void s2_menu_heap_start(void)
 {
@@ -48,7 +52,11 @@ static uint32_t s2_menu_alloc(uint32_t n)
     for (uint32_t at = s2_menu_heap_lo; at < s2_menu_heap_hi; at += (uint32_t)I32(at)) {
         if (I32(at) < 16) { fprintf(stderr, "menu: the block's memory is broken at 0x%x\n", at); return 0; }
         if (!I32(at + 4)) continue;
-        while (at + (uint32_t)I32(at) < s2_menu_heap_hi && I32(at + (uint32_t)I32(at) + 4)) I32(at) += I32(at + (uint32_t)I32(at));   /* (joined) */
+        while (at + (uint32_t)I32(at) < s2_menu_heap_hi && I32(at + (uint32_t)I32(at) + 4)) {         /* (joined) */
+            const uint32_t next = at + (uint32_t)I32(at);
+            I32(at) += I32(next);
+            I32(next) = 0; I32(next + 4) = 0;
+        }
         if ((uint32_t)I32(at) < n) continue;
         if ((uint32_t)I32(at) >= n + 32u) { const uint32_t rest = at + n; I32(rest) = I32(at) - (int32_t)n; I32(rest + 4) = 1; I32(at) = (int32_t)n; }
         I32(at + 4) = 0;
@@ -58,7 +66,13 @@ static uint32_t s2_menu_alloc(uint32_t n)
     fprintf(stderr, "menu: out of the block's memory (%u wanted)\n", n);
     return 0;
 }
-static void s2m_free(uint32_t p) { if (p >= s2_menu_heap_lo + 16 && p < s2_menu_heap_hi && !I32(p - 12)) I32(p - 12) = 1; }
+static void s2m_free(uint32_t p)
+{
+    if (p < s2_menu_heap_lo + 16 || p >= s2_menu_heap_hi || I32(p - 12)) return;
+    const int32_t size = I32(p - 16);
+    I32(p - 12) = 1;
+    if (size > 16 && (uint32_t)size <= s2_menu_heap_hi - (p - 16)) memset(MP(p), 0, (size_t)size - 16);
+}
 
 /* ---- the C library ---- */
 #define HOOK_ae698                     /* malloc */
@@ -232,7 +246,7 @@ static int s2_menu_seek(uint32_t rec, int off, int whence)
     return 0;
 }
 #define HOOK_4ed79
-static int FUN_0004ed79(uint32_t rec, uint32_t r1) { (void)r1; const int k = s2_menu_file_of(rec); if (k >= 0) { free(s2_menu_file[k].data); s2_menu_file[k].data = NULL; s2_menu_file[k].rec = 0; } return 0; }
+static int FUN_0004ed79(uint32_t rec, uint32_t r1) { (void)r1; const int k = s2_menu_file_of(rec); if (k >= 0) { free(s2_menu_file[k].data); memset(&s2_menu_file[k], 0, sizeof s2_menu_file[k]); } return 0; }
 #define HOOK_4eb34
 static int FUN_0004eb34(uint32_t rec) { fprintf(stderr, "menu: a file could not be read (record 0x%x)\n", rec); return 0; }
 
@@ -362,8 +376,33 @@ static void s2_menu_draw_list(uint32_t list, int room)
 static uint64_t FUN_000753a0(uint32_t list, uint32_t r1) { (void)r1; s2_menu_draw_list(list, 0); return 0; }
 #define HOOK_753e8
 static uint64_t FUN_000753e8(uint32_t list, uint32_t r1) { (void)r1; s2_menu_draw_list(list, 1); return 0; }   /* (with the room) */
-#define HOOK_7f5a2                     /* the frame shown */
-static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { if (!s2_menu_show_frame() && s2_in_menu) { s2_menu_exit_code = 0; s2_menu_window_gone = 1; longjmp(s2_menu_out, 1); } return (uint64_t)r1 << 32 | r0; }
+#define HOOK_7f5a2                     /* the frame shown: by steps, S2M_SHOW below.  What still calls it from where it
+                                          stands is the handshake of a network or link game (0x36d22, 0x37b41), which the
+                                          port has not and no page can come to (0x1324e4 stays 0): said, and the game stopped */
+static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { (void)r0; (void)r1; os_fail("screamer 2: the network game is not in the port\n"); return 0; }
+
+/*
+ * THE MENU BY STEPS.  The game's menu is loops within loops, each showing its picture from where
+ * it stands (0x7f5a2) -- and the port shows a picture by going back to its host.  So a routine
+ * that reaches a shown picture returns 1 there ("a picture is ready: call me again") and, called
+ * again, goes on from that place; it returns 0 when it has ended.  What it holds across a picture
+ * is in its record (struct s2m_<address>: `at`, the place it stands at, 0 none; the frame it took
+ * of the game's stack; the numbers the game has in registers there), so that nothing of the menu
+ * is on the machine's stack between two pictures, and the records are bytes of a state (s2_sim.c).
+ *   S2M_SHOW(n)        the picture shown: the first half of 0x7f5a2, the return, and -- called
+ *                      again -- the second half (the keys, the window)
+ *   S2M_CALL(n, call)  a routine by steps called, again and again until it has ended
+ *   S2M_END            the routine's end
+ * A routine begins with `switch (my->at)` to its places.  A number of the routine's own that is
+ * read after one of them is in its record: the compiler tells of one that is not (it is jumped
+ * past, -Wuninitialized).  What is called again each time must be called with the same words.
+ */
+static int s2m_picture;                /* the step ended at a picture that is to be shown (0: no screen) */
+static void s2m_show(void) { s2m_picture = s2_menu_show_first(); }
+static void s2m_shown(void) { if (!s2_menu_show_second() && s2_in_menu) { s2_menu_exit_code = 0; s2_menu_window_gone = 1; longjmp(s2_menu_out, 1); } }
+#define S2M_SHOW(n)       do { s2m_show(); my->at = (n); return 1; at_##n: s2m_shown(); } while (0)
+#define S2M_CALL(n, call) do { at_##n: if (call) { my->at = (n); return 1; } } while (0)
+#define S2M_END           do { my->at = 0; return 0; } while (0)
 
 /* ---- the keys and the clock ---- */
 /* A GAME CONTROLLER is the game's joystick: with one (0x11f298 set; the game asks its setup) the
@@ -655,6 +694,15 @@ static void s2m_attract_done(void)
    0xaec90(m, to, step) eases the manager's volume towards `to` by `step` (the fade as a page is
    left for a race) */
 #define HOOK_afc70
+static char s2_menu_sounds[64];        /* the table the menu's sounds were read from, "" none (a state reads them again) */
+static void s2_menu_sounds_read(const char *file)
+{
+    for (int i = 0; i < S2_SAMPLES; i++) s2_sample[i].id = -1;
+    if (snd_open()) snd_forget(); else snd_init("build/dec/SOUND", "build/dec/SOUND/none");
+    if (file[0]) s2_sound_table(file);
+    memset(s2_menu_sounds, 0, sizeof s2_menu_sounds);
+    snprintf(s2_menu_sounds, sizeof s2_menu_sounds, "%s", file);
+}
 static uint32_t FUN_000afc70(uint32_t m, uint32_t cont, uint32_t name)
 {
     (void)m;
@@ -663,10 +711,8 @@ static uint32_t FUN_000afc70(uint32_t m, uint32_t cont, uint32_t name)
     snprintf(n, sizeof n, "%s", (const char *)MP(name));
     for (char *q = n; *q; q++) *q = (char)toupper((unsigned char)*q);
     snprintf(file, sizeof file, "build/dec/%s/%s.DTR", c, n);
-    for (int i = 0; i < S2_SAMPLES; i++) s2_sample[i].id = -1;
     for (int i = 0; i < S2_SLOTS; i++) { s2_slot[i].handle = -1; s2_slot[i].sample = -1; s2_slot[i].last = -1.0f; }
-    if (snd_open()) snd_forget(); else snd_init("build/dec/SOUND", "build/dec/SOUND/none");
-    s2_sound_table(file);
+    s2_menu_sounds_read(file);
     s2_sound_on = !getenv("OS_NOSOUND");
     if (getenv("OS_S2SNDGAIN")) s2_sound_gain = (float)atof(getenv("OS_S2SNDGAIN"));
     int count = 0;
@@ -683,6 +729,7 @@ static uint32_t FUN_000af120(uint32_t m, ...)
     FUN_000aeef8(m);
     s2_sound_on = 0;
     for (int i = 0; i < S2_SAMPLES; i++) s2_sample[i].id = -1;
+    memset(s2_menu_sounds, 0, sizeof s2_menu_sounds);
     snd_forget();                                         /* (the device stays: the CD's song is another thing) */
     if (getenv("OS_S2MLOG")) printf("menu: sounds let go\n");
     return 0;

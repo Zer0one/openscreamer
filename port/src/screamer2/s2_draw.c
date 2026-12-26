@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "engine/state.h"
 #include "host/port.h"
 #include "common/art.h"
 #include "common/backdrop.h"
@@ -587,3 +588,71 @@ void s2_blend_make(const int smoke[3], const int dust[3])
    with every second row of its 400 (hud_put, pkc_draw, s2_menu_picture, s2_menu_dark, the clips halve the
    row) -- so this is "the H set", not "400 rows" */
 int s2_screen_hi(void) { return g_s == 2; }
+
+/*
+ * THE STATE OF WHAT A RACE IS DRAWN FROM (engine/state.h): the mirror, the reflections' slide,
+ * how far between the game's two frames the picture is, and the sparks, obstacles and
+ * animations as those two frames left them -- their names are addresses on the routines' side
+ * (s2_name_state).  The objects themselves are placed again for every picture (s2_race_show).
+ */
+void s2_draw_state_list(os_state *io)
+{
+    os_state_var(io, g_s2_slide); os_state_var(io, g_s2_reflection);
+    os_state_var(io, g_s2_mirror_on);
+    os_state_var(io, g_s2_mir_was); os_state_var(io, g_s2_mir_is); os_state_var(io, g_s2_mir_was_ok); os_state_var(io, g_s2_mir_is_ok);
+    os_state_var(io, g_s2_show_t); os_state_var(io, g_s2_view);
+    os_state_var(io, g_s2_spark_was); os_state_var(io, g_s2_spark_is);
+    /* the obstacles' models are read when the game first names one (s2_obst_mesh): which they
+       are, in the order they came -- reading makes that list again, keeping what is the same */
+    {
+        int32_t kinds = g_s2_obst_kinds;
+        char name[S2_OBST_KINDS][16];
+        memcpy(name, g_s2_obst_name, sizeof name);
+        for (int k = kinds < 0 ? 0 : kinds; k < S2_OBST_KINDS; k++) memset(name[k], 0, sizeof name[k]);
+        os_state_number(io, &kinds); os_state_var(io, name);
+        if (os_state_reading(io) && g_s2_obst_base >= 0) {
+            int same = 0;
+            if (kinds < 0) kinds = 0; else if (kinds > S2_OBST_KINDS) kinds = S2_OBST_KINDS;
+            while (same < kinds && same < g_s2_obst_kinds && !memcmp(name[same], g_s2_obst_name[same], sizeof name[same])) same++;
+            for (int k = same; k < S2_OBST_KINDS; k++) { memset(g_s2_obst_name[k], 0, sizeof g_s2_obst_name[k]); memset(&g_s2_obst_mesh[k], 0, sizeof g_s2_obst_mesh[k]); }
+            g_s2_obst_kinds = same;
+            for (int k = same; k < kinds; k++) { name[k][sizeof name[k] - 1] = 0; s2_obst_mesh(name[k]); }
+        }
+    }
+    /* the models of the puffs, sparks, obstacles and animations' objects: each is given its own
+       when it is next shown, and one not shown keeps the last */
+    {
+        scene_object **const pool[4] = { g_s2_puff, g_s2_spark, g_s2_obst, g_s2_anim };
+        const int count[4] = { g_s2_npuff, g_s2_nspark, g_s2_nobst, g_s2_nanimobj };
+        const int most[4] = { S2_PUFFS, S2_SPARKS, S2_OBST, S2_ANIMS };     /* (a state is as long whatever the race has of them) */
+        mesh *const table[3] = { g_s2_smoke, g_s2_tri, g_s2_obst_mesh };
+        const int size[3] = { 2, 2, S2_OBST_KINDS };
+        for (int p = 0; p < 4; p++)
+            for (int i = 0; i < most[p]; i++) {
+                scene_object *o = i < count[p] ? pool[p][i] : NULL;
+                int32_t of = -1, at = 0;
+                for (int t = 0; t < 3 && o && os_state_writing(io); t++)
+                    if (o->m >= table[t] && o->m < table[t] + size[t]) { of = t; at = (int32_t)(o->m - table[t]); }
+                os_state_number(io, &of); os_state_number(io, &at);
+                if (os_state_reading(io) && o && of >= 0 && of < 3 && at >= 0 && at < size[of]) o->m = &table[of][at];
+            }
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        struct s2_obst_was *o = pass ? g_s2_obst_is : g_s2_obst_was;
+        struct s2_anim_was *a = pass ? g_s2_anim_is : g_s2_anim_was;
+        for (int i = 0; i < S2_OBST; i++) {
+            const char *name = o[i].s.name;
+            o[i].s.name = NULL;                         /* (no address goes into a state) */
+            os_state_var(io, o[i]);
+            o[i].s.name = name;
+            s2_name_state(io, &o[i].s.name);
+        }
+        for (int i = 0; i < 40; i++) {
+            const char *name = a[i].s.name;
+            a[i].s.name = NULL;
+            os_state_var(io, a[i]);
+            a[i].s.name = name;
+            s2_name_state(io, &a[i].s.name);
+        }
+    }
+}

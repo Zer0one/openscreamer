@@ -40,7 +40,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { OS_STATE_VERSION = 1 };
+enum { OS_STATE_VERSION = 2 };
 /* the edition of a state from before the game's first part, when colours and picture size are
    not chosen yet (engine/flow.c) */
 #define OS_STATE_NO_EDITION 0xffffffffu
@@ -85,6 +85,9 @@ void os_state_text(os_state *io, char *text, size_t size);
 void os_state_pass(os_state *io, const void *from, size_t bytes);
 int  os_state_reading(const os_state *io);      /* 1: the variables are being set from a block */
 int  os_state_writing(const os_state *io);      /* 1: a block is being written (0 also while the size is taken) */
+/* a list that cannot be written as the game stands (more than its declared room): no state is
+   made, os_state_write answers 0 and os_state_refused says `why` */
+void os_state_cannot(os_state *io, const char *why);
 
 /* ---- for an engine ---- */
 
@@ -102,7 +105,7 @@ typedef struct {
 } os_state_whose;
 
 size_t os_state_size(const os_state_piece *pieces);
-/* 0: `size` is not os_state_size */
+/* 0: `size` is not os_state_size, or a list said os_state_cannot */
 int    os_state_write(const os_state_piece *pieces, const os_state_whose *whose, void *block, size_t size);
 /* 1: the block is this game's and whole; nothing is touched.  0: os_state_refused says why */
 int    os_state_fits(const os_state_piece *pieces, const os_state_whose *whose, const void *block, size_t size);

@@ -170,8 +170,8 @@ typedef struct {
     scene_object obj[SCENE_MAX_OBJ];
     int count;
     int nlayer[2];
-    mesh *rally_models;
-    int rally_model_count;
+    mesh *models;
+    int model_count;
     uint8_t *rally_map;
     size_t rally_map_size;
     int vmin, vmax;
@@ -190,7 +190,7 @@ static inline uint32_t scene_cell_word(const uint8_t *p)
     return (uint32_t)p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;
 }
 int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cells);
-void scene_release_rally(scene *sc);
+void scene_release(scene *sc);
 int scene_load_rally(scene *sc, const char *gfxdir, const char *stem);
 
 struct os_state;

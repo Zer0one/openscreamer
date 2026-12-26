@@ -7,9 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/state.h"
 #include "host/host.h"
 #include "host/port.h"
 #include "screamer2/s2_race_order.h"
+#include "screamer2/s2_sim.h"
 
 /* The order the part in hand runs by, taken once: the program's variables are put back
    between the parts, so each part takes its own. */
@@ -88,4 +90,17 @@ void s2_race_order_done(void)
 void s2_race_order_end(void)
 {
     s2_race_order_done();
+}
+
+/* THE ORDER'S STATE (engine/state.h): the order kept between the parts (os_slot 11), and the
+   part's own copy of the order it runs by. */
+void s2_race_order_kept_state_list(os_state *io)
+{
+    s2_slot_state(io, 11, sizeof (s2_race_order));
+}
+
+void s2_race_order_state_list(os_state *io)
+{
+    os_state_var(io, g_order);
+    os_state_var(io, g_order_taken);
 }

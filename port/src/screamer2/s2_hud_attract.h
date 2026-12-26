@@ -8,4 +8,7 @@ void s2_attract_start(void);
 void s2_flat_rows(void (*draw)(float), float dt);
 void s2_attract_draw(float dt);
 
+struct os_state;
+void s2_attract_state_list(struct os_state *io);
+
 #endif

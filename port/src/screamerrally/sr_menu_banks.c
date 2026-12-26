@@ -64,12 +64,12 @@ static int sr_menu_geometry_bank(int bank,int acquire)
   int base=sr_menu_materials("MENU11/MAP1",acquire);
   if(acquire){
    if(base<0 || scene_load(&g_s2m_scene,"build/dec/MENU11",1)<=0)return 0;
-   for(int i=0;i<g_s2m_scene.rally_model_count;i++)mesh_rebase(g_s2m_scene.rally_models+i,base);
+   for(int i=0;i<g_s2m_scene.model_count;i++)mesh_rebase(g_s2m_scene.models+i,base);
    g_s2m_have_scene=1;
    g_s2m_have_sky=sky_load(&g_s2m_sky,"build/dec/MENU11/MAP1.BCK")==0;
    if(!g_s2m_have_sky)return 0;
   }else{
-   scene_release_rally(&g_s2m_scene);
+   scene_release(&g_s2m_scene);
    free(g_s2m_sky.pix);
    g_s2m_sky.pix=NULL;g_s2m_have_scene=g_s2m_have_sky=0;
   }

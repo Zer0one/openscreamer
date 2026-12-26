@@ -31,4 +31,7 @@ int s2_track_data(const char *file, int v[11]);
 void s2_race_again(void);
 int s2_race(int argc, char **argv);
 
+struct os_state;
+void s2_race_state_list(struct os_state *io);
+
 #endif

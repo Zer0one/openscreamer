@@ -115,6 +115,7 @@ static const os_state_piece state_pieces[] = {
     { "rumble", rumble_state_list },
     { "sound", snd_state_list },
     { "music", music_state_list },
+    { "cd", snd_cd_state_list },
     { "s1 records", s1_save_state_list },
     { "s1 championship", s1_champ_state_list },
     { "s1 order", s1_race_order_state_list },

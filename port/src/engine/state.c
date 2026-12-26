@@ -11,6 +11,7 @@ struct os_state {
     int            mode;
     unsigned char *at;                  /* WRITE, READ: where the next bytes go or come from */
     size_t         count;               /* bytes so far in the piece in hand */
+    int            cannot;              /* WRITE: a list said it cannot be written */
 };
 
 /* the block's head and a piece's; every field at a fixed place, low byte first as the three
@@ -136,12 +137,19 @@ void os_state_text(os_state *io, char *text, size_t size)
 int  os_state_reading(const os_state *io) { return io->mode == READ; }
 int  os_state_writing(const os_state *io) { return io->mode == WRITE; }
 
+void os_state_cannot(os_state *io, const char *why)
+{
+    if (io->mode != WRITE) return;
+    io->cannot = 1;
+    snprintf(g_refused, sizeof g_refused, "%s", why);
+}
+
 static size_t whole_words(size_t n) { return (n + 7) & ~(size_t)7; }
 
 /* a piece's length: what its routine lists */
 static size_t piece_size(const os_state_piece *p)
 {
-    os_state io = { SIZE, NULL, 0 };
+    os_state io = { SIZE, NULL, 0, 0 };
     p->list(&io);
     return io.count;
 }
@@ -180,8 +188,9 @@ int os_state_write(const os_state_piece *pieces, const os_state_whose *whose, vo
         piece_head ph;
         memset(&ph, 0, sizeof ph);
         snprintf(ph.name, sizeof ph.name, "%s", p->name);
-        os_state io = { WRITE, at + sizeof ph, 0 };
+        os_state io = { WRITE, at + sizeof ph, 0, 0 };
         p->list(&io);
+        if (io.cannot) return 0;
         ph.length = io.count;
         memset(io.at, 0, whole_words(io.count) - io.count);     /* (no byte of the block is left as it was) */
         memcpy(at, &ph, sizeof ph);
@@ -235,7 +244,7 @@ int os_state_read(const os_state_piece *pieces, const os_state_whose *whose, con
     for (const os_state_piece *p = pieces; p->name; p++) {
         piece_head ph;
         memcpy(&ph, at, sizeof ph);
-        os_state io = { READ, (unsigned char *)(uintptr_t)(at + sizeof ph), 0 };     /* (only read from) */
+        os_state io = { READ, (unsigned char *)(uintptr_t)(at + sizeof ph), 0, 0 };     /* (only read from) */
         p->list(&io);
         at += sizeof ph + whole_words((size_t)ph.length);
     }

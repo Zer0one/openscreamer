@@ -15,4 +15,7 @@ void s2_sprite_centred(int y, int n);
 void s2_hud_bend_draw(float dt);
 void s2_hud_draw(float dt);
 
+struct os_state;
+void s2_hud_state_list(struct os_state *io);
+
 #endif

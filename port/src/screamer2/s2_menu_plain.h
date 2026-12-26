@@ -10,4 +10,7 @@
 int s2_menu_begin(void);
 os_step_next s2_menu_step(int *track);
 
+struct os_state;
+void s2_menu_plain_state_list(struct os_state *io);     /* none while it is on the screen: said */
+
 #endif

@@ -192,7 +192,7 @@ static int load_scene(scene *sc, const char *gfxdir, const char *stem, int rally
     mesh *unr_mesh = NULL;
     int nunr_total = 0;
     int nunr = load_unr(&unr_mesh, gfxdir, stem, &nunr_total, rally);
-    if (rally || os_game()==OS_GAME_RALLY) { sc->rally_models=unr_mesh; sc->rally_model_count=nunr_total; }
+    sc->models=unr_mesh; sc->model_count=nunr_total;       /* (whose they are: scene_release) */
     if (nunr == 0) return 0;
 
     snprintf(path, sizeof path, "%s/%s.MMP", gfxdir, stem);
@@ -249,17 +249,18 @@ int scene_load_cells(scene *sc, const char *gfxdir, int track)
     return 1;
 }
 
-void scene_release_rally(scene *sc)
+/* a scene's models and map given back: before another is loaded where it was (a menu's rooms) */
+void scene_release(scene *sc)
 {
-    for (int i=0; i<sc->rally_model_count; ++i) mesh_drop(sc->rally_models+i);
-    free(sc->rally_models);
+    for (int i=0; i<sc->model_count; ++i) mesh_drop(sc->models+i);
+    free(sc->models);
     free(sc->rally_map);
-    sc->rally_models=NULL;sc->rally_model_count=0;sc->rally_map=NULL;sc->rally_map_size=0;sc->count=0;
+    sc->models=NULL;sc->model_count=0;sc->rally_map=NULL;sc->rally_map_size=0;sc->count=0;
 }
 
 int scene_load_rally(scene *sc, const char *gfxdir, const char *stem)
 {
-    scene_release_rally(sc);
+    scene_release(sc);
     return load_scene(sc,gfxdir,stem,1);
 }
 

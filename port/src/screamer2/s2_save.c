@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine/state.h"
 #include "host/port.h"
 #include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
@@ -83,4 +84,11 @@ void s2_setups_save(void)
         fprintf(f, "%d %d %d %d %d %d\n", six[0], six[1], six[2], six[3], six[4], six[5]);
     }
     fclose(f);
+}
+
+/* THE CHAMPIONSHIP'S STATE (engine/state.h): the league being driven and what was won, as kept
+   between the parts (os_slot 7) -- there or not yet read from its file */
+void s2_champ_state_list(os_state *io)
+{
+    s2_slot_state(io, 7, sizeof (s2_champ_t));
 }

@@ -292,7 +292,7 @@ void snd_frames(int16_t *out, int frames)
  * THE MIXER'S STATE (engine/state.h): the voices -- each one's sample as its number in the list
  * the part loaded --, the handles' count, the loudness the game set, and what the mix and the
  * device's stream carry from one frame to the next.  The samples are the game's files, loaded
- * again by the part; the CD's song is not in a state (cdaudio.c: a file being played).
+ * again by the part; the CD's song has its own list (snd_cd_state_list, cdaudio.c).
  */
 void snd_state_list(os_state *io)
 {
@@ -444,6 +444,8 @@ int snd_cd_track(void) { lock(); const int t = cd_audio_track(); unlock(); retur
 void snd_cd_volume(float v) { lock(); cd_audio_volume(v); unlock(); }
 void snd_cd_pause(int on) { lock(); cd_audio_pause(on); unlock(); }
 int snd_cd_paused(void) { lock(); const int p = cd_audio_paused(); unlock(); return p; }
+/* the CD's part of a game's state (cdaudio.c) */
+void snd_cd_state_list(os_state *io) { lock(); cd_audio_state_list(io); unlock(); }
 
 static voice *voice_of(int handle)
 {

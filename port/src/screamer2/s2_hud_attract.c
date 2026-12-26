@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "engine/render_format.h"
+#include "engine/state.h"
 #include "common/picture.h"
 #include "common/text.h"
 #include "screamer2/s2_draw.h"
@@ -122,4 +123,10 @@ void s2_attract_draw(float dt)
             if (g_s2_att.black >= 1.0f) g_s2_att.end = 2;
         }
     }
+}
+
+/* THE ATTRACT RACE'S SCREEN, ITS STATE (engine/state.h) */
+void s2_attract_state_list(os_state *io)
+{
+    os_state_var(io, g_s2_att);
 }

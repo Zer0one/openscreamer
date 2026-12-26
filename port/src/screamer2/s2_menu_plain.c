@@ -61,6 +61,7 @@ enum { S2_SCREEN_PAGE, S2_SCREEN_REPORT, S2_SCREEN_CUSTOM };
 enum { S2_MENU_ON = -2, S2_MENU_CUSTOM = -3 };      /* what a screen's keys answer beside its own results */
 
 static struct {
+    int on;                     /* the plain menu is the part in hand */
     int screen;
     int shown;                  /* a picture was handed over: its keys come first in the next step */
     struct {
@@ -276,6 +277,7 @@ static const int most[NLINE] = { 7, 5, 3, 3, 4, 4, 4, 5 };
    no menu to show, and the program is to end */
 int s2_menu_begin(void)
 {
+    g_menu.on = 1;
     pg->nstr = text_lines("build/dec/LOCAL/STRINGS.TXT", pg->str, 260);
     pg->first_track = -1; pg->first_laps = -1; pg->rookie = -1;
     static const char *const team_first[4] = { "CONDOR", "ANGELS", "WASP", "ZEUS" };
@@ -462,6 +464,17 @@ static int s2_page_keys(void)
  * then the picture of the screen they leave the menu on.  OS_STEP_OVER with the track of the
  * race to start (its order given, s2_race_order.h), or 0: the program is to end.
  */
+/*
+ * THE PLAIN MENU'S STATE (engine/state.h): none.  It is the port's own stand-in behind a test
+ * switch (OS_S2PLAINMENU=1), not the game's menu, and its record is not listed: while it is on
+ * the screen no state is made, and the frontend is told why.  A race begun from it has its
+ * state as any other.
+ */
+void s2_menu_plain_state_list(os_state *io)
+{
+    if (os_state_writing(io) && g_menu.on) os_state_cannot(io, "Screamer 2's plain test menu (OS_S2PLAINMENU) has no saved states.");
+}
+
 os_step_next s2_menu_step(int *track)
 {
     *track = 0;

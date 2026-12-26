@@ -72,6 +72,25 @@ void mlb_load(const char *path)
     mlb_read(path, 0, NULL);
 }
 
+/* no library: the table as a part finds it */
+void mlb_none(void)
+{
+    glide_close();
+    memset(g_mat, 0, sizeof g_mat);
+    g_nmat = 0;
+    g_env_mat = -1;
+}
+
+/* the libraries from material `count` on let go: their places are empty again, as the next
+   library added finds them */
+void mlb_keep(int count)
+{
+    if (count < 0 || count >= g_nmat) return;
+    glide_close();
+    memset(&g_mat[count], 0, (size_t)(g_nmat - count) * sizeof g_mat[0]);
+    g_nmat = count;
+}
+
 /* ANOTHER material library after the ones there are (Screamer 2: each car has its own;
    the engine keeps the library's address with every object loaded while it was the
    current one, object +0xb4, 0x4b4d4).  Gives the number its first material gets --

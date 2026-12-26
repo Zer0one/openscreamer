@@ -13,6 +13,7 @@
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "engine/state.h"
 #include "host/controls.h"
 #include "host/frame.h"
 #include "host/host.h"
@@ -46,6 +47,7 @@
 #include "screamer2/s2_test.h"
 
 static int g_s2_turns;
+static int g_s2_robot_f, g_s2_robot_said;       /* a test (OS_S2ROBOT): the frames the game's driver has had the car */
 
 int s2_race_turns(void)
 {
@@ -283,10 +285,9 @@ void s2_race_step(void)
 {
     if (s2_mode & 0x80) s2_attract_step();               /* (the attract race: the game drives every car) */
     if (getenv("OS_S2ROBOT")) {                          /* a test: the game's driver has the player's car for so many frames */
-        static int f, said;
-        s2_robot(f < atoi(getenv("OS_S2ROBOT")));
-        s2_robot_second(f++ < atoi(getenv("OS_S2ROBOT")));
-        if (!said && s2_laps_done(0) > 0) { said = 1; printf("s2: the player's car has done a lap at frame %d\n", f); }
+        s2_robot(g_s2_robot_f < atoi(getenv("OS_S2ROBOT")));
+        s2_robot_second(g_s2_robot_f++ < atoi(getenv("OS_S2ROBOT")));
+        if (!g_s2_robot_said && s2_laps_done(0) > 0) { g_s2_robot_said = 1; printf("s2: the player's car has done a lap at frame %d\n", g_s2_robot_f); }
     }
     s2_frame_times(s2_every());                          /* (the race's clock goes by the time itself, the routines by the eased step) */
     s2_frame(s2_step());
@@ -685,4 +686,21 @@ int s2_race(int argc, char **argv)
     frame_clock();
     os_flow_steps(s2_race_flow, &run);       /* a picture a call from here on */
     return 0;
+}
+
+/* THE RACE'S STATE (engine/state.h): the game's last two frames as they were read, the time its
+   steps are owed, the end's screen, and what the flow keeps from one picture to the next. */
+void s2_race_state_list(os_state *io)
+{
+    os_state_var(io, g_s2_turns); os_state_var(io, g_s2_track);
+    os_state_var(io, g_s2_was); os_state_var(io, g_s2_is);
+    os_state_var(io, g_s2_cam_was); os_state_var(io, g_s2_cam_is);
+    os_state_var(io, g_s2_cam2_was); os_state_var(io, g_s2_cam2_is); os_state_var(io, g_s2_cam_car);
+    os_state_var(io, g_s2_anim_was_t); os_state_var(io, g_s2_anim_is_t);
+    os_state_var(io, g_s2_feel_finished);
+    os_state_var(io, g_s2_end_t); os_state_var(io, g_s2_end_sel);
+    os_state_var(io, run.running); os_state_var(io, run.first); os_state_var(io, run.shown);
+    os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
+    os_state_var(io, owed);
+    os_state_var(io, g_s2_robot_f); os_state_var(io, g_s2_robot_said);
 }

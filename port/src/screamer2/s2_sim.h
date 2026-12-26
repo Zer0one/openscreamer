@@ -4,6 +4,8 @@
 #ifndef OS_S2_PORT_H
 #define OS_S2_PORT_H
 
+#include "engine/flow.h"
+#include <stddef.h>
 #include <stdint.h>
 void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
 void s2_menu_high_fade(float f, int r, int g, int b);
@@ -166,7 +168,8 @@ typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
 } s2_menu_item;   /* an object of the engine's list (lib: its materials) */
 typedef struct { int x, y, z, a[3]; } s2_menu_cam;                                      /* its camera record */
 int  s2_menu_detail(void);                               /* LEVEL OF DETAIL of a race from the menu, 0..2; -1 when not from there */
-int  s2_menu_run(void);                                  /* the menu's loop (0x38540): 0 when the program is to end */
+int  s2_menu_run(void);                                  /* the game's own menu made ready (1), for its loop 0x38540 by steps: */
+os_step_next s2_menu_own_step(void);                    /* ... on to its next picture, or to its end (engine/flow.h) */
 void s2_menu_base(const uint8_t *six);
 void s2_menu_palette(const uint8_t *six);
 int  s2_screen_hi(void);                                  /* Screamer 2 at 640 x 400: STARTH's constants (docs/NOTES2.md S2-9) */
@@ -190,12 +193,24 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
 void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye);
 void s2_menu_scene_load(const char *cont, const char *name);
 void s2_menu_scene_free(void);
-int  s2_menu_show_frame(void);
+int  s2_menu_show_first(void);
+int  s2_menu_show_second(void);
 extern int g_s2m_frames;
 void s2_menu_race_go(int track);
 void s2_race_results_keep(void);                         /* a race from the game's menu: what it leaves for the menu */
 const uint8_t *s2_menu_keys(void);
 float s2_menu_elapsed(void);
 int  s2_menu_hundredths(void);
+
+/* ---- the state (engine/state.h): see the end of s2_sim.c */
+struct os_state;
+void s2_block_state_list(struct os_state *io);       /* the game's block, and the menu's kept over a race */
+void s2_sim_state_list(struct os_state *io);         /* the routines' variables beside it */
+void s2_kept_state_list(struct os_state *io);        /* what outlives the parts ... */
+void s2_kept_begin_state_list(struct os_state *io);  /* ... and of it what a part is begun with */
+void *s2_slot_state(struct os_state *io, int id, size_t size);   /* a record of an os_slot, there or not */
+void s2_menu_state_list(struct os_state *io);                  /* the game's own menu: its routines by steps, its answers' variables */
+void s2_menu_sounds_state_list(struct os_state *io);           /* ... the sounds it has read, by their table's name */
+void s2_name_state(struct os_state *io, const char **name);      /* a name s2_obstacles or s2_anims gave out */
 
 #endif

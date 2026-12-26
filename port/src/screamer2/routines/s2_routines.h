@@ -94,7 +94,7 @@ static void FUN_00051532(int b, int cont, int entry);
 static void FUN_0001226b(int cont, int list);
 static int FUN_0003248f(uint32_t name, int list);
 static void FUN_00011298(uint32_t room, uint32_t r1, uint32_t r2, uint32_t r3);
-static void FUN_00034ec6(void);
+static int FUN_00034ec6(void);
 static int FUN_0003519f(int n, uint32_t name, uint32_t r2, uint32_t r3);
 static void FUN_00035b86(int p, int n);
 static uint64_t FUN_00036150(uint32_t r0, uint32_t r1);
@@ -113,34 +113,35 @@ static uint64_t FUN_000379bf(uint32_t r0, uint32_t r1);
 static uint32_t FUN_00037b41(int message, int word, int page, uint32_t r3);
 static uint64_t FUN_00038996(int enter, uint32_t r1);
 static uint32_t FUN_00038b2c(int player, int every, int enter);
-static void FUN_00041fcf(void);
+static int FUN_00041fcf(void);
 static void FUN_0003c9ac(void);
-static void FUN_000394f5(void);
-static void FUN_00038d8d(void);
-static void FUN_00038540(void);
-static void FUN_0003b674(void);
+static int FUN_000394f5(void);
+static int FUN_00038d8d(void);
+static int FUN_00038540(void);
+static int FUN_0003b674(void);
 static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, float t, int cam);
-static void FUN_0003bbc4(void);
+static int FUN_0003bbc4(void);
 static void FUN_00035916(int n, int first, int field, uint8_t kind, int size, int way);
-static void FUN_0003ff37(void);
-static void FUN_000431b3(void);
-static void FUN_0004189f(void);
-static void FUN_000420c0(void);
+static int FUN_0003ff37(void);
+static int FUN_000431b3(void);
+static int FUN_0004189f(void);
+static int FUN_000420c0(void);
 static void FUN_00044f72(int list, int keep);
-static void FUN_00044587(int list);
-static void FUN_0004254f(void);
-static void FUN_00043914(void);
-static void FUN_0003edb4(void);
-static void FUN_0003f72a(void);
-static void FUN_0003bf06(void);
-static void FUN_0003988d(void);
-static void FUN_0003a870(void);
-static void FUN_00040a67(void);
-static void FUN_0003e161(void);
-static void FUN_0003cbb8(void);
-static void FUN_000339e7(void);
+static int FUN_00044587(int list);
+static int FUN_000358b9(void);
+static int FUN_0004254f(void);
+static int FUN_00043914(void);
+static int FUN_0003edb4(void);
+static int FUN_0003f72a(void);
+static int FUN_0003bf06(void);
+static int FUN_0003988d(void);
+static int FUN_0003a870(void);
+static int FUN_00040a67(void);
+static int FUN_0003e161(void);
+static int FUN_0003cbb8(void);
+static int FUN_000339e7(void);
 static int FUN_0001240d(uint32_t name, int table);
-static void s2_dispatch(uint32_t at);
+static int s2_dispatch(uint32_t at);
 /* (and hand-written ones further down) */
 
 /* THE NAMES THESE ROUTINES HAND ON, at the program's places for them (the converter places only
@@ -2934,11 +2935,15 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
  * (0x37dcf: the port keeps none); nothing (0x38462).
  */
 #define HOOK_358b9
-static void FUN_000358b9(void)
+static struct s2m_358b9 { int32_t at; } s2m_358b9;
+static int FUN_000358b9(void)
 {
+    struct s2m_358b9 *const my = &s2m_358b9;
+    switch (my->at) { case 1: goto at_1; }
     FUN_00051aa4(U32(0x134794), S2_HI ? 256000u : 64000u, 0);
     FUN_000512f1(1.0f, 0, 0, 0);
-    FUN_0007f5a2(0, 0);
+    S2M_SHOW(1);
+    S2M_END;
 }
 #define HOOK_361dc
 static void FUN_000361dc(int obj, int n)
@@ -3677,11 +3682,15 @@ static void FUN_00011298(uint32_t room, uint32_t r1, uint32_t r2, uint32_t r3)
  * the track's name; shown.
  */
 #define HOOK_34ec6
-static void FUN_00034ec6(void)
+static struct s2m_34ec6 { int32_t at; uint32_t sp0, fp; } s2m_34ec6;
+static int FUN_00034ec6(void)
 {
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x140) + 0x140, cont = fp - 0x134, entry = fp - 0x34, text = fp - 0xb4;
+    struct s2m_34ec6 *const my = &s2m_34ec6;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x140) + 0x140; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, cont = fp - 0x134, entry = fp - 0x34, text = fp - 0xb4;
     const uint32_t track = U32(0x130c4c), kind = U32(0x1324dc), bk = U32(0x1323c8);
-    FUN_00044587(0x11343c);
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; }
+    S2M_CALL(1, FUN_00044587(0x11343c));
     FUN_0004eaed(cont, 0x110feau, 0x31u);
     FUN_0004eaed(entry, 0x110ff9u, track + 0x31u, S2_SET);
     FUN_00051532((int)bk, (int)cont, (int)entry);
@@ -3703,8 +3712,9 @@ static void FUN_00034ec6(void)
         FUN_0003327c(text, 0x7c, 1, 1, 2);
     }
     FUN_000333c1((int)track + 0x13, 4);
-    FUN_0007f5a2(0, 0);
+    S2M_SHOW(2);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -4302,23 +4312,27 @@ static uint32_t FUN_00038b2c(int player, int every, int enter)
    opened (0x3162c) its two lines are shown until ESC (then back to the start: 0x132494, 0x1324d8,
    0x1324e0 nought); the page's end (0x358b9, 0x44f72) */
 #define HOOK_41fcf
-static void FUN_00041fcf(void)
+static struct s2m_41fcf { int32_t at; } s2m_41fcf;
+static int FUN_00041fcf(void)
 {
+    struct s2m_41fcf *const my = &s2m_41fcf;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     FUN_0004eaed(0x130bc8u, 0x111542u, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     for (;;) {
         if (FUN_0003162c(0, 0) == 0) goto end;
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
         FUN_0003327c(U32(0x12815c), 0x50, 1, 1, 2);
         FUN_0003327c(U32(0x128160), 100, 1, 1, 2);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
         FUN_0004cca5(0, 0);
         if (U8(0x100003) != 0) break;
     }
     I32(0x132494) = 0; U32(0x1324d8) = 0; U32(0x1324e0) = 0;
 end:
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
+    S2M_END;
 }
 
 /*
@@ -4376,12 +4390,15 @@ static void FUN_0003c9ac(void)
  * (0x1324a0), then the page's end.
  */
 #define HOOK_394f5
-static void FUN_000394f5(void)
+static struct s2m_394f5 { int32_t at; uint32_t cars; } s2m_394f5;
+static int FUN_000394f5(void)
 {
+    struct s2m_394f5 *const my = &s2m_394f5;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x11120au, U32(0x128a10) + 0x31u, S2_SET);
-    FUN_00044587(0x113410);
+    S2M_CALL(1, FUN_00044587(0x113410));
     for (uint32_t i = 0; i < 7; i++) {
         const uint32_t slot = 0x130fa8u + 8 * i, rec = 0x11da14u + 0x1cu * (U32(0x130fa8) + i);
         FUN_0004be04(0x11da14, 0x11d6f4, (int)slot);
@@ -4389,12 +4406,12 @@ static void FUN_000394f5(void)
         U32(U32(rec + 0xc) + 0x20) = 0;
         FUN_0004c01c(0x11da14, 0x11d6f4, (int)slot);
     }
-    const uint32_t cars = 0x1130b0u + 0x1cu * U32(0x128a10);
-    for (int i = 0; i < I32(cars); i++) FUN_00035b86((int)(0x131290u + 0x4cu * (uint32_t)i), i);
+    my->cars = 0x1130b0u + 0x1cu * U32(0x128a10);
+    for (int i = 0; i < I32(my->cars); i++) FUN_00035b86((int)(0x131290u + 0x4cu * (uint32_t)i), i);
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
-        for (int i = 0; i < I32(cars); i++) {
+        for (int i = 0; i < I32(my->cars); i++) {
             FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x130fa8u + 8u * (uint32_t)i));
             FUN_00035cb0((int)(0x131290u + 0x4cu * (uint32_t)i));
         }
@@ -4415,10 +4432,11 @@ static void FUN_000394f5(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((double)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113410, 0);
+    S2M_END;
 }
 
 /*
@@ -4434,15 +4452,19 @@ static void FUN_000394f5(void)
  * item's name, the arrows blinking; the fade (out at 2 a second once picked).  The page's end.
  */
 #define HOOK_38d8d
-static void FUN_00038d8d(void)
+static struct s2m_38d8d { int32_t at; uint32_t sp0, fp; int32_t speed; float clock; } s2m_38d8d;
+static int FUN_00038d8d(void)
 {
-    typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x60) + 0x60;
+    struct s2m_38d8d *const my = &s2m_38d8d;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x60) + 0x60; }
+    const uint32_t sp0 = my->sp0, fp = my->fp;
     const uint32_t turn_y = fp - 0x24, turn_x = fp - 0x20, in = fp - 0x3c, out = fp - 0x48;
-    int speed = 0x5f;
-    float clock = 0.0f;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    typedef double ld;
+    my->speed = 0x5f;
+    my->clock = 0.0f;
     FUN_0004bda7(0x11da14, 0x11d6f4);
-    FUN_00044587(0x113288);
+    S2M_CALL(1, FUN_00044587(0x113288));
     I32(0x132494) = 0;
     U32(0x1324c0) = (uint32_t)FUN_0003348f(6, 6, 0) + 4;
     {
@@ -4460,15 +4482,15 @@ static void FUN_00038d8d(void)
     FUN_000504f2(0x1338cc, -1, -1, -1, -1, -1, -1);
     do {
         FUN_00038d48();
-        clock = (float)(double)((ld)F32(0x133350) * (double)0.2 + (double)clock);
-        if (s2_bits(clock) >= 0x3f800000) clock = (float)((ld)clock + -1.0f);
-        I32(0x1347a0) = (int32_t)trunc((ld)clock * 65535.0f);
+        my->clock = (float)(double)((ld)F32(0x133350) * (double)0.2 + (double)my->clock);
+        if (s2_bits(my->clock) >= 0x3f800000) my->clock = (float)((ld)my->clock + -1.0f);
+        I32(0x1347a0) = (int32_t)trunc((ld)my->clock * 65535.0f);
         const int key = (int)FUN_00038996(0, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0;
         I32(0x131f1c) = key;
         if (key) {
             const uint32_t k = U32(0x131f20);
-            if (k == 4 && I32(0x132378) != 0) { FUN_000aea54(U32(0x124274), 5, 0, 0, 0, 1); I32(0x132378) -= 1; U32(0x4ce0a) = 0; speed = 0x55; }
-            else if (k == 8 && I32(0x132378) < 4) { FUN_000aea54(U32(0x124274), 5, 0, 0, 0, 1); I32(0x132378) += 1; U32(0x4ce0a) = 0; speed = 0x55; }
+            if (k == 4 && I32(0x132378) != 0) { FUN_000aea54(U32(0x124274), 5, 0, 0, 0, 1); I32(0x132378) -= 1; U32(0x4ce0a) = 0; my->speed = 0x55; }
+            else if (k == 8 && I32(0x132378) < 4) { FUN_000aea54(U32(0x124274), 5, 0, 0, 0, 1); I32(0x132378) += 1; U32(0x4ce0a) = 0; my->speed = 0x55; }
             else if (k == 0x10) {
                 FUN_000aea54(U32(0x124274), 7, 0, 0x5622, 0, 1);
                 switch (I32(0x132378)) {
@@ -4486,7 +4508,7 @@ static void FUN_00038d8d(void)
             I32(in) = I32(at) - I32(to); U32(in + 4) = U32(at + 4); I32(in + 8) = I32(at + 8) - I32(to + 8);
             FUN_00010388((int)out, (int)in, 0, 0, (float)((ld)F32(0x1324a4) * (float)6.28318548f));
             I32(in) = I32(to) + I32(out); I32(in + 8) = I32(to + 8) + I32(out + 8);
-            FUN_00033635(0x131eb0, (int)in, speed);
+            FUN_00033635(0x131eb0, (int)in, my->speed);
             FUN_000338ed(0x1324a8, to, at);
         } else {
             FUN_00033635(0x131eb0, (int)to, 0x62);
@@ -4512,11 +4534,12 @@ static void FUN_00038d8d(void)
             F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
             if (I32(0x13249c) >= 0x3f800000) U32(0x1324a0) = 0x3f800000u;
         }
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113288, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -4534,9 +4557,12 @@ static void FUN_00038d8d(void)
  * here after them (s2m_resume: 1 a race, 2 the attract race, 3 a replay).
  */
 #define HOOK_38540
-static void FUN_00038540(void)
+static struct s2m_38540 { int32_t at; } s2m_38540;
+static int FUN_00038540(void)
 {
+    struct s2m_38540 *const my = &s2m_38540;
     const uint32_t fade = U32(0x7e428);
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; case 6: goto at_6; case 7: goto at_7; }
     int r = 0;
     if (s2m_resume == 2) { s2m_resume = 0; s2m_attract_done(); goto after_attract; }
     if (s2m_resume == 3) { s2m_resume = 0; r = 0; goto after_replay; }
@@ -4555,20 +4581,20 @@ static void FUN_00038540(void)
         }
         for (uint32_t k = 0; k < 0x32; k++) U32(0x1323cc + 4 * k) = 0;
         FUN_00032d53();
-        if (I32(0x132494) == 0x3c9ac) FUN_00041fcf();
+        if (I32(0x132494) == 0x3c9ac) S2M_CALL(1, FUN_00041fcf());
 after_attract:
-        while (I32(0x132494) != 0) s2_dispatch(U32(0x132494));
+        while (I32(0x132494) != 0) S2M_CALL(2, s2_dispatch(U32(0x132494)));
         if (I32(0x1324e0) == 0) FUN_00044f72(0x11343c, 0);
         else {
             I32(fade + 8) /= 3; I32(fade + 0xc) /= 3;
             (void)FUN_0004d738(0, 0);
             if (I32(0x1324d8) == 0) FUN_00044f72(0x11343c, 0);
             else if (I32(0x1324e0) == -1) {
-                FUN_00041fcf();
+                S2M_CALL(3, FUN_00041fcf());
                 U32(0x130d10) = 1;
                 I32(0x1324dc) = -1;
                 U32(0x130c4c) = U32(0x113224u + 4u * U32(0x128a54));
-                FUN_00034ec6();
+                S2M_CALL(4, FUN_00034ec6());
                 FUN_00044f72(0x11343c, 0);
                 r = (int)FUN_0002b2a8(0, 0);
 after_replay:
@@ -4576,9 +4602,9 @@ after_replay:
                 I32(0x132494) = 0x4254f;
                 U32(0x1324dc) = 0;
             } else {
-                FUN_000339e7();
-                FUN_00041fcf();
-                FUN_00034ec6();
+                S2M_CALL(5, FUN_000339e7());
+                S2M_CALL(6, FUN_00041fcf());
+                S2M_CALL(7, FUN_00034ec6());
                 FUN_00044f72(0x11343c, 0);
                 r = (int)FUN_0002b2a8(0, 0);
 after_race:
@@ -4619,6 +4645,7 @@ after_race:
     } while (I32(0x1324d8) != 0);
     (void)FUN_0004d738(0, 0);
     (void)FUN_0004f3c8(U32(0x11d6ec), 0x1111d0u);
+    S2M_END;
 }
 
 /*
@@ -4630,15 +4657,19 @@ after_race:
  * ENTER" blinking; the fade.  The page's end: the scenes' paths let go (0x11a28).
  */
 #define HOOK_3b674
-static void FUN_0003b674(void)
+static struct s2m_3b674 { int32_t at; uint32_t sp0, fp; float clock; uint32_t scene; } s2m_3b674;
+static int FUN_0003b674(void)
 {
-    typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x80) + 0x80;
+    struct s2m_3b674 *const my = &s2m_3b674;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x80) + 0x80; }
+    const uint32_t sp0 = my->sp0, fp = my->fp;
     const uint32_t look = fp - 0x74, cam = fp - 0x5c, target = fp - 0x50;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    typedef double ld;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x111292u, S2_SET);
-    FUN_00044587(0x113340);
+    S2M_CALL(1, FUN_00044587(0x113340));
     FUN_00011906();
     FUN_0003519f(4, 0x1112a0u, 0, 0);
     for (uint32_t i = 0; i < 4; i++) {
@@ -4647,24 +4678,24 @@ static void FUN_0003b674(void)
         U32(m + 0x3c) = 0; U32(m + 0x20) = 0;
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)slot);
     }
-    float clock = 0.0f;
-    uint32_t scene = 0;
+    my->clock = 0.0f;
+    my->scene = 0;
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
-        I32(0x131eb0) = (int32_t)trunc((ld)F32(U32(0x118b9cu + 0xcu * scene) + 0xc));
-        I32(0x131eb4) = (int32_t)trunc((ld)F32(U32(0x118ba4u + 0xcu * scene) + 0xc));
-        I32(0x131eb8) = (int32_t)trunc((ld)F32(U32(0x118ba0u + 0xcu * scene) + 0xc));
+        I32(0x131eb0) = (int32_t)trunc((ld)F32(U32(0x118b9cu + 0xcu * my->scene) + 0xc));
+        I32(0x131eb4) = (int32_t)trunc((ld)F32(U32(0x118ba4u + 0xcu * my->scene) + 0xc));
+        I32(0x131eb8) = (int32_t)trunc((ld)F32(U32(0x118ba0u + 0xcu * my->scene) + 0xc));
         for (uint32_t k = 0; k < 3; k++) I32(cam + 4 * k) = I32(0x131eb0 + 4 * k);
-        I32(target) = (int32_t)trunc((ld)F32(U32(0x118cb4u + 0xcu * scene) + 0xc));
-        I32(target + 4) = (int32_t)trunc((ld)F32(U32(0x118cbcu + 0xcu * scene) + 0xc));
-        I32(target + 8) = (int32_t)trunc((ld)F32(U32(0x118cb8u + 0xcu * scene) + 0xc));
+        I32(target) = (int32_t)trunc((ld)F32(U32(0x118cb4u + 0xcu * my->scene) + 0xc));
+        I32(target + 4) = (int32_t)trunc((ld)F32(U32(0x118cbcu + 0xcu * my->scene) + 0xc));
+        I32(target + 8) = (int32_t)trunc((ld)F32(U32(0x118cb8u + 0xcu * my->scene) + 0xc));
         FUN_000338ed(look, target, cam);
         for (uint32_t k = 0; k < 3; k++) U32(0x131ea4 + 4 * k) = (uint32_t)(int32_t)trunc((ld)F32(look + 4 * k) * 1024.0f / (float)3.14159274f) & 0x7ff;
         FUN_0007e8b4(0x131ea4, 0);
         for (uint32_t i = 0; i < 4; i++) {
-            const uint32_t path = U32(0x118d2cu + 4 * (scene * 4 + i)), m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + i) + 0xc);
-            const uint32_t st = (uint32_t)FUN_000129d5((int)path, 0, 0, 0, clock);
+            const uint32_t path = U32(0x118d2cu + 4 * (my->scene * 4 + i)), m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + i) + 0xc);
+            const uint32_t st = (uint32_t)FUN_000129d5((int)path, 0, 0, 0, my->clock);
             I32(m + 8) = (int32_t)trunc((ld)F32(st + 0x30));
             I32(m + 0xc) = (int32_t)trunc((ld)F32(st + 0x38));
             I32(m + 0x10) = (int32_t)trunc((ld)F32(st + 0x34));
@@ -4681,18 +4712,19 @@ static void FUN_0003b674(void)
             if (I32(0x131f20) == 0x10) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x4189f; FUN_000aea54(U32(0x124274), 1, 0, 0, 0, 0); }
             else if (I32(0x131f20) == 0x20) { U32(0x1324a0) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
         }
-        clock = (float)(double)((ld)F32(0x133350) * (double)0.25 + (double)clock);
-        if (s2_bits(clock) > 0x3f800000) { clock = 0.0f; if (++scene > 3) scene = 0; }
+        my->clock = (float)(double)((ld)F32(0x133350) * (double)0.25 + (double)my->clock);
+        if (s2_bits(my->clock) > 0x3f800000) { my->clock = 0.0f; if (++my->scene > 3) my->scene = 0; }
         if ((U32(0x4ce0a) & 0x7f) < 0x40) FUN_0003327c(U32(0x127f14), 0xb8, 2, 1, 2);
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00011a28();
     FUN_00044f72(0x113340, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -4758,8 +4790,11 @@ static void FUN_00011d6f(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, flo
  * third league, once, to the fourth's room first.
  */
 #define HOOK_3bbc4
-static void FUN_0003bbc4(void)
+static struct s2m_3bbc4 { int32_t at; int32_t room; float t, anim; } s2m_3bbc4;
+static int FUN_0003bbc4(void)
 {
+    struct s2m_3bbc4 *const my = &s2m_3bbc4;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; }
     typedef double ld;
     (void)FUN_0004d738(0, 0);
     (void)FUN_0007f504(-0xab20, 0);
@@ -4768,11 +4803,11 @@ static void FUN_0003bbc4(void)
     (void)FUN_0005105e(0x12420cu, 0x1338cc);
     FUN_00050d6c(0x12420c, 0, 0, 0x140 * S2K, 200 * S2K);
     FUN_00050fb9(0x12420c, 0, 0, 0x140 * S2K, 200 * S2K);
-    const int room = I32(0x128a10) == 3 ? 2 : I32(0x128a10) == 4 ? 3 : I32(0x128a10);
-    FUN_00011298((uint32_t)room + 1, 0, 0, 0);
-    float t = 0.0f, anim = 0.0f;
+    my->room = I32(0x128a10) == 3 ? 2 : I32(0x128a10) == 4 ? 3 : I32(0x128a10);
+    FUN_00011298((uint32_t)my->room + 1, 0, 0, 0);
+    my->t = 0.0f; my->anim = 0.0f;
     FUN_000ae8b0(0x132498u, 0, 0x34);
-    if (room != 3) FUN_000aea54(U32(0x124274), 0xe, 0, 0, 0, 1);
+    if (my->room != 3) FUN_000aea54(U32(0x124274), 0xe, 0, 0, 0, 1);
     if (I32(0x128a44) == 0) FUN_0004d5b4(2, 1);
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au;
@@ -4780,16 +4815,16 @@ static void FUN_0003bbc4(void)
     U32(0x4ce06) = 2;
     do {
         FUN_00038d48();
-        anim = (float)((ld)F32(0x133350) / F32(0x1192dc) + anim);
-        if (s2_bits(anim) >= 0x3f800000) anim = (float)((ld)anim + -1.0f);
-        I32(0x1347a0) = (int32_t)trunc((ld)anim * 65535.0f);
-        FUN_00011d6f(0x131ea4u, 0, 0, 0, t, 0x131ea4);
+        my->anim = (float)((ld)F32(0x133350) / F32(0x1192dc) + my->anim);
+        if (s2_bits(my->anim) >= 0x3f800000) my->anim = (float)((ld)my->anim + -1.0f);
+        I32(0x1347a0) = (int32_t)trunc((ld)my->anim * 65535.0f);
+        FUN_00011d6f(0x131ea4u, 0, 0, 0, my->t, 0x131ea4);
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
-        t = (float)(1.0 / F32(0x1192d8) * F32(0x133350) + t);
-        if (s2_bits(t) > 0x3f800000) t = 1.0f;
-        if (t >= (double)0.98) U32(0x132498) = 0x3f800000u;
-        FUN_0007f5a2(0, 0);
+        my->t = (float)(1.0 / F32(0x1192d8) * F32(0x133350) + my->t);
+        if (s2_bits(my->t) > 0x3f800000) my->t = 1.0f;
+        if (my->t >= (double)0.98) U32(0x132498) = 0x3f800000u;
+        S2M_SHOW(1);
         if ((int)FUN_00038996(1, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0 && I32(0x131f20) == 0x10) U32(0x132498) = 0x3f800000u;
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
@@ -4804,11 +4839,12 @@ static void FUN_0003bbc4(void)
     (void)FUN_00050247();
     (void)FUN_000502d4();
     FUN_00011a28();
-    FUN_000358b9();
+    S2M_CALL(2, FUN_000358b9());
     I32(0x132494) = 0x431b3;
     if (I32(0x1324e4) == 0 && I32(0x128a10) == 3) {
         if (I32(0x128a9cu + 0x188u * U32(0x1289ec)) != 4) { I32(0x132494) = 0x3bbc4; I32(0x128a10) = 4; I32(0x128a9cu + 0x188u * U32(0x1289ec)) = 4; }
     } else if (I32(0x1324e4) == 0 && I32(0x128a10) > 3) I32(0x128a10) = 3;
+    S2M_END;
 }
 
 /* A TABLE SORTED (0x35916: how many rows, the first, the field, its kind 'c' byte / 'f' float /
@@ -4845,17 +4881,21 @@ static void FUN_00035916(int n, int first, int field, uint8_t kind, int size, in
  * "p_<team>.mcm" (0x32c48).
  */
 #define HOOK_3ff37
-static void FUN_0003ff37(void)
+static struct s2m_3ff37 { int32_t at; uint32_t sp0, fp; int32_t cursor, letter, was; float blink, idle; } s2m_3ff37;
+static int FUN_0003ff37(void)
 {
+    struct s2m_3ff37 *const my = &s2m_3ff37;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x80) + 0x80; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, line = fp - 0x60, music = fp - 0x50;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x80) + 0x80, line = fp - 0x60, music = fp - 0x50;
-    int cursor = 0;
-    float blink = 1.0f, idle;
+    my->cursor = 0;
+    my->blink = 1.0f;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x111488u, S2_SET);
-    FUN_00044587(0x113240);
-    int letter = (int)U8(0x1289f4) - 0x41, was = letter;
+    S2M_CALL(1, FUN_00044587(0x113240));
+    my->letter = (int)U8(0x1289f4) - 0x41; my->was = my->letter;
     for (uint32_t k = 0; k < 4; k++) {
         const uint32_t slot = 0x130f68u + 8 * k, m = U32(0x11da14u + 0x1cu * (U32(0x130f68) + k) + 0xc), e = 0x130e90u + 0xc * k;
         FUN_0004be04(0x11da14, 0x11d6f4, (int)slot);
@@ -4875,7 +4915,7 @@ static void FUN_0003ff37(void)
         const uint32_t r = 0x1314a4u + 0x28u * u;
         U32(r + 8) = u; U32(r + 4) = u + 0x41; I32(r + 0x24) = 0; I32(r + 0xc) = 1; U32(r + 0x1c) = 0x3f800000u; U32(r + 0x20) = 0x3f800000u;
     }
-    idle = 30.0f;
+    my->idle = 30.0f;
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
@@ -4898,15 +4938,15 @@ static void FUN_0003ff37(void)
         if ((U32(0x132498) & 0x7fffffff) == 0) {
             if (I32(0x131f1c) != 0) {
                 const uint32_t key = U32(0x131f20);
-                if (key == 1) { if (I32(0x1324c4) != 0 && cursor != 0) cursor--; idle = 30.0f; }
-                else if (key == 2) { if (I32(0x1324c4) != 0 && cursor < 2) cursor++; idle = 30.0f; }
+                if (key == 1) { if (I32(0x1324c4) != 0 && my->cursor != 0) my->cursor--; my->idle = 30.0f; }
+                else if (key == 2) { if (I32(0x1324c4) != 0 && my->cursor < 2) my->cursor++; my->idle = 30.0f; }
                 else if (key == 0x10) {
                     if (I32(0x1324c4) == 0) { I32(0x1324c4) = 1; FUN_000aea54(U32(0x124274), 6, 0, 0x2b11, 0, 1); }
                     else { FUN_000aea54(U32(0x124274), 1, 0, 0, 0, 1); U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
                 } else if (key == 0x20) {
                     if (I32(0x1324c4) == 0) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); U32(0x1324d8) = 0; }
                     else {
-                        letter = (int)U8(0x1289f4u + (uint32_t)cursor) - 0x41; was = letter;
+                        my->letter = (int)U8(0x1289f4u + (uint32_t)my->cursor) - 0x41; my->was = my->letter;
                         for (uint32_t u = 0; u < 0x1a; u++) {
                             FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131090u + 8 * u));
                             const uint32_t r = 0x1314a4u + 0x28u * u;
@@ -4919,39 +4959,39 @@ static void FUN_0003ff37(void)
             const uint32_t key = U32(0x131f20);
             if (key == 4 || key == 8) {
                 const int step = key == 4 ? -1 : 1;
-                idle = 30.0f;
+                my->idle = 30.0f;
                 if (I32(0x1324c4) == 0 && I32(0x131f1c) != 0) {
                     U32(0x1289ec) = (U32(0x1289ec) + (uint32_t)step) & 3;
                     FUN_000336eb(key == 4 ? 0 : 1, 0x130e90, 0xc, 4);
                     FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 0);
-                } else if (blink > (double)0.95 && I32(0x1324c4) != 0) {
+                } else if (my->blink > (double)0.95 && I32(0x1324c4) != 0) {
                     FUN_000aea54(U32(0x124274), 9, 0, 0, 0, 0);
-                    was = letter;
-                    letter += step;
-                    if (letter < 0) letter = 0x19;
-                    else if (letter > 0x19) letter = 0;
-                    blink = 0.0f;
+                    my->was = my->letter;
+                    my->letter += step;
+                    if (my->letter < 0) my->letter = 0x19;
+                    else if (my->letter > 0x19) my->letter = 0;
+                    my->blink = 0.0f;
                 }
             }
         }
         if (I32(0x1324c4) != 0) {
             const int c = (int)(uint32_t)FUN_00036845(0, 0);
             if (c != 0) {
-                was = letter; letter = c - 0x41;
-                U8(0x1289f4u + (uint32_t)cursor) = (uint8_t)c;
-                if (cursor < 2) cursor++;
-                blink = 0.0f;
+                my->was = my->letter; my->letter = c - 0x41;
+                U8(0x1289f4u + (uint32_t)my->cursor) = (uint8_t)c;
+                if (my->cursor < 2) my->cursor++;
+                my->blink = 0.0f;
             }
         }
         if ((U32(0x132498) & 0x7fffffff) == 0 && I32(0x1324c4) == 0) {
-            idle = (float)((ld)idle - F32(0x133350));
-            if (0.0f > idle) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); I32(0x132494) = 0x3c9ac; }
+            my->idle = (float)((ld)my->idle - F32(0x133350));
+            if (0.0f > my->idle) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); I32(0x132494) = 0x3c9ac; }
         }
-        blink = (float)((ld)F32(0x133350) * 8.0f + blink);
-        if (s2_bits(blink) > 0x3f800000) blink = 1.0f;
+        my->blink = (float)((ld)F32(0x133350) * 8.0f + my->blink);
+        if (s2_bits(my->blink) > 0x3f800000) my->blink = 1.0f;
         if (I32(0x1324c4) != 0) {
-            FUN_0003661d(letter + 0x41, 0, 0x1a);
-            for (uint32_t u = 0; u < 0x1a; u++) FUN_00036245((int)(0x1314a4u + 0x28u * u), letter, was, u * 0x28u, blink, 0);
+            FUN_0003661d(my->letter + 0x41, 0, 0x1a);
+            for (uint32_t u = 0; u < 0x1a; u++) FUN_00036245((int)(0x1314a4u + 0x28u * u), my->letter, my->was, u * 0x28u, my->blink, 0);
         }
         FUN_000753a0(0x11d6f4u, 0);
         if (I32(0x1324c4) == 0) {
@@ -4959,28 +4999,29 @@ static void FUN_0003ff37(void)
             FUN_0003327c(U32(0x127edcu + 4u * U32(0x1289ec)), 0xaf, 1, 1, 2);
         } else {
             FUN_0003327c(U32(0x128044), 4, 0, 1, 2);
-            U8(0x1289f4u + (uint32_t)cursor) = (uint8_t)(letter + 'A');
+            U8(0x1289f4u + (uint32_t)my->cursor) = (uint8_t)(my->letter + 'A');
             FUN_0004eaed(line, 0x1114afu, 0x1289f4u);
             FUN_0003327c(line, 0xb0, 1, 1, 2);
-            FUN_00050f45(0x12420c, (cursor * 0x13 + 0x88) * S2K, 0xba * S2K, 0x1114b3u, 1, 1, 2 * S2K);
+            FUN_00050f45(0x12420c, (my->cursor * 0x13 + 0x88) * S2K, 0xba * S2K, 0x1114b3u, 1, 1, 2 * S2K);
         }
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 4.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0xff, 0xff, 0xff);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
     FUN_00051aa4(0x1338ccu, 0x300, 0x3f);
     FUN_00051664(0x1338ccu, 0);
     for (F32(0x13249c) = 0.0f; I32(0x13249c) < 0x3f800000; F32(0x13249c) = (float)((ld)F32(0x133350) * 3.0f + F32(0x13249c))) {
         FUN_00038d48();
         FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(3);
     }
-    FUN_000358b9();
+    S2M_CALL(4, FUN_000358b9());
     FUN_00044f72(0x113240, 0);
     FUN_0004eaed(music, 0x1114bdu, U32(0x1289ec) + 0x31u);
     FUN_00032c48(3, (int)music);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -4994,22 +5035,25 @@ static void FUN_0003ff37(void)
  * taken (0x37b41 / 0x36d22).  The fade.
  */
 #define HOOK_431b3
-static void FUN_000431b3(void)
+static struct s2m_431b3 { int32_t at; int32_t first, open; } s2m_431b3;
+static int FUN_000431b3(void)
 {
+    struct s2m_431b3 *const my = &s2m_431b3;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    int first = 0, open;
+    my->first = 0;
     U32(0x1324dc) = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x1115d8u, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     if (U32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x4287, 0, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113374, 0); return; }
-        I32(0x128a10) = 0; open = 2;
+        if (FUN_00037b41(0x2468, 0x4287, 0, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113374, 0); S2M_END; }
+        I32(0x128a10) = 0; my->open = 2;
     } else if (U32(0x1324e4) == 2) {
-        if (FUN_00036d22(0x2468u, 0, 0)) { FUN_000370ed(); FUN_00044f72(0x113374, 0); return; }
-        I32(0x128a10) = 0; open = 2;
-    } else open = I32(0x128a18);
+        if (FUN_00036d22(0x2468u, 0, 0)) { FUN_000370ed(); FUN_00044f72(0x113374, 0); S2M_END; }
+        I32(0x128a10) = 0; my->open = 2;
+    } else my->open = I32(0x128a18);
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
     U32(0x4ce06) = 2;
@@ -5032,7 +5076,7 @@ static void FUN_000431b3(void)
             if (key == 4 && I32(0x128a10) != 0) { I32(0x128a10) -= 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
             else if (key == 8 && I32(0x128a10) < 3) { I32(0x128a10) += 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
             else if (key == 0x10) {
-                if (I32(0x128a10) <= open) {
+                if (I32(0x128a10) <= my->open) {
                     U32(0x128a24) = I32(0x128a10) == 0 ? 0 : I32(0x128a10) == 1 ? 1 : 2;
                     FUN_000aea54(U32(0x124274), 6, 0, 0, 0, 0);
                     U32(0x132498) = 0x3f800000u;
@@ -5051,24 +5095,24 @@ static void FUN_000431b3(void)
                 else { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
             }
         }
-        while (I32(0x128a10) - first > 1) first++;
-        while (I32(0x128a10) - first < 0) first--;
-        const int at = I32(0x128a10) - first;
-        FUN_00050c0a(0x12420c, 0x13 * S2K, 0x27 * S2K, first + 0x2c, 0);
-        FUN_00050c0a(0x12420c, 0xb0 * S2K, 0x27 * S2K, first + 0x2d, 0);
+        while (I32(0x128a10) - my->first > 1) my->first++;
+        while (I32(0x128a10) - my->first < 0) my->first--;
+        const int at = I32(0x128a10) - my->first;
+        FUN_00050c0a(0x12420c, 0x13 * S2K, 0x27 * S2K, my->first + 0x2c, 0);
+        FUN_00050c0a(0x12420c, 0xb0 * S2K, 0x27 * S2K, my->first + 0x2d, 0);
         if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, (at * 0x9d + 0xc) * S2K, 0x20 * S2K, 0x30, 0);
         for (int i = 0; i < 2; i++) {
-            if (open < first + i) {
+            if (my->open < my->first + i) {
                 FUN_000332dd(U32(0x127f34), 100, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
                 FUN_000332dd(U32(0x127f38), 0x70, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
             }
-            FUN_000332dd(U32(0x127f3cu + 8u * (uint32_t)(first + i)), 0xa0, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
-            FUN_000332dd(U32(0x127f40u + 8u * (uint32_t)(first + i)), 0xac, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
+            FUN_000332dd(U32(0x127f3cu + 8u * (uint32_t)(my->first + i)), 0xa0, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
+            FUN_000332dd(U32(0x127f40u + 8u * (uint32_t)(my->first + i)), 0xac, 0xa0, (uint32_t)(i * 0xa0), 2, 1);
         }
         FUN_00051698(((int)FUN_000b73c7((uint32_t)(at - 1)) * 0x9d + 0x12) * S2K, 0x23 * S2K, 0x86 * S2K, 0x9c * S2K);
         if ((U32(0x4ce0a) & 0x7f) < 0x40) {
-            if (first != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xac * S2K, 3, 0);
-            if (first < 2) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xac * S2K, 4, 0);
+            if (my->first != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xac * S2K, 3, 0);
+            if (my->first < 2) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xac * S2K, 4, 0);
         }
         FUN_0003327c(U32(0x127f30), 2, 0, 1, 2);
         if ((U32(0x1324e4) & 3) != 0 && I32(0x131f28) != 0) {
@@ -5078,10 +5122,11 @@ static void FUN_000431b3(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
+    S2M_END;
 }
 
 /*
@@ -5094,27 +5139,31 @@ static void FUN_000431b3(void)
  * menu (or leaves the network game).  The other machine's keys in a network game; the fade.
  */
 #define HOOK_4189f
-static void FUN_0004189f(void)
+static struct s2m_4189f { int32_t at; uint32_t sp0, fp; float spin; int32_t open, first; } s2m_4189f;
+static int FUN_0004189f(void)
 {
+    struct s2m_4189f *const my = &s2m_4189f;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x70) + 0x70; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, strip = fp - 0x20, frame = fp - 0x1c;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x70) + 0x70, strip = fp - 0x20, frame = fp - 0x1c;
-    float spin = 0.0f;
+    my->spin = 0.0f;
     F32(strip) = 0.0f; F32(frame) = 0.0f;
-    int open, first = I32(fp - 0x34);
+    my->first = I32(fp - 0x34);
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x1122, 0, 0) != 0) { FUN_00037167(); s2_sp = sp0; return; }
-        I32(0x128a0c) = 0; open = 3;
-        for (int i = 0; i < I32(0x131f2c); i++) if (U32(0x132504u + 0xd8u * (uint32_t)i) >> 8 == 4) open = 4;
+        if (FUN_00037b41(0x2468, 0x1122, 0, 0) != 0) { FUN_00037167(); s2_sp = sp0; S2M_END; }
+        I32(0x128a0c) = 0; my->open = 3;
+        for (int i = 0; i < I32(0x131f2c); i++) if (U32(0x132504u + 0xd8u * (uint32_t)i) >> 8 == 4) my->open = 4;
     } else if (I32(0x1324e4) == 2) {
-        if (FUN_00036d22(0x2468u, 0, 0)) { FUN_000370ed(); s2_sp = sp0; return; }
-        I32(0x128a0c) = 0; open = 3;
-        for (int i = 0; i < I32(0x131f2c); i++) if (U32(0x132bbcu + 0x74u * (uint32_t)i) >> 8 == 4) open = 4;
-    } else open = I32(0x128a14);
+        if (FUN_00036d22(0x2468u, 0, 0)) { FUN_000370ed(); s2_sp = sp0; S2M_END; }
+        I32(0x128a0c) = 0; my->open = 3;
+        for (int i = 0; i < I32(0x131f2c); i++) if (U32(0x132bbcu + 0x74u * (uint32_t)i) >> 8 == 4) my->open = 4;
+    } else my->open = I32(0x128a14);
     if (I32(0x128a14) + 2 < I32(0x128a0c)) I32(0x128a0c) = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x11151eu, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
@@ -5130,7 +5179,7 @@ static void FUN_0004189f(void)
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
             if (key == 4 && I32(0x128a0c) != 0) { FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); I32(0x128a0c) -= 1; U32(0x4ce0a) = 0; }
-            else if (key == 8 && I32(0x128a0c) < open + 2) { FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); I32(0x128a0c) += 1; U32(0x4ce0a) = 0; }
+            else if (key == 8 && I32(0x128a0c) < my->open + 2) { FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); I32(0x128a0c) += 1; U32(0x4ce0a) = 0; }
             else if (key == 0x10) {
                 U32(0x132498) = 0x3f800000u;
                 FUN_000aea54(U32(0x124274), 2, 0, 0, 0, 0);
@@ -5143,38 +5192,39 @@ static void FUN_0004189f(void)
             }
         }
         FUN_00050c0a(0x12420c, 0x1c * S2K, 0xf * S2K, 0x69, 0);
-        const int last = open + 2, sel = I32(0x128a0c);
-        if (sel == 0) first = 0;
-        else if (last - sel < 1) { if (last == sel) first = sel - 2; }
-        else first = sel - 1;
-        if (fabsf(F32(strip)) == 0.0f) F32(strip) = (float)(first * -0x69 + 8);
-        else FUN_000111d6((int)strip, (float)(first * -0x69 + 8), 0x32);
-        if (!(fabs((ld)F32(strip) - (ld)(first * -0x69 + 8)) > (double)0.5)) F32(strip) = (float)(first * -0x69 + 8);
-        for (int i = 0; i < open + 3; i++)
+        const int last = my->open + 2, sel = I32(0x128a0c);
+        if (sel == 0) my->first = 0;
+        else if (last - sel < 1) { if (last == sel) my->first = sel - 2; }
+        else my->first = sel - 1;
+        if (fabsf(F32(strip)) == 0.0f) F32(strip) = (float)(my->first * -0x69 + 8);
+        else FUN_000111d6((int)strip, (float)(my->first * -0x69 + 8), 0x32);
+        if (!(fabs((ld)F32(strip) - (ld)(my->first * -0x69 + 8)) > (double)0.5)) F32(strip) = (float)(my->first * -0x69 + 8);
+        for (int i = 0; i < my->open + 3; i++)
             FUN_00050c0a(0x12420c, S2_HI ? (int32_t)trunc(((ld)(i * 0x69) + F32(strip)) * 2.0f) : (int32_t)trunc((ld)(i * 0x69) + F32(strip)), 0x40 * S2K, I32(0x113224u + 4u * (uint32_t)i) + 5 + (i == I32(0x128a0c) ? 0 : 7), 0);
         if ((U32(0x4ce0a) & 0x7f) < 0x40) {
-            if (first != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xaa * S2K, 1, 0);
-            if (first + 2 < last) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xaa * S2K, 2, 0);
+            if (my->first != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xaa * S2K, 1, 0);
+            if (my->first + 2 < last) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xaa * S2K, 2, 0);
         }
-        first = I32(0x128a0c) == 0 ? 0 : I32(0x128a0c) == last ? 2 : 1;
-        if (fabsf(F32(frame)) == 0.0f) F32(frame) = (float)(first * 0x69 + 2);
-        else FUN_000111d6((int)frame, (float)(first * 0x69 + 2), 0x32);
-        if (fabs((ld)F32(frame) - (ld)(first * 0x69 + 2)) < (double)0.5) F32(frame) = (float)(first * 0x69 + 2);
+        my->first = I32(0x128a0c) == 0 ? 0 : I32(0x128a0c) == last ? 2 : 1;
+        if (fabsf(F32(frame)) == 0.0f) F32(frame) = (float)(my->first * 0x69 + 2);
+        else FUN_000111d6((int)frame, (float)(my->first * 0x69 + 2), 0x32);
+        if (fabs((ld)F32(frame) - (ld)(my->first * 0x69 + 2)) < (double)0.5) F32(frame) = (float)(my->first * 0x69 + 2);
         if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, S2_HI ? (int32_t)trunc((ld)F32(frame) * 2.0f) : (int32_t)trunc((ld)F32(frame)), 0x3c * S2K, 0, 0);
         if (I32(0x1324e4) != 0 && I32(0x131f28) != 0) {
             FUN_00051698(0, 0, 0x140 * S2K, 200 * S2K);
             if (U32(0x4ce0a) & 0x40) FUN_00037686();
         }
-        if (fabsf(spin) != 0.0f) spin = (float)((ld)F32(0x133350) * 4.0f + spin);
-        if (s2_bits(spin) >= 0x3f800000) spin = 0.0f;
+        if (fabsf(my->spin) != 0.0f) my->spin = (float)((ld)F32(0x133350) * 4.0f + my->spin);
+        if (s2_bits(my->spin) >= 0x3f800000) my->spin = 0.0f;
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5185,30 +5235,33 @@ static void FUN_0004189f(void)
  * or, on "done", goes to the controls' page (0x4254f); ESC back to the main menu.  The fade.
  */
 #define HOOK_420c0
-static void FUN_000420c0(void)
+static struct s2m_420c0 { int32_t at; int32_t row; } s2m_420c0;
+static int FUN_000420c0(void)
 {
+    struct s2m_420c0 *const my = &s2m_420c0;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    int row = 0;
+    my->row = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x11154eu, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
         I32(0x131f1c) = (int)FUN_00038996(0, 0);
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
-            if (key == 1 && row != 0) { row--; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
-            else if (key == 2 && row < 8) { row++; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
+            if (key == 1 && my->row != 0) { my->row--; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
+            else if (key == 2 && my->row < 8) { my->row++; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
             else if (key == 0x10) {
-                if (row == 8) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x4254f; FUN_000aea54(U32(0x124274), 0xd, 0, 0, 0, 0); }
+                if (my->row == 8) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x4254f; FUN_000aea54(U32(0x124274), 0xd, 0, 0, 0, 0); }
                 else {
-                    const uint32_t s = 0x128a28u + 4u * (uint32_t)row;
+                    const uint32_t s = 0x128a28u + 4u * (uint32_t)my->row;
                     FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0);
                     I32(s) += 1;
-                    if (I32(0x1131c4u + 4u * (uint32_t)row) <= I32(s)) I32(s) = 0;
-                    if (row == 7) {
+                    if (I32(0x1131c4u + 4u * (uint32_t)my->row) <= I32(s)) I32(s) = 0;
+                    if (my->row == 7) {
                         (void)FUN_0004d064(0, 0x1c); (void)FUN_0004d064(0, 0);
                         if (I32(0x128a44) == 0) FUN_0004d5b4(2, 1);
                         else (void)FUN_0004d738(0x1c, 0);
@@ -5219,7 +5272,7 @@ static void FUN_000420c0(void)
         FUN_0003327c(U32(0x127f04), 4, 0, 1, 2);
         int y = 0x30, names = 0x79;
         for (int i = 0; i < 9; i++) {
-            const int lit = (U32(0x4ce0a) & 0x20) == 0 && row == i;
+            const int lit = (U32(0x4ce0a) & 0x20) == 0 && my->row == i;
             names += I32(0x1131c0u + 4u * (uint32_t)i);
             if (i == 8) FUN_00050f45(0x12420c, 10 * S2K, y * S2K, U32(0x1280b8), lit ? 3 : 2, lit ? 3 : 1, 2 * S2K);
             else {
@@ -5234,10 +5287,11 @@ static void FUN_000420c0(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
+    S2M_END;
 }
 
 /*
@@ -5350,14 +5404,18 @@ static void s2r_menu_model(uint32_t name, uint32_t slot)
  * ("menu" of data\sound).  The page's fades and clocks reset (0x132498.., 0x4ce0a, the steps 0.02).
  */
 #define HOOK_44587
-static void FUN_00044587(int list)
+static struct s2m_44587 { int32_t at; uint32_t sp0, fp; uint32_t p; } s2m_44587;
+static int FUN_00044587(int list)
 {
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x130) + 0x130, buf = fp - 0xb0, entry = fp - 0x130;
-    uint32_t p = (uint32_t)list;
-    while (I32(p) != -1) p += 4;
-    FUN_00044f72((int)(p + 4), 1);
-    for (p = (uint32_t)list; I32(p) != -1; p += 4) {
-        const uint32_t k = U32(p);
+    struct s2m_44587 *const my = &s2m_44587;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x130) + 0x130; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, buf = fp - 0xb0, entry = fp - 0x130;
+    switch (my->at) { case 1: goto at_1; }
+    my->p = (uint32_t)list;
+    while (I32(my->p) != -1) my->p += 4;
+    FUN_00044f72((int)(my->p + 4), 1);
+    for (my->p = (uint32_t)list; I32(my->p) != -1; my->p += 4) {
+        const uint32_t k = U32(my->p);
         if (I32(0x1323ccu + 4 * k) != 0) continue;
         I32(0x1323ccu + 4 * k) = 1;
         const uint32_t team = U32(0x1289ec) + 0x31u;
@@ -5376,7 +5434,7 @@ static void FUN_00044587(int list)
         case 4:
             FUN_0004eaed(buf, 0x111674u, 0x31u);
             FUN_00051532(I32(0x1323c8), (int)buf, 0x130bc8);
-            FUN_000358b9();
+            S2M_CALL(1, FUN_000358b9());
             FUN_000ae6e3(0x1338ccu, U32(U32(0x1323c8) + 4), 0x300);
             FUN_00051664(U32(U32(0x1323c8) + 4), 0);
             (void)FUN_0005105e(0x12420cu, U32(U32(0x1323c8) + 4));
@@ -5466,6 +5524,7 @@ static void FUN_00044587(int list)
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
     U32(0x4ce06) = 2;
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5478,41 +5537,45 @@ static void FUN_00044587(int list)
  * -1); ESC back to the options.  An empty time is shaded.  The fade.
  */
 #define HOOK_4254f
-static void FUN_0004254f(void)
+static struct s2m_4254f { int32_t at; uint32_t sp0, fp; int32_t item, row, level; float scroll; } s2m_4254f;
+static int FUN_0004254f(void)
 {
-    typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x130) + 0x130;
+    struct s2m_4254f *const my = &s2m_4254f;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x130) + 0x130; }
+    const uint32_t sp0 = my->sp0, fp = my->fp;
     const uint32_t place = fp - 0x60, time = fp - 0x80, line = fp - 0x100, chosen = fp - 0x20;
-    int item = 0, row = 0, level = I32(fp - 0x2c);
-    float scroll = 0.0f;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    typedef double ld;
+    my->item = 0; my->row = 0; my->level = I32(fp - 0x2c);
+    my->scroll = 0.0f;
     I32(chosen) = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x111568u, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
         I32(0x131f1c) = (int)FUN_00038996(0, 0);
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
-            if (key == 1) { if (row != 0) row--; }
-            else if (key == 2) { if (row < 0xe) row++; }
-            else if (key == 4) { if (item != 0) { item--; U32(0x4ce0a) = 0x20; } }
-            else if (key == 8) { if (item < 4) { item++; U32(0x4ce0a) = 0x20; } }
+            if (key == 1) { if (my->row != 0) my->row--; }
+            else if (key == 2) { if (my->row < 0xe) my->row++; }
+            else if (key == 4) { if (my->item != 0) { my->item--; U32(0x4ce0a) = 0x20; } }
+            else if (key == 8) { if (my->item < 4) { my->item++; U32(0x4ce0a) = 0x20; } }
             else if (key == 0x10) {
-                if (item == 4) {
+                if (my->item == 4) {
                     if (I32(I32(chosen)) != 0) {
-                        level = U32(0x128a4c) == 0 ? 1 : U32(0x128a4c) == 1 ? 0 : 2;
-                        FUN_0004eaed(0x130d34u, 0x111576u, U32(0x128a50) + 0x30u, (uint32_t)level + 0x30u, U32(0x113224u + 4u * U32(0x128a54)) + 0x30u, U32(I32(chosen)) + 0x41u);
+                        my->level = U32(0x128a4c) == 0 ? 1 : U32(0x128a4c) == 1 ? 0 : 2;
+                        FUN_0004eaed(0x130d34u, 0x111576u, U32(0x128a50) + 0x30u, (uint32_t)my->level + 0x30u, U32(0x113224u + 4u * U32(0x128a54)) + 0x30u, U32(I32(chosen)) + 0x41u);
                         U32(0x132498) = 0x3f800000u;
                         I32(0x1324e0) = -1;
                     }
-                } else if (item != 2 || (U32(0x128a4c) < 2 && U32(0x128a48) == 0)) {
-                    const uint32_t s = 0x128a48u + 4u * (uint32_t)item;
+                } else if (my->item != 2 || (U32(0x128a4c) < 2 && U32(0x128a48) == 0)) {
+                    const uint32_t s = 0x128a48u + 4u * (uint32_t)my->item;
                     I32(s) += 1;
-                    if (item == 3) { if (I32(0x128a54) >= (I32(0x128a14) == 4 ? I32(0x1131f8) : I32(0x1131f8) - 1)) I32(0x128a54) = 0; }
-                    else if (I32(0x1131ecu + 4u * (uint32_t)item) <= I32(s)) I32(s) = 0;
+                    if (my->item == 3) { if (I32(0x128a54) >= (I32(0x128a14) == 4 ? I32(0x1131f8) : I32(0x1131f8) - 1)) I32(0x128a54) = 0; }
+                    else if (I32(0x1131ecu + 4u * (uint32_t)my->item) <= I32(s)) I32(s) = 0;
                 }
             } else if (key == 0x20) { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x420c0; }
         }
@@ -5520,39 +5583,39 @@ static void FUN_0004254f(void)
         FUN_0003327c(U32(0x12810c), 4, 0, 1, 2);
         const int dim = (U32(0x4ce0a) & 0x20) == 0;
         int names = 0;
-        FUN_000332dd(U32(0x128110u + 4u * U32(0x128a48)), 0x2c, 0xa0, 0, dim || item != 0 ? 2 : 3, dim || item != 0 ? 1 : 3);
+        FUN_000332dd(U32(0x128110u + 4u * U32(0x128a48)), 0x2c, 0xa0, 0, dim || my->item != 0 ? 2 : 3, dim || my->item != 0 ? 1 : 3);
         names += I32(0x1131ec);
-        FUN_000332dd(U32(0x128110u + 4u * (U32(0x128a4c) + (uint32_t)names)), 0x2c, 0xa0, 0xa0, dim || item != 1 ? 2 : 3, dim || item != 1 ? 1 : 3);
+        FUN_000332dd(U32(0x128110u + 4u * (U32(0x128a4c) + (uint32_t)names)), 0x2c, 0xa0, 0xa0, dim || my->item != 1 ? 2 : 3, dim || my->item != 1 ? 1 : 3);
         names += I32(0x1131f0);
-        FUN_000332dd(U32(0x128110u + 4u * (uint32_t)(I32(0x128a50) + names)), 0x41, 0xa0, 0, dim || item != 2 ? 2 : 3, dim || item != 2 ? 1 : 3);
+        FUN_000332dd(U32(0x128110u + 4u * (uint32_t)(I32(0x128a50) + names)), 0x41, 0xa0, 0, dim || my->item != 2 ? 2 : 3, dim || my->item != 2 ? 1 : 3);
         names += I32(0x1131f4);
-        FUN_000332dd(U32(0x128110u + 4u * (uint32_t)(I32(0x113224u + 4u * U32(0x128a54)) + names)), 0x41, 0xa0, 0xa0, dim || item != 3 ? 2 : 3, dim || item != 3 ? 1 : 3);
+        FUN_000332dd(U32(0x128110u + 4u * (uint32_t)(I32(0x113224u + 4u * U32(0x128a54)) + names)), 0x41, 0xa0, 0xa0, dim || my->item != 3 ? 2 : 3, dim || my->item != 3 ? 1 : 3);
         names += I32(0x1131f8);
-        FUN_0003327c(U32(0x128110u + 4u * (uint32_t)names), 0x55, dim || item != 4 ? 2 : 3, dim || item != 4 ? 1 : 3, 2);
+        FUN_0003327c(U32(0x128110u + 4u * (uint32_t)names), 0x55, dim || my->item != 4 ? 2 : 3, dim || my->item != 4 ? 1 : 3, 2);
         FUN_00050fb9(0x12420c, 0, 0x79 * S2K, 0x140 * S2K, 0xb4 * S2K);
         FUN_00050d6c(0x12420c, 0, 0x77 * S2K, 0x140 * S2K, 0xb4 * S2K);
-        int y = (int32_t)trunc((double)120.0 - (ld)scroll * (double)12.0);
-        const int top = row < 0xc ? (row < 3 ? 0 : row - 2) : 10;
+        int y = (int32_t)trunc((double)120.0 - (ld)my->scroll * (double)12.0);
+        const int top = my->row < 0xc ? (my->row < 3 ? 0 : my->row - 2) : 10;
         const uint32_t track = U32(0x113224u + 4u * U32(0x128a54));
         if (U32(0x128a48) == 0) {
-            level = U32(0x128a4c) == 1 ? 0 : U32(0x128a4c) == 2 ? 2 : 1;
-            const uint32_t t = U32(0x128a50) * 300u + track * 0x4b0u + (uint32_t)level * 0x20d0u;
-            I32(chosen) = (int)(0x129134u + 4u * (uint32_t)row + t);
+            my->level = U32(0x128a4c) == 1 ? 0 : U32(0x128a4c) == 2 ? 2 : 1;
+            const uint32_t t = U32(0x128a50) * 300u + track * 0x4b0u + (uint32_t)my->level * 0x20d0u;
+            I32(chosen) = (int)(0x129134u + 4u * (uint32_t)my->row + t);
             for (int i = top; i < top + 6 && i < 0xf; i++, y += 0xc) {
                 (void)FUN_000b743d((uint32_t)i + 1, place, 10);
                 FUN_00037e06(time, t, 0, 0, F32(0x1290bcu + 4u * (uint32_t)i + t));
                 FUN_0004eaed(line, i < 9 ? 0x111592u : 0x1115a3u, place, t + 0x1290f8u + 4u * (uint32_t)i, time);
-                FUN_00050f45(0x12420c, 0x32 * S2K, y * S2K, line, i == row ? 3 : 2, i == row ? 3 : 1, 2 * S2K);
+                FUN_00050f45(0x12420c, 0x32 * S2K, y * S2K, line, i == my->row ? 3 : 2, i == my->row ? 3 : 1, 2 * S2K);
                 FUN_00050c0a(0x12420c, 0x86 * S2K, (y - 1) * S2K, I32(0x129170u + 4u * (uint32_t)i + t) * 5 + 0x55 + I32(0x1291acu + 4u * (uint32_t)i + t), 0);
             }
         } else {
-            const uint32_t t = (uint32_t)level * 0x834u + track * 300u;
-            I32(chosen) = (int)(0x12f3a4u + 4u * (uint32_t)row + t);
+            const uint32_t t = (uint32_t)my->level * 0x834u + track * 300u;
+            I32(chosen) = (int)(0x12f3a4u + 4u * (uint32_t)my->row + t);
             for (int i = top; i < top + 6 && i < 0xf; i++, y += 0xc) {
                 (void)FUN_000b743d((uint32_t)i + 1, place, 10);
                 FUN_00037e06(time, t, 0, 0, F32(0x12f32cu + 4u * (uint32_t)i + t));
                 FUN_0004eaed(line, i < 9 ? 0x1115b3u : 0x1115c4u, place, t + 0x12f368u + 4u * (uint32_t)i, time);
-                FUN_00050f45(0x12420c, 0x32 * S2K, y * S2K, line, i == row ? 3 : 2, i == row ? 3 : 1, 2 * S2K);
+                FUN_00050f45(0x12420c, 0x32 * S2K, y * S2K, line, i == my->row ? 3 : 2, i == my->row ? 3 : 1, 2 * S2K);
                 FUN_00050c0a(0x12420c, 0x86 * S2K, (y - 1) * S2K, I32(0x12f3e0u + t + 4u * (uint32_t)i) * 5 + 0x55 + I32(0x12f41cu + 4u * (uint32_t)i + t), 0);
             }
         }
@@ -5562,11 +5625,12 @@ static void FUN_0004254f(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5584,11 +5648,15 @@ static void FUN_0004254f(void)
  * At the end each car's grid place for the next race (0x130c68: 3 - its place in the table).
  */
 #define HOOK_43914
-static void FUN_00043914(void)
+static struct s2m_43914 { int32_t at; uint32_t sp0, fp; uint32_t league, races; } s2m_43914;
+static int FUN_00043914(void)
 {
+    struct s2m_43914 *const my = &s2m_43914;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xb0) + 0xb0; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, table = fp - 0x54, line = fp - 0x94, spare = fp - 0x34;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0xb0) + 0xb0, table = fp - 0x54, line = fp - 0x94, spare = fp - 0x34;
-    const uint32_t league = U32(0x128a10);
+    my->league = U32(0x128a10);
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     if (I32(0x1324e4) == 0) {
@@ -5626,7 +5694,7 @@ static void FUN_00043914(void)
         FUN_000b3be4(0x128a70u + 0xcu * car, 0x130c60u + 0x2cu * car);
     }
     if (I32(0x1324e4) == 1) {
-        if (!(U8(0x11934cu + 0xcc0u * U32(0x130d08)) & 2)) { FUN_00037167(); I32(0x132494) = 0x3bf06; s2_sp = sp0; return; }
+        if (!(U8(0x11934cu + 0xcc0u * U32(0x130d08)) & 2)) { FUN_00037167(); I32(0x132494) = 0x3bf06; s2_sp = sp0; S2M_END; }
         for (int i = 0; i < I32(0x131f2c); i++) {
             const uint32_t flags = U8(0x11934cu + 0xcc0u * (uint32_t)i);
             if (!(flags & 2) && (flags & 4)) {
@@ -5643,18 +5711,18 @@ static void FUN_00043914(void)
                 I32(0x130c48) -= 1;
             }
         }
-        if (I32(0x131f2c) < 2) { FUN_00037167(); I32(0x132494) = 0x3bf06; s2_sp = sp0; return; }
+        if (I32(0x131f2c) < 2) { FUN_00037167(); I32(0x132494) = 0x3bf06; s2_sp = sp0; S2M_END; }
     } else if (I32(0x1324e4) == 2 && (!(U8(0x11934cu + 0xcc0u * U32(0x130d08)) & 2) || !(U8(0x11934cu + 0xcc0u * (1u - U32(0x130d08))) & 2))) {
-        FUN_000370ed(); I32(0x132494) = 0x3bf06; s2_sp = sp0; return;
+        FUN_000370ed(); I32(0x132494) = 0x3bf06; s2_sp = sp0; S2M_END;
     }
-    FUN_0004eaed(0x130bc8u, 0x1115e8u, league + 0x31u, S2_SET);
-    FUN_00044587(0x113374);
+    FUN_0004eaed(0x130bc8u, 0x1115e8u, my->league + 0x31u, S2_SET);
+    S2M_CALL(1, FUN_00044587(0x113374));
     for (int i = 0; i < I32(0x130c48); i++) { I32(table + 8u * (uint32_t)i) = I32(0x128a74u + 0xcu * (uint32_t)i); I32(table + 8u * (uint32_t)i + 4) = i; }
     FUN_00035916(I32(0x130c48), (int)table, 0, 'l', 8, -1);
     FUN_000ae6e3(0x1338ccu, U32(U32(0x1323c8) + 4), 0x300);
     FUN_00051664(U32(U32(0x1323c8) + 4), 0);
     (void)FUN_0005105e(0x12420cu, U32(U32(0x1323c8) + 4));
-    const uint32_t races = 0x1130b0u + 0x1cu * U32(0x128a10);
+    my->races = 0x1130b0u + 0x1cu * U32(0x128a10);
     do {
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
@@ -5662,13 +5730,13 @@ static void FUN_00043914(void)
         I32(0x131f1c) = key;
         if (key && I32(0x131f20) == 0x10) {
             if (I32(0x1324c4) == 0) {
-                if (I32(0x128a1c) < I32(races)) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3edb4; }
+                if (I32(0x128a1c) < I32(my->races)) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3edb4; }
                 else if (I32(0x1324e4) == 0) {
                     if (I32(table + 4) == I32(0x131f28)) {
-                        if (I32(races + 8) != 0) U32(0x128aa0u + 0x188u * U32(0x1289ec)) = 1;
-                        if (I32(races + 0xc) != 0) I32(0x128a18) = I32(0x128a18) < I32(races + 0xc) ? I32(races + 0xc) : I32(0x128a18);
-                        if (I32(races + 4) == 0) { if (U32(0x128aa0) != 0 && I32(0x128c28) != 0 && I32(0x128db0) != 0 && I32(0x128f38) != 0) I32(0x128a14) = 4; }
-                        else I32(0x128a14) = I32(0x128a14) < I32(races + 4) ? I32(races + 4) : I32(0x128a14);
+                        if (I32(my->races + 8) != 0) U32(0x128aa0u + 0x188u * U32(0x1289ec)) = 1;
+                        if (I32(my->races + 0xc) != 0) I32(0x128a18) = I32(0x128a18) < I32(my->races + 0xc) ? I32(my->races + 0xc) : I32(0x128a18);
+                        if (I32(my->races + 4) == 0) { if (U32(0x128aa0) != 0 && I32(0x128c28) != 0 && I32(0x128db0) != 0 && I32(0x128f38) != 0) I32(0x128a14) = 4; }
+                        else I32(0x128a14) = I32(0x128a14) < I32(my->races + 4) ? I32(my->races + 4) : I32(0x128a14);
                         I32(0x1324c4) = 1;
                     } else I32(0x1324c4) = 2;
                 } else if (I32(0x1324e4) == 1 || I32(0x1324e4) == 2)
@@ -5689,11 +5757,11 @@ static void FUN_00043914(void)
                 FUN_00050c0a(0x12420c, 0x68 * S2K, y * S2K, I32(0x128a6cu + 0xcu * car) + 0x51, 0);
                 FUN_0003327c(line, (uint32_t)y, 1, 1, 2);
             }
-            if (I32(races) != I32(0x128a1c)) {
+            if (I32(my->races) != I32(0x128a1c)) {
                 FUN_0004eaed(line, 0x11160fu, U32(0x128154), U32(0x128a1c));
                 FUN_0003327c(line, (uint32_t)y, 2, 1, 2);
                 y += 0xc;
-                FUN_0004eaed(line, 0x111615u, U32(0x128158), (uint32_t)(I32(races) - I32(0x128a1c)));
+                FUN_0004eaed(line, 0x111615u, U32(0x128158), (uint32_t)(I32(my->races) - I32(0x128a1c)));
                 FUN_0003327c(line, (uint32_t)y, 2, 1, 2);
             }
         } else if (I32(0x1324c4) == 1) {
@@ -5708,16 +5776,17 @@ static void FUN_00043914(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
     for (int i = 0; i < I32(0x130c48); i++) {
         int k = 0;
         while (i != I32(table + 8u * (uint32_t)k + 4)) k++;
         I32(0x130c68u + 0x2cu * (uint32_t)i) = 3 - k;
     }
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5729,16 +5798,20 @@ static void FUN_00043914(void)
  * championship page).  Network games take the other machine's keys.  The fade at 4 a second.
  */
 #define HOOK_3edb4
-static void FUN_0003edb4(void)
+static struct s2m_3edb4 { int32_t at; uint32_t sp0, fp; int32_t no; uint32_t track; } s2m_3edb4;
+static int FUN_0003edb4(void)
 {
+    struct s2m_3edb4 *const my = &s2m_3edb4;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x40) + 0x40; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, look = fp - 0x38;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x40) + 0x40, look = fp - 0x38;
-    int no = 1;
-    const uint32_t track = U32(0x113224u + 4u * U32(0x128a1c));
+    my->no = 1;
+    my->track = U32(0x113224u + 4u * U32(0x128a1c));
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
-    FUN_0004eaed(0x130bc8u, 0x11144au, track + 0x31u, S2_SET);
-    FUN_00044587(0x113308);
+    FUN_0004eaed(0x130bc8u, 0x11144au, my->track + 0x31u, S2_SET);
+    S2M_CALL(1, FUN_00044587(0x113308));
     for (uint32_t i = 0; i < 7; i++) { FUN_0004be04(0x11da14, 0x11d6f4, (int)(0x131058u + 8 * i)); FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131058u + 8 * i)); }
     {
         const uint32_t m = U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * U32(0x128a1c)));
@@ -5748,8 +5821,8 @@ static void FUN_0003edb4(void)
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x131058u + 8u * U32(0x128a1c)));
     }
     if (U32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x2457, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113308, 0); s2_sp = sp0; return; }
-    } else if (U32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x113308, 0); s2_sp = sp0; return; }
+        if (FUN_00037b41(0x2468, 0x2457, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113308, 0); s2_sp = sp0; S2M_END; }
+    } else if (U32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x113308, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
     U32(0x4ce06) = 2;
@@ -5771,13 +5844,13 @@ static void FUN_0003edb4(void)
         U32(m + 0x18) &= 0x7ff;
         FUN_000753a0(0x11d6f4u, 0);
         FUN_0003327c(U32(0x127f3cu + 8u * U32(0x128a10)), 4, 0, 1, 2);
-        FUN_0003343d((int)track + 0x13, 0x2c, 0xa0, 0xa0);
+        FUN_0003343d((int)my->track + 0x13, 0x2c, 0xa0, 0xa0);
         FUN_00051698(0xa8 * S2K, 0x5e * S2K, 0x92 * S2K, 0x56 * S2K);
         FUN_00050f45(0x12420c, 0xad * S2K, 0x60 * S2K, U32(0x127fb0), 2, 1, 2 * S2K);
-        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x6c * S2K, U32(0x127fb8u + 0xcu * track), 2, 1, 2 * S2K);
-        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x78 * S2K, U32(0x127fbcu + 0xcu * track), 2, 1, 2 * S2K);
+        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x6c * S2K, U32(0x127fb8u + 0xcu * my->track), 2, 1, 2 * S2K);
+        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x78 * S2K, U32(0x127fbcu + 0xcu * my->track), 2, 1, 2 * S2K);
         FUN_00050f45(0x12420c, 0xad * S2K, 0x90 * S2K, U32(0x127fb4), 2, 1, 2 * S2K);
-        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x9c * S2K, U32(0x127fc0u + 0xcu * track), 2, 1, 2 * S2K);
+        FUN_00050f45(0x12420c, 0xb9 * S2K, 0x9c * S2K, U32(0x127fc0u + 0xcu * my->track), 2, 1, 2 * S2K);
         I32(0x131f1c) = (int)FUN_00038996(1, 0);
         const int fading = (U32(0x132498) & 0x7fffffff) != 0;
         if (U32(0x1324e4) == 1 && !fading) {
@@ -5789,11 +5862,11 @@ static void FUN_0003edb4(void)
         }
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
-            if (key == 4) { if (no != 0 && I32(0x1324c4) != 0) no = 0; }
-            else if (key == 8) { if (no == 0 && I32(0x1324c4) != 0) no = 1; }
+            if (key == 4) { if (my->no != 0 && I32(0x1324c4) != 0) my->no = 0; }
+            else if (key == 8) { if (my->no == 0 && I32(0x1324c4) != 0) my->no = 1; }
             else if (key == 0x10) {
                 if (I32(0x1324c4) == 0) { U32(0x132498) = 0x3f800000u; U32(0x1324d4) = 0; I32(0x132494) = 0x3cbb8; FUN_000aea54(U32(0x124274), 0xd, 0, 0, 0, 0); }
-                else if (no == 0) {
+                else if (my->no == 0) {
                     if (U32(0x1324e4) == 1) FUN_00037167();
                     else if (U32(0x1324e4) == 2) FUN_000370ed();
                     else { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x431b3; }
@@ -5815,7 +5888,7 @@ static void FUN_0003edb4(void)
             FUN_00051698(0, 0, 0x140 * S2K, 200 * S2K);
             FUN_000332dd(U32(0x127fa0), 0x50, 0xa0, 0, 2, 1);
             FUN_000332dd(U32(0x127fa4), 0x5f, 0xa0, 0, 2, 1);
-            const int lit_yes = no == 0 && (U32(0x4ce0a) & 0x3f) < 0x21, lit_no = !(no == 0 || (U32(0x4ce0a) & 0x3f) > 0x20);
+            const int lit_yes = my->no == 0 && (U32(0x4ce0a) & 0x3f) < 0x21, lit_no = !(my->no == 0 || (U32(0x4ce0a) & 0x3f) > 0x20);
             FUN_000332dd(U32(0x127fa8), 0x73, 0x50, 0, lit_yes ? 3 : 2, lit_yes ? 3 : 1);
             FUN_000332dd(U32(0x127fac), 0x73, 0x50, 0x50, lit_no ? 3 : 2, lit_no ? 3 : 1);
         }
@@ -5823,11 +5896,12 @@ static void FUN_0003edb4(void)
             FUN_00051698(0, 0, 0x140 * S2K, 200 * S2K);
             if (U32(0x4ce0a) & 0x40) FUN_00037686();
         }
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113308, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5838,15 +5912,19 @@ static void FUN_0003edb4(void)
  * to the race's choices (0x3cbb8, a sound); ESC back to the main menu.  The fade at 4 a second.
  */
 #define HOOK_3f72a
-static void FUN_0003f72a(void)
+static struct s2m_3f72a { int32_t at; uint32_t sp0, fp; float slide; int32_t was; } s2m_3f72a;
+static int FUN_0003f72a(void)
 {
+    struct s2m_3f72a *const my = &s2m_3f72a;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x90) + 0x90; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, to = fp - 0x3c, mid = fp - 0x48, from = fp - 0x54;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x90) + 0x90, to = fp - 0x3c, mid = fp - 0x48, from = fp - 0x54;
-    float slide = 1.0f;
+    my->slide = 1.0f;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x111467u, S2_SET);
-    FUN_00044587(0x113308);
+    S2M_CALL(1, FUN_00044587(0x113308));
     U32(0x1324d4) = 0;
     for (uint32_t i = 0; i < 5; i++) U32(0x130d1cu + 4 * i) = 0x4560fffcu;
     U32(0x130d18) = 0x4560fffcu;
@@ -5861,7 +5939,7 @@ static void FUN_0003f72a(void)
             FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x131058u + 8 * i));
         }
     }
-    int was = I32(0x128a0c);
+    my->was = I32(0x128a0c);
     do {
         FUN_00038d48();
         I32(mid + 8) = 0; I32(mid + 4) = 0; I32(mid) = 0;
@@ -5869,34 +5947,34 @@ static void FUN_0003f72a(void)
         I32(0x131f1c) = key;
         if (key) {
             const uint32_t k = U32(0x131f20);
-            if (k == 4 && I32(0x128a0c) != 0 && slide == 1.0f) {
-                was = I32(0x128a0c); I32(0x128a0c) -= 1;
+            if (k == 4 && I32(0x128a0c) != 0 && my->slide == 1.0f) {
+                my->was = I32(0x128a0c); I32(0x128a0c) -= 1;
                 I32(to) = -0x3c00; I32(to + 8) = 0; I32(to + 4) = -0xa00;
                 U32(0x4ce0a) = 0;
                 I32(from) = -0x3200; I32(from + 4) = -0xc800; I32(from + 8) = -0x3200;
-                slide = 0.0f;
+                my->slide = 0.0f;
                 FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0);
-            } else if (k == 8 && I32(0x128a0c) < I32(0x128a14) + 2 && slide == 1.0f) {
-                was = I32(0x128a0c); I32(0x128a0c) += 1;
+            } else if (k == 8 && I32(0x128a0c) < I32(0x128a14) + 2 && my->slide == 1.0f) {
+                my->was = I32(0x128a0c); I32(0x128a0c) += 1;
                 I32(to) = -0x3200; I32(to + 4) = -0xc800; I32(to + 8) = -0x3200;
                 U32(0x4ce0a) = 0;
                 I32(from) = -0x3c00; I32(from + 4) = -0xa00; I32(from + 8) = 0;
-                slide = 0.0f;
+                my->slide = 0.0f;
                 FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0);
             } else if (k == 0x10) { U32(0x132498) = 0x3f800000u; U32(0x1324d4) = 0; I32(0x132494) = 0x3cbb8; FUN_000aea54(U32(0x124274), 0xd, 0, 0, 0, 0); }
             else if (k == 0x20) { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
         }
         for (int i = 0; i < 7; i++) {
-            if (i != I32(0x128a0c) && i != was) FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131058u + 8u * (uint32_t)i));
+            if (i != I32(0x128a0c) && i != my->was) FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131058u + 8u * (uint32_t)i));
             const uint32_t m = U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * (uint32_t)i));
             I32(m + 0x18) = s2_turn_by(m + 0x18, 256.0f);
             U32(m + 0x18) &= 0x7ff;
         }
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x131058u + 8u * U32(0x128a0c)));
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
-        if (was != I32(0x128a0c)) {
-            FUN_0003385b((int)(U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * (uint32_t)was)) + 8), (int)from, (int)mid, 0, slide);
-            FUN_0003385b((int)(U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * U32(0x128a0c))) + 8), (int)mid, (int)to, 0, slide);
+        if (my->was != I32(0x128a0c)) {
+            FUN_0003385b((int)(U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * (uint32_t)my->was)) + 8), (int)from, (int)mid, 0, my->slide);
+            FUN_0003385b((int)(U32(0x11da20u + 0x1cu * U32(0x131058u + 8u * U32(0x128a0c))) + 8), (int)mid, (int)to, 0, my->slide);
         }
         I32(mid) = 0x45c; I32(mid + 4) = 0x4b; I32(mid + 8) = 0x24c;
         U32(0x131eb0) = 0x450; U32(0x131eb4) = 0xce4; I32(0x131eb8) = -0x594;
@@ -5907,7 +5985,7 @@ static void FUN_0003f72a(void)
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753a0(0x11d6f4u, 0);
         FUN_0003327c(U32(0x127f10), 4, 0, 1, 2);
-        const uint32_t track = U32(0x113224u + 4u * (uint32_t)(slide == 1.0f ? I32(0x128a0c) : was));
+        const uint32_t track = U32(0x113224u + 4u * (uint32_t)(my->slide == 1.0f ? I32(0x128a0c) : my->was));
         FUN_0003343d((int)track + 0x13, 0x2c, 0xa0, 0xa0);
         FUN_00051698(0xa8 * S2K, 0x5e * S2K, 0x92 * S2K, 0x56 * S2K);
         FUN_00050f45(0x12420c, 0xad * S2K, 0x60 * S2K, U32(0x127fb0), 2, 1, 2 * S2K);
@@ -5919,16 +5997,17 @@ static void FUN_0003f72a(void)
             if (I32(0x128a0c) != 0) FUN_00050c0a(0x12420c, 10 * S2K, 0xac * S2K, 1, 0);
             if (I32(0x128a0c) < I32(0x128a14) + 2) FUN_00050c0a(0x12420c, 0x12a * S2K, 0xac * S2K, 2, 0);
         }
-        slide = (float)((ld)F32(0x133350) * 4.0f + slide);
-        if (s2_bits(slide) > 0x3f800000) slide = 1.0f;
+        my->slide = (float)((ld)F32(0x133350) * 4.0f + my->slide);
+        if (s2_bits(my->slide) > 0x3f800000) my->slide = 1.0f;
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 4.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113308, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -5941,16 +6020,20 @@ static void FUN_0003f72a(void)
  * main menu, or leaves the game (the network's own, which the port has not, answers nothing).
  */
 #define HOOK_3bf06
-static void FUN_0003bf06(void)
+static struct s2m_3bf06 { int32_t at; uint32_t sp0, fp; int32_t row, kind, message; float shown; } s2m_3bf06;
+static int FUN_0003bf06(void)
 {
+    struct s2m_3bf06 *const my = &s2m_3bf06;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x30) + 0x30; }
+    const uint32_t sp0 = my->sp0, fp = my->fp;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x30) + 0x30;
-    int row = 0, kind = 0, message = I32(fp - 0x2c);
-    float shown = 0.0f;
+    my->row = 0; my->kind = 0; my->message = I32(fp - 0x2c);
+    my->shown = 0.0f;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x1112e2u, S2_SET);
-    FUN_00044587(0x113374);
+    S2M_CALL(1, FUN_00044587(0x113374));
     U32(0x131f30) = 0;
     do {
         FUN_00038d48();
@@ -5969,18 +6052,18 @@ static void FUN_0003bf06(void)
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
             if (key == 1) {
-                if (row == 0 || I32(0x1324c4) != 0) { if (I32(0x1324c8) != 0 && kind != 0) kind--; }
-                else { row--; U32(0x4ce0a) = 0; }
+                if (my->row == 0 || I32(0x1324c4) != 0) { if (I32(0x1324c8) != 0 && my->kind != 0) my->kind--; }
+                else { my->row--; U32(0x4ce0a) = 0; }
             } else if (key == 2) {
-                if (row < 2 && I32(0x1324c4) == 0) { row++; U32(0x4ce0a) = 0; }
-                else if (I32(0x1324c8) != 0 && kind == 0) kind = 1;
+                if (my->row < 2 && I32(0x1324c4) == 0) { my->row++; U32(0x4ce0a) = 0; }
+                else if (I32(0x1324c8) != 0 && my->kind == 0) my->kind = 1;
             } else if (key == 0x10) {
                 if (I32(0x1324c4) == 0) {
-                    if (row == 0) {
+                    if (my->row == 0) {
                         U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3988d;
                         FUN_000ae6e3(0x127708u, 0x127588u, 0xa8);
                         FUN_000ae6e3(0x1277c8u, 0x127648u, 0xa8);
-                    } else if (row == 1) {
+                    } else if (my->row == 1) {
                         (void)FUN_0004f3c8(U32(0x11d6ec), 0x1112f8u);
                         if (FUN_000b66e0() == 0) {
                             I32(0x1324c4) = 1; I32(0x1324e4) = 1;
@@ -5989,24 +6072,24 @@ static void FUN_0003bf06(void)
                             (void)FUN_000b5fa4();
                         } else {
                             if (FUN_0004f0c6(U32(0x11d6ec), 0x111302u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
-                            message = 0; shown = 5.0f;
+                            my->message = 0; my->shown = 5.0f;
                         }
-                    } else if (row == 2) {
+                    } else if (my->row == 2) {
                         (void)FUN_0004f3c8(U32(0x11d6ec), 0x11130cu);
                         if (FUN_000b4980(U32(0x11f238), U32(0x11f23c), 0, 1, 8) == 0) {
                             if (FUN_0004f0c6(U32(0x11d6ec), 0x111316u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
-                            shown = 5.0f; message = 5;
+                            my->shown = 5.0f; my->message = 5;
                         } else {
                             if (I32(0x11f240) != 0) (void)FUN_000b4c46(U32(0x1347a4), 8);
                             FUN_0003327c(U32(0x128048), 4, 0, 1, 2);
                             FUN_0003327c(U32(0x128070), 100, 1, 1, 2);
-                            FUN_0007f5a2(0, 0);
+                            S2M_SHOW(2);
                             int linked;
                             while ((linked = FUN_000b5727()) == 0 && U8(0x100003) == 0) FUN_0004cca5(0, 0);
                             if (linked == 0) {
                                 U32(0x131f20) = 0x20;
                                 (void)FUN_000b57e9(); (void)FUN_000b4d73();
-                                shown = 5.0f; message = 5;
+                                my->shown = 5.0f; my->message = 5;
                                 if (FUN_0004f0c6(U32(0x11d6ec), 0x111320u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
                             } else {
                                 I32(0x131f28) = FUN_000b58b6();
@@ -6018,7 +6101,7 @@ static void FUN_0003bf06(void)
                     }
                 } else if (I32(0x1324c8) != 0) {
                     U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u;
-                    if (kind == 0) { U32(0x1324dc) = 1; I32(0x132494) = 0x4189f; }
+                    if (my->kind == 0) { U32(0x1324dc) = 1; I32(0x132494) = 0x4189f; }
                     else { U32(0x1324dc) = 0; I32(0x132494) = 0x431b3; }
                     for (uint32_t i = 0; i < 4; i++) U32(0x130c68u + 0x2cu * i) = i;
                 }
@@ -6036,33 +6119,34 @@ static void FUN_0003bf06(void)
         }
         if (I32(0x1324c4) == 0) {
             FUN_0003327c(U32(0x128048), 4, 0, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || row != 0) FUN_0003327c(U32(0x12804c), 0x46, 1, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || row != 1) FUN_0003327c(U32(0x128050), 0x5a, 1, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || row != 2) FUN_0003327c(U32(0x128054), 0x6e, 1, 1, 2);
-            if (fabsf(shown) != 0.0f) {
-                FUN_0003327c(message == 0 ? U32(0x128058) : U32(0x12806c), 0xb4, 3, 3, 2);
-                shown = (float)((ld)shown - F32(0x133350));
-                if (0.0f > shown) shown = 0.0f;
+            if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 0) FUN_0003327c(U32(0x12804c), 0x46, 1, 1, 2);
+            if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 1) FUN_0003327c(U32(0x128050), 0x5a, 1, 1, 2);
+            if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 2) FUN_0003327c(U32(0x128054), 0x6e, 1, 1, 2);
+            if (fabsf(my->shown) != 0.0f) {
+                FUN_0003327c(my->message == 0 ? U32(0x128058) : U32(0x12806c), 0xb4, 3, 3, 2);
+                my->shown = (float)((ld)my->shown - F32(0x133350));
+                if (0.0f > my->shown) my->shown = 0.0f;
             }
         } else if (I32(0x1324c4) == 1 && I32(0x1324c8) == 0) {
             if ((uint32_t)FUN_000371fd(0, 0) == 0) {
                 if (I32(0x131f2c) > 4) { I32(0x1324c4) = 0; FUN_00037167(); F32(0x1324a0) = 0.0f; U32(0x132498) = 0; }
-            } else { FUN_00037167(); F32(0x1324a0) = 0.0f; U32(0x132498) = 0; I32(0x1324c4) = 0; shown = 5.0f; }
+            } else { FUN_00037167(); F32(0x1324a0) = 0.0f; U32(0x132498) = 0; I32(0x1324c4) = 0; my->shown = 5.0f; }
         } else if (I32(0x1324c4) == 2 && I32(0x1324c8) == 0) FUN_0003770c();
         else if (I32(0x1324c4) == 1 || I32(0x1324c4) == 2) {
             FUN_0003327c(U32(0x128048), 4, 0, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || kind != 0) FUN_0003327c(U32(0x127ef4), 0x46, 1, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || kind == 0) FUN_0003327c(U32(0x127ef8), 0x5a, 1, 1, 2);
+            if ((U32(0x4ce0a) & 0x20) != 0 || my->kind != 0) FUN_0003327c(U32(0x127ef4), 0x46, 1, 1, 2);
+            if ((U32(0x4ce0a) & 0x20) != 0 || my->kind == 0) FUN_0003327c(U32(0x127ef8), 0x5a, 1, 1, 2);
             if (I32(0x131f28) != 0) { FUN_00051698(0, 0, 0x140 * S2K, 200 * S2K); if (U32(0x4ce0a) & 0x40) FUN_00037686(); }
         }
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(3);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(4, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -6075,19 +6159,23 @@ static void FUN_0003bf06(void)
  * model slots 8 bytes apart; the converted text had 2: its pages were wrong, not the game's.)
  */
 #define HOOK_3988d
-static void FUN_0003988d(void)
+static struct s2m_3988d { int32_t at; uint32_t sp0, fp; int32_t stage[2], ready[2], prev[2], cursor[2], letter[2]; float blink[2]; } s2m_3988d;
+static int FUN_0003988d(void)
 {
+    struct s2m_3988d *const my = &s2m_3988d;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xf0) + 0xf0; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, line = fp - 0x8c;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0xf0) + 0xf0, line = fp - 0x8c;
-    int stage[2] = { 0, 0 }, ready[2] = { 0, 0 }, prev[2], cursor[2] = { 0, 0 }, letter[2];
-    float blink[2] = { 1.0f, 1.0f };
+    my->stage[0] = my->stage[1] = 0; my->ready[0] = my->ready[1] = 0; my->cursor[0] = my->cursor[1] = 0;
+    my->blink[0] = my->blink[1] = 1.0f;
     U32(0x1324dc) = 3;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x11121cu, S2_SET);
-    FUN_00044587(0x113240);
-    prev[0] = (int)U8(0x1289f4) - 0x41; prev[1] = (int)U8(0x1289f8) - 0x41;
-    letter[0] = prev[0]; letter[1] = prev[1];
+    S2M_CALL(1, FUN_00044587(0x113240));
+    my->prev[0] = (int)U8(0x1289f4) - 0x41; my->prev[1] = (int)U8(0x1289f8) - 0x41;
+    my->letter[0] = my->prev[0]; my->letter[1] = my->prev[1];
     for (int i = 0; i < 0x40; i++) FUN_000361dc((int)(0x1314a4u + 0x28u * (uint32_t)i), i);
     for (uint32_t p = 0; p < 2; p++) {
         const int base = p == 0 ? 0 : 100000;
@@ -6125,40 +6213,40 @@ static void FUN_0003988d(void)
             if ((U32(0x132498) & 0x7fffffff) == 0) {
                 if (press) {
                     const uint32_t key = U32(held);
-                    if (key == 1) { if (stage[p] != 0 && cursor[p] != 0) cursor[p]--; }
-                    else if (key == 2) { if (stage[p] != 0 && cursor[p] < 2) cursor[p]++; }
+                    if (key == 1) { if (my->stage[p] != 0 && my->cursor[p] != 0) my->cursor[p]--; }
+                    else if (key == 2) { if (my->stage[p] != 0 && my->cursor[p] < 2) my->cursor[p]++; }
                     else if (key == 0x10) {
-                        if (stage[p] == 0) { stage[p]++; FUN_000aea54(U32(0x124274), 6, (int)p, 0x2b11, 0, 1); }
-                        else if (ready[p == 0] == 0) ready[p] = 1;
+                        if (my->stage[p] == 0) { my->stage[p]++; FUN_000aea54(U32(0x124274), 6, (int)p, 0x2b11, 0, 1); }
+                        else if (my->ready[p == 0] == 0) my->ready[p] = 1;
                         else { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3a870; FUN_000aea54(U32(0x124274), 1, (int)p, 0, 0, 1); }
-                    } else if (key == 0x20 && ready[p] == 0) {
-                        if (stage[p] == 0) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); I32(0x132494) = 0x3bf06; }
+                    } else if (key == 0x20 && my->ready[p] == 0) {
+                        if (my->stage[p] == 0) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); I32(0x132494) = 0x3bf06; }
                         else {
-                            letter[p] = (int)U8(0x1289f4u + 4 * p + (uint32_t)cursor[p]) - 0x41;
-                            prev[p] = letter[p];
+                            my->letter[p] = (int)U8(0x1289f4u + 4 * p + (uint32_t)my->cursor[p]) - 0x41;
+                            my->prev[p] = my->letter[p];
                             for (uint32_t k = 0; k < 0x1a; k++) {
                                 FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131090u + 8u * (p * 0x1a + k)));
                                 const uint32_t q = 0x1314a4u + 0x28u * (p * 0x1a + k);
                                 U32(q + 8) = k; U32(q + 4) = k + 0x41; I32(q + 0x24) = 0; I32(q + 0xc) = 1; U32(q + 0x1c) = 0x3f800000u; U32(q + 0x20) = 0x3f800000u;
                             }
-                            stage[p]--;
+                            my->stage[p]--;
                         }
                     }
                 }
                 const uint32_t key = U32(held);
                 if (key == 4 || key == 8) {
                     const int step = key == 4 ? -1 : 1;
-                    if (stage[p] == 0 && press) {
+                    if (my->stage[p] == 0 && press) {
                         U32(team) = (U32(team) + (uint32_t)step) & 3;
                         FUN_000336eb(key == 4 ? 0 : 1, (int)(0x130e90u + 0x30u * p), 0xc, 4);
                         FUN_000aea54(U32(0x124274), 4, (int)p, 0, 0, 0);
-                    } else if (blink[p] > (double)0.95 && stage[p] != 0) {
+                    } else if (my->blink[p] > (double)0.95 && my->stage[p] != 0) {
                         FUN_000aea54(U32(0x124274), 9, (int)p, 0, 0, 0);
-                        prev[p] = letter[p];
-                        letter[p] += step;
-                        if (letter[p] < 0) letter[p] = 0x19;
-                        else if (letter[p] > 0x19) letter[p] = 0;
-                        blink[p] = 0.0f;
+                        my->prev[p] = my->letter[p];
+                        my->letter[p] += step;
+                        if (my->letter[p] < 0) my->letter[p] = 0x19;
+                        else if (my->letter[p] > 0x19) my->letter[p] = 0;
+                        my->blink[p] = 0.0f;
                     }
                 }
             }
@@ -6172,32 +6260,32 @@ static void FUN_0003988d(void)
                 const int mine = k == U32(team);
                 I32(m + 0x18) = s2_turn_by(m + 0x18, mine ? 1024.0f : 256.0f);
                 U32(m + 0x18) &= 0x7ff;
-                if (stage[p] == 0) FUN_00033635((int)(m + 8), (int)e, 0x50);
+                if (my->stage[p] == 0) FUN_00033635((int)(m + 8), (int)e, 0x50);
                 else {
                     FUN_00011212((int)(m + 8), (float)I32(e), 0x50);
                     FUN_00011212((int)(m + 0xc), (float)(I32(e + 4) + (mine ? 500 : 0)), 0x50);
                     FUN_00011212((int)(m + 0x10), (float)(I32(e + 8) - (mine ? 500 : 25000)), 0x50);
                 }
             }
-            blink[p] = (float)((ld)F32(0x133350) * 8.0f + blink[p]);
-            if (s2_bits(blink[p]) > 0x3f800000) blink[p] = 1.0f;
-            if (stage[p] != 0) {
-                FUN_0003661d(letter[p] + 0x41, (int)p * 0x1a, (int)p * 0x1a + 0x1a);
-                for (uint32_t k = p * 0x1a; k < p * 0x1a + 0x1a; k++) FUN_00036245((int)(0x1314a4u + 0x28u * k), letter[p], prev[p], k * 0x28u, blink[p], base + 1);
+            my->blink[p] = (float)((ld)F32(0x133350) * 8.0f + my->blink[p]);
+            if (s2_bits(my->blink[p]) > 0x3f800000) my->blink[p] = 1.0f;
+            if (my->stage[p] != 0) {
+                FUN_0003661d(my->letter[p] + 0x41, (int)p * 0x1a, (int)p * 0x1a + 0x1a);
+                for (uint32_t k = p * 0x1a; k < p * 0x1a + 0x1a; k++) FUN_00036245((int)(0x1314a4u + 0x28u * k), my->letter[p], my->prev[p], k * 0x28u, my->blink[p], base + 1);
             }
-            if (ready[p] == 0) {
+            if (my->ready[p] == 0) {
                 if (p != 0) I32(0x134794) += (S2_HI ? 0x1fe00 : 0x7f80);
                 FUN_000753a0(0x11d6f4u, 0);
                 if (p != 0) I32(0x134794) -= (S2_HI ? 0x1fe00 : 0x7f80);
-                if (stage[p] == 0) {
+                if (my->stage[p] == 0) {
                     FUN_0003327c(U32(0x127ed8), p * 0x66, 1, 1, 2);
                     FUN_0003327c(U32(0x127edcu + 4u * U32(team)), p * 0x66 + 0x56, 2, 1, 2);
                 } else {
                     FUN_0003327c(U32(0x128044), p * 0x66, 1, 1, 2);
-                    U8(0x1289f4u + 4 * p + (uint32_t)cursor[p]) = (uint8_t)(letter[p] + 'A');
+                    U8(0x1289f4u + 4 * p + (uint32_t)my->cursor[p]) = (uint8_t)(my->letter[p] + 'A');
                     FUN_0004eaed(line, 0x111252u, p == 0 ? 0x1289f4u : 0x1289f8u);
                     FUN_0003327c(line, p * 0x66 + 0x55, 2, 1, 2);
-                    FUN_00050f45(0x12420c, (cursor[p] * 0xc + 0x91) * S2K, ((int)p * 0x66 + 0x5b) * S2K, 0x111256u, 2, 1, 2 * S2K);
+                    FUN_00050f45(0x12420c, (my->cursor[p] * 0xc + 0x91) * S2K, ((int)p * 0x66 + 0x5b) * S2K, 0x111256u, 2, 1, 2 * S2K);
                 }
             } else {
                 if (p != 0) I32(0x134794) += (S2_HI ? 0x1fe00 : 0x7f80);
@@ -6210,18 +6298,19 @@ static void FUN_0003988d(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 4.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0xff, 0xff, 0xff);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
     FUN_00051aa4(0x1338ccu, 0x300, 0x3f);
     FUN_00051664(0x1338ccu, 0);
     for (F32(0x13249c) = 0.0f; I32(0x13249c) < 0x3f800000; F32(0x13249c) = (float)((ld)F32(0x133350) * 3.0f + F32(0x13249c))) {
         FUN_00038d48();
         FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(3);
     }
-    FUN_000358b9();
+    S2M_CALL(4, FUN_000358b9());
     FUN_00044f72(0x113240, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -6234,28 +6323,32 @@ static void FUN_0003988d(void)
  * (Its model slots 8 bytes apart, as 0x3988d.)
  */
 #define HOOK_3a870
-static void FUN_0003a870(void)
+static struct s2m_3a870 { int32_t at; uint32_t sp0, fp; int32_t moving[2], gear[2], n[2], ready[2]; } s2m_3a870;
+static int FUN_0003a870(void)
 {
+    struct s2m_3a870 *const my = &s2m_3a870;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xd0) + 0xd0; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, line = fp - 0x84;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0xd0) + 0xd0, line = fp - 0x84;
-    int moving[2] = { 0, 0 }, gear[2] = { 0, 0 }, n[2], ready[2] = { 0, 0 };
+    my->moving[0] = my->moving[1] = 0; my->gear[0] = my->gear[1] = 0; my->ready[0] = my->ready[1] = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x111260u, S2_SET);
-    FUN_00044587(0x1133d4);
+    S2M_CALL(1, FUN_00044587(0x1133d4));
     FUN_000ae6e3(0x1338ccu, U32(U32(0x1323c8) + 4), 0x300);
     FUN_00051664(U32(U32(0x1323c8) + 4), 0);
     (void)FUN_0005105e(0x12420cu, U32(U32(0x1323c8) + 4));
-    n[0] = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 4;
-    n[1] = I32(0x128aa0u + 0x188u * U32(0x1289f0)) + 4;
+    my->n[0] = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 4;
+    my->n[1] = I32(0x128aa0u + 0x188u * U32(0x1289f0)) + 4;
     for (uint32_t p = 0; p < 2; p++) {
         const int base = p == 0 ? 0 : 100000;
-        for (int k = 0; k < n[p]; k++) {
+        for (int k = 0; k < my->n[p]; k++) {
             const uint32_t slot = 0x130fe0u + 8u * (p * 5 + (uint32_t)k), e = 0x130ef0u + 0xcu * (p * 5 + (uint32_t)k);
             const uint32_t m = U32(0x11da14u + 0x1cu * (U32(0x130fe0u + 0x28u * p) + (uint32_t)k) + 0xc);
             FUN_0004be04(0x11da14, 0x11d6f4, (int)slot);
             I32(e) = 0; I32(e + 4) = 0; I32(e + 8) = k == 0 ? 0xaf0 : 3000;
-            FUN_00010388(0x1324b4, (int)e, 0, 0, (float)(-((ld)(float)6.28318548f / (ld)n[p]) * (ld)k));
+            FUN_00010388(0x1324b4, (int)e, 0, 0, (float)(-((ld)(float)6.28318548f / (ld)my->n[p]) * (ld)k));
             I32(m + 8) = I32(0x1324b4) + base; I32(e) = I32(m + 8);
             I32(m + 0xc) = I32(0x1324b8) + base; I32(e + 4) = I32(m + 0xc);
             I32(m + 0x10) = I32(0x1324bc) + base; I32(e + 8) = I32(m + 0x10);
@@ -6263,8 +6356,8 @@ static void FUN_0003a870(void)
             I32(m + 0x3c) = 0; I32(m + 0x20) = 0;
             FUN_0004bfbe(0x11da14, 0x11d6f4, (int)slot);
         }
-        for (uint32_t k = U32(0x128a04u + 4 * p); k != 0; k--) FUN_000336eb(1, (int)(0x130ef0u + 0x3cu * p), 0xc, n[p]);
-        for (int k = 0; k < n[p]; k++) {
+        for (uint32_t k = U32(0x128a04u + 4 * p); k != 0; k--) FUN_000336eb(1, (int)(0x130ef0u + 0x3cu * p), 0xc, my->n[p]);
+        for (int k = 0; k < my->n[p]; k++) {
             const uint32_t e = 0x130ef0u + 0xcu * (p * 5 + (uint32_t)k), m = U32(0x11da14u + 0x1cu * (U32(0x130fe0u + 0x28u * p) + (uint32_t)k) + 0xc);
             U32(m + 8) = U32(e); U32(m + 0xc) = U32(e + 4); U32(m + 0x10) = U32(e + 8);
         }
@@ -6282,61 +6375,61 @@ static void FUN_0003a870(void)
             if (r != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
                 const uint32_t key = U32(held);
                 if (key == 4) {
-                    if (gear[p] == 0) {
-                        if (moving[p] == 0) {
+                    if (my->gear[p] == 0) {
+                        if (my->moving[p] == 0) {
                             I32(chosen) -= 1;
-                            if (I32(chosen) < 0) I32(chosen) = n[p] - 1;
-                            FUN_000336eb(0, (int)(0x130ef0u + 0x3cu * p), 0xc, n[p]);
+                            if (I32(chosen) < 0) I32(chosen) = my->n[p] - 1;
+                            FUN_000336eb(0, (int)(0x130ef0u + 0x3cu * p), 0xc, my->n[p]);
                             FUN_000aea54(U32(0x124274), 4, (int)p, 0, 0, 0);
                         }
                     } else if (U32(box) != 0) { U32(box) -= 1; FUN_000aea54(U32(0x124274), 0, (int)p, 0, 0, 0); }
                 } else if (key == 8) {
-                    if (gear[p] == 0) {
-                        if (moving[p] == 0) {
+                    if (my->gear[p] == 0) {
+                        if (my->moving[p] == 0) {
                             I32(chosen) += 1;
-                            if (n[p] <= I32(chosen)) I32(chosen) = 0;
-                            FUN_000336eb(1, (int)(0x130ef0u + 0x3cu * p), 0xc, n[p]);
+                            if (my->n[p] <= I32(chosen)) I32(chosen) = 0;
+                            FUN_000336eb(1, (int)(0x130ef0u + 0x3cu * p), 0xc, my->n[p]);
                             FUN_000aea54(U32(0x124274), 4, (int)p, 0, 0, 0);
                         }
                     } else if (U32(box) == 0) { U32(box) += 1; FUN_000aea54(U32(0x124274), 0, (int)p, 0, 0, 0); }
                 } else if (key == 0x10) {
-                    if (gear[p] == 0) gear[p] = 1;
-                    else if (ready[p == 0] == 0) ready[p] = 1;
+                    if (my->gear[p] == 0) my->gear[p] = 1;
+                    else if (my->ready[p == 0] == 0) my->ready[p] = 1;
                     else { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x4189f; FUN_000aea54(U32(0x124274), 3, (int)p, 0, 0, 0); }
-                } else if (key == 0x20 && ready[p] == 0) {
-                    if (gear[p] == 0) { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3988d; }
-                    else gear[p] = 0;
+                } else if (key == 0x20 && my->ready[p] == 0) {
+                    if (my->gear[p] == 0) { U32(0x1324a0) = 0x3f800000u; U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x3988d; }
+                    else my->gear[p] = 0;
                 }
             }
             const int base = p == 0 ? 0 : 100000;
-            for (int k = 0; k < n[p]; k++) {
+            for (int k = 0; k < my->n[p]; k++) {
                 const uint32_t e = 0x130ef0u + 0xcu * (p * 5 + (uint32_t)k), m = U32(0x11da14u + 0x1cu * (U32(0x130fe0u + 0x28u * p) + (uint32_t)k) + 0xc);
                 if (k == I32(chosen)) {
                     I32(m + 0x18) = s2_turn_by(m + 0x18, 512.0f);
                     U32(m + 0x18) &= 0x7ff;
                     FUN_00011212((int)(m + 8), (float)I32(e), 0x46);
-                    FUN_00011212((int)(m + 0xc), (float)(I32(e + 4) + gear[p] * 200), gear[p] * 0x14 + 0x46);
-                    FUN_00011212((int)(m + 0x10), (float)(I32(e + 8) + gear[p] * 200), gear[p] * 0x14 + 0x46);
+                    FUN_00011212((int)(m + 0xc), (float)(I32(e + 4) + my->gear[p] * 200), my->gear[p] * 0x14 + 0x46);
+                    FUN_00011212((int)(m + 0x10), (float)(I32(e + 8) + my->gear[p] * 200), my->gear[p] * 0x14 + 0x46);
                 } else {
                     I32(m + 0x18) = s2_turn_by(m + 0x18, 128.0f);
                     U32(m + 0x18) &= 0x7ff;
-                    const int aside = gear[p] == 0;
+                    const int aside = my->gear[p] == 0;
                     FUN_00011212((int)(m + 8), (float)(I32(e) * aside + (aside ? 0 : base)), 0x46);
                     FUN_00011212((int)(m + 0xc), (float)(I32(e + 4) - (aside ? 0 : 0x4b0)), 0x46);
                     FUN_00011212((int)(m + 0x10), (float)(I32(e + 8) - (aside ? 0 : 4000)), 0x46);
                 }
-                moving[p] = !(fabs((double)(I32(m + 8) - I32(e))) <= 150.0);
+                my->moving[p] = !(fabs((double)(I32(m + 8) - I32(e))) <= 150.0);
             }
             (void)FUN_0004f6c4(0x140, 0x60 * S2K, 0x31 * S2K);
             const uint32_t e = 0x130ef0u + 0xcu * (p * 5 + U32(chosen));
             U32(0x131eb0) = U32(e); I32(0x131eb4) = I32(e + 4) + 600; I32(0x131eb8) = I32(e + 8) + 0x4b0;
             U32(0x131ea4) = 0x780; U32(0x131ea8) = 0; U32(0x131eac) = 0;
             FUN_0007e8b4(0x131ea4, 0);
-            if (ready[p] == 0) {
+            if (my->ready[p] == 0) {
                 if (p != 0) I32(0x134794) += (S2_HI ? 0x1fe00 : 0x7f80);
                 FUN_000753a0(0x11d6f4u, 0);
                 if (p != 0) I32(0x134794) -= (S2_HI ? 0x1fe00 : 0x7f80);
-                if (gear[p] == 0) {
+                if (my->gear[p] == 0) {
                     FUN_0003327c(U32(0x127f08), p * 0x66, 1, 1, 2);
                     if (U32(chosen) == 4) FUN_0003327c(U32(0x12801cu + 4u * U32(0x1289ecu + 4 * p)), p * 0x66 + 0x52, 2, 1, 2);
                     else FUN_0003327c(U32(0x12800cu + 4u * U32(chosen)), p * 0x66 + 0x52, 2, 1, 2);
@@ -6356,11 +6449,12 @@ static void FUN_0003a870(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x1133d4, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -6373,40 +6467,44 @@ static void FUN_0003a870(void)
  * game, at the end, waiting for every player to be ready.
  */
 #define HOOK_40a67
-static void FUN_00040a67(void)
+static struct s2m_40a67 { int32_t at; uint32_t sp0, fp; int32_t moving; uint32_t chosen; int32_t n; } s2m_40a67;
+static int FUN_00040a67(void)
 {
+    struct s2m_40a67 *const my = &s2m_40a67;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xd0) + 0xd0; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, setup = fp - 0x58, line = fp - 0x98;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0xd0) + 0xd0, setup = fp - 0x58, line = fp - 0x98;
-    int moving = 0;
-    const uint32_t chosen = 0x128a9cu + 0x188u * U32(0x1289ec);
+    my->moving = 0;
+    my->chosen = 0x128a9cu + 0x188u * U32(0x1289ec);
     if (getenv("OS_S2MLOG")) { printf("menu: the arcade's cars (0x40a67), then the gearbox\n"); fflush(stdout); }
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     FUN_0004eaed(0x130bc8u, 0x1114c6u, S2_SET);
-    FUN_00044587(0x1133a4);
+    S2M_CALL(1, FUN_00044587(0x1133a4));
     FUN_00011906();
     U32(0x1324dc) = 1;
-    const int n = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 4;
-    for (int k = 0; k < n; k++) {
+    my->n = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 4;
+    for (int k = 0; k < my->n; k++) {
         const uint32_t e = 0x130ef0u + 0xcu * (uint32_t)k, m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + (uint32_t)k) + 0xc);
         FUN_0004be04(0x11da14, 0x11d6f4, (int)(0x130fe0u + 8u * (uint32_t)k));
         I32(e) = 0; I32(e + 4) = 0; I32(e + 8) = k == 0 ? 0xaf0 : 3000;
-        FUN_00010388(0x1324b4, (int)e, 0, 0, (float)(-((ld)(float)6.28318548f / (ld)n) * (ld)k));
+        FUN_00010388(0x1324b4, (int)e, 0, 0, (float)(-((ld)(float)6.28318548f / (ld)my->n) * (ld)k));
         U32(m + 8) = U32(0x1324b4); U32(m + 0xc) = U32(0x1324b8); U32(m + 0x10) = U32(0x1324bc);
         U32(e) = U32(m + 8); U32(e + 4) = U32(m + 0xc); U32(e + 8) = U32(m + 0x10);
         I32(m + 0x1c) = 0; I32(m + 0x14) = 0; I32(m + 0x18) = 0;
         I32(m + 0x3c) = 0; I32(m + 0x20) = 0;
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x130fe0u + 8u * (uint32_t)k));
     }
-    for (int k = I32(chosen); k != 0; k--) FUN_000336eb(1, 0x130ef0, 0xc, n);
-    for (int k = 0; k < n; k++) {
+    for (int k = I32(my->chosen); k != 0; k--) FUN_000336eb(1, 0x130ef0, 0xc, my->n);
+    for (int k = 0; k < my->n; k++) {
         const uint32_t e = 0x130ef0u + 0xcu * (uint32_t)k, m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + (uint32_t)k) + 0xc);
         U32(m + 8) = U32(e); U32(m + 0xc) = U32(e + 4); U32(m + 0x10) = U32(e + 8);
     }
     U32(0x1324ec) = 0;
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x1234, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; return; }
-    } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; return; }
+        if (FUN_00037b41(0x2468, 0x1234, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
+    } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
     U32(0x4ce06) = 2;
@@ -6416,15 +6514,15 @@ static void FUN_00040a67(void)
     do {
         FUN_00038d48();
         FUN_00036cc5((int)setup);
-        FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(chosen) + 5u * U32(0x1289ec)), 0x58);
+        FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(my->chosen) + 5u * U32(0x1289ec)), 0x58);
         I32(0x1193b4) = 0x127708;
         FUN_00014e20(0x119300, (int)setup);
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
         if (I32(0x1324e4) == 1) { if (FUN_00037b41(0x2468, 0x3456, 0, 0) != 0) FUN_00037167(); }
         else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 0)) FUN_000370ed();
-        for (int k = 0; k < n; k++) {
+        for (int k = 0; k < my->n; k++) {
             const uint32_t e = 0x130ef0u + 0xcu * (uint32_t)k, m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + (uint32_t)k) + 0xc);
-            if (k == I32(chosen)) {
+            if (k == I32(my->chosen)) {
                 I32(m + 0x18) = s2_turn_by(m + 0x18, 512.0f);
                 U32(m + 0x18) &= 0x7ff;
                 FUN_00011212((int)(m + 8), (float)I32(e), 0x46);
@@ -6438,7 +6536,7 @@ static void FUN_00040a67(void)
                 FUN_00011212((int)(m + 0xc), (float)(I32(e + 4) - (aside ? 0 : 0x4b0)), 0x46);
                 FUN_00011212((int)(m + 0x10), (float)(I32(e + 8) - (aside ? 0 : 4000)), 0x46);
             }
-            moving = 150.0 < fabs((double)(I32(m + 8) - I32(e)));
+            my->moving = 150.0 < fabs((double)(I32(m + 8) - I32(e)));
         }
         const int key = (int)FUN_00038996(0, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0;
         I32(0x131f1c) = key;
@@ -6446,19 +6544,19 @@ static void FUN_00040a67(void)
             const uint32_t k = U32(0x131f20);
             if (k == 4) {
                 if (I32(0x1324c4) == 0) {
-                    if (!moving) {
-                        I32(chosen) -= 1;
-                        if (I32(chosen) < 0) I32(chosen) = n - 1;
-                        FUN_000336eb(0, 0x130ef0, 0xc, n);
+                    if (!my->moving) {
+                        I32(my->chosen) -= 1;
+                        if (I32(my->chosen) < 0) I32(my->chosen) = my->n - 1;
+                        FUN_000336eb(0, 0x130ef0, 0xc, my->n);
                         FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 0);
                     }
                 } else if (I32(0x1289fc) != 0) { I32(0x1289fc) -= 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
             } else if (k == 8) {
                 if (I32(0x1324c4) == 0) {
-                    if (!moving) {
-                        I32(chosen) += 1;
-                        if (n <= I32(chosen)) I32(chosen) = 0;
-                        FUN_000336eb(1, 0x130ef0, 0xc, n);
+                    if (!my->moving) {
+                        I32(my->chosen) += 1;
+                        if (my->n <= I32(my->chosen)) I32(my->chosen) = 0;
+                        FUN_000336eb(1, 0x130ef0, 0xc, my->n);
                         FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 0);
                     }
                 } else if (I32(0x1289fc) == 0) { I32(0x1289fc) = 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
@@ -6473,7 +6571,7 @@ static void FUN_00040a67(void)
                 } else I32(0x1324c4) = 0;
             }
         }
-        const uint32_t e = 0x130ef0u + 0xcu * U32(chosen);
+        const uint32_t e = 0x130ef0u + 0xcu * U32(my->chosen);
         U32(0x131eb0) = U32(e); I32(0x131eb4) = I32(e + 4) + 600; I32(0x131eb8) = I32(e + 8) + 0x4b0;
         U32(0x131ea4) = 0x780; U32(0x131ea8) = 0; U32(0x131eac) = 0;
         FUN_0007e8b4(0x131ea4, 0);
@@ -6481,7 +6579,7 @@ static void FUN_00040a67(void)
         if (I32(0x1324c4) == 0) {
             FUN_00050c0a(0x12420c, 0x1c * S2K, 0xf * S2K, 0x22, 0);
             FUN_00050c0a(0x12420c, 0xe2 * S2K, 1 * S2K, I32(0x1289ec) + 0x23, 0);
-            FUN_00050c0a(0x12420c, 0x12 * S2K, 0x9b * S2K, I32(chosen) == 4 ? I32(0x1289ec) + 0x1e : I32(chosen) + 0x1a, 0);
+            FUN_00050c0a(0x12420c, 0x12 * S2K, 0x9b * S2K, I32(my->chosen) == 4 ? I32(0x1289ec) + 0x1e : I32(my->chosen) + 0x1a, 0);
             FUN_00050c0a(0x12420c, 0xa6 * S2K, 0xaa * S2K, 0x6a, 0);
             FUN_00050c0a(0x12420c, 0xe7 * S2K, 0xab * S2K, 0x6e, 0);
             FUN_00050c0a(0x12420c, 0xfb * S2K, 0xa3 * S2K, F32(0x119394) > (double)0.8 ? 0x6c : F32(0x119390) > (double)0.8 ? 0x6b : 0x6d, 0);
@@ -6497,25 +6595,26 @@ static void FUN_00040a67(void)
         if ((U32(0x132498) & 0x7fffffff) != 0) F32(0x13249c) = (float)((ld)F32(0x133350) * 2.0f + F32(0x13249c));
         if (I32(0x13249c) >= 0x3f800000) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; }
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     if (I32(0x1324e4) == 1 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00037b41(0x2468, 0x3456, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; return; }
+            if (FUN_00037b41(0x2468, 0x3456, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
             waiting = 0;
             for (int i = 0; i < I32(0x131f2c); i++) if (I32(0x132510u + 0xd8u * (uint32_t)i) != 1) waiting = 1;
         }
     } else if (I32(0x1324e4) == 2 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; return; }
+            if (FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
             waiting = I32(0x132bc8u + 0x74u * (1u - U32(0x131f28))) != 1;
         }
     }
     FUN_00044f72(0x1133a4, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -6529,26 +6628,30 @@ static void FUN_00040a67(void)
  * bytes a car, as the game has it; the converted text had 2.)
  */
 #define HOOK_3e161
-static void FUN_0003e161(void)
+static struct s2m_3e161 { int32_t at; uint32_t sp0, fp; float slide, left, right; int32_t value, row; uint32_t team, set; } s2m_3e161;
+static int FUN_0003e161(void)
 {
+    struct s2m_3e161 *const my = &s2m_3e161;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x90) + 0x90; }
+    const uint32_t sp0 = my->sp0, fp = my->fp, rec = fp - 0x64, turn_y = fp - 0x4c, turn_x = fp - 0x48;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
     typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x90) + 0x90, rec = fp - 0x64, turn_y = fp - 0x4c, turn_x = fp - 0x48;
     static const int field[6] = { 0, 5, 2, 1, 3, 4 };      /* (each item's word of the set-up) */
-    float slide = 0.0f, left = 0.0f, right = 0.0f;
-    int value = 0, row = 0;
+    my->slide = 0.0f; my->left = 0.0f; my->right = 0.0f;
+    my->value = 0; my->row = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
-    const uint32_t team = U32(0x1289ec);
-    FUN_00044587(0x1132e0);
-    const uint32_t set = 0x128aa4u + 0x188u * team + 0x60u * U32(0x128a9cu + 0x188u * U32(0x1289ec)) + 0x18u * U32(0x1324e8);
-    for (uint32_t i = 0; i < 6; i++) U32(rec + 4 * i) = U32(set + 4 * i);
+    my->team = U32(0x1289ec);
+    S2M_CALL(1, FUN_00044587(0x1132e0));
+    my->set = 0x128aa4u + 0x188u * my->team + 0x60u * U32(0x128a9cu + 0x188u * U32(0x1289ec)) + 0x18u * U32(0x1324e8);
+    for (uint32_t i = 0; i < 6; i++) U32(rec + 4 * i) = U32(my->set + 4 * i);
     for (uint32_t k = 0; k < 3; k++) { U32(0x131eb0 + 4 * k) = U32(0x132264 + 4 * k); U32(0x1324b4 + 4 * k) = U32(0x1322c4 + 4 * k); }
     FUN_000338ed(0x1324a8, 0x1324b4, 0x131eb0);
     U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131eac) = 0;
     {
-        const uint32_t slot = 0x130fe0u + 8u * U32(0x128a9cu + 0x188u * team), m = U32(0x11da14u + 0x1cu * U32(slot) + 0xc);
+        const uint32_t slot = 0x130fe0u + 8u * U32(0x128a9cu + 0x188u * my->team), m = U32(0x11da14u + 0x1cu * U32(slot) + 0xc);
         FUN_0004be04(0x11da14, 0x11d6f4, (int)slot);
         U32(m + 8) = U32(0x1324b4); U32(m + 0xc) = U32(0x1324b8); U32(m + 0x10) = U32(0x1324bc);
         I32(m + 0x1c) = 0; I32(m + 0x14) = 0; I32(m + 0x18) = 0x200;
@@ -6566,29 +6669,29 @@ static void FUN_0003e161(void)
         I32(0x131f1c) = key;
         if (key) {
             const uint32_t k = U32(0x131f20);
-            const int still = fabsf(slide) == 0.0f || slide == 1.0f, editing = I32(0x1324c4) != 0;
-            if (k == 1) { if (still && !editing) { if (row < 6) { if (row > 1) row -= 2; } else row--; } }
-            else if (k == 2) { if (still && !editing) { if (row < 5) row += 2; else if (row < 7) row++; } }
+            const int still = fabsf(my->slide) == 0.0f || my->slide == 1.0f, editing = I32(0x1324c4) != 0;
+            if (k == 1) { if (still && !editing) { if (my->row < 6) { if (my->row > 1) my->row -= 2; } else my->row--; } }
+            else if (k == 2) { if (still && !editing) { if (my->row < 5) my->row += 2; else if (my->row < 7) my->row++; } }
             else if (k == 4) {
                 if (still) {
-                    if (!editing) { if (row != 0) { row--; FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0); } }
-                    else { if (value != 0) value--; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); U32(0x4ce0a) = 0; left = 1.0f; }
+                    if (!editing) { if (my->row != 0) { my->row--; FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0); } }
+                    else { if (my->value != 0) my->value--; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); U32(0x4ce0a) = 0; my->left = 1.0f; }
                 }
             } else if (k == 8) {
                 if (still) {
-                    if (!editing) { row++; if (row < 8) FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0); else row = 7; }
+                    if (!editing) { my->row++; if (my->row < 8) FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0); else my->row = 7; }
                     else {
-                        if (row == 2 && value < 2) { value++; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
-                        if (row != 2 && value < 4) { value++; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
-                        right = 1.0f; U32(0x4ce0a) = 0;
+                        if (my->row == 2 && my->value < 2) { my->value++; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
+                        if (my->row != 2 && my->value < 4) { my->value++; FUN_000aea54(U32(0x124274), 0, 0, 0, 0, 0); }
+                        my->right = 1.0f; U32(0x4ce0a) = 0;
                     }
                 }
             } else if (k == 0x10) {
-                if (row < 6) {
-                    if (!editing) { I32(0x1324c4) = 1; FUN_000aea54(U32(0x124274), 4, 0, 13000, 0, 1); value = I32(rec + 4u * (uint32_t)field[row]); slide = 0.0f; }
-                    else { I32(0x1324c4) -= 1; FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 1); I32(rec + 4u * (uint32_t)field[row]) = value; }
+                if (my->row < 6) {
+                    if (!editing) { I32(0x1324c4) = 1; FUN_000aea54(U32(0x124274), 4, 0, 13000, 0, 1); my->value = I32(rec + 4u * (uint32_t)field[my->row]); my->slide = 0.0f; }
+                    else { I32(0x1324c4) -= 1; FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 1); I32(rec + 4u * (uint32_t)field[my->row]) = my->value; }
                 } else {
-                    if (row == 6) {
+                    if (my->row == 6) {
                         const uint32_t to = 0x128aa4u + 0x18u * U32(0x1324e8) + 0x60u * U32(0x128a9cu + 0x188u * U32(0x1289ec)) + 0x188u * U32(0x1289ec);
                         for (uint32_t i = 0; i < 6; i++) U32(to + 4 * i) = U32(rec + 4 * i);
                         FUN_000aea54(U32(0x124274), 7, 0, 0, 0, 0);
@@ -6596,11 +6699,11 @@ static void FUN_0003e161(void)
                     U32(0x132498) = 0x3f800000u; U32(0x1324d4) = 1; I32(0x132494) = 0x3cbb8;
                 }
             } else if (k == 0x20) {
-                if (!editing) row = 7;
+                if (!editing) my->row = 7;
                 else { FUN_000aea54(U32(0x124274), 4, 0, 0, 0, 1); I32(0x1324c4) -= 1; }
             }
         }
-        const uint32_t at = (uint32_t)(row + 1 > 6 ? 7 : row + 1);
+        const uint32_t at = (uint32_t)(my->row + 1 > 6 ? 7 : my->row + 1);
         for (uint32_t k = 0; k < 3; k++) U32(0x1324b4 + 4 * k) = U32(0x1322c4u + 0xcu * at + 4 * k);
         FUN_00033635(0x131eb0, (int)(0x132210u + 0xcu * at), 0x5a);
         FUN_000338ed(0x1324a8, 0x1324b4, 0x131eb0);
@@ -6616,42 +6719,43 @@ static void FUN_0003e161(void)
         FUN_00050c0a(0x12420c, 0xfa * S2K, 0x1e * S2K, 0x31, 0);
         FUN_00050c0a(0x12420c, 0xfa * S2K, 0x80 * S2K, 0x32, 0);
         FUN_0003327c(U32(0x127f78), 0, 0, 1, 2);
-        FUN_00050c0a(0x12420c, I32(0x113120u + 0xcu * (uint32_t)row) * S2K, I32(0x113124u + 0xcu * (uint32_t)row) * S2K, I32(0x113128u + 0xcu * (uint32_t)row), 0);
-        if (I32(0x1324c4) == 0) { slide = (float)((ld)slide - (ld)F32(0x133350) * 8.0f); if (0.0f > slide) slide = 0.0f; }
-        else { slide = (float)((ld)F32(0x133350) * 8.0f + slide); if (s2_bits(slide) > 0x3f800000) slide = 1.0f; }
+        FUN_00050c0a(0x12420c, I32(0x113120u + 0xcu * (uint32_t)my->row) * S2K, I32(0x113124u + 0xcu * (uint32_t)my->row) * S2K, I32(0x113128u + 0xcu * (uint32_t)my->row), 0);
+        if (I32(0x1324c4) == 0) { my->slide = (float)((ld)my->slide - (ld)F32(0x133350) * 8.0f); if (0.0f > my->slide) my->slide = 0.0f; }
+        else { my->slide = (float)((ld)F32(0x133350) * 8.0f + my->slide); if (s2_bits(my->slide) > 0x3f800000) my->slide = 1.0f; }
         /* (STARTH: each sliding place times 2.0 before it is cut, not after) */
-#define SLID(c, m) (S2_HI ? (int32_t)trunc(((ld)(c) - (ld)slide * (m)) * 2.0f) : (int32_t)trunc((ld)(c) - (ld)slide * (m)))
-#define SLIDX(m) (S2_HI ? (int32_t)trunc(((ld)slide * (double)(m) + (double)-45.0) * (double)2.0) : (int32_t)trunc((ld)slide * (double)(m) + (double)-45.0))
+#define SLID(c, m) (S2_HI ? (int32_t)trunc(((ld)(c) - (ld)my->slide * (m)) * 2.0f) : (int32_t)trunc((ld)(c) - (ld)my->slide * (m)))
+#define SLIDX(m) (S2_HI ? (int32_t)trunc(((ld)my->slide * (double)(m) + (double)-45.0) * (double)2.0) : (int32_t)trunc((ld)my->slide * (double)(m) + (double)-45.0))
         const int y = SLID(200.0f, 50.0f);
-        if (row == 2) {
+        if (my->row == 2) {
             FUN_00050c0a(0x12420c, SLIDX(107.0), 0x5a * S2K, 0x3f, 0);
             FUN_00050c0a(0x12420c, 8 * S2K, y, 0x43, 0);
             FUN_00050c0a(0x12420c, 0x3c * S2K, y, 0x44, 0);
             FUN_00050c0a(0x12420c, 0x70 * S2K, y, 0x45, 0);
-            FUN_00050f45(0x12420c, 0xaa * S2K, SLID(200.0f, 42.0f), U32(0x128030u + 4u * (uint32_t)value), 2, 1, 2 * S2K);
-            if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, (value * 0x34 + 8) * S2K, y, 0x46, 0);
+            FUN_00050f45(0x12420c, 0xaa * S2K, SLID(200.0f, 42.0f), U32(0x128030u + 4u * (uint32_t)my->value), 2, 1, 2 * S2K);
+            if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, (my->value * 0x34 + 8) * S2K, y, 0x46, 0);
         } else {
-            FUN_00050c0a(0x12420c, SLIDX(87.0), 0x5a * S2K, (row < 6 ? row : 5) + 0x3d, 0);
+            FUN_00050c0a(0x12420c, SLIDX(87.0), 0x5a * S2K, (my->row < 6 ? my->row : 5) + 0x3d, 0);
             FUN_00050c0a(0x12420c, 0x11 * S2K, y, 0x35, 0);
-            FUN_00050c0a(0x12420c, 5 * S2K, SLID(210.0f, 50.0f), fabsf(left) == 0.0f ? 0x48 : 0x3c, 0);
-            FUN_00050c0a(0x12420c, 0x68 * S2K, SLID(206.0f, 50.0f), fabsf(right) == 0.0f ? 0x47 : 0x3b, 0);
-            if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, (value * 0x10 + 0x11) * S2K, y, value + 0x36, 0);
+            FUN_00050c0a(0x12420c, 5 * S2K, SLID(210.0f, 50.0f), fabsf(my->left) == 0.0f ? 0x48 : 0x3c, 0);
+            FUN_00050c0a(0x12420c, 0x68 * S2K, SLID(206.0f, 50.0f), fabsf(my->right) == 0.0f ? 0x47 : 0x3b, 0);
+            if ((U32(0x4ce0a) & 0x3f) < 0x20) FUN_00050c0a(0x12420c, (my->value * 0x10 + 0x11) * S2K, y, my->value + 0x36, 0);
         }
 #undef SLID
 #undef SLIDX
-        left = (float)((ld)left - (ld)F32(0x133350) * 15.0f); if (0.0f > left) left = 0.0f;
-        right = (float)((ld)right - (ld)F32(0x133350) * 15.0f); if (0.0f > right) right = 0.0f;
-        FUN_0003327c(U32(0x127f7cu + 4u * (uint32_t)row), 0xb4, 1, 1, 2);
+        my->left = (float)((ld)my->left - (ld)F32(0x133350) * 15.0f); if (0.0f > my->left) my->left = 0.0f;
+        my->right = (float)((ld)my->right - (ld)F32(0x133350) * 15.0f); if (0.0f > my->right) my->right = 0.0f;
+        FUN_0003327c(U32(0x127f7cu + 4u * (uint32_t)my->row), 0xb4, 1, 1, 2);
         if (fabsf(F32(0x13249c)) != 0.0f) FUN_000512f1(F32(0x13249c), 0, 0, 0);
         if ((U32(0x132498) & 0x7fffffff) != 0) {
             F32(0x13249c) = (float)((ld)F32(0x133350) * 4.0f + F32(0x13249c));
             if (I32(0x13249c) >= 0x3f800000) U32(0x1324a0) = 0x3f800000u;
         }
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x1132e0, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /*
@@ -6666,21 +6770,24 @@ static void FUN_0003e161(void)
  * (0x3edb4 / 0x3f72a).  The fade at 4 a second; in a network game waiting for every player.
  */
 #define HOOK_3cbb8
-static void FUN_0003cbb8(void)
+static struct s2m_3cbb8 { int32_t at; uint32_t sp0, fp; uint32_t team, chosen; int32_t next; float swing; } s2m_3cbb8;
+static int FUN_0003cbb8(void)
 {
-    typedef double ld;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0xf0) + 0xf0;
+    struct s2m_3cbb8 *const my = &s2m_3cbb8;
+    if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xf0) + 0xf0; }
+    const uint32_t sp0 = my->sp0, fp = my->fp;
     const uint32_t setup = fp - 0x88, line = fp - 0xc8, cam = fp - 0x64, out = fp - 0x58, turn_y = fp - 0x70, turn_x = fp - 0x6c;
-    const uint32_t team = U32(0x1289ec), chosen = 0x128a9cu + 0x188u * team;
-    int next = 0;
-    float swing;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    typedef double ld;
+    my->team = U32(0x1289ec); my->chosen = 0x128a9cu + 0x188u * my->team;
+    my->next = 0;
     FUN_0004bda7(0x11da14, 0x11d6f4);
     I32(0x132494) = 0;
     I32(0x1324e8) = -1;
-    swing = (float)0;
-    FUN_00044587(0x1132b0);
+    my->swing = (float)0;
+    S2M_CALL(1, FUN_00044587(0x1132b0));
     {
-        const uint32_t p = 0x132158u + 0xcu * U32(chosen);
+        const uint32_t p = 0x132158u + 0xcu * U32(my->chosen);
         I32(0x131eb8) = I32(p + 8); I32(0x131eb0) = I32(p) + 900; I32(0x131eb4) = I32(p + 4) + 0x168;
     }
     for (uint32_t i = 0; i < 5; i++) {
@@ -6703,14 +6810,14 @@ static void FUN_0003cbb8(void)
     FUN_00051664(0x1338ccu, 0);
     (void)FUN_0005105e(0x12420cu, 0x1338cc);
     FUN_000504f2(0x1338cc, -1, -1, -1, -1, -1, -1);
-    FUN_000338ed(0x1324a8, 0x132158u + 0xcu * U32(chosen), 0x131eb0);
+    FUN_000338ed(0x1324a8, 0x132158u + 0xcu * U32(my->chosen), 0x131eb0);
     U32(0x131ea4) = (uint32_t)(int32_t)trunc((ld)F32(0x1324a8) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131ea8) = (uint32_t)(int32_t)trunc((ld)F32(0x1324ac) * 1024.0f / (float)3.14159274f) & 0x7ff;
     U32(0x131eac) = 0;
     U32(0x1324ec) = 0;
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; return; }
-    } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; return; }
+        if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
+    } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
     U32(0x4ce06) = 2;
@@ -6726,7 +6833,7 @@ static void FUN_0003cbb8(void)
             I32(sh + 0x10) = (int32_t)trunc((ld)I32(m + 0x10) - (ld)uz * 30.0f);
         }
         FUN_00036cc5((int)setup);
-        FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(chosen) + 5u * U32(0x1289ec)), 0x58);
+        FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(my->chosen) + 5u * U32(0x1289ec)), 0x58);
         I32(0x1193b4) = 0x127708;
         FUN_00014e20(0x119300, (int)setup);
         if (I32(0x1324e4) == 1) { if (FUN_00037b41(0x2468, 0x12bb, 0, 0) != 0) FUN_00037167(); }
@@ -6740,26 +6847,26 @@ static void FUN_0003cbb8(void)
             else if (k == 4) {
                 if (step == 0) {
                     FUN_000aea54(U32(0x124274), 0xb, 0, 0, 0, 0);
-                    I32(chosen) -= 1;
-                    if (I32(chosen) < 0) I32(chosen) = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 3;
-                    U32(0x4ce0a) = 0; swing = 0.125f;
-                } else if (step == 2 && next != 0) { FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); next--; U32(0x4ce0a) = 0; }
+                    I32(my->chosen) -= 1;
+                    if (I32(my->chosen) < 0) I32(my->chosen) = I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 3;
+                    U32(0x4ce0a) = 0; my->swing = 0.125f;
+                } else if (step == 2 && my->next != 0) { FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); my->next--; U32(0x4ce0a) = 0; }
             } else if (k == 8) {
                 if (step == 0) {
                     FUN_000aea54(U32(0x124274), 0xb, 0, 0, 0, 0);
-                    I32(chosen) += 1;
-                    if (I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 3 < I32(chosen)) I32(chosen) = 0;
-                    U32(0x4ce0a) = 0; swing = 0.125f;
+                    I32(my->chosen) += 1;
+                    if (I32(0x128aa0u + 0x188u * U32(0x1289ec)) + 3 < I32(my->chosen)) I32(my->chosen) = 0;
+                    U32(0x4ce0a) = 0; my->swing = 0.125f;
                 } else if (step == 2) {
-                    if ((I32(0x1324dc) == 0 || (I32(0x1324dc) == 2 && I32(chosen) > 3) || U32(0x13237c) == 0) && next == 0) {
-                        next = 1; FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); U32(0x4ce0a) = 0;
+                    if ((I32(0x1324dc) == 0 || (I32(0x1324dc) == 2 && I32(my->chosen) > 3) || U32(0x13237c) == 0) && my->next == 0) {
+                        my->next = 1; FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); U32(0x4ce0a) = 0;
                     }
-                    if (I32(0x1324dc) == 2 && U32(0x13237c) != 0 && I32(chosen) < 4 && next < 2) {
-                        next++; FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); U32(0x4ce0a) = 0;
+                    if (I32(0x1324dc) == 2 && U32(0x13237c) != 0 && I32(my->chosen) < 4 && my->next < 2) {
+                        my->next++; FUN_000aea54(U32(0x124274), 8, 0, 0, 0, 0); U32(0x4ce0a) = 0;
                     }
                 }
             } else if (k == 0x10) {
-                if (I32(chosen) < 4) {
+                if (I32(my->chosen) < 4) {
                     FUN_000aea54(U32(0x124274), 6, 0, 0, 0, 1);
                     if (step == 0) U32(0x1324d4) = 1;
                     else if (step == 1 && (U32(0x13237c) != 0 || I32(0x1324dc) != 0)) U32(0x1324d4) = 2;
@@ -6767,10 +6874,10 @@ static void FUN_0003cbb8(void)
                         U32(0x132498) = 0x3f800000u;
                         I32(0x1324e8) = (int)U32(0x13237c) - 1;
                         if (I32(0x1324dc) == 0) {
-                            if (U32(0x13237c) == 0 || next == 0) U32(0x1324e0) = 1;
+                            if (U32(0x13237c) == 0 || my->next == 0) U32(0x1324e0) = 1;
                             else I32(0x132494) = 0x3e161;
                         } else if (I32(0x1324dc) == 2) {
-                            if (U32(0x13237c) == 0 || next < 2) { I32(0x1324dc) = next == 0 ? 2 : 4; U32(0x1324e0) = 1; }
+                            if (U32(0x13237c) == 0 || my->next < 2) { I32(0x1324dc) = my->next == 0 ? 2 : 4; U32(0x1324e0) = 1; }
                             else I32(0x132494) = 0x3e161;
                         }
                     }
@@ -6779,11 +6886,11 @@ static void FUN_0003cbb8(void)
                     if (I32(0x1324dc) == 0) { U32(0x132498) = 0x3f800000u; I32(0x1324e8) = (int)U32(0x13237c) - 1; U32(0x1324e0) = 1; }
                     else if (I32(0x1324dc) == 2) {
                         if (U32(0x1324d4) == 0) U32(0x1324d4) = 2;
-                        else { U32(0x132498) = 0x3f800000u; I32(0x1324dc) = next == 0 ? 2 : 4; U32(0x1324e0) = 1; }
+                        else { U32(0x132498) = 0x3f800000u; I32(0x1324dc) = my->next == 0 ? 2 : 4; U32(0x1324e0) = 1; }
                     }
                 }
             } else if (k == 0x20) {
-                if (step == 0 || I32(chosen) > 3) {
+                if (step == 0 || I32(my->chosen) > 3) {
                     if (step == 0) {
                         if (I32(0x1324e4) == 0) {
                             U32(0x132498) = 0x3f800000u;
@@ -6795,19 +6902,19 @@ static void FUN_0003cbb8(void)
             }
         }
         I32(cam) = 900;
-        I32(cam + 4) = U32(0x1324d4) == 0 ? (int32_t)trunc(sin((ld)swing * (float)0x1.921fb6p+3f) * (double)180.0 + (double)360.0) : 0x1c2;
+        I32(cam + 4) = U32(0x1324d4) == 0 ? (int32_t)trunc(sin((ld)my->swing * (float)0x1.921fb6p+3f) * (double)180.0 + (double)360.0) : 0x1c2;
         I32(cam + 8) = 0;
         FUN_00010388((int)out, (int)cam, 0, 0, (float)((ld)F32(0x1324a4) * (float)6.28318548f));
         {
-            const uint32_t p = 0x132158u + 0xcu * U32(chosen);
+            const uint32_t p = 0x132158u + 0xcu * U32(my->chosen);
             I32(cam) = I32(p) + I32(out); I32(cam + 4) = I32(p + 4) + I32(out + 4); I32(cam + 8) = I32(p + 8) + I32(out + 8);
             FUN_00033635(0x131eb0, (int)cam, 0x5a);
             FUN_000338ed(0x1324a8, p, cam);
         }
         F32(0x1324a4) = (float)(double)((ld)F32(0x133350) * (double)0.05 + (double)F32(0x1324a4));
         if (I32(0x1324a4) > 0x3f800000) F32(0x1324a4) = (float)((ld)F32(0x1324a4) + -1.0f);
-        swing = (float)(double)((ld)F32(0x133350) * (double)0.05 + (double)swing);
-        if (s2_bits(swing) > 0x3f800000) swing = (float)((ld)swing + -1.0f);
+        my->swing = (float)(double)((ld)F32(0x133350) * (double)0.05 + (double)my->swing);
+        if (s2_bits(my->swing) > 0x3f800000) my->swing = (float)((ld)my->swing + -1.0f);
         F32(turn_y) = (float)((ld)I32(0x131ea4) * 0.0009765625f * (float)3.14159274f);
         F32(turn_x) = (float)((ld)I32(0x131ea8) * 0.0009765625f * (float)3.14159274f);
         FUN_0001016b((int)turn_y, F32(0x1324a8), 0x5a);
@@ -6818,7 +6925,7 @@ static void FUN_0003cbb8(void)
         FUN_0007e8b4(0x131ea4, 0);
         FUN_000753e8(0x11d6f4u, 0);
         FUN_0003327c(U32(0x127f08), 4, 0, 1, 2);
-        FUN_00050c0a(0x12420c, 0x12 * S2K, 0xa5 * S2K, I32(chosen) == 4 ? I32(0x1289ec) + 0x1e : I32(chosen) + 0x1a, 0);
+        FUN_00050c0a(0x12420c, 0x12 * S2K, 0xa5 * S2K, I32(my->chosen) == 4 ? I32(0x1289ec) + 0x1e : I32(my->chosen) + 0x1a, 0);
         FUN_00050c0a(0x12420c, 0xa6 * S2K, 0xb4 * S2K, 0x6a, 0);
         FUN_00050c0a(0x12420c, 0xe7 * S2K, 0xb5 * S2K, 0x6e, 0);
         FUN_00050c0a(0x12420c, 0xfb * S2K, 0xad * S2K, F32(0x119394) > (double)0.8 ? 0x6c : F32(0x119390) > (double)0.8 ? 0x6b : 0x6d, 0);
@@ -6826,7 +6933,7 @@ static void FUN_0003cbb8(void)
         else FUN_0004eaed(line, 0x111396u, (uint32_t)(int32_t)trunc((ld)F32(0x11935c) * (double)1.188 / (double)1.6));
         FUN_00050f45(0x12420c, 0xd5 * S2K, 0xb3 * S2K, line, 5, 5, 1);
         if (U32(0x1324d4) != 0) {
-            if (I32(chosen) < 4) {
+            if (I32(my->chosen) < 4) {
                 FUN_00051698(100 * S2K, 0x54 * S2K, 0x78 * S2K, 0x44 * S2K);
                 int y = 0x58;
                 for (uint32_t i = 0; i < 5; i++, y += S2_HI ? I32(U32(0x124250) + 0x60) / 2 : I32(U32(0x124250) + 0x60)) {
@@ -6834,7 +6941,7 @@ static void FUN_0003cbb8(void)
                     FUN_0003327c(U32(0x127f5cu + 4 * i), (uint32_t)y, lit ? 3 : 2, lit ? 3 : 1, 2);
                 }
                 if (U32(0x13237c) != 0) {
-                    const uint32_t s = 0x128aa4u + 0x18u * (U32(0x13237c) - 1) + 0x60u * U32(chosen) + 0x188u * team;
+                    const uint32_t s = 0x128aa4u + 0x18u * (U32(0x13237c) - 1) + 0x60u * U32(my->chosen) + 0x188u * my->team;
                     FUN_00050c0a(0x12420c, 0xff * S2K, 0x35 * S2K, 0x31, 0);
                     FUN_00050c0a(0x12420c, 0x111 * S2K, 0x4c * S2K, I32(s) + 0x49, 0);
                     FUN_00050c0a(0x12420c, 0x12d * S2K, 0x4c * S2K, I32(s + 0x14) + 0x49, 0);
@@ -6847,16 +6954,16 @@ static void FUN_0003cbb8(void)
             if (U32(0x1324d4) == 2) {
                 const int blink = (U32(0x4ce0a) & 0x20) == 0;
                 if (I32(0x1324dc) == 0) {
-                    FUN_000332dd(U32(0x127f70), 0x9b, 0xa0, 0, blink && next == 0 ? 3 : 2, blink && next == 0 ? 3 : 1);
-                    FUN_000332dd(U32(0x127f74), 0x9b, 0xa0, 0xa0, blink && next != 0 ? 3 : 2, blink && next != 0 ? 3 : 1);
+                    FUN_000332dd(U32(0x127f70), 0x9b, 0xa0, 0, blink && my->next == 0 ? 3 : 2, blink && my->next == 0 ? 3 : 1);
+                    FUN_000332dd(U32(0x127f74), 0x9b, 0xa0, 0xa0, blink && my->next != 0 ? 3 : 2, blink && my->next != 0 ? 3 : 1);
                 } else if (I32(0x1324dc) == 2) {
-                    if (U32(0x13237c) == 0 || I32(chosen) > 3) {
-                        FUN_000332dd(U32(0x12803c), 0x9b, 0xa0, 0, blink && next == 0 ? 3 : 2, blink && next == 0 ? 3 : 1);
-                        FUN_000332dd(U32(0x128040), 0x9b, 0xa0, 0xa0, blink && next != 0 ? 3 : 2, blink && next != 0 ? 3 : 1);
+                    if (U32(0x13237c) == 0 || I32(my->chosen) > 3) {
+                        FUN_000332dd(U32(0x12803c), 0x9b, 0xa0, 0, blink && my->next == 0 ? 3 : 2, blink && my->next == 0 ? 3 : 1);
+                        FUN_000332dd(U32(0x128040), 0x9b, 0xa0, 0xa0, blink && my->next != 0 ? 3 : 2, blink && my->next != 0 ? 3 : 1);
                     } else {
-                        FUN_000332dd(U32(0x12803c), 0x9b, 0x6a, 0, blink && next == 0 ? 3 : 2, blink && next == 0 ? 3 : 1);
-                        FUN_000332dd(U32(0x128040), 0x9b, 0x6a, 0x6a, blink && next == 1 ? 3 : 2, blink && next == 1 ? 3 : 1);
-                        FUN_000332dd(U32(0x127f74), 0x9b, 0x6a, 0xd4, blink && next == 2 ? 3 : 2, blink && next == 2 ? 3 : 1);
+                        FUN_000332dd(U32(0x12803c), 0x9b, 0x6a, 0, blink && my->next == 0 ? 3 : 2, blink && my->next == 0 ? 3 : 1);
+                        FUN_000332dd(U32(0x128040), 0x9b, 0x6a, 0x6a, blink && my->next == 1 ? 3 : 2, blink && my->next == 1 ? 3 : 1);
+                        FUN_000332dd(U32(0x127f74), 0x9b, 0x6a, 0xd4, blink && my->next == 2 ? 3 : 2, blink && my->next == 2 ? 3 : 1);
                     }
                 }
             }
@@ -6866,26 +6973,27 @@ static void FUN_0003cbb8(void)
             F32(0x13249c) = (float)((ld)F32(0x133350) * 4.0f + F32(0x13249c));
             if (I32(0x13249c) >= 0x3f800000) U32(0x1324a0) = 0x3f800000u;
         }
-        FUN_0007f5a2(0, 0);
+        S2M_SHOW(2);
     } while ((U32(0x1324a0) & 0x7fffffff) == 0);
-    FUN_000358b9();
+    S2M_CALL(3, FUN_000358b9());
     if (I32(0x1324e4) == 1 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; return; }
+            if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
             waiting = 0;
             for (int i = 0; i < I32(0x131f2c); i++) if (I32(0x132510u + 0xd8u * (uint32_t)i) != 1) waiting = 1;
         }
     } else if (I32(0x1324e4) == 2 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; return; }
+            if (FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
             waiting = 0;
             for (int i = 0; i < I32(0x131f2c); i++) if (I32(0x132bc8u + 0x74u * (uint32_t)i) != 1) waiting = 1;
         }
     }
     FUN_00044f72(0x1132b0, 0);
     s2_sp = sp0;
+    S2M_END;
 }
 
 /* (every car's set-up the default: 2, 2, -1, 2, 2, 2) */
@@ -6962,22 +7070,25 @@ static void s2r_net_roster(uint32_t base, uint32_t stride, const uint32_t o[6], 
  * network page -- and 0x37dcf after.  The gearbox (+0xc of each car's entry) from the options.
  */
 #define HOOK_339e7
-static void FUN_000339e7(void)
+static struct s2m_339e7 { int32_t at; } s2m_339e7;
+static int FUN_000339e7(void)
 {
+    struct s2m_339e7 *const my = &s2m_339e7;
+    switch (my->at) { case 1: goto at_1; }
     static const uint32_t net[6] = { 0x18, 0xc, 0x10, 0x1c, 0x28, 0x98 }, link[6] = { 0x10, 4, 8, 0x14, 0x2c, 0x44 };
-    FUN_00044587(0x11343c);
+    S2M_CALL(1, FUN_00044587(0x11343c));
     U32(0x130d5c) = U32(0x128a5c); U32(0x130d60) = U32(0x128a60); U32(0x130d58) = U32(0x128a64);
     U32(0x130d64) = I32(0x128a44) == 0;
     U32(0x130c54) = U32(0x128a2c);
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0xefdc, 1, 0) != 0) { FUN_00037167(); I32(0x132494) = 0x3bf06; return; }
+        if (FUN_00037b41(0x2468, 0xefdc, 1, 0) != 0) { FUN_00037167(); I32(0x132494) = 0x3bf06; S2M_END; }
         U32(0x130d54) = 0;
     } else if (I32(0x1324e4) == 2) {
         if (FUN_00036d22(0x2468u, 1, 1)) {
             (void)FUN_000b4d73();
             if (FUN_0004f0c6(U32(0x11d6ec), 0x110fc8u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
             I32(0x132494) = 0x3bf06;
-            return;
+            S2M_END;
         }
         U32(0x130d54) = 0;
     } else U32(0x130d54) = U32(0x128a40);
@@ -7081,6 +7192,7 @@ static void FUN_000339e7(void)
     default: break;
     }
     if (I32(0x1324e4) == 1) FUN_00037dcf();
+    S2M_END;
 }
 
 /* (the mean of a car's four wheel corners -- at +0x514.. this frame, +0x770.. the last -- summed
@@ -7348,32 +7460,68 @@ static void s2r_menu_tables(void)
 }
 
 /* A MENU PAGE BY ITS ADDRESS (the game keeps the next page as its routine's address, 0x132494) */
-static void s2_dispatch(uint32_t at)
+static struct s2m_dispatch { int32_t at; } s2m_dispatch;      /* (at: a page is in hand, s2_menu_page) */
+static int s2_dispatch(uint32_t at)
 {
-    s2_menu_page = at;                 /* (the port's: which page runs, for its own answers -- s2_menu.h) */
-    switch (at) {
-    case 0x38d8du: FUN_00038d8d(); break;
-    case 0x394f5u: FUN_000394f5(); break;
-    case 0x3988du: FUN_0003988d(); break;
-    case 0x3a870u: FUN_0003a870(); break;
-    case 0x3b674u: FUN_0003b674(); break;
-    case 0x3bbc4u: FUN_0003bbc4(); break;
-    case 0x3bf06u: FUN_0003bf06(); break;
+    struct s2m_dispatch *const my = &s2m_dispatch;
+    int on = 0;
+    if (!my->at) s2_menu_page = at;    /* (the port's: which page runs, for its own answers -- s2_menu.h) */
+    switch (s2_menu_page) {
+    case 0x38d8du: on = FUN_00038d8d(); break;
+    case 0x394f5u: on = FUN_000394f5(); break;
+    case 0x3988du: on = FUN_0003988d(); break;
+    case 0x3a870u: on = FUN_0003a870(); break;
+    case 0x3b674u: on = FUN_0003b674(); break;
+    case 0x3bbc4u: on = FUN_0003bbc4(); break;
+    case 0x3bf06u: on = FUN_0003bf06(); break;
     case 0x3c9acu: FUN_0003c9ac(); break;
-    case 0x3cbb8u: FUN_0003cbb8(); break;
-    case 0x3e161u: FUN_0003e161(); break;
-    case 0x3edb4u: FUN_0003edb4(); break;
-    case 0x3f72au: FUN_0003f72a(); break;
-    case 0x3ff37u: FUN_0003ff37(); break;
-    case 0x40a67u: FUN_00040a67(); break;
-    case 0x4189fu: FUN_0004189f(); break;
-    case 0x420c0u: FUN_000420c0(); break;
-    case 0x4254fu: FUN_0004254f(); break;
-    case 0x431b3u: FUN_000431b3(); break;
-    case 0x43914u: FUN_00043914(); break;
-    default: s2_dispatch_other(at); break;
+    case 0x3cbb8u: on = FUN_0003cbb8(); break;
+    case 0x3e161u: on = FUN_0003e161(); break;
+    case 0x3edb4u: on = FUN_0003edb4(); break;
+    case 0x3f72au: on = FUN_0003f72a(); break;
+    case 0x3ff37u: on = FUN_0003ff37(); break;
+    case 0x40a67u: on = FUN_00040a67(); break;
+    case 0x4189fu: on = FUN_0004189f(); break;
+    case 0x420c0u: on = FUN_000420c0(); break;
+    case 0x4254fu: on = FUN_0004254f(); break;
+    case 0x431b3u: on = FUN_000431b3(); break;
+    case 0x43914u: on = FUN_00043914(); break;
+    default: s2_dispatch_other(s2_menu_page); break;
     }
+    my->at = on;
+    return on;
 }
+
+/* THE RECORDS OF THE ROUTINES BY STEPS (s2_menu.h): all of them, for the menu's start -- where
+   none stands anywhere -- and for a state */
+static const struct { void *record; size_t size; } s2m_records[] = {
+    { &s2m_358b9, sizeof s2m_358b9 },
+    { &s2m_34ec6, sizeof s2m_34ec6 },
+    { &s2m_41fcf, sizeof s2m_41fcf },
+    { &s2m_38d8d, sizeof s2m_38d8d },
+    { &s2m_38540, sizeof s2m_38540 },
+    { &s2m_3b674, sizeof s2m_3b674 },
+    { &s2m_44587, sizeof s2m_44587 },
+    { &s2m_339e7, sizeof s2m_339e7 },
+    { &s2m_dispatch, sizeof s2m_dispatch },
+    { &s2m_394f5, sizeof s2m_394f5 },
+    { &s2m_3bbc4, sizeof s2m_3bbc4 },
+    { &s2m_3ff37, sizeof s2m_3ff37 },
+    { &s2m_431b3, sizeof s2m_431b3 },
+    { &s2m_4189f, sizeof s2m_4189f },
+    { &s2m_420c0, sizeof s2m_420c0 },
+    { &s2m_4254f, sizeof s2m_4254f },
+    { &s2m_43914, sizeof s2m_43914 },
+    { &s2m_3edb4, sizeof s2m_3edb4 },
+    { &s2m_3f72a, sizeof s2m_3f72a },
+    { &s2m_3bf06, sizeof s2m_3bf06 },
+    { &s2m_3988d, sizeof s2m_3988d },
+    { &s2m_3a870, sizeof s2m_3a870 },
+    { &s2m_40a67, sizeof s2m_40a67 },
+    { &s2m_3e161, sizeof s2m_3e161 },
+    { &s2m_3cbb8, sizeof s2m_3cbb8 },
+};
+static void s2m_records_clear(void) { for (size_t i = 0; i < sizeof s2m_records / sizeof s2m_records[0]; i++) memset(s2m_records[i].record, 0, s2m_records[i].size); }
 
 /*
  * WHICH TRACKSIDE CAMERA (0x14acf): the camera record's rows (+0xa60 of them, 0x20 bytes from

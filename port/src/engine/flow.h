@@ -66,7 +66,8 @@ void     os_flow_stop(os_flow *flow);
  *
  *   pieces   every module's list; the first is the flow's own, OS_FLOW_PIECE
  *   inputs   what a part is begun with beside its arguments and marks: the record the engine
- *            keeps between its parts.  The same lists are among `pieces` too.
+ *            keeps between its parts -- or, of a large record, what a part's beginning reads of
+ *            it.  The whole record is among `pieces`.
  *   marks    the options that are the flow's and not the host's (OS_INTRO_DONE ...), NULL-ended
  *
  * The flow keeps what each part was begun with.  A state is loaded into the part in hand when
@@ -95,6 +96,11 @@ int    os_flow_save(os_flow *flow, void *block, size_t size);
 int    os_flow_load(os_flow *flow, const void *block, size_t size);
 /* 1 while a state's part is being begun again: a begin does not write the game's files then */
 int    os_flow_loading(void);
+/* A part that is made ready by something it finds in a file of the player's (which car a time
+   attack's ghost is) puts that into the engine's kept record and says so here: the record as it
+   then stands is what the part was begun with.  A state's part that is begun again
+   (os_flow_loading) takes it from the record, not from the file as it is by then. */
+void   os_flow_found(void);
 
 /* how much stack the loops have used at most, in bytes */
 size_t   os_flow_stack_used(const os_flow *flow);

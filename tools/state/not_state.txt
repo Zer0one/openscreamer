@@ -29,6 +29,8 @@ host    g_next_part             # ... and where its turn is on the stack
 host    g_session               # the session's record
 host    g_fixed                 # the fixed clock's record
 host    g_helper                # the filler's second thread
+host    g_cd_file               # the CD's song: its file, open, and the decoder's record
+host    s2_menu_out             # Screamer 2's menu: where its step is on the stack
 
 cache   pkc_draw.known          # where each picture has pixels: by the picture's place and g_pkc_loads
 cache   -> pkc_draw.known
@@ -42,6 +44,28 @@ cache   tilt.sr
 cache   pal_darker.t            # the palette's darker twin, by the palette's sum and the share
 cache   pal_darker.sum_was
 cache   pal_darker.share_was
+cache   pal_near.seen           # the palette's nearest colour to one asked for, by the palette's sum
+cache   pal_near.gives
+cache   pal_near.ok
+cache   pal_near.sum_was
+cache   g_cd_ahead              # the CD's song decoded ahead of the place played: by the song's frame it begins with
+cache   g_s2_cock               # Screamer 2: the dashboard's picture, by which dashboard it is
+cache   g_s2_cock_n
+cache   g_s2_cock_ok
+cache   g_s2_dark               # ... the colours' darker twins, by the palette they were made for
+cache   g_s2_dark_ok
+cache   s2_dark_make.made_for
+cache   g_piece_has             # a scene's pieces: which passes each has faces for, the sines of its turn; by the scene, forgotten when another is loaded in its place
+cache   g_piece_scene
+cache   piece_cos
+cache   piece_sin
+cache   -> piece_cos
+cache   -> piece_sin
+cache   g_s2m_mesh              # Screamer 2's menu: its objects' meshes, by container, name and library; forgotten when the libraries change
+cache   g_s2m_nmesh
+cache   -> g_s2m_mesh
+cache   g_moving                # ... and of the models read, the ones with moving parts: follows the models
+cache   g_nmoving
 
 drawn   os_path.buf             # the name of the file being opened
 drawn   os_path.at
@@ -73,3 +97,24 @@ drawn   s1_draw_block.seen_at
 drawn   s1_draw_block.stamp
 drawn   s1_draw_block.out_of
 drawn   s1_draw_world.entries   # the picture's objects in the order they are drawn
+drawn   sr_draw_world.entries
+drawn   g_obj_d2                # ... how far each is from the camera, whether it is road, how it is ordered
+drawn   g_obj_ground
+drawn   g_obj_carpet
+drawn   g_obj_painter
+drawn   s2_menu_draw.obj         # Screamer 2's menu: the objects of the picture being made, their turns, the game's list of them
+drawn   s2_menu_draw.mat
+drawn   s2_menu_draw_list.it
+drawn   s_vert                  # a model as its file is read, before it is kept at its own size
+drawn   s_normal
+drawn   s_vnormal
+drawn   s_ncorner
+drawn   s_face_radius
+drawn   s_face_block
+drawn   s_idx
+drawn   s_material
+drawn   s_colour
+drawn   s_uv
+drawn   s_coll
+drawn   mesh_fill.face_at
+drawn   cd_decode.raw           # the CD's song as its file gives it, before it is two sides

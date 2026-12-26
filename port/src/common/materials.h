@@ -90,6 +90,8 @@ int material_blends(int type);
 int reflection_profile(void);
 int32_t rd32(const uint8_t *p);
 void mlb_load(const char *path);
+void     mlb_none(void);
+void     mlb_keep(int count);
 int mlb_add(const char *path);
 void mesh_rebase(mesh *m, int base);
 int mlb_read(const char *path, int base, uint8_t **storage);

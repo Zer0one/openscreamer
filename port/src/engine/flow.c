@@ -285,6 +285,16 @@ void os_flow_states_set(os_flow *flow, const os_flow_states *states)
 
 int os_flow_loading(void) { return g_flow && g_flow->loading; }
 
+/* a part's set-up has put into the engine's kept record what it found in a file of the player's
+   and loads by: from here on that is what the part was begun with */
+void os_flow_found(void)
+{
+    os_flow *flow = g_flow;
+    if (!flow || !flow->states || !flow->begun_inputs || flow->loading) return;
+    const os_state_whose whose = inputs_whose();
+    os_state_write(flow->states->inputs, &whose, flow->begun_inputs, flow->inputs_size);
+}
+
 /*
  * The flow's own list: what the part in hand was begun with (so that it can be begun again),
  * then the marks as they stand and the part that was named to follow, if one was.  The size is

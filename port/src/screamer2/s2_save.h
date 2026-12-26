@@ -38,4 +38,7 @@ int s2_open_all(void);
 void s2_setups_load(void);
 void s2_setups_save(void);
 
+struct os_state;
+void s2_champ_state_list(struct os_state *io);     /* the championship as kept between the parts */
+
 #endif

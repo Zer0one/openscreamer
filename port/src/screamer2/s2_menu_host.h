@@ -23,6 +23,10 @@ extern int g_s2m_have_scene, g_s2m_have_sky;
 extern int g_s2m_frames;
 
 const mesh *s2_menu_mesh(const char *cont, const char *name, const char *lib);
-int s2_menu3d(void);
+int s2_menu3d(void);                             /* the game's own menu made ready (1), for its steps (s2_sim.h) */
+
+struct os_state;
+void s2_menu_things_state_list(struct os_state *io);   /* what the menu has read of the game's files, by name */
+void s2_menu_host_state_list(struct os_state *io);     /* the screen under its routines */
 
 #endif

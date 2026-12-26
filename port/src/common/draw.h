@@ -44,6 +44,7 @@ int layer_wanted(const scene_object *so);
 int rally_load_visibility(void);
 int rally_turn_index(float quantized);
 void draw_object(const scene_object *so, int id, int pass, const camera *cam);
+void draw_scene_forget(void);       /* another scene stands where the one drawn last did */
 void draw_guides(void);
 void car_reflection_slide(reflection_slide *slide, const scene_object *object, car_pose *pose, const camera *cam, float rate);
 

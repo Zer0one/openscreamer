@@ -10,4 +10,7 @@ void s2_pause_open(void);
 void s2_pause_draw(float dt);
 int s2_pause_key(int k);
 
+struct os_state;
+void s2_pause_state_list(struct os_state *io);
+
 #endif

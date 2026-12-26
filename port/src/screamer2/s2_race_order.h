@@ -86,4 +86,8 @@ void s2_race_order_done(void);
 /* the menu's order is no longer in force: the game is stopped */
 void s2_race_order_end(void);
 
+struct os_state;
+void s2_race_order_kept_state_list(struct os_state *io);    /* the order kept between the parts */
+void s2_race_order_state_list(struct os_state *io);         /* the part's own copy */
+
 #endif

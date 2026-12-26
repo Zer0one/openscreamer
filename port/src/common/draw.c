@@ -426,6 +426,18 @@ static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const sce
     }
 }
 
+/* what is worked out once for a scene's pieces: which passes each has faces for, and the sines
+   of its turn.  A scene loaded where another was (a room of Screamer 2's menu after another, in
+   the same record) says so: draw_scene_forget */
+static unsigned char g_piece_has[4096 + MAX_OBJS + 8];
+static const scene *g_piece_scene;
+static float *piece_cos, *piece_sin;
+void draw_scene_forget(void)
+{
+    memset(g_piece_has, 0, sizeof g_piece_has);
+    g_piece_scene = NULL;
+}
+
 void draw_object(const scene_object *so, int id, int pass,
                         const camera *cam)
 {
@@ -454,8 +466,8 @@ void draw_object(const scene_object *so, int id, int pass,
     if (!g_rally_paint_world && dx*dx + dy*dy + dz*dz > lim * lim) return;
     /* nothing of this object in this pass (the see-through faces are few):
        found out once for each object, the first time it is near enough */
-    static unsigned char has[4096 + MAX_OBJS + 8];       /* bit 0 known, 1 solid faces, 2 see-through ones */
-    const int sorted = !g_rally_paint_world && piece && id >= 0 && id < (int)sizeof has && mm;     /* (only the track's pieces: a car's number can go to another car) */
+    unsigned char *const has = g_piece_has;              /* bit 0 known, 1 solid faces, 2 see-through ones */
+    const int sorted = !g_rally_paint_world && piece && id >= 0 && id < (int)sizeof g_piece_has && mm;     /* (only the track's pieces: a car's number can go to another car) */
     if (sorted) {
         if (!has[id]) {
             unsigned char h = 1;
@@ -533,10 +545,9 @@ void draw_object(const scene_object *so, int id, int pass,
     if (sorted && pass == 0 && !(has[id] & 2)) return;
 
     /* the pieces of the track do not turn: their sines are worked out once */
-    static const scene *known;
-    static float *piece_cos, *piece_sin;
-    if (!g_rally_paint_world && known != g_scene && g_scene) {
-        known = g_scene;
+    if (!g_rally_paint_world && g_piece_scene != g_scene && g_scene) {
+        g_piece_scene = g_scene;
+        free(piece_cos); free(piece_sin);
         piece_cos = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
         piece_sin = malloc(sizeof(float) * (size_t)(g_scene->count + 1));
         for (int o = 0; o < g_scene->count; o++) { piece_cos[o] = cosf(g_scene->obj[o].yaw); piece_sin[o] = sinf(g_scene->obj[o].yaw); }

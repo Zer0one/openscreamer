@@ -2,15 +2,16 @@
  * s2_engine.c - Screamer 2 as a host knows it: the entries of the contract (engine/engine.h),
  * and behind them the game's parts, one after another.
  *
- * THE ENTRIES.  The race and the port's plain menu go by steps, a picture each, so start,
- * frame and stop are the flow's (engine/flow.h): `frame` goes on to the next picture.  The
- * game's own menu (s2_menu3d) shows its pictures from inside the game's routines, at 26
- * places: it is the one part that keeps a loop on a coroutine.
+ * THE ENTRIES.  Every part goes by steps, a picture each, so start, frame and stop are the
+ * flow's (engine/flow.h): `frame` goes on to the next picture.  The game's own menu
+ * (s2_menu3d) shows its pictures from inside the game's routines: each of those returns at a
+ * picture and is gone on with from there (s2_menu.h, "the menu by steps").
  *
  *   start   nothing runs yet; the first frame begins the first part
  *   frame   to the next picture of the menu, the race or the replay in hand
  *   sound   the mixer's frames (common/sound.c): the game's voices and its CD's music
- *   save    not yet (stage A6)
+ *   save    the flow's, with Screamer 2's lists (engine/state.h): in the game's menu, in a
+ *           race, in a replay
  *   stop    the flow's: sound closed, the pictures on the graphics card let go, the program's
  *           memory and variables put back.  So nothing here asks to be called at the program's
  *           end (atexit)
@@ -33,28 +34,106 @@
 #include "engine/flow.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/clock.h"
+#include "host/controls.h"
+#include "host/frame.h"
 #include "host/settings.h"
+#include "common/draw.h"
+#include "common/materials.h"
+#include "common/picture.h"
+#include "common/rumble.h"
 #include "common/sound.h"
+#include "common/track.h"
+#include "common/view.h"
+#include "screamer2/s2_draw.h"
 #include "screamer2/s2_engine.h"
+#include "screamer2/s2_hud.h"
+#include "screamer2/s2_hud_attract.h"
 #include "screamer2/s2_menu_host.h"
 #include "screamer2/s2_menu_plain.h"
+#include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
 #include "screamer2/s2_race_order.h"
+#include "screamer2/s2_save.h"
 #include "screamer2/s2_sim.h"
 
-/* a part: what every part begins with, then Screamer 2's own.  The race and the port's plain
-   menu go by steps; the game's own menu, converted from the program, is a loop on a coroutine
-   the flow makes for it (engine/flow.h) */
+/* a part: what every part begins with, then Screamer 2's own.  All go by steps from here
+   (engine/flow.h) */
 static int part(int argc, char **argv)
 {
     part_begin(argc, argv);
     return s2_part(argc, argv);
 }
 
+/*
+ * THE STATE (engine/state.h, docs/ENGINE_ARCHITECTURE.md 3.9): the flow's own piece, what
+ * Screamer 2 keeps between its parts, the clock, the host's count, and then every module's list.
+ * A part is begun with its arguments, the marks below and of the kept records what its
+ * beginning reads (of the menu kept over a race: its race record and best times).
+ */
+static void kept_state(os_state *io)
+{
+    s2_race_order_kept_state_list(io);
+    s2_champ_state_list(io);
+    s2_kept_state_list(io);
+}
+static void kept_begin_state(os_state *io)
+{
+    s2_race_order_kept_state_list(io);
+    s2_champ_state_list(io);
+    s2_kept_begin_state_list(io);
+}
+
+static const os_state_piece state_inputs[] = { { "s2 kept", kept_begin_state }, { "settings", settings_state_list }, { NULL, NULL } };
+static const os_state_piece state_pieces[] = {
+    OS_FLOW_PIECE,
+    { "s2 kept", kept_state },
+    { "clock", host_clock_state_list },
+    { "host", host_state_list },
+    { "controls", controls_rules_state_list },
+    { "settings", settings_state_list },
+    { "frame", frame_state_list },
+    { "picture", picture_state_list },
+    { "view", view_state_list },
+    { "s2 menu things", s2_menu_things_state_list },
+    { "materials", materials_state_list },
+    { "track", track_state_list },
+    { "rumble", rumble_state_list },
+    { "s2 menu sounds", s2_menu_sounds_state_list },
+    { "sound", snd_state_list },
+    { "cd", snd_cd_state_list },
+    { "s2 order", s2_race_order_state_list },
+    { "objects", draw_state_list },
+    { "s2 block", s2_block_state_list },
+    { "s2 routines", s2_sim_state_list },
+    { "s2 menu", s2_menu_state_list },
+    { "s2 menu screen", s2_menu_host_state_list },
+    { "s2 plain menu", s2_menu_plain_state_list },
+    { "s2 race", s2_race_state_list },
+    { "s2 race picture", s2_draw_state_list },
+    { "s2 race screen", s2_hud_state_list },
+    { "s2 pause", s2_pause_state_list },
+    { "s2 attract", s2_attract_state_list },
+    { NULL, NULL }
+};
+/* the options the parts themselves set for each other (the rest of the table is the host's) */
+static const char *const state_marks[] = { "OS_FROM_RACE", "OS_GAME_CHOSEN", "OS_FPS", NULL };
+
+/* the picture's size (1: 320 x 200, 2: 640 x 400) and its colours (256, or 65 thousand) */
+static uint32_t state_edition(void) { return (uint32_t)g_s | (os_highcolor() ? 0x100u : 0u); }
+
+static const os_flow_states states = { state_pieces, state_inputs, state_marks, state_edition };
+
 static os_instance *start(const os_start *how)
 {
-    return (os_instance *)os_flow_start(part, 1u << OS_GAME_SCREAMER2, how);
+    os_flow *flow = os_flow_start(part, 1u << OS_GAME_SCREAMER2, how);
+    if (flow) os_flow_states_set(flow, &states);
+    return (os_instance *)flow;
 }
+
+static size_t save_size(os_instance *game) { return os_flow_save_size((os_flow *)game); }
+static int save(os_instance *game, void *block, size_t size) { return os_flow_save((os_flow *)game, block, size); }
+static int load(os_instance *game, const void *block, size_t size) { return os_flow_load((os_flow *)game, block, size); }
 
 static void frame(os_instance *game, const os_frame_in *in, os_frame_out *out)
 {
@@ -95,16 +174,16 @@ const os_engine s2_engine = {
     OS_GAME_SCREAMER2, "Screamer 2",
     &content,
     start, frame, sound,
-    NULL, NULL, NULL,
+    save_size, save, load,
     stop
 };
 
-/* the game's own menu, on its coroutine */
-static int own_menu(int argc, char **argv)
+/* the step of the game's own menu (engine/flow.h; s2_sim.c) */
+static os_step_next own_menu_step(void *state, int *code)
 {
-    (void)argc; (void)argv;
-    s2_menu3d();
-    return 0;
+    (void)state;
+    *code = 0;
+    return s2_menu_own_step();
 }
 
 /* the race on a track is the next part */
@@ -146,7 +225,10 @@ int s2_part(int argc, char **argv)
                           || (host_no_screen_asked() && !getenv("OS_S2MENU_SHOT"));
         const char *m3 = getenv("OS_S2MENU3D");
         if ((m3 && atoi(m3) != 0) || (!straight && !getenv("OS_S2PLAINMENU") && !(m3 && atoi(m3) == 0)))
-            return os_flow_loop(own_menu, argc, argv);
+        {
+            if (s2_menu3d()) os_flow_steps(own_menu_step, NULL);
+            return 0;
+        }
         if (straight) {                     /* no menu: the race makes its order from the options, and so is its track */
             s2_race_order order;
             if (getenv("OS_FROM_RACE")) return 0;
