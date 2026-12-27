@@ -87,7 +87,12 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   - Kept as it is, on purpose: Esc leaves a championship's result and its table, where the original
     waits for ENTER.
 - Screamer 2 beside its original, read in its program and measured in DOS on 27 December 2026:
+  - The disc's music is twice as loud as it was and the effects 2.67 times, as in the original. That is
+    the 100% of *CD Volume* and *Effects Volume*. Full effects together reach the output's limit, as the
+    original's do.
   - M, C and Esc held act once in the program, where the keyboard's repeat had them act again and again.
+- Screamer Rally beside its original, in the same way:
+  - The disc's music is twice as loud as it was.
 - In the CD player of Screamer 2 and Screamer Rally a held key goes on as in Screamer's, after half a
   second and about eleven times a second, on the keyboard and on a controller.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start

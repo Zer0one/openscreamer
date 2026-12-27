@@ -3135,3 +3135,13 @@ race was left, plays on, and the room's first frames go by the time of the page 
 
 **Not run**: the originals themselves (read only); the new league's room in the port (a league has
 to be won); a track of the pause screen's CD player played on into RACE AGAIN.
+
+## S2-17. Screamer 2 and Rally beside their originals: loudness, keys, times — 2026-12-27
+
+Read in the programs; what is marked (M) was measured in them, run in DOSBox-X with a Sound Blaster and
+the drive.
+
+**Loudness.** The drive's track (M): the menu's peaks 12547 - 12893 in Screamer 2 and 16.3 - 17.2 thousand
+in Rally, twice the port's. `common/cdaudio.c` has the 2 for the three games. Screamer 2's effects: the
+port had 192 of 256 and a half of its own, 2.67 times too little; `s2_sound_gain` is 256 / 192. In a race
+the original's effects reach the limit of the 16 bits too (M).

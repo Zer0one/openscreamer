@@ -255,13 +255,12 @@ int g_music_disc;
    sides of the drive.  A fade is the three brought down together.
    Port: the card's songs are the one stream of music where there is no disc, and the CD and MU
    volumes both act on it; where a track of the disc plays, each has its own, as in the game.
-   The disc's track is twice as loud beside the effects as the other games' are here: its peaks
-   were measured so in the original (27 December 2026, a Sound Blaster and the drive in DOSBox-X). */
+   How loud the disc's track is beside the effects: common/cdaudio.c. */
 static void volumes(float effects, float fade)
 {
     if (g_music_disc) {
         snd_masters(effects, (float)g_cfg.vol_mu / 24576.0f * fade);
-        snd_cd_volume(2.0f * (float)(((int)((float)g_cfg.vol_cd * fade) * 2) >> 8) / 255.0f);
+        snd_cd_volume((float)(((int)((float)g_cfg.vol_cd * fade) * 2) >> 8) / 255.0f);
     } else {
         snd_masters(effects, (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
     }

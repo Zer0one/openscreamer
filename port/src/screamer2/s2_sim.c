@@ -213,9 +213,9 @@ static int s2_sound_on;
    0x31495: the settings' effects volume, 0x130d58), eased towards a value by 0xaec90 (the
    fades as a page or the race is left) */
 static int s2_master = 0x7fff;
-/* (how loud the whole of it is against the mixer's scale, which was set for Screamer's
-   samples: four engines and a skid at once clipped at 1.  The port's own; OS_S2SNDGAIN) */
-static float s2_sound_gain = 0.5f;
+/* (against the mixer's scale, 192 for Screamer's samples: at full volume the game's driver hands the
+   card a sample's 8 bits as the high ones of its 16.  OS_S2SNDGAIN) */
+static float s2_sound_gain = 256.0f / 192.0f;
 
 static void s2_sound_table(const char *file)
 {
