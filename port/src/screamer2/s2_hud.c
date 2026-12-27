@@ -245,12 +245,13 @@ static void s2_hud_two_draw(float dt)
     if (h[0].finished && h[1].finished) {
         s2_dark_box(0, 0xb4, 0x140, 0x14);
         for (int k = 0; k < 2; k++) {
-            const int lit = (k == g_s2_end_sel) && ((int)(g_s2_end_t * 3.0f) & 1);
+            const int lit = (k == g_s2_end_sel) && ((int)g_s2_end_blink & 0x20);
             const char *t = g_s2_gt[12 + k];
             s2_text(k * 0xa0 + ((0xa0 - s2_text_wide(t, lit ? 8 : 7, 2)) >> 1), 0xb8, t, lit ? 8 : 7, lit ? 3 : 1, 2);
         }
         if (g_s2_end_t <= 0.0f) g_s2_end_sel = 0;
-        g_s2_end_t += dt > 0.0f ? dt : 0.0001f;
+        g_s2_end_t += dt > 0.0f ? dt * S2_STEP_RATE : 0.0001f;
+        g_s2_end_blink += dt * 100.0f;
     }
 }
 
@@ -415,7 +416,7 @@ void s2_hud_draw(float dt)
                time and the points for the place (in a replay, the race's own: 0x132384) */
             static const int points_of[4] = { 10, 6, 3, 0 };
             s2_result r[4];
-            const int lit = (int)(g_s2_end_t * 3.0f) & 1, nr = s2_replaying() ? s2_champ_kept(r) : s2_results(r);
+            const int lit = ((int)g_s2_end_blink & 0x20) != 0, nr = s2_replaying() ? s2_champ_kept(r) : s2_results(r);
             int done = 0;
             for (int k = 0; k < nr; k++) done += r[k].done != 0;
             s2_records_enter();
@@ -447,7 +448,7 @@ void s2_hud_draw(float dt)
             s2_sprite_centred(4, 0x27 + g_s2_track - 1);
             s2_dark_box(0, 0xb4, 0x140, 0x14);
             for (int k = 0; k < 2 + three; k++) {
-                const int lit = (k == g_s2_end_sel) && ((int)(g_s2_end_t * 3.0f) & 1);
+                const int lit = (k == g_s2_end_sel) && ((int)g_s2_end_blink & 0x20);
                 const char *t = g_s2_gt[11 + !three + k];
                 s2_text(k * wide + ((wide - s2_text_wide(t, lit ? 8 : 7, 2)) >> 1), 0xb8, t, lit ? 8 : 7, lit ? 3 : 1, 2);
             }
@@ -467,7 +468,7 @@ void s2_hud_draw(float dt)
                 const uint8_t *list = s2_records_list();
                 int want = mine < 0 ? 0 : mine - 2;
                 if (want < 0) want = 0; else if (want > 14) want = 10;
-                if (g_s2_end_t - dt < 4.0f) { first = 0; part = 0.0f; }
+                if (g_s2_end_t - dt * S2_STEP_RATE < 4.0f) { first = 0; part = 0.0f; }
                 s2_dark_box(0x1e, 0x4e, 0x104, 0x40);
                 for (int k = first, y = (int)(80.0f - part * 12.0f); list && k < first + 6 && k < 15; k++, y += 12) {
                     float time; int team, model;
@@ -480,12 +481,13 @@ void s2_hud_draw(float dt)
                     s2_text(0x32, y, buf, k == mine ? 8 : 7, k == mine ? 3 : 1, 2);
                     if (team >= 0 && team < 4 && model >= 0 && model < 5) hud_sprite_draw(0x86, y - 1, model + team * 5 + 0x2e);   /* (every row: an untouched one is "MIL", team row & 3, model 0) */
                 }
-                if (first < want && g_s2_end_t >= 4.5f && (part += dt * 4.0f) > 1.0f) { part = 0.0f; first++; }
+                if (first < want && g_s2_end_t >= 4.5f && (part += dt * S2_STEP_RATE * 4.0f) > 1.0f) { part = 0.0f; first++; }
 #undef first
 #undef part
             }
         }
-        g_s2_end_t += dt;
+        g_s2_end_t += dt * S2_STEP_RATE;                 /* (0x133050 goes on by the race's step: 4 of it are 3.6 seconds) */
+        g_s2_end_blink += dt * 100.0f;
     }
     LAY_TOP();
     /* the timers the screen itself runs down (0x45882) */

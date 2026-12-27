@@ -62,6 +62,7 @@ void s2_flat_rows(void (*draw)(float), float dt)
 
 void s2_attract_draw(float dt)
 {
+    const float step = dt * S2_STEP_RATE;
     LAY_TOP();
     if (g_s2_att.stage == 0) {
         os_pixels_fill(fb, 0, (size_t)FB_W * FB_H);
@@ -82,7 +83,7 @@ void s2_attract_draw(float dt)
             else hud_sprite_draw((int)g_s2_att.x, 10, n);
             if (fabsf(g_s2_att.x - to) < 5.0f) {
                 if (g_s2_att.stage - 1 < g_s2_att_n) s2_text_centred(0xa5, g_s2_att_txt[g_s2_att.stage - 1], 0, 1, 2);
-                g_s2_att.shown += dt;
+                g_s2_att.shown += step;
                 if (g_s2_att.shown > 3.0f) {
                     g_s2_att.shown = 0.0f; g_s2_att.x = s2_screen_hi() ? 1280.0f : 640.0f;
                     if (++g_s2_att.stage > 2) g_s2_att.shown = 1.0f;
@@ -93,7 +94,7 @@ void s2_attract_draw(float dt)
         s2_sprite_centred(4, 0x71);
         s2_attract_fill(0xffffffffu, g_s2_att.shown > 0.0f ? g_s2_att.shown : 0.0f);
         if (!g_s2_att.over) { g_s2_att.over = 1; s2_race_music(); }
-        g_s2_att.shown -= dt * 1.2f;
+        g_s2_att.shown -= step * 1.2f;
         if (g_s2_att.shown < 0.0f) { g_s2_att.shown = 1.0f; g_s2_att.pause = 0.0f; g_s2_att.stage = 4; }
     } else if (g_s2_att.stage == 4) {
         s2_sprite_centred(4, 0x71);
@@ -107,11 +108,11 @@ void s2_attract_draw(float dt)
             LAY_TOP();
             if (k == 0) { g_s2_att.stage = 5; g_s2_att.end = 1; }
             else {
-                g_s2_att.shown -= dt * 0.25f;
+                g_s2_att.shown -= step * 0.25f;
                 if (g_s2_att.shown <= 0.0f) { g_s2_att.group += k + 1; g_s2_att.shown = 1.0f; g_s2_att.pause = 1.0f; }
             }
         } else {
-            g_s2_att.pause -= dt;
+            g_s2_att.pause -= step;
             if (g_s2_att.pause <= 0.0f) g_s2_att.pause = 0.0f;
         }
     }
@@ -119,7 +120,7 @@ void s2_attract_draw(float dt)
     if (g_s2_att.end) {
         if (g_s2_att.stage < 3) g_s2_att.end = 2;                  /* (the race over now) */
         else if (g_s2_att.stage > 3) {
-            g_s2_att.black += dt * 2.0f;
+            g_s2_att.black += step * 2.0f;
             if (g_s2_att.black >= 1.0f) g_s2_att.end = 2;
         }
     }

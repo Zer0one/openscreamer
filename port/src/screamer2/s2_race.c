@@ -62,7 +62,7 @@ void s2_race_begin(int track, const char *gfxdir)
         g_s2_turns = order->mode & 0x80 ? 0 : (mirror && atoi(mirror) ? 0x10 : 0) | (updown && atoi(updown) ? 0x20 : 0);
     }
     s2_laps = order->laps > 0 ? order->laps : 3;
-    g_s2_track = track; g_s2_end_t = 0.0f; g_s2_end_sel = 0;
+    g_s2_track = track; g_s2_end_t = 0.0f; g_s2_end_sel = 0; g_s2_end_blink = 0.0f;
     s2_attract_start();
     /* the cars as the menu gives them (0x339e7): the player's team (0 until there is a menu)
        and its car -- every team's choice starts as car 1 (0x32d53) -- and the others the
@@ -340,6 +340,7 @@ static void s2_rumble_step(float dt)
 
 float g_s2_end_t;            /* seconds since the player's car finished (0x133050) */
 int   g_s2_end_sel;          /* the end's choice, from the left (0x13306c) */
+float g_s2_end_blink;        /* hundredths of a second: the choice is lit while 0x20 is set, and at once as it moves (0x4cd5e) */
 int   g_s2_track;
 char  g_s2_team[4][16] = { "CONDOR", "ANGELS", "WASP", "ZEUS" };     /* (STRINGS.TXT's, 0x127edc) */
 
@@ -402,8 +403,8 @@ static int s2_race_key(viewer *v, int k)
     }
     if (g_s2_on && g_s2_end_t >= 4.0f && !s2_two_players()) {        /* the race over: the choices */
         const int replay = s2_replay_offered(), last = (s2_mode == 2 ? 0 : 1) + replay;
-        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
-        if (k == OS_KEY_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; return 0; }
+        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; g_s2_end_blink = 32.0f; return 0; }
+        if (k == OS_KEY_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; g_s2_end_blink = 32.0f; return 0; }
         if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
             const int pick = g_s2_end_sel + !replay;        /* 0 REPLAY, 1 RACE AGAIN or CONTINUE, 2 EXIT */
             if (s2_mode == 2 && !s2_replaying() && s2_champ() && s2_champ()->on) {    /* (0x47e75: a league race's places taken as ENTER is, not from its replay) */
@@ -419,8 +420,8 @@ static int s2_race_key(viewer *v, int k)
     /* TWO PLAYERS, both cars home (0x4707c): RACE AGAIN on the left, EXIT on the right -- the
        same race once more, or back to the menu (its teams' page for two: 0x38540's case 3) */
     if (g_s2_on && s2_two_players() && g_s2_end_t > 0.0f) {
-        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; return 0; }
-        if (k == OS_KEY_RIGHT && g_s2_end_sel < 1) { g_s2_end_sel++; return 0; }
+        if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; g_s2_end_blink = 32.0f; return 0; }
+        if (k == OS_KEY_RIGHT && g_s2_end_sel < 1) { g_s2_end_sel++; g_s2_end_blink = 32.0f; return 0; }
         if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) {
             if (g_s2_end_sel == 0) s2_race_again();
             return 1;
@@ -451,7 +452,7 @@ static int s2_race_key(viewer *v, int k)
         break;
     /* (the mirror: M, the game's 0x2d7c0 -- R as well, the port's first key for it) */
     case 'r':
-    case 'm':   if (g_s2_on) { g_s2_mirror_on = !g_s2_mirror_on; s2_mirror_set(g_s2_mirror_on); } break;
+    case 'm':   if (g_s2_on && !s2_replaying()) { g_s2_mirror_on = !g_s2_mirror_on; s2_mirror_set(g_s2_mirror_on); } break;
     case OS_KEY_F9:  if (g_s2_on && s2_replaying()) s2_view(1); break;          /* 0x132b4: a replay's trackside cameras */
     case 'p':   if (!g_s2_on) v->paused = !v->paused; break;                    /* (a race takes no P: 0x2d7c0) */
     case OS_KEY_PAUSE:                     /* (START, and the keyboard's Pause: the game's pause screen) */
@@ -683,7 +684,7 @@ void s2_race_state_list(os_state *io)
     os_state_var(io, g_s2_cam2_was); os_state_var(io, g_s2_cam2_is); os_state_var(io, g_s2_cam_car);
     os_state_var(io, g_s2_anim_was_t); os_state_var(io, g_s2_anim_is_t);
     os_state_var(io, g_s2_feel_finished);
-    os_state_var(io, g_s2_end_t); os_state_var(io, g_s2_end_sel);
+    os_state_var(io, g_s2_end_t); os_state_var(io, g_s2_end_sel); os_state_var(io, g_s2_end_blink);
     os_state_var(io, run.running); os_state_var(io, run.first); os_state_var(io, run.shown);
     os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
     os_state_var(io, owed);

@@ -94,6 +94,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
     too, and so are the CD player's volumes after RESTART. The view key and button go on from the view
     on the screen and leave none out.
   - M, C and Esc held act once in the program, where the keyboard's repeat had them act again and again.
+    M does nothing in a replay.
+  - The texts at the end of a race, the list of times and the texts of the attract race go a tenth
+    faster, at the original's pace, and a choice there is lit at once as it is moved to.
 - Screamer Rally beside its original, in the same way:
   - The disc's music is twice as loud as it was.
   - A key held as a page gives way to the next counts on the page it was pressed on only.

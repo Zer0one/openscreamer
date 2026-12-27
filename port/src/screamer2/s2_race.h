@@ -12,6 +12,7 @@ extern int g_s2_cam_car[2];                           /* ... and the car each of
 extern int g_s2_feel_finished;
 extern float g_s2_end_t;
 extern int g_s2_end_sel;
+extern float g_s2_end_blink;
 extern int g_s2_track;
 extern char g_s2_team[4][16];
 

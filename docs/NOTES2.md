@@ -3150,5 +3150,9 @@ the original's effects reach the limit of the 16 bits too (M).
 `0x2b64e` keeps the view as a race is left, but for a replay and view 1. The port's menu puts its own copy
 of the record back for RESTART and RACE AGAIN, so the volumes and the view are written into that copy.
 
+**The end of a race.** Its clock (`0x133050`) takes 0.022 for each fiftieth: 12.078 in 10.867 s (M), so
+the texts written for 4 stay 3.6 s. `S2_STEP_RATE` is that 1.1; the attract race's texts go by it too.
+A choice's blink begins anew, lit, with LEFT or RIGHT.
+
 **Rally.** A page takes no key that was down as it came. After the finish ESC does nothing (M); in a
 replay begun from the results SPACE does nothing and ESC goes back to them at once (M).

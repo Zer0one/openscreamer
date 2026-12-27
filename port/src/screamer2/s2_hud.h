@@ -18,4 +18,8 @@ void s2_hud_draw(float dt);
 struct os_state;
 void s2_hud_state_list(struct os_state *io);
 
+/* the race's step (0x133350) against the clock: 0.022 every 0.02 seconds.  The end's screens and
+   the attract race's texts are timed by it */
+#define S2_STEP_RATE 1.1f
+
 #endif
