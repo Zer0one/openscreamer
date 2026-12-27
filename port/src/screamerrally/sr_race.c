@@ -603,7 +603,7 @@ static int sr_race_turn(sr_race *r)
         uint64_t now=r->race_ticks+4;
         if(r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
         else if(!r->demo_script && !r->capture_headless && r->window){
-            while((now=host_ms()/10)<r->race_ticks+sr_clock_wait(r->clock_first))host_wait(1);
+            while((now=host_ms()/10)<r->race_ticks+sr_clock_wait(r->clock_first,host_frame_rate_now()==HOST_RATE_FAST))host_wait(1);
         }
         r->clock_first=0;
         uint64_t delta=now-r->race_ticks;

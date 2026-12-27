@@ -11,10 +11,12 @@ typedef struct { float step,elapsed; } sr_clock_sample;
  * sixty a second and twice at a hundred, where a machine of its day gave 1.1 in the race and
  * 1 in the menu.  The port waits for two, as Screamer and Screamer 2 do (0x1fc30, 0x4cd24):
  * fifty frames a second at most, on any screen.  The port's own (25 December 2026).
+ * With Frame Rate at 60 it waits for one, as the original (27 December 2026): the host shows sixty
+ * pictures a second at most, and the step stands at its least.
  * The first frame after a clock is set waits for one, as it always did: under fifty pictures a
  * second, where no later frame comes sooner than two ticks after the last, nothing changes. */
 enum { SR_CLOCK_WAIT=2 };
-static inline unsigned sr_clock_wait(int first) { return first?1:SR_CLOCK_WAIT; }
+static inline unsigned sr_clock_wait(int first,int past_fifty) { return first || past_fifty?1:SR_CLOCK_WAIT; }
 
 static inline sr_clock_sample sr_race_clock(float previous,unsigned ticks)
 {

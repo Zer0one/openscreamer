@@ -33,7 +33,7 @@ static fixed_clock *g_fixed;
 /* THE FRAME RATE and the pace that comes of it, kept in the same way.  The computer's clock goes on
    from where it stood when the rate was chosen, so that a change neither jumps nor goes back. */
 typedef struct {
-    int      rate;
+    int      rate, past_fifty;
     uint64_t ms, fine;               /* the clock when the rate was chosen ... */
     uint64_t real_ms, real_fine;     /* ... and the computer's then */
 } clock_pace;
@@ -46,21 +46,31 @@ void host_clock_open(void)
 }
 
 int host_frame_rate_now(void) { return g_pace ? g_pace->rate : HOST_RATE; }
-int host_clock_pace(void)     { return host_frame_rate_now() == HOST_RATE_FAST ? HOST_RATE_FAST : HOST_RATE; }
+int host_clock_pace(void)     { return g_pace && g_pace->rate == HOST_RATE_FAST && !g_pace->past_fifty ? HOST_RATE_FAST : HOST_RATE; }
 
 static uint64_t paced(uint64_t from, uint64_t real_from, uint64_t real)
 {
     return from + (real - real_from) * (uint64_t)host_clock_pace() / HOST_RATE;
 }
 
-void host_frame_rate(int rate)
+static void pace_choose(int rate, int past_fifty)
 {
-    if (rate != HOST_RATE_FAST && rate != HOST_RATE_SLOW) rate = HOST_RATE;
-    if (!g_pace || rate == g_pace->rate) return;
+    if (!g_pace || (rate == g_pace->rate && past_fifty == g_pace->past_fifty)) return;
     const uint64_t ms = host_real_ms(), fine = host_real_fine();
     g_pace->ms = paced(g_pace->ms, g_pace->real_ms, ms); g_pace->real_ms = ms;
     g_pace->fine = paced(g_pace->fine, g_pace->real_fine, fine); g_pace->real_fine = fine;
     g_pace->rate = rate;
+    g_pace->past_fifty = past_fifty;
+}
+
+void host_frame_rate(int rate)
+{
+    pace_choose(rate == HOST_RATE_FAST || rate == HOST_RATE_SLOW ? rate : HOST_RATE, g_pace && g_pace->past_fifty);
+}
+
+void host_clock_past_fifty(int can)
+{
+    pace_choose(host_frame_rate_now(), can != 0);
 }
 
 void host_clock_fixed(uint64_t step_us, uint32_t seed)

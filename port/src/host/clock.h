@@ -17,6 +17,10 @@
  *        of 50.  So it is this clock that goes 1.2 times faster, and with it all that a game
  *        times; the games know nothing of it.  The sound is not the clock's: it is asked for by
  *        the second as it passes, and keeps its tempo and its pitch.
+ *        Not so Screamer Rally, whose own program shows as many as a PC can draw (engine.h,
+ *        past_fifty): the clock goes as at 50, a picture is a sixtieth of a second on it, and the
+ *        game does with it what the original does: its step is never under 0.02 s, so that the
+ *        cars and all that moves by the step go faster, and what it times keeps the time.
  *   30   the clock goes as at 50, and a picture is a thirtieth of a second on it, as on a PC that
  *        drew no more: the games go by the time that passed, as the originals do.  Screamer
  *        Rally's step is as long as its picture's time (sr_sim_clock.h), and its cars are
@@ -42,7 +46,10 @@ uint32_t host_chance(void);
 enum { HOST_RATE = 50, HOST_RATE_FAST = 60, HOST_RATE_SLOW = 30 };
 void     host_frame_rate(int rate);
 int      host_frame_rate_now(void);
-/* the clock's pace, in fiftieths of the time as it passes: 60 at 60 pictures a second, else 50 */
+/* the game in hand can show more than fifty pictures a second by itself (engine.h) */
+void     host_clock_past_fifty(int can);
+/* the clock's pace, in fiftieths of the time as it passes: 60 at 60 pictures a second in a game
+   that has no more than 50 of its own, else 50 */
 int      host_clock_pace(void);
 
 /* ---- for the host ---- */

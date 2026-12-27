@@ -176,8 +176,9 @@ of no known release); Enter or Right takes the next, Left the one before, and th
 is written under the title while the line is lit. With one version the line says that one; a
 game that was not found has `-`. The choice is kept with the other options. **SCR 1 MUSIC** is
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
-50 FPS, the speed of the original; 60 FPS, where the game runs 1.2 times faster than the
-original while music and sound keep theirs; 30 FPS, the speed of 50 with fewer pictures, as on
+50 FPS, the speed of the original; 60 FPS, where Screamer and Screamer 2 run 1.2 times faster
+than the original and Screamer Rally's cars alone are faster ([below](#frame-rate)), while music
+and sound keep their pace; 30 FPS, the speed of 50 with fewer pictures, as on
 a slower PC. The page has twelve lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
@@ -330,11 +331,17 @@ into its cores and info folders yourself.
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
-- <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most the originals
-  show, with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
-  twice. At 60 every picture is a new one and the game is faster than the original: the same steps
-  of the game as at 50, 60 of them in a second, so all that a game times goes 1.2 times faster,
-  the clocks of its races too, and only music and sound keep their pace. At 30 a game has the
+- <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most that Screamer and
+  Screamer 2 show (Screamer Rally's program may show more on a fast PC, and its cars are then faster;
+  here it has the other two's 50), with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
+  twice. At 60 every picture is a new one. Screamer and Screamer 2, whose originals never show so
+  many, are then faster than the original: the same steps of the game as at 50, 60 of them in a
+  second, so all that a game times goes 1.2 times faster, the clocks of its races too, and only
+  music and sound keep their pace. Screamer Rally does what its original does on a PC that draws 60:
+  the step of its cars is never under 0.02 s, so cars, opponents, cameras and the menus' movements
+  go faster (1.2 times the time, where it is 1.1 in a race at 50), while the race's and the laps'
+  clocks, the countdown and all else it times keep the time. A lap there is some 5 to 10 % shorter
+  than at 50, and so are the records. At 30 a game has the
   speed of 50 and shows fewer pictures. In Screamer Rally the cars are not quite the same at 30:
   the original drives them by steps as long as a picture, and at the longer steps their top speed
   is about a tenth higher. Records made at different rates are in one table. A state made at one rate is loaded at

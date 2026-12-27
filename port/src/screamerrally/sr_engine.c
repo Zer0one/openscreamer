@@ -149,7 +149,8 @@ const os_engine sr_engine = {
     &sr_content,
     start, frame, sound,
     save_size, save, load,
-    stop
+    stop,
+    1                                       /* (it waits for one tick of 1/100 s: sr_sim_clock.h) */
 };
 
 int sr_part(int argc, char **argv)

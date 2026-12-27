@@ -28,7 +28,8 @@
    clock of 1/100 s before a picture, two in Screamer and Screamer 2 -- and the one rate at which the three
    go as on a machine of their day: a step of Screamer's race a picture, Rally's step at 1.1 times the
    clock (at sixty a second it was 1.2).  Decided on 25 December 2026.  With Frame Rate at 60 the
-   frontend asks for sixty such pictures in a second: the same steps, sooner.  At 30 a picture is a thirtieth of a second on the game's clock too. */
+   frontend asks for sixty such pictures in a second: the same steps, sooner; but Screamer Rally's is a
+   sixtieth of a second on the game's clock, as at 30 it is a thirtieth in all three (picture_us). */
 enum { CORE_STEP_US = 20000 };
 enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18 };
 

@@ -24,10 +24,11 @@
  * waited beyond that is owed -- the next calls show the same picture again and do not ask the
  * engine, until the frontend's pictures have caught up with the game's clock.  The sound is
  * asked for one picture's time every call, whether the engine was asked or not.  FRAME RATE is how
- * many calls the frontend is told to make in a second.  50 or 60 is nothing of the game's: a call
- * is the same picture's time on the game's clock at both, so the same steps come sooner, and only
- * the sound of a call is as long as the call is in the player's time (882 frames or 735).  At 30
- * a call is a thirtieth of a second on the game's clock too, as on a PC that drew no more.  A state
+ * many calls the frontend is told to make in a second.  In Screamer and Screamer 2, 50 or 60 is
+ * nothing of the game's: a call is the same picture's time on the game's clock at both, so the same
+ * steps come sooner, and only the sound of a call is as long as the call is in the player's time
+ * (882 frames or 735).  In Screamer Rally a call at 60 is a sixtieth of a second on the game's clock
+ * too, and at 30 in all three a thirtieth, as on a PC that drew that many.  A state
  * says nothing of the rate, and one made at any is loaded at the others.  A frontend that
  * calls faster (fast forward) gets the same pictures and sound sooner: nothing here asks the
  * computer for the time.
@@ -417,6 +418,18 @@ static void rate_tell(core *c)
     host_frame_rate(c->told_rate ? c->told_rate : HOST_RATE);      /* (what the FPS counter counts by) */
 }
 
+/* The picture's time on the game's clock: a fiftieth of a second, or the rate's own at 30, and at 60
+   in a game that is given the time as it passes (host/clock.h).  A thirtieth and a sixtieth are no
+   whole number of microseconds: the third of a millisecond the clock stands at says which comes
+   next, so that it follows from the state alone, wherever the frontend goes on from. */
+static int64_t picture_us(const core *c)
+{
+    const int rate = c->told_rate ? c->told_rate : HOST_RATE;
+    if (rate == HOST_RATE || rate == host_clock_pace()) return CORE_STEP_US;
+    const int rest = (int)(host_fine() % 1000), third = (rest * 3 + 2) / 1000 + (rate == HOST_RATE_SLOW ? 1 : 2);
+    return 1000000 / rate / 1000 * 1000 + third * 1000 / 3 - rest;
+}
+
 /* one picture's worth of the game, and how long it took */
 static void engine_frame(core *c, uint32_t step_us)
 {
@@ -446,8 +459,7 @@ void retro_run(void)
     c->poll();
     core_pads();
 
-    /* (a thirtieth of a second is no whole number of microseconds: they are counted from the calls) */
-    const int64_t step_us = c->told_rate == HOST_RATE_SLOW ? (int64_t)((c->runs + 1) * 1000000 / HOST_RATE_SLOW - c->runs * 1000000 / HOST_RATE_SLOW) : CORE_STEP_US;
+    const int64_t step_us = picture_us(c);
     if (c->on && c->ahead_us >= step_us) {       /* the game's clock is a picture ahead: the same picture again */
         c->ahead_us -= step_us;
         c->frames_skipped++;

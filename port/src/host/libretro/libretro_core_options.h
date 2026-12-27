@@ -128,7 +128,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_frame_rate",
       "Video > Frame Rate",
       "Frame Rate",
-      "Pictures a second. 50 is the original's speed; at 60 the game runs 1.2 times faster than the original, music and sound do not. 30 is the speed of 50 with fewer pictures, as on a slower PC.",
+      "Pictures a second. 50 is the original's speed. At 60 Screamer and Screamer 2 run 1.2 times faster, their clocks too; in Screamer Rally only the cars are faster and the clocks keep the time, as in the original on a fast PC. Music and sound never change. 30 is the speed of 50 with fewer pictures, as on a slower PC.",
       NULL,
       "video",
       {

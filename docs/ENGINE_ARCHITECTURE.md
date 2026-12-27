@@ -802,7 +802,8 @@ the option the build is the program's, unchanged.
 
 - **Time.** The program runs on its fixed clock and each `retro_run` moves it by exactly one
   picture's time, 20,000 microseconds; the core declares that rate (50 pictures a second) and
-  44,100 Hz. Fifty is the most the originals show: each takes a picture's time from a clock of
+  44,100 Hz. Fifty is the most Screamer and Screamer 2 show, and the port's choice for Rally, which
+  may show up to a hundred: each takes a picture's time from a clock of
   1/100 s (an event of the sound library's timer) and first waits for ticks of it, two in Screamer
   (`0x1fc30`: race, introduction and menu) and in Screamer 2 (`0x4cd24`, in its 3Dfx program too),
   one in Screamer Rally (`0x400a4`), whose step is never under 0.02 s; none waits for the screen but
@@ -818,10 +819,17 @@ the option the build is the program's, unchanged.
   picture's time at every call, 882 frames, counted from the calls so that none is
   lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
   back to its beginning when a game is loaded.
-  **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. At 60 the calls are 60 a second
+  **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. In Screamer and Screamer 2 at 60 the calls are 60 a second
   and each still moves the clock by 20,000 microseconds, so a game's steps are to the bit those of 50
   and only sooner; a call has 735 frames of sound. At 30 a call moves the clock by a thirtieth of a
-  second and has 1,470 frames. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
+  second and has 1,470 frames. Screamer Rally's engine says `past_fifty` (`engine/engine.h`): at 60 a
+  call moves its clock by a sixtieth of a second, the clock's pace with a window stays the time's, the
+  game waits for one tick as STARTL does, and `host_show` holds the window to sixty. What goes by the
+  step (never under 0.02 s: cars, steering, suspension, opponents, sparks, cameras, moving scenery, the
+  menu's movements) goes at 1.2 times the time; what goes by the time or its ticks (race and lap
+  clocks, countdown, the finish's delay, blinking, sound) keeps it. A replay runs the steps it was
+  recorded with, against the time that passes. The length of a call that is no whole number of
+  microseconds follows from the clock itself (`picture_us`), so a state says all. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
   state. With a window it is the clock itself that goes 60/50 times faster (`host_clock_pace`), the
   sound's own time excepted (`host_clock_heard`), and at 30 `host_show` waits for a picture's place.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts

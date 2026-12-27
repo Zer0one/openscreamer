@@ -114,6 +114,7 @@ static int start(int game)
     session *s = g_session;
     const os_start how = { os_argc(), os_argv() };
     s->engine = engine_of(game);
+    host_clock_past_fifty(s->engine->past_fifty);
     s->game = s->engine->start(&how);
     s->music_told = 0;
     if (s->game) { session_music_tell(); return 1; }
