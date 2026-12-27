@@ -16,6 +16,7 @@ void res_init(void);
 int  res_asked(void);
 void part_begin(int argc, char **argv);   /* what every part of every game begins with */
 void volumes_apply(float fade);
+void volumes_menu(void);
 /* SCREAMER'S MUSIC: the CD's audio tracks, or the sound card's songs (FM).  Its SETUP chose between
    the two with the music card ("CD ROM"); Screamer 2 and Screamer Rally have the CD's tracks and
    nothing else, whatever is chosen (docs/NOTES.md 35).  Kept in the

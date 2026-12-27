@@ -2819,12 +2819,21 @@ drive goes on.
 found plays the card's songs, and `session_music_tell` says so on the screen, once a start.  The disc's tracks are there from an
 image, an archive, or files `track_NN` (the game's `music` folder, the game's folder, the home's
 `openscreamer.screamer.music`); a track that is not there is silence and a line in the log, as
-`0x2636c` plays nothing.  With the tracks the CD volume is theirs (192 / 255, at half in the mix
-as Screamer 2's) and MU the card's alone; with the card's songs both act on the one stream, as
+`0x2636c` plays nothing.  With the tracks the CD volume is theirs (192 / 255, whole in the mix since
+27 December 2026: see the next section) and MU the card's alone; with the card's songs both act on the one stream, as
 before.  The launcher's own page plays the card's song.
 Over the game's volumes stands the port's mixer (`g_mixer`, `common/sound.c`; `mixer_apply`): CD,
 effects and FM in percent, 100 = the samples as they were, no part of a state.  With one over 100
 the sum is bent above three quarters of the range (24576) and never reaches the limit.
+
+**The menu, the CD player and the race's end beside the original (27 December 2026).**  *Screamer
+(Europe)*, STARTL, was played in DOSBox-X (a Sound Blaster and the disc's image), its sound recorded and
+its memory read some sixteen times a second; the rest is read in the program.
+
+- *The disc against the effects.*  With the starting volumes three tracks' peaks were 21130, 21735 and
+  24674 of 32767, where the port had 10565, 10870 and 12336: half.  The effects of a race were as loud as
+  the port's.  So `volumes` (`host/settings.c`) gives the disc twice what the shared half (`g_cd_gain`) has.
+  Screamer 2 and Screamer Rally keep the half until their own measure.
 
 **Screamer 2 and Screamer Rally.**  Their setup programs are the same family and still carry the
 music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,

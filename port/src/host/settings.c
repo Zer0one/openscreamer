@@ -254,17 +254,24 @@ int g_music_disc;
    one as it is; the card's music its volume >> 8; the CD's twice its volume >> 8, of 255, on both
    sides of the drive.  A fade is the three brought down together.
    Port: the card's songs are the one stream of music where there is no disc, and the CD and MU
-   volumes both act on it; where a track of the disc plays, each has its own, as in the game. */
-void volumes_apply(float fade)
+   volumes both act on it; where a track of the disc plays, each has its own, as in the game.
+   The disc's track is twice as loud beside the effects as the other games' are here: its peaks
+   were measured so in the original (27 December 2026, a Sound Blaster and the drive in DOSBox-X). */
+static void volumes(float effects, float fade)
 {
-    const float effects = (float)g_cfg.vol_fx / 24576.0f * fade;
     if (g_music_disc) {
         snd_masters(effects, (float)g_cfg.vol_mu / 24576.0f * fade);
-        snd_cd_volume((float)(((int)((float)g_cfg.vol_cd * fade) * 2) >> 8) / 255.0f);
+        snd_cd_volume(2.0f * (float)(((int)((float)g_cfg.vol_cd * fade) * 2) >> 8) / 255.0f);
     } else {
         snd_masters(effects, (float)g_cfg.vol_cd / 24576.0f * (float)g_cfg.vol_mu / 24576.0f * fade);
     }
 }
+
+void volumes_apply(float fade) { volumes((float)g_cfg.vol_fx / 24576.0f * fade, fade); }
+
+/* the menu's effects are at their full loudness whatever the FX volume is (measured: the same at
+   0x3000, 0x6000 and 0x7fff), the music at its volume */
+void volumes_menu(void) { volumes(32767.0f / 24576.0f, 1.0f); }
 
 /* THE SETTINGS' STATE (engine/state.h): what a game's menu keeps in the settings file, as it
    stands in memory.  Not the picture's size, the renderer and the game: those are the host's. */

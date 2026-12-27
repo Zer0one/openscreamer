@@ -57,7 +57,7 @@ static struct {
     int have, at;                   /* frames in buf, the next one */
     int64_t from;                   /* which of the song's frames buf begins with */
 } g_cd_ahead;
-static float g_cd_volume = 1.0f;    /* the CD's own volume (0x4d7c0: 0..255 of each side, here 0..1) */
+static float g_cd_volume = 1.0f;    /* the CD's own volume (0x4d7c0: 0..255 of each side, here 0..1; Screamer 0..2) */
 
 static int cd_open_file(const char *path)
 {
@@ -228,7 +228,7 @@ int cd_audio_play(int track, int loop, int out_rate)
 int cd_audio_track(void) { return g_cd.kind ? g_cd.track : 0; }
 void cd_audio_pause(int on) { g_cd.paused = on != 0; }
 int cd_audio_paused(void) { return g_cd.kind && g_cd.paused; }
-void cd_audio_volume(float v) { g_cd_volume = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
+void cd_audio_volume(float v) { g_cd_volume = v < 0.0f ? 0.0f : v > 2.0f ? 2.0f : v; }
 
 /* a block more of the song after what buf has; 0 at its end (when not looping) */
 static int cd_decode(void)

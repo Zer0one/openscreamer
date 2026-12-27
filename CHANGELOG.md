@@ -65,6 +65,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer: a new press of a view key or of the controller's view button is taken while the camera still
   flies to the last view, and it goes on from where it is; the original ignores it until the camera has
   arrived. The flight takes the original's time, about half a second less than before.
+- Screamer beside its original, played and measured in DOS on 27 December 2026:
+  - The disc's music is as loud beside the effects as in the original: twice what it was. That is the
+    100% of *CD Volume*.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start
   does. The keyboard's Esc still does.
 - Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own

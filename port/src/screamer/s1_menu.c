@@ -391,7 +391,7 @@ int s1_menu_begin(s1_race_order *order)
         /* the menu has its own nine samples, MENU.DTR's SOUND_FX (smenu1..9); the
            numbers below are the ones the game passes to 0x1f708 */
         snd_init("build/dec/SOUND", "build/dec/GEN/MENU.DTR");
-        volumes_apply(1.0f);
+        volumes_menu();
     }
     m->net_msg = 0;
     m->rpl_msg = NULL;
@@ -428,7 +428,7 @@ static int s1_menu_turn(s1_menu_state *m)
     if (!m->shotfile[0] && m->music_on != g_opt_music) {
         m->music_on = g_opt_music;
         s1_music(m->music_on ? s1_song_for(1) : 0);
-        volumes_apply(1.0f);                    /* (the disc's track has the CD volume for its own) */
+        volumes_menu();                         /* (the disc's track has the CD volume for its own) */
     }
     m->tick++;
     g_menu_tick = m->tick;
