@@ -2658,7 +2658,8 @@ picture. What differed, and what the original does (STARTL addresses):
   same number of pixels as in STARTL.
 - **Another view** is taken by the game only when the camera has arrived (`0x19b5f`). The port takes a new
   press at once, on purpose (the maintainer, 27 December 2026): the camera goes on to the next view from
-  where it is (`s1_view_choose`). The flight to the crash's view alone is not interrupted. While it flies, the
+  where it is (`s1_view_choose`). The flight to the crash's view alone is not interrupted. The distance left is
+  kept in whole units, cut at every step (`0x19f31`); the angles are not cut. While it flies, the
   instruments of the outside views stay (`0x19c18`..`0x19c23`); the dashboard waits (`0x1a113`).
 - **The end of a race, or of the time:** the camera flies from the view in use to the trackside one
   (`0x19c04`). A replay cuts (`0x19cbe`).

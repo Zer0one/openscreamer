@@ -171,7 +171,8 @@ void s1_swoop_step(void)
 {
     if (!g_swoop.on) return;
     float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19);
-    g_swoop.x *= kp; g_swoop.y *= kp; g_swoop.z *= kp;
+    /* the distance is kept in whole units, cut at every step (0x19f31, 0x19f52, 0x19f73); the angles are not */
+    g_swoop.x = truncf(g_swoop.x * kp); g_swoop.y = truncf(g_swoop.y * kp); g_swoop.z = truncf(g_swoop.z * kp);
     g_swoop.yaw *= ka; g_swoop.pitch *= ka; g_swoop.roll *= ka;
     s1_swoop_done();
 }

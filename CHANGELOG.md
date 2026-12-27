@@ -60,7 +60,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   others. States of earlier builds are not read.
 - Screamer: a new press of a view key or of the controller's view button is taken while the camera still
   flies to the last view, and it goes on from where it is; the original ignores it until the camera has
-  arrived.
+  arrived. The flight takes the original's time, about half a second less than before.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start
   does. The keyboard's Esc still does.
 - Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own
