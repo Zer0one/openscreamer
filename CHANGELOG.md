@@ -58,6 +58,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   original's own rule. The
   core tells the frontend the new rate at once, and a state made at one rate is loaded at the
   others. States of earlier builds are not read.
+- Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own
+  player's half, in Screamer 2 and in Screamer Rally's Battle. It did nothing in Screamer 2, and in
+  Screamer Rally only the first player's worked.
 - The launcher has **OPEN DISC IMAGE** after the games: it asks for a `.cue` or `.chd` file in
   the system's window (macOS) and starts that disc's game. Its **OPTIONS** page has a line for
   each of the three games that says which version is started, by its name, and chooses among

@@ -607,7 +607,7 @@ static int button_key(int button)
     switch (button) {
     case OS_PAD_START: return g_start_key;
     case OS_PAD_BACK:  return g_back_key;
-    case OS_PAD_Y:     return g_menu ? 0 : 'c';
+    case OS_PAD_Y:     return g_menu ? 0 : g_players > 1 ? OS_KEY_VIEW_1 : 'c';
     case OS_PAD_X:     return g_menu ? 0 : 'm';
     default: break;
     }
@@ -693,7 +693,10 @@ int controls_pad_button(int pad, int input, int down)
 #define down_key g_down_key
     if (input <= OS_PAD_NONE || pad_on_axis(input) || input >= OS_PAD_INPUTS) return 0;
     if (g_capture) { if (down && !g_captured) g_captured = input; return 0; }
-    if (pad_player(pad) > 0) return 0;           /* (the first player's works the menus) */
+    if (pad_player(pad) > 0) {                   /* (the first player's works the menus) */
+        /* the second player's has his own view, and no key to be held: the press is all there is */
+        return down && !g_menu && input == OS_PAD_Y ? OS_KEY_VIEW_2 : 0;
+    }
     /* (up as the key it went down as, whatever the menu / race state is now) */
     const int key = down ? button_key(input) : down_key[input];
     down_key[input] = down ? key : 0;

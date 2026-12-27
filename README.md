@@ -305,7 +305,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   | A | brake | back |
   | R2, L2 | accelerate, brake, by degrees | |
   | R, L | gear up, gear down | |
-  | X | change view | |
+  | X | change view (two players: each his own half's) | |
   | Y | radar zoom (Screamer), mirror (Screamer 2, Screamer Rally) | |
   | Start | Enter | choose |
   | Select | Esc: pause, leave | back |

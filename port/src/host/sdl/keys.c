@@ -34,6 +34,8 @@ static const struct { int key; SDL_Keycode sdl; SDL_Scancode place; } g_keys[] =
     { OS_KEY_RSHIFT, SDLK_RSHIFT, SDL_SCANCODE_RSHIFT }, { OS_KEY_LSHIFT, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT },
     { OS_KEY_RCTRL, SDLK_RCTRL, SDL_SCANCODE_RCTRL }, { OS_KEY_LCTRL, SDLK_LCTRL, SDL_SCANCODE_LCTRL },
     { OS_KEY_RALT, SDLK_RALT, SDL_SCANCODE_RALT }, { OS_KEY_LALT, SDLK_LALT, SDL_SCANCODE_LALT },
+    /* (places no keyboard has: these two come from a controller) */
+    { OS_KEY_VIEW_1, SDL_SCANCODE_TO_KEYCODE(509), (SDL_Scancode)509 }, { OS_KEY_VIEW_2, SDL_SCANCODE_TO_KEYCODE(510), (SDL_Scancode)510 },
 };
 #define KEYS ((int)(sizeof g_keys / sizeof *g_keys))
 

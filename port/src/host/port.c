@@ -699,7 +699,7 @@ static void os_help(const char *me)
 "Game controller (in a race):\n"
 "  left stick     steer                   right / left trigger   accelerate / brake\n"
 "  d-pad          steer                   A / B                  accelerate / brake\n"
-"  shoulders      gear up (right) / down (left)      Y  change view\n"
+"  shoulders      gear up (right) / down (left)      Y  change view (two players: his own)\n"
 "  a second controller is the second player's, in Screamer Rally's Battle and Screamer 2's\n"
 "Screamer 2, two players (MULTIPLAYER, first row): the first player's keys are the six above,\n"
 "  the second's W accelerate, X brake, A / D steer, 2 / 1 gear up / down; in the pages before\n"

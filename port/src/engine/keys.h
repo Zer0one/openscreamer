@@ -21,6 +21,7 @@ enum {
     OS_KEY_F1 = 282, OS_KEY_F2, OS_KEY_F3, OS_KEY_F4, OS_KEY_F5, OS_KEY_F6, OS_KEY_F7, OS_KEY_F8, OS_KEY_F9,
     OS_KEY_F10, OS_KEY_F11, OS_KEY_F12,
     OS_KEY_CAPSLOCK = 301, OS_KEY_RSHIFT = 303, OS_KEY_LSHIFT, OS_KEY_RCTRL, OS_KEY_LCTRL, OS_KEY_RALT, OS_KEY_LALT,
+    OS_KEY_VIEW_1 = 509, OS_KEY_VIEW_2,      /* no key's: two players, the view button of each one's controller */
     OS_KEY_OTHER = 511                      /* a key the engines have no name for */
 };
 

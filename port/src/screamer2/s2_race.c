@@ -433,6 +433,12 @@ static int s2_race_key(viewer *v, int k)
         static const struct { int key, player, view; } keys[6] = {
             { OS_KEY_F1, 0, 2 }, { OS_KEY_F3, 0, 4 }, { OS_KEY_F4, 0, 3 }, { OS_KEY_F5, 1, 2 }, { OS_KEY_F7, 1, 4 }, { OS_KEY_F8, 1, 3 } };
         for (int i = 0; i < 6; i++) if (k == keys[i].key) { s2_view_of(keys[i].player, keys[i].view); return 0; }
+        if (k == OS_KEY_VIEW_1 || k == OS_KEY_VIEW_2) {     /* a controller's view button: the next of his three */
+            s2_camera_state is;
+            s2_camera_of(k - OS_KEY_VIEW_1, &is);
+            s2_view_of(k - OS_KEY_VIEW_1, is.view == 2 ? 4 : is.view == 4 ? 3 : 2);
+            return 0;
+        }
         if (k == OS_KEY_F2 || k == OS_KEY_F6 || k == 'c') return 0;
     }
     if (viewer_key_hidden(k)) return 0;
@@ -451,6 +457,7 @@ static int s2_race_key(viewer *v, int k)
     case OS_KEY_PAUSE:                     /* (START, and the keyboard's Pause: the game's pause screen) */
         if (g_s2_on) { if (!(s2_mode & 0x80) && !s2_replaying() && !s2_player_done() && !g_s2_end_t) s2_pause_open(); }
         break;
+    case OS_KEY_VIEW_1:
     case 'c':   if (g_s2_on) s2_view(g_s2_views[g_s2_view = (g_s2_view + 1) & 3]); break;
     case OS_KEY_F5:  fps_toggle(); break;
     case OS_KEY_F1: case OS_KEY_F2: case OS_KEY_F3: case OS_KEY_F4:

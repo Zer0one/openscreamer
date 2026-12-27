@@ -692,7 +692,7 @@ static int sr_race_turn(sr_race *r)
             if(key)host_post_key(key);
         }
         unsigned camera_keys=0;
-        int cycle_camera=0,mirror_press=0,follow_press=0;
+        int cycle_camera=0 /* a bit a player */,mirror_press=0,follow_press=0;
         os_event ev;
         int sample_navigation=(r->demo && !r->demo_script) || (r->battle_result_input && !queued);
         for(;;) {
@@ -814,7 +814,8 @@ static int sr_race_turn(sr_race *r)
             if(key=='w')r->eye+=150;if(key=='s')r->eye-=150;
             if(r->eye<150)r->eye=150;
             if(key>=OS_KEY_F1 && key<=OS_KEY_F10)camera_keys|=1u<<(key-OS_KEY_F1);
-            if(key=='c')cycle_camera=1;
+            if(key=='c' || key==OS_KEY_VIEW_1)cycle_camera|=1;
+            if(key==OS_KEY_VIEW_2)cycle_camera|=2;
             if(key=='m')mirror_press=1;
             if(key==OS_KEY_F11){
                 if(sr_ui && sr_ui->order.replay && !ev.gui)follow_press=1;
@@ -857,7 +858,7 @@ static int sr_race_turn(sr_race *r)
                 sr_host_camera *camera_state=player?&sr_second_camera:&r->chase;
                 unsigned flags=sr_session_on?sr_race_session.timing[player].flags:0;
                 int view=sr_camera_key_view(camera_keys,player,camera_mode,flags);
-                if(cycle_camera && !player && !camera_keys && !(flags&2)){
+                if((cycle_camera>>player&1) && !camera_keys && !(flags&2)){
                     const int views[]={2,4,6,3};
                     int i=0;
                     while(i<3 && views[i]!=camera_state->view)i++;
