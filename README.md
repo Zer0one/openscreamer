@@ -307,8 +307,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   | R, L | gear up, gear down | |
   | X | change view (two players: each his own half's) | |
   | Y | radar zoom (Screamer), mirror (Screamer 2, Screamer Rally) | |
-  | Start | Enter | choose |
-  | Select | Esc: pause, leave | back |
+  | Start | pause (Screamer: its CD player), and back to the race | choose |
+  | Select | Screamer: ask whether to leave; the other two: nothing | back |
 
 - **Keyboard.** The games' own keys work (`openscreamer --help` lists them), names and menus too.
   RetroArch's default keyboard binds are on the same keys: Z, X, A, S, Q, W and Enter are also

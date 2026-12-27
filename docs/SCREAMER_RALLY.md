@@ -41,7 +41,7 @@ Software is 320x200 or 640x400. `-colors 65k` selects RGB565 software rendering;
 | A / Z or Alt / Ctrl | Gear up / down; automatic shifting is enabled |
 | F1 / F2 | In-car / attached camera, following the original Rally view order. |
 | F3 / F4 | Near / far chase camera. The standalone race starts in the far view. |
-| Space or controller Start | Open the race pause menu or resume |
+| Space or controller Start | Open the race pause menu or resume. Controller Back does nothing in a race, as in Screamer 2; in the pause menu it resumes, in a replay it leaves. |
 | R | Restart race |
 | Page Up / Page Down | Previous / next circuit and restart |
 | C | Cycle F1–F4 views while driving; next car model in the content viewer |

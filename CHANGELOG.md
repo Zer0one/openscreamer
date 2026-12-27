@@ -58,6 +58,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   original's own rule. The
   core tells the frontend the new rate at once, and a state made at one rate is loaded at the
   others. States of earlier builds are not read.
+- Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start
+  does. The keyboard's Esc still does.
 - Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own
   player's half, in Screamer 2 and in Screamer Rally's Battle. It did nothing in Screamer 2, and in
   Screamer Rally only the first player's worked.

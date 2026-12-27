@@ -603,6 +603,13 @@ static float sr_race_way(const sr_race *r)
     return r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
 }
 
+/* a race from the menu that is being driven: ESC and Space open the original's pause (STARTL 0x25518) */
+static int race_pauses(const sr_race *r)
+{
+    return sr_session_on && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay &&
+           !r->physics_error && !(sr_race_session.timing[0].flags&1);
+}
+
 /* A TURN, first piece: the clock, the keys, the race moved on by what the clock says, and the
    scene drawn.  It ends where the indexed attract race blanks the screen before its emblem. */
 static int sr_race_turn(sr_race *r)
@@ -695,6 +702,9 @@ static int sr_race_turn(sr_race *r)
         int cycle_camera=0 /* a bit a player */,mirror_press=0,follow_press=0;
         os_event ev;
         int sample_navigation=(r->demo && !r->demo_script) || (r->battle_result_input && !queued);
+        /* (START pauses a race and resumes it; BACK does nothing in one, as in Screamer 2) */
+        if(!r->demo && !r->pause_screen.active && !r->battle_result_input)
+            controls_start_back(OS_KEY_SPACE,race_pauses(r)?0:OS_KEY_ESCAPE);
         for(;;) {
             int key;
             if(host_poll_all(&ev)){
@@ -799,9 +809,7 @@ static int sr_race_turn(sr_race *r)
                 }
                 continue;
             }
-            if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && sr_session_on &&
-               sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && !r->physics_error &&
-               !(sr_race_session.timing[0].flags&1)){
+            if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && race_pauses(r)){
                 sr_pause_begin(&r->pause_screen,sr_ui->order.choice.mode==SR_CHAMPIONSHIP,(uint32_t)r->race_ticks);
                 controls_menu_mode(1);controls_start_back(OS_KEY_PAUSE,OS_KEY_ESCAPE);
                 r->paused=1;continue;
