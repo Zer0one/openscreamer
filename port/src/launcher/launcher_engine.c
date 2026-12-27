@@ -333,6 +333,5 @@ const os_engine launcher_engine = {
     NULL,                                   /* no files of its own: the room is Screamer's */
     start, frame, sound,
     NULL, NULL, NULL,
-    stop,
-    0
+    stop
 };

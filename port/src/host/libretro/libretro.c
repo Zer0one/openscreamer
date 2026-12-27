@@ -439,14 +439,13 @@ static void rate_tell(core *c)
     host_frame_rate(c->told_rate ? c->told_rate : HOST_RATE);      /* (what the FPS counter counts by) */
 }
 
-/* The picture's time on the game's clock: a fiftieth of a second, or the rate's own at 30, and at 60
-   in a game that is given the time as it passes (host/clock.h).  A thirtieth and a sixtieth are no
+/* The picture's time on the game's clock (host/clock.h): the rate's own.  A thirtieth and a sixtieth are no
    whole number of microseconds: the third of a millisecond the clock stands at says which comes
    next, so that it follows from the state alone, wherever the frontend goes on from. */
 static int64_t picture_us(const core *c)
 {
     const int rate = c->told_rate ? c->told_rate : HOST_RATE;
-    if (rate == HOST_RATE || rate == host_clock_pace()) return CORE_STEP_US;
+    if (rate == HOST_RATE) return CORE_STEP_US;
     const int rest = (int)(host_fine() % 1000), third = (rest * 3 + 2) / 1000 + (rate == HOST_RATE_SLOW ? 1 : 2);
     return 1000000 / rate / 1000 * 1000 + third * 1000 / 3 - rest;
 }

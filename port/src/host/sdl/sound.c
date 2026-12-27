@@ -57,7 +57,7 @@ int host_sound_begin(void)
         g_queue = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
         if (!g_queue) fprintf(stderr, "sound: %s\n", SDL_GetError());
         g_block = getenv("OS_SOUND_BLOCK") ? atoi(getenv("OS_SOUND_BLOCK")) : 0;
-        g_from = host_clock_heard(); g_done = 0;
+        g_from = host_fine(); g_done = 0;
         g_open = 2;
         fprintf(stderr, "sound: driver=%s, %d Hz, stereo\n", SDL_GetCurrentAudioDriver(), want.freq);
         if (g_queue) SDL_PauseAudioDevice(g_queue, 0);
@@ -90,7 +90,7 @@ void host_sound_clock(void)
     static int busy;
     if (g_open != 2 || busy) return;
     busy = 1;
-    const uint64_t due = (host_clock_heard() - g_from) * HOST_SOUND_RATE / 1000000;
+    const uint64_t due = (host_fine() - g_from) * HOST_SOUND_RATE / 1000000;
     while (g_block > 0 ? due >= g_done + (uint64_t)g_block : due > g_done) {
         int n = g_block > 0 ? g_block : (int)(due - g_done > 4096 ? 4096 : due - g_done);
         if (n > 4096) n = 4096;

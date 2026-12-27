@@ -271,15 +271,14 @@ void host_picture_put(const os_pixel *pixels, int width, int rows, const uint32_
 }
 
 /* FRAME RATE at 30: the picture waits for its place, thirty of which are in a second of the
-   clock.  (At 50 and 60 the clock's pace is all: a game shows what it shows, Rally a picture
-   every two ticks, the others as many as the screen takes.)  At 60 in Rally, which takes the
-   time as it passes, the picture waits until a sixtieth of a second is over since the last one's
+   clock.  (At 50 a game shows what it shows, Rally a picture every two ticks, the others as many
+   as the screen takes.)  At 60 the picture waits until a sixtieth of a second is over since the last one's
    turn, or nearly: a screen of 60 Hz has waited by itself, and must not be made to miss a turn */
 static void wait_place(void)
 {
     static uint64_t last, due;
     if (host_clock_is_fixed()) return;
-    if (host_frame_rate_now() == HOST_RATE_FAST && host_clock_pace() == HOST_RATE) {
+    if (host_frame_rate_now() == HOST_RATE_FAST) {
         const uint64_t second = host_fine_rate(), early = second / 600;
         uint64_t now;
         while ((now = host_fine()) + early < due && due - now < second / 10) host_wait(1);

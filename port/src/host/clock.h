@@ -13,13 +13,9 @@
  *
  * THE FRAME RATE is the player's choice:
  *   50   the originals': their pictures come two ticks of their clock of 1/100 s apart
- *   60   the clock goes as at 50, and a picture is a sixtieth of a second on it.  The three games have the
- *        steps they have at 50 and are drawn between the last two of them (engine.h, past_fifty):
- *        the maintainer's choice of 27 December 2026.
- *        A game without past_fifty would have its steps run 60 times in a second instead of 50:
- *        this clock goes 1.2 times faster then, and with it all that the game times but the sound.
- *        That was the first 60 of Screamer and Screamer 2; none asks for it now, and it stays while
- *        the other is on trial.
+ *   60   the clock goes as at 50, and a picture is a sixtieth of a second on it.  The three games
+ *        have the steps they have at 50 and are drawn between the last two of them
+ *        (common/between.h, s2_race.c): the maintainer's choice of 27 December 2026.
  *   30   the clock goes as at 50, and a picture is a thirtieth of a second on it, as on a PC that
  *        drew no more: the games go by the time that passed, as the originals do.  Screamer
  *        Rally's step is as long as its picture's time (sr_sim_clock.h), and its cars are
@@ -45,11 +41,6 @@ uint32_t host_chance(void);
 enum { HOST_RATE = 50, HOST_RATE_FAST = 60, HOST_RATE_SLOW = 30 };
 void     host_frame_rate(int rate);
 int      host_frame_rate_now(void);
-/* the game in hand can show more than fifty pictures a second by itself (engine.h) */
-void     host_clock_past_fifty(int can);
-/* the clock's pace, in fiftieths of the time as it passes: 60 at 60 pictures a second in a game
-   that has no more than 50 of its own, else 50 */
-int      host_clock_pace(void);
 
 /* ---- for the host ---- */
 
@@ -60,10 +51,8 @@ void     host_clock_open(void);
    called before the program's first part (it outlives the parts only then). */
 void     host_clock_fixed(uint64_t step_us, uint32_t seed);
 int      host_clock_is_fixed(void);
-void     host_clock_let_go(void);    /* the program's end: the computer's clock again, at its own pace */
+void     host_clock_let_go(void);    /* the program's end: the computer's clock again */
 void     host_clock_shown(void);     /* a picture was shown: the host's present says so */
-/* the time as it is heard, in microseconds, on the fixed clock: what the clock went on by, without its pace */
-uint64_t host_clock_heard(void);
 /* the fixed clock on by this much: a host that counts a picture's time itself (host/libretro) */
 void     host_clock_on(uint64_t us);
 /* the fixed clock back where it began: a host whose process outlives a game begins each game at

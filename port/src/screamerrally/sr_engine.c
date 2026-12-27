@@ -151,8 +151,7 @@ const os_engine sr_engine = {
     &sr_content,
     start, frame, sound,
     save_size, save, load,
-    stop,
-    1                                       /* (its race is drawn between two of its frames: sr_race.c) */
+    stop
 };
 
 int sr_part(int argc, char **argv)

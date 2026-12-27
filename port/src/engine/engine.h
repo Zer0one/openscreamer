@@ -123,11 +123,6 @@ typedef struct os_engine {
     /* Everything let go, wherever the game stands: its sound, its pictures on a graphics card,
        its memory.  After it `game` is gone, and a start may follow. */
     void (*stop)(os_instance *game);
-
-    /* 1: the game has its own way with more than fifty pictures a second -- the port
-       draws between two of its steps, in all three (common/between.h, s2_race.c): at Frame Rate
-       60 the game is given the time as it passes (host/clock.h). */
-    int past_fifty;
 } os_engine;
 
 #endif

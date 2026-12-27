@@ -174,8 +174,7 @@ const os_engine s1_engine = {
     &s1_content,
     start, frame, sound,
     save_size, save, load,
-    stop,
-    1                                       /* (its race is drawn between two of its steps: s1_race.c) */
+    stop
 };
 
 /* the menu's part from one picture to the next: the menu, then the loading picture */

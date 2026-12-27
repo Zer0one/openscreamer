@@ -820,17 +820,15 @@ the option the build is the program's, unchanged.
   lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
   back to its beginning when a game is loaded.
   **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. At 60 all three games have the steps
-  they have at 50 and are drawn between the last two of them: the engines say `past_fifty` (`engine/engine.h`), a call
-  moves the clock by a sixtieth of a second and has 735 frames of sound, the clock's pace with a window stays the
-  time's, and `host_show` holds the window to sixty. Screamer 2's race has 17.7 frames a second at every rate and always
+  they have at 50 and are drawn between the last two of them: a call moves the
+  clock by a sixtieth of a second and has 735 frames of sound, and `host_show` holds a window to sixty. Screamer 2's race has 17.7 frames a second at every rate and always
   was drawn between two (`s2_race.c`). Screamer (50 steps a second) and Screamer Rally (a frame each two ticks of
   0.01 s) do it in one place, `common/between.h`: before a step the moving objects are noted as they stand, with the
   camera, and a picture puts them on the way and back again, so that the race never reads a place in between. Rally's
   cameras had where they stood before in their own record and are drawn by that. Nothing is drawn on the way
   across a change of camera, a car put back, a race begun again, or a puff of smoke in an old one's place. What is noted
-  is in a game's state, whose version it raised to 7: run-ahead and rewind give the same pictures. (Until
-  27 December 2026 the 60 of Screamer was the steps of 50 run 1.2 times faster, and Rally's one frame each tick; that clock,
-  `host_clock_pace`, is there while the new 60 is on trial, and no game asks for it.) At 30 a call moves the clock by a thirtieth of a
+  is in a game's state, whose version it raised to 7: run-ahead and rewind give the same pictures. (The
+  first 60, before 27 December 2026, was another: Screamer's and Screamer 2's steps of 50 run 1.2 times faster, Rally's one frame each tick.) At 30 a call moves the clock by a thirtieth of a
   second and has 1,470 frames. A replay of Rally runs the steps it was
   recorded with, against the time that passes. The length of a call that is no whole number of
   microseconds follows from the clock itself (`picture_us`), so a state says all. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a

@@ -159,8 +159,7 @@ const os_engine s2_engine = {
     &s2_content,
     start, frame, sound,
     save_size, save, load,
-    stop,
-    1                                       /* (its race is drawn between two of its frames, 17.7 a second at every rate: s2_race.c) */
+    stop
 };
 
 /* the step of the game's own menu (engine/flow.h; s2_sim.c) */
