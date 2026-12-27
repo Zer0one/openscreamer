@@ -82,6 +82,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   - The name's letters no longer run ahead with a key held on displays above 200 Hz.
   - The menu's effects are at their full loudness whatever the FX volume is. ENTER on the name, the
     track and the car makes no sound; the pages make theirs as they come.
+  - The cameras of the intro and of the replay stand at the place the original chooses, and the intro's
+    flights take its time.
   - Kept as it is, on purpose: Esc leaves a championship's result and its table, where the original
     waits for ENTER.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start

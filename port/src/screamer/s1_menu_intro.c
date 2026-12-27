@@ -124,12 +124,12 @@ void s1_intro_step(float dt)
 static int s1_intro_post(const s1_opponent *o, float *dist)
 {
     int at = -1;
-    float best = 1e30f;
+    float best = 1e30f, whole = 1e30f;
     for (int i = 0; i < g_in.cam[0].n; i++) {
         const int32_t *n = g_in.cam[0].node[i];
-        float dx = (float)n[1] - o->x, dy = (float)n[2] - o->y, dz = (float)n[3] - o->z;
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        if (d > 0.0f && d < best) { best = d; at = i; }
+        float dx = (float)n[1] - o->x, dy = (float)n[2] - o->y;
+        float d = sqrtf(dx * dx + dy * dy);                  /* 0x1a97a: on the plane, kept whole */
+        if (d > 0.0f && d < whole) { best = d; whole = truncf(d); at = i; }
     }
     if (dist) *dist = best;
     return at;
@@ -162,7 +162,7 @@ static struct intro_cam {
     float  dx, dy, dz, dyaw, dpitch, droll;      /* what is left of a flight */
 } g_ic[S1_OPP_MAX];
 
-static void s1_intro_cam_place(struct intro_cam *ic, const s1_opponent *o, int post, float d, int zoom)
+static void s1_intro_cam_place(struct intro_cam *ic, const s1_opponent *o, int post, int zoom)
 {
     const int32_t *n = g_in.cam[0].node[post];
     float x = (float)n[1], y = (float)n[2], z = (float)n[3];
@@ -170,7 +170,7 @@ static void s1_intro_cam_place(struct intro_cam *ic, const s1_opponent *o, int p
     ic->at.yaw = atan2f(dy, dx);
     ic->at.pitch = atan2f(dz, sqrtf(dx * dx + dy * dy));
     ic->at.roll = 0.0f;
-    float move = d - 1500.0f;
+    const float d = sqrtf(dx * dx + dy * dy + dz * dz), move = d - 1500.0f;
     if (zoom && move > 0.0f) { x += dx / d * move; y += dy / d * move; z += dz / d * move; }
     ic->at.x = x; ic->at.y = y; ic->at.z = z;
 }
@@ -189,22 +189,22 @@ static void s1_intro_cam_car(int k)
     if (zoom != ic->zoom && !ic->first) {
         /* close-in has changed at the same post: from where the camera is
            with the old setting, fly to where the new one puts it */
-        s1_intro_cam_place(ic, o, post, d, ic->zoom);
+        s1_intro_cam_place(ic, o, post, ic->zoom);
         camera from = ic->at;
-        s1_intro_cam_place(ic, o, post, d, zoom);
+        s1_intro_cam_place(ic, o, post, zoom);
         ic->dx = from.x - ic->at.x; ic->dy = from.y - ic->at.y; ic->dz = from.z - ic->at.z;
         ic->dyaw = wrap_pi(from.yaw - ic->at.yaw);
         ic->dpitch = wrap_pi(from.pitch - ic->at.pitch);
         ic->droll = 0.0f;
         ic->fly = 1;
     } else
-        s1_intro_cam_place(ic, o, post, d, zoom);
+        s1_intro_cam_place(ic, o, post, zoom);
     ic->zoom = zoom;
     ic->prev = d;
     if (ic->first) ic->fly = 0;                           /* a new post: a cut */
     if (ic->fly) {                                        /* 0x19ef0 */
         float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19), lim = S1_DRIVE_DT * 200.0f;
-        ic->dx *= kp; ic->dy *= kp; ic->dz *= kp;
+        ic->dx = truncf(ic->dx * kp); ic->dy = truncf(ic->dy * kp); ic->dz = truncf(ic->dz * kp);      /* (whole numbers, 0x19fd1) */
         ic->dyaw *= ka; ic->dpitch *= ka;
         if (cosf(ic->dyaw) > 0.99995f && cosf(ic->dpitch) > 0.99995f &&
             fabsf(ic->dx) < lim && fabsf(ic->dy) < lim && fabsf(ic->dz) < lim) ic->fly = 0;

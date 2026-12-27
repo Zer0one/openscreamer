@@ -234,14 +234,15 @@ int s1_trackside_camera(camera *cam, int *post)
     const int32_t *at = NULL;
     for (int i = 0; i < g_rpl_spl[0].n; i++) {
         const int32_t *n = g_rpl_spl[0].node[i];
-        float dx = (float)n[1] - c->x, dy = (float)n[2] - c->y, dz = (float)n[3] - c->z;
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        if (d > 0.0f && d < best) { best = d; at = n; *post = i; }
+        float dx = (float)n[1] - c->x, dy = (float)n[2] - c->y;
+        float d = sqrtf(dx * dx + dy * dy);                  /* 0x1a681: on the plane, kept whole */
+        if (d > 0.0f && d < best) { best = truncf(d); at = n; *post = i; }
     }
     if (!at) return 0;
     float x = (float)at[1], y = (float)at[2], z = (float)at[3];
     float dx = c->x - x, dy = c->y - y, dz = c->z - z;
     float flat = sqrtf(dx * dx + dy * dy);
+    best = sqrtf(flat * flat + dz * dz);
     cam->yaw = atan2f(dy, dx);
     cam->pitch = atan2f(dz, flat);
     cam->roll = 0.0f;

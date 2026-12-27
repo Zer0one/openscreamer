@@ -1320,7 +1320,8 @@ ENTER instead of leaving after 5 s; no voices.
 **The trackside camera (view-table row 3, `0x1a620`; `trackside_camera()`).** Its
 positions are the nodes of **`MAPnRPL.SPL`** (the loader `0x14fb4` puts `CAM` at
 `0xf908` and `RPL` at `0xf90c`, and this routine reads `0xf90c`). It takes the node
-nearest the car, looks from there straight at the car, and if the car is more than 1500
+nearest the car on the plane, the height left out, the distance kept as a whole number
+(`0x1a681`..`0x1a6fd`; the port counted the height until 27 December 2026), looks from there straight at the car, and if the car is more than 1500
 units away moves along its line of sight until it is 1500 from it; no lean; the car and
 its shadow are put back on the draw list. Used at the end of the race here; the game
 also has it in the view table for replays.
@@ -2853,6 +2854,10 @@ its memory read some sixteen times a second; the rest is read in the program.
 - *The CD player* reads the keyboard as DOS gives it: its keys go on by the keyboard's repeat, which the
   game does not set.  The port has what a PC's keyboard starts with, half a second and 10.9 a second
   (DOSBox's own is about 30 a second), and each act of - and + is 48000 a second of the picture's time.
+- *The intro's cameras* (`0x1a97a`): the post nearest on the plane, as in the replay.  Of 6264 places of the
+  nine cars read from the running original 6260 have the post this rule gives (6245 with the height; of the
+  15 where the two rules differ all 15 are the plane's).  What is left of a flight is cut to whole units
+  at every step (`0x19fd1`), so a short one ends after 0.80 s (read 0.77) and not 1.24.
 - **Not as the original, wanted** (the maintainer, 27 December 2026): ESC leaves a championship's result
   and its table for the menu.  The original takes no ESC there, only ENTER.
 
