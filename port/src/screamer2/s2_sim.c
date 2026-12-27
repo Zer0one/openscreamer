@@ -1650,6 +1650,12 @@ void s2_sound_pause(float dt, int on)
     if (!on) { s2_master_set(I32(0x130d58)); return; }
     s2_master_set(s2_master - (int)(dt * 32767.0f) < 0 ? 0 : s2_master - (int)(dt * 32767.0f));
 }
+/* ... and once the race's end shows its choices: 16383 a second of the race's step (0x474ef; the championship's,
+   time attack's and two players' the same) */
+void s2_sound_end(float step)
+{
+    s2_master_set(s2_master - (int)(step * 16383.0f) < 0 ? 0 : s2_master - (int)(step * 16383.0f));
+}
 
 /* the race record's two volumes, which the race's CD player sets: 0 the CD's (0x130d5c), 1 the
    effects' (0x130d58); 0..0x7fff */

@@ -3154,5 +3154,9 @@ of the record back for RESTART and RACE AGAIN, so the volumes and the view are w
 the texts written for 4 stay 3.6 s. `S2_STEP_RATE` is that 1.1; the attract race's texts go by it too.
 A choice's blink begins anew, lit, with LEFT or RIGHT.
 
+**The effects under the end's choices.** From 4 of the end's clock on the effects' master volume falls by
+16383 x the step a frame (`0x474ef`; `0x471b2` two players, `0x47efa`, `0x48a00`). Read from the running
+program's memory (M): 24575 until 3.85, 455 at 5.39, then nought. `s2_sound_end`.
+
 **Rally.** A page takes no key that was down as it came. After the finish ESC does nothing (M); in a
 replay begun from the results SPACE does nothing and ESC goes back to them at once (M).

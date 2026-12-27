@@ -97,6 +97,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
     M does nothing in a replay.
   - The texts at the end of a race, the list of times and the texts of the attract race go a tenth
     faster, at the original's pace, and a choice there is lit at once as it is moved to.
+  - The effects die away as the choices at the end of a race come up; the engine went on under them.
 - Screamer Rally beside its original, in the same way:
   - The disc's music is twice as loud as it was.
   - A key held as a page gives way to the next counts on the page it was pressed on only.

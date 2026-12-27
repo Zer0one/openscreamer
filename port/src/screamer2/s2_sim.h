@@ -138,6 +138,7 @@ void s2_view_keep(void);              /* a race is left: its view is the next on
 void s2_race_again_mark(void);         /* RACE AGAIN or a replay was taken: the next race made ready is this one again */
 void s2_attract_step(void);            /* a frame of the attract race (mode 0x80) */
 int  s2_player_done(void);             /* the player's car has done its laps */
+void s2_sound_end(float step);         /* the effects under the choices of a race's end */
 void s2_sound_pause(float dt, int on); /* the effects under the race's pause screen */
 int  s2_volume(int which);             /* the race record's CD (0) / effects (1) volume, 0..0x7fff */
 void s2_volume_set(int which, int v);

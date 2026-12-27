@@ -250,6 +250,7 @@ static void s2_hud_two_draw(float dt)
             s2_text(k * 0xa0 + ((0xa0 - s2_text_wide(t, lit ? 8 : 7, 2)) >> 1), 0xb8, t, lit ? 8 : 7, lit ? 3 : 1, 2);
         }
         if (g_s2_end_t <= 0.0f) g_s2_end_sel = 0;
+        s2_sound_end(dt * S2_STEP_RATE);
         g_s2_end_t += dt > 0.0f ? dt * S2_STEP_RATE : 0.0001f;
         g_s2_end_blink += dt * 100.0f;
     }
@@ -396,6 +397,7 @@ void s2_hud_draw(float dt)
      */
     if (h.finished) {
         LAY_MID();                                       /* (a taller picture: the end's screen in the middle) */
+        if (g_s2_end_t >= 4.0f) s2_sound_end(dt * S2_STEP_RATE);
         if (g_s2_end_t < 4.0f && (h.mode & 4)) {
             /* time attack's (0x48980): the total and the best lap */
             s2_text_centred(0x3c, g_s2_text[1], 0, 1, 2);
