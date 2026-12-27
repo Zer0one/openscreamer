@@ -117,6 +117,7 @@ def play(case, binary, lib, data, folder, fixtures, pick=None):
     end = case.get('end') or length / 1000 + 1
     media = data / {1: 'screamer', 2: 'screamer2', 3: 'screamerrally'}[case['game']] if case['game'] else None
     env = {k: v for k, v in os.environ.items() if not k.startswith(('OS_', 'IDENT_', 'SDL_', 'OPENSCREAMER'))}
+    env['OS_NOPADS'] = '0'      # (the pads are the recorder's own: it stands in for SDL's)
     env.update(IDENT_OUT=str(out), IDENT_SCRIPT=str(folder / 'script.txt'), IDENT_END=str(round(end * 1000)),
                IDENT_STEP=str(case.get('step', 33333)), IDENT_EVERY=str(case.get('every', 90)),
                DYLD_INSERT_LIBRARIES=str(lib), OS_ONETHREAD='1',

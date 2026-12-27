@@ -24,7 +24,7 @@ def run(home,keys,log):
              OS_NOINTRO='1',OS_MENU_KEYS='E',OS_RALLY_MENU_SCRIPT=keys,
              OS_RALLY_ATTRACT_TRACE='1',OS_RALLY_NAME_TRACE='1')
     if args.window:
-        env['SDL_VIDEODRIVER']='cocoa'
+        env['SDL_VIDEODRIVER']='cocoa'; env['OS_NOPADS']='1'
     with log.open('w') as stream:
         subprocess.run([str(args.binary.resolve()),'-home',str(home)],env=env,stdout=stream,
                        stderr=subprocess.STDOUT,check=True,timeout=120)

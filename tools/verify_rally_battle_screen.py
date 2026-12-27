@@ -16,7 +16,7 @@ def run(binary, output, game, resolution, backend):
         (profile/'launcher.cfg').write_text(
             f'resolution={resolution}\ncolors={int(game != 5)}\n'
             f'renderer={int(game == 7)}\nbackend={backend}\n')
-        env = dict(os.environ, SDL_VIDEODRIVER='cocoa', SDL_AUDIODRIVER='dummy',
+        env = dict(os.environ, SDL_VIDEODRIVER='cocoa',OS_NOPADS='1', SDL_AUDIODRIVER='dummy',
                    OS_MENU_KEYS='E', OS_NOINTRO='1', OS_ONETHREAD='1',
                    OS_RALLY_MENU_SCRIPT='XERRREEEEEEEEE', OS_RALLY_ATTRACT_TRACE='1',
                    OS_RALLY_BATTLE_CAPTURE=str(output/f'{name}.ppm'), OS_RALLY_FRAMES='12')

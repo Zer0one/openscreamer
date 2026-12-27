@@ -23,9 +23,21 @@ static int index_of(int pad)
     return -1;
 }
 
+/* A run nobody plays -- SDL's dummy video driver -- has no controllers: the player's own is neither
+   opened nor made to rumble by it.  OS_NOPADS says it otherwise: 1 for a check that needs a window,
+   0 for one that brings controllers of its own. */
+static int nobody_plays(void)
+{
+    const char *said = SDL_getenv("OS_NOPADS"), *video = SDL_GetCurrentVideoDriver();
+    if (said) return *said != '0';
+    if (!video) video = SDL_getenv("SDL_VIDEODRIVER");
+    return video && !strcmp(video, "dummy");
+}
+
 int host_pads(int pad[CHOICE_DEVICES])
 {
     int n = 0;
+    if (nobody_plays()) return 0;
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) return 0;
     for (int i = 0; i < SDL_NumJoysticks() && n < CHOICE_DEVICES; i++)
         if (SDL_IsGameController(i)) pad[n++] = (int)SDL_JoystickGetDeviceInstanceID(i) + 1;

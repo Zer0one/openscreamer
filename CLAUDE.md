@@ -216,7 +216,7 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 **Test switches** (environment; more in NOTES by section): `OS_DRIVE_DEMO=n` robot,
 `OS_CAR`, `OS_VIEW`, `OS_LAPS`, `OS_TIMER`, `OS_DIFF=0..4`, `OS_MODE=cones|slalom|attack`,
 `OS_GHOST`, `OS_CHEAT=<bits>`, `OS_MIRROR=1`, `OS_UPDOWN=1` (the launcher's two turned pictures), `OS_UNLOCK=1`, `OS_RES=low|high`, `OS_DETAIL=0..3`,
-`OS_INTRO=1`, `OS_NOINTRO`, `OS_MENU_SHOT=screen,pick,file`, `OS_MENU_PAGE`,
+`OS_INTRO=1`, `OS_NOINTRO`, `OS_NOPADS=1` (no controllers: always set it for an automatic run with a window; the dummy video driver implies it), `OS_MENU_SHOT=screen,pick,file`, `OS_MENU_PAGE`,
 `OS_MENU_KEYS="UDLREXS"`, `OS_MENU_STEPS`, `OS_POS=x,y,z` + `OS_HEADING`, `OS_YAW`,
 `OS_PITCH`, `OS_OVERHEAD`, `OS_INSPECT`, `OS_ANIMCLOCK`, `OS_SNDWAV=<file>`, `OS_SNDLOG`,
 `OS_MUSIC=n`, `OS_MUSICVOL`, `OS_SFXVOL`, `OS_SFXLP`, `OS_MUSICLOG`, `OS_PADTEST`,

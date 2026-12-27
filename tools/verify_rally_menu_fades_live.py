@@ -74,7 +74,7 @@ def main():
             home=root/tag
             home.mkdir()
             env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(lib),OS_ONETHREAD='1',OS_NOINTRO='1',
-                     SDL_VIDEODRIVER='cocoa',SDL_AUDIODRIVER='dummy',OS_RALLY_NAME_TRACE='1',
+                     SDL_VIDEODRIVER='cocoa',OS_NOPADS='1',SDL_AUDIODRIVER='dummy',OS_RALLY_NAME_TRACE='1',
                      OS_RALLY_MENU_SCRIPT='abcE.XXLE')
             log=args.output.parent/(tag+'.log')
             if not (args.reuse_logs and log.exists() and log.stat().st_mtime>args.binary.stat().st_mtime):

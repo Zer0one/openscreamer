@@ -27,7 +27,7 @@ for game, high, backend in profiles:
         (home/'launcher.cfg').write_text(
             f'resolution={high}\ncolors={int(game != 5)}\nrenderer={int(game == 7)}\nbackend={backend}\n')
         # Confirm a name, reopen from the main menu, try No, then confirm Yes.
-        env = dict(os.environ, SDL_VIDEODRIVER='cocoa', SDL_AUDIODRIVER='dummy',
+        env = dict(os.environ, SDL_VIDEODRIVER='cocoa',OS_NOPADS='1', SDL_AUDIODRIVER='dummy',
                    OS_ONETHREAD='1', OS_NOINTRO='1', OS_MENU_KEYS='EX',
                    OS_RALLY_MENU_SCRIPT='XabcEXXREXLE', OS_RALLY_ATTRACT_TRACE='1',
                    OS_MENU_TRACE='1', OS_RALLY_NAME_TRACE='1', NSUnbufferedIO='YES')

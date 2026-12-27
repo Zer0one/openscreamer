@@ -75,7 +75,7 @@ def run(binary,data,destination):
             bits.write_bytes(bytes(1))
             log=destination/(tag+'.log')
             env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(lib),RALLY_BUTTON_STATE=str(bits),
-                     SDL_VIDEODRIVER='cocoa',SDL_AUDIODRIVER='dummy',OS_NOINTRO='1',OS_ONETHREAD='1',
+                     SDL_VIDEODRIVER='cocoa',OS_NOPADS='1',SDL_AUDIODRIVER='dummy',OS_NOINTRO='1',OS_ONETHREAD='1',
                      SDL_JOYSTICK_HIDAPI='0',SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS='1',
                      OS_RALLY_NAME_TRACE='1',OS_RALLY_ATTRACT_TRACE='1')
             def wait_for(text,count=1):
