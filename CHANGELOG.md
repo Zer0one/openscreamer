@@ -93,6 +93,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   - M, C and Esc held act once in the program, where the keyboard's repeat had them act again and again.
 - Screamer Rally beside its original, in the same way:
   - The disc's music is twice as loud as it was.
+  - A key held as a page gives way to the next counts on the page it was pressed on only.
+  - After the finish Esc, Space and Start (Select on a RetroPad) do nothing until the results are there.
+    In a replay Esc and Select go back to the results it was begun from; Space and Start do nothing,
+    where they stopped it under a PAUSED.
 - In the CD player of Screamer 2 and Screamer Rally a held key goes on as in Screamer's, after half a
   second and about eleven times a second, on the keyboard and on a controller.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start

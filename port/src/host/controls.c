@@ -465,11 +465,14 @@ static void rally_custom_input(int player, player_input *me, controls_state *out
     player_gears(me, rally_pedal(words[4], bank[4].polarity) != 0, rally_pedal(words[5], bank[5].polarity) != 0, out);
 }
 
+/* STARTL keeps the command held (0x134378) from page to page: a key still down when a page
+   comes counted on the page it was pressed on.  -1: what is held is seen at the first look.
+   2: a race's result page -- the race left the value at the ENTER that began it. */
 void controls_rally_menu_bindings(int on)
 {
     g_rally_menu_active = on;
     g_rally_menu_bindings = on && g_rally_custom[0];
-    g_rally_menu_held = 0;
+    g_rally_menu_held = on == 2 ? 16 : -1;
 }
 
 static const struct { unsigned mask; int key; } g_rally_commands[] = {
@@ -513,6 +516,8 @@ int controls_rally_menu_key(player_input *me, int event, int allow_accelerator)
     if (host_key_held(OS_KEY_KP_ENTER)) keys |= 16;
     keys = rally_live_keys(keys, &g_rally_consumed);
     if (rally_command(event) & g_rally_consumed) event = 0;
+    if (g_rally_menu_held < 0)
+        rally_navigation_mask(bank, me->words, keys & ~rally_command(event), allow_accelerator, &g_rally_menu_held);
     int mask = rally_navigation_mask(bank, me->words, keys,
                                      allow_accelerator, &g_rally_menu_held);
     for (unsigned i = 0; i < RALLY_COMMANDS; ++i)

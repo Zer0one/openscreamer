@@ -22,7 +22,7 @@ void controls_init(const char *const key[6]);
 /* player 0..OS_PLAYERS - 1: the keys and the game controller of that player.  What has to be kept
    from one reading to the next is in `me`, the program's */
 void controls_read(int player, player_input *me, controls_state *out);
-void controls_rally_menu_bindings(int on);
+void controls_rally_menu_bindings(int on);          /* 0 off, 1 a page, 2 a race's result page */
 int  controls_rally_menu_key(player_input *me, int event, int allow_accelerator);
 /* A result page has moved its choice with this arrow: the key, and the ones beside it that
    the original clears with it, are not seen again until their next make. */

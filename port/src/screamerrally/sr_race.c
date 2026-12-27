@@ -603,11 +603,19 @@ static float sr_race_way(const sr_race *r)
     return r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
 }
 
-/* a race from the menu that is being driven: ESC and Space open the original's pause (STARTL 0x25518) */
+/* a race from the menu, in STARTL's hands: ESC is 0x25621's and nothing else stops the picture */
+static int race_from_menu(const sr_race *r)
+{
+    return sr_session_on && sr_ui && sr_ui->order.from_menu && !r->physics_error;
+}
+
+/* ... that is being driven: ESC and Space open the original's pause (STARTL 0x25518).
+   In Battle until both players have finished (0x25698) */
 static int race_pauses(const sr_race *r)
 {
-    return sr_session_on && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay &&
-           !r->physics_error && !(sr_race_session.timing[0].flags&1);
+    unsigned finished=sr_race_session.timing[0].flags;
+    if(r->battle)finished&=sr_race_session.timing[1].flags;
+    return race_from_menu(r) && !sr_ui->order.replay && !(finished&1);
 }
 
 /* A TURN, first piece: the clock, the keys, the race moved on by what the clock says, and the
@@ -664,7 +672,7 @@ static int sr_race_turn(sr_race *r)
     }
     if(!r->shot) {
         if(r->battle && !r->battle_result_input && (sr_race_session.timing[0].flags&sr_race_session.timing[1].flags&1)){
-            r->battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
+            r->battle_result_input=1;controls_rally_menu_bindings(2);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
             if(getenv("OS_RALLY_NAME_TRACE"))
                 printf("Rally Battle finish: entrants=%d places=%d,%d seconds=%.2f,%.2f frames=%u views=%d,%d targets=%d,%d\n",
                        sr_race_session.count,sr_race_session.place[0],sr_race_session.place[1],
@@ -679,7 +687,7 @@ static int sr_race_turn(sr_race *r)
                 printf("Rally result table: frame=%u mode=%d\n",sr_race_session.frames,sr_ui->order.choice.mode);
         }
         if(solo_result && !r->battle_result_input){
-            r->battle_result_input=1;controls_rally_menu_bindings(1);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
+            r->battle_result_input=1;controls_rally_menu_bindings(2);controls_menu_mode(1);controls_start_back(OS_KEY_RETURN,OS_KEY_ESCAPE);
         }
         const char *script=getenv("OS_RALLY_MENU_SCRIPT");
         int queued=script && script[sr_ui->script_at];
@@ -704,7 +712,7 @@ static int sr_race_turn(sr_race *r)
         int sample_navigation=(r->demo && !r->demo_script) || (r->battle_result_input && !queued);
         /* (START pauses a race and resumes it; BACK does nothing in one, as in Screamer 2) */
         if(!r->demo && !r->pause_screen.active && !r->battle_result_input)
-            controls_start_back(OS_KEY_SPACE,race_pauses(r)?0:OS_KEY_ESCAPE);
+            controls_start_back(OS_KEY_SPACE,race_pauses(r)?0:OS_KEY_ESCAPE);          /* (a replay's way out) */
         for(;;) {
             int key;
             if(host_poll_all(&ev)){
@@ -814,6 +822,15 @@ static int sr_race_turn(sr_race *r)
                 sr_pause_begin(&r->pause_screen,sr_ui->order.choice.mode==SR_CHAMPIONSHIP,(uint32_t)r->race_ticks);
                 controls_menu_mode(1);controls_start_back(OS_KEY_PAUSE,OS_KEY_ESCAPE);
                 r->paused=1;continue;
+            }
+            if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && race_from_menu(r)){
+                if(key==OS_KEY_SPACE || !sr_ui->order.replay)continue;      /* (the race over, or no key of a replay's) */
+                if(sr_ui->replay_from_score){                               /* 0x256e9: the player done, the board again */
+                    sr_race_session.timing[0].flags|=3;
+                    sr_ui->order.replay=0;sr_ui->replay_from_score=0;
+                    sr_solo_finish_time=4.f;
+                    continue;
+                }
             }
             if(key==OS_KEY_ESCAPE){r->running=0;if(sr_ui && sr_ui->order.from_menu){sr_ui->order.from_menu=0;sr_ui->order.replay=0;os_next(1,NULL,NULL);}}
             if(key==OS_KEY_SPACE){r->paused=!r->paused;if(sr_ui && sr_ui->order.from_menu)snd_cd_pause(r->paused);if(sr_session_on)sr_audio_pause(r->paused);}

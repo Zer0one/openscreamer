@@ -41,14 +41,14 @@ Software is 320x200 or 640x400. `-colors 65k` selects RGB565 software rendering;
 | A / Z or Alt / Ctrl | Gear up / down; automatic shifting is enabled |
 | F1 / F2 | In-car / attached camera, following the original Rally view order. |
 | F3 / F4 | Near / far chase camera. The standalone race starts in the far view. |
-| Space or controller Start | Open the race pause menu or resume. Controller Back does nothing in a race, as in Screamer 2; in the pause menu it resumes, in a replay it leaves. |
+| Space or controller Start | Open the race pause menu or resume. Nothing after the finish and in a replay. Controller Back does nothing in a race, as in Screamer 2; in the pause menu it resumes, in a replay it goes back to the results the replay was begun from. |
 | R | Restart race |
 | Page Up / Page Down | Previous / next circuit and restart |
 | C | Cycle F1–F4 views while driving; next car model in the content viewer |
 | N | Cycle day/night/fog and restart |
 | L | Cycle 1/3/5 laps and restart |
 | F11 / F12 | Fullscreen toggle / screenshot |
-| Escape | Open the pause menu during a frontend race. In Arcade, choose Exit to return to the current circuit in Circuit Selection. Escape in the pause menu resumes the race. |
+| Escape | Open the pause menu during a frontend race. In Arcade, choose Exit to return to the current circuit in Circuit Selection. Escape in the pause menu resumes the race. Nothing after the finish; in a replay it goes back to the results. |
 
 Existing content bindings are honored. The shared controller adapter accepts
 left stick/D-pad, triggers or A/B and shoulder shift buttons. In Battle the first

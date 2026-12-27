@@ -3145,3 +3145,6 @@ the drive.
 in Rally, twice the port's. `common/cdaudio.c` has the 2 for the three games. Screamer 2's effects: the
 port had 192 of 256 and a half of its own, 2.67 times too little; `s2_sound_gain` is 256 / 192. In a race
 the original's effects reach the limit of the 16 bits too (M).
+
+**Rally.** A page takes no key that was down as it came. After the finish ESC does nothing (M); in a
+replay begun from the results SPACE does nothing and ESC goes back to them at once (M).
