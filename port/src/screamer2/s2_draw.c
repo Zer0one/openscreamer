@@ -340,7 +340,6 @@ static void s2_race_show_cars(float t)
    2 and 6) the car is not drawn, as in the game (0x2b6b4 takes it off the list for the
    picture). */
 const int g_s2_views[5] = { 2, 6, 4, 3, 1 };          /* F1..F4, the game's order (0x132b4) */
-int g_s2_view = 0;                                    /* (a race starts in view 2: s2_race_start) */
 static void s2_camera_place(camera *cam, const s2_camera_state *a, const s2_camera_state *b, float t)
 {
     float angle[3];
@@ -592,7 +591,7 @@ void s2_draw_state_list(os_state *io)
     os_state_var(io, g_s2_slide); os_state_var(io, g_s2_reflection);
     os_state_var(io, g_s2_mirror_on);
     os_state_var(io, g_s2_mir_was); os_state_var(io, g_s2_mir_is); os_state_var(io, g_s2_mir_was_ok); os_state_var(io, g_s2_mir_is_ok);
-    os_state_var(io, g_s2_show_t); os_state_var(io, g_s2_view);
+    os_state_var(io, g_s2_show_t);
     os_state_var(io, g_s2_spark_was); os_state_var(io, g_s2_spark_is);
     /* the obstacles' models are read when the game first names one (s2_obst_mesh): which they
        are, in the order they came -- reading makes that list again, keeping what is the same */

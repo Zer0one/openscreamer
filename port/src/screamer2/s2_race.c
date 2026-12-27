@@ -458,10 +458,10 @@ static int s2_race_key(viewer *v, int k)
         if (g_s2_on) { if (!(s2_mode & 0x80) && !s2_replaying() && !s2_player_done() && !g_s2_end_t) s2_pause_open(); }
         break;
     case OS_KEY_VIEW_1:
-    case 'c':   if (g_s2_on) s2_view(g_s2_views[g_s2_view = (g_s2_view + 1) & 3]); break;
+    case 'c':   if (g_s2_on) s2_view_next(); break;
     case OS_KEY_F5:  fps_toggle(); break;
     case OS_KEY_F1: case OS_KEY_F2: case OS_KEY_F3: case OS_KEY_F4:
-        if (g_s2_on) s2_view(g_s2_views[g_s2_view = (int)(k - OS_KEY_F1)]);
+        if (g_s2_on) s2_view(g_s2_views[k - OS_KEY_F1]);
         break;
     case OS_KEY_F11:
         if (g_s2_on && s2_replaying()) { s2_replay_next_car(); break; }     /* (in a replay the game's: the next car, 0x2d7c0) */
@@ -590,7 +590,7 @@ static int s2_race_turn(void)
 static void s2_race_close(void)
 {
     host_f5_game(0);
-    if (g_s2_on) s2_race_leave();                /* (0x2b2a8: time attack's ghost) */
+    if (g_s2_on) { s2_race_leave(); s2_view_keep(); }       /* (0x2b2a8: time attack's ghost; 0x2b64e: the view) */
     if (g_s2_on && s2_race_order_now()->own_menu && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
     if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */
         s2_champ_t *c = s2_champ();

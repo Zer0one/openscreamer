@@ -758,6 +758,14 @@ static void s2_menu_race_record(void)
     s2_master_set(I32(0x130d58));                        /* (the effects' volume, as the race's load sets it: 0x2e1f3) */
 }
 
+/* ... and a race begun again goes on with the volumes and the view of the one it follows: in the game
+   the record is one block, not made anew */
+static void s2_menu_race_volumes(void)
+{
+    s2_menu_kept_t *k = os_slot(9);
+    if (k && s2_race_order_now()->from_menu) memcpy(k->mem - S2_BASE + 0x130d58, MP(0x130d58), 0x130d6c - 0x130d58);
+}
+
 /* the detail of a race from the game's menu (0x130c54: 0 low, 1 medium, 2 high), before the race
    part has a record of its own; -1: not from the menu */
 int s2_menu_detail(void)
@@ -874,6 +882,7 @@ int s2_menu_run(void)
 int s2_menu_run(void) { fprintf(stderr, "screamer 2: the game's own menu needs the converted build\n"); return 0; }
 os_step_next s2_menu_own_step(void) { return OS_STEP_OVER; }
 static void s2_menu_race_record(void) {}
+static void s2_menu_race_volumes(void) {}
 void s2_race_results_keep(void) {}
 static void s2_menu_race_records(uint8_t *r, uint32_t at, uint32_t size) { (void)r; (void)at; (void)size; }   /* (no routines in this build) */
 /* WITHOUT THE CONVERTED ROUTINES (src/screamer2/routines/s2_gen.inc is the developer's alone): the race part
@@ -1657,8 +1666,19 @@ void s2_race_music(void)
     if (s2_song > 0 && !(s2_program_first() && I32(0x128a44) != 0)) { if (snd_cd_track() != s2_song) snd_cd(s2_song, 1); }
     else snd_cd(0, 0);
 }
+/* the view a race is left in is the next one's (0x2b64e): not a replay's, nor the trackside cameras */
+void s2_view_keep(void)
+{
+    if (!(U32(0x130d10) & 0x100) && I32(CAMERA + 0xae4) != 1) I32(0x130d68) = I32(CAMERA + 0xae4);
+}
 /* RACE AGAIN or a replay was taken: the race that is made ready next is the game's load with 0 */
-void s2_race_again_mark(void) { s2_kept *k = s2_keep(); if (k) k->again = 1; }
+void s2_race_again_mark(void)
+{
+    s2_kept *k = s2_keep();
+    if (k) k->again = 1;
+    s2_view_keep();
+    s2_menu_race_volumes();
+}
 
 /* THE ATTRACT RACE's frame (mode 0x80, 0x3c9ac): every car the game's driver's (the player's car
    has no controls there); and every whole ten seconds of the race's clock the camera is told to
@@ -2002,6 +2022,14 @@ void s2_view(int view)
     if (I32(CAMERA + 0x2c) != -1 && ((U8(CAMERA + 0xae0) & 2) || (U32(0x11f0a8) & 0x10))) return;
     FUN_00012d31((int)CAMERA, view);
     I32(CAMERA + 0x24) = -1; I32(CAMERA + 0x44) = 0;
+}
+
+void s2_view_next(void)
+{
+    static const int order[4] = { 2, 6, 4, 3 };                    /* F1..F4 (0x132b4) */
+    int at = 3;
+    for (int i = 0; i < 4; i++) if (I32(CAMERA + 0xae4) == order[i]) at = i;
+    s2_view(order[(at + 1) & 3]);
 }
 
 /* TWO PLAYERS: a player's view key (0x132b4 -- the first player's F1, F3, F4 and the second's

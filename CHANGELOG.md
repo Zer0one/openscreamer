@@ -90,6 +90,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   - The disc's music is twice as loud as it was and the effects 2.67 times, as in the original. That is
     the 100% of *CD Volume* and *Effects Volume*. Full effects together reach the output's limit, as the
     original's do.
+  - The view chosen in a race is the one the next race starts in, after RESTART, RACE AGAIN and the menu
+    too, and so are the CD player's volumes after RESTART. The view key and button go on from the view
+    on the screen and leave none out.
   - M, C and Esc held act once in the program, where the keyboard's repeat had them act again and again.
 - Screamer Rally beside its original, in the same way:
   - The disc's music is twice as loud as it was.

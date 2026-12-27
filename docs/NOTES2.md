@@ -3146,5 +3146,9 @@ in Rally, twice the port's. `common/cdaudio.c` has the 2 for the three games. Sc
 port had 192 of 256 and a half of its own, 2.67 times too little; `s2_sound_gain` is 256 / 192. In a race
 the original's effects reach the limit of the 16 bits too (M).
 
+**The race's record** (`0x130d58` effects, `0x130d5c` CD, `0x130d68` the view) lasts from race to race.
+`0x2b64e` keeps the view as a race is left, but for a replay and view 1. The port's menu puts its own copy
+of the record back for RESTART and RACE AGAIN, so the volumes and the view are written into that copy.
+
 **Rally.** A page takes no key that was down as it came. After the finish ESC does nothing (M); in a
 replay begun from the results SPACE does nothing and ESC goes back to them at once (M).

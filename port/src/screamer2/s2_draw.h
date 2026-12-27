@@ -50,7 +50,6 @@ extern scene_object *g_s2_anim[S2_ANIMS];
 extern int g_s2_nanimobj;
 extern struct s2_anim_was { int on; s2_anim s; } g_s2_anim_was[40], g_s2_anim_is[40];
 extern const int g_s2_views[5];
-extern int g_s2_view;
 
 void s2_dark_make(void);
 const uint8_t *s2_seen_cells(const camera *cam);

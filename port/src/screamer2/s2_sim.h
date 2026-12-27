@@ -62,6 +62,7 @@ void s2_car(int i, s2_car_state *c);
 float s2_env_rate(void);
 void  s2_replay_from_file(void);   /* a test: the kept replay read back from its file */    /* how fast the reflections slide, texture steps a unit moved (0xb04a8) */
 /* the player's view: 2, 6 from the car; 4 close behind; 3 far behind (the one a race starts in) */
+void s2_view_next(void);                     /* the port's one key for the views: the one after that shown, in the keys' order */
 void s2_view(int view);                      /* (not taken once the game has locked the view: the race over) */
 typedef struct {
     int   x, height, y;                      /* the camera's place, camera +0x48 */
@@ -133,6 +134,7 @@ int  s2_world_nearest(int walls, int x, int y, float rec[7]);
 /* the kind of game (the mode word): 1 arcade, 2 championship, 4 time attack, 8 free run */
 extern int s2_mode, s2_ghost_on;
 void s2_race_music(void);              /* the attract race's CD song, as its first picture comes */
+void s2_view_keep(void);              /* a race is left: its view is the next one's */
 void s2_race_again_mark(void);         /* RACE AGAIN or a replay was taken: the next race made ready is this one again */
 void s2_attract_step(void);            /* a frame of the attract race (mode 0x80) */
 int  s2_player_done(void);             /* the player's car has done its laps */
