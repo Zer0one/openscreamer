@@ -9,7 +9,8 @@
 #include "engine/render_format.h"
 static CGLContextObj host;
 static void restored(void) { assert(CGLGetCurrentContext()==host); }
-static void overlapping_rally_writes(os_glide_gpu *g)
+/* `constant`: the colour is the state's, as the games' own overlays give it; else the corners' */
+static void overlapping_rally_writes(os_glide_gpu *g, int constant)
 {
     /* Two consecutive translucent race fragments at (621,292) in the
      * software Voodoo. (5,4) has the same phase in the 4x4 dither matrix. */
@@ -28,6 +29,11 @@ static void overlapping_rally_writes(os_glide_gpu *g)
             for (unsigned j=0; j<3; ++j) {
                 v[j].r=rgb[i]>>16; v[j].g=(rgb[i]>>8)&255;
                 v[j].b=rgb[i]&255; v[j].a=alpha[i];
+            }
+            if (constant) {
+                s.p[GS_COLOR_LOCAL]=1; s.p[GS_ALPHA_SOURCE]=0;
+                for (unsigned j=0; j<3; ++j) s.f[j]=(rgb[i]>>(16-8*j)&255)/255.f;
+                s.f[3]=alpha[i]/255.f;
             }
             assert(!os_glide_gpu_draw(g,&s,v,3,0));
         }
@@ -122,7 +128,7 @@ static void check(int backend) {
     restored();
     owned_layers(g); restored();
     owned_rgb565_batch(g); restored();
-    overlapping_rally_writes(g); restored();
+    overlapping_rally_writes(g,0); overlapping_rally_writes(g,1); restored();
     perspective_filter_boundary(g); restored();
     uint32_t input[256],output[256];
     for(unsigned i=0;i<256;i++)input[i]=0xff000000|i*0x010101;
@@ -170,14 +176,29 @@ static void check(int backend) {
     assert(!os_glide_gpu_draw(g,&s,v,3,0));
     os_glide_gpu_close(g);restored();
 }
+/* The card on the CPU answers what the games ask of it (glide_soft.c): the same pixels where they do. */
+static void check_software(void) {
+    char error[512];
+    uint32_t input[256],output[256];
+    os_glide_gpu *g=os_glide_gpu_open_backend(OS_BACKEND_CPU,16,16,error,sizeof error);
+    assert(g);
+    overlapping_rally_writes(g,1);
+    perspective_filter_boundary(g);
+    for(unsigned i=0;i<256;i++)input[i]=0xff000000|i*0x010101;
+    assert(!os_glide_gpu_write_buffer(g,1,input,sizeof input));
+    assert(!os_glide_gpu_read(g,output,sizeof output));
+    for(unsigned i=0;i<256;i++)assert(os_pack565(output[i])==os_pack565(input[i]));
+    assert(os_glide_gpu_texture(g,128,1,1,1,input,4)==-1);
+    os_glide_gpu_close(g);restored();
+}
 int main(void) {
     CGLPixelFormatAttribute attrs[]={kCGLPFAOpenGLProfile,(CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,kCGLPFAAccelerated,(CGLPixelFormatAttribute)0};
     CGLPixelFormatObj pf=NULL;GLint np=0;
     assert(CGLChoosePixelFormat(attrs,&pf,&np)==kCGLNoError && pf);
     assert(CGLCreateContext(pf,NULL,&host)==kCGLNoError);CGLDestroyPixelFormat(pf);
     assert(CGLSetCurrentContext(host)==kCGLNoError);
-    for(int i=0;i<3;i++){check(OS_BACKEND_METAL);check(OS_BACKEND_OPENGL);}
+    for(int i=0;i<3;i++){check(OS_BACKEND_METAL);check(OS_BACKEND_OPENGL);check_software();}
     CGLSetCurrentContext(NULL);CGLDestroyContext(host);
-    puts("PASS Metal/OpenGL: orientation, front/back, retained textures, invalid inputs, capture/cancel/close, 6 context lifecycles and host context restoration");
+    puts("PASS Metal/OpenGL and the CPU card: orientation, front/back, retained textures, invalid inputs, capture/cancel/close, 6 context lifecycles and host context restoration");
     return 0;
 }

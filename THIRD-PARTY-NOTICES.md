@@ -24,7 +24,7 @@ package, beside `LICENSE`.
 | Zstandard (the decoder), by Meta Platforms | `.../libchdr/deps/zstd-1.5.7/` | BSD 3-Clause, below | yes | yes |
 | dr_flac, by David Reid | `.../libchdr/include/dr_libs/` | public domain, or MIT No Attribution | yes | yes |
 | `libretro.h`, by the RetroArch team | `port/src/host/libretro/` | MIT, below | yes | no |
-| Glide adaptation from POD, by sp00nz | `port/src/common/third_party/pod_glide/` | MIT, in its `LICENSE` | no | macOS only |
+| Glide adaptation from POD, by sp00nz | `port/src/common/third_party/pod_glide/` | MIT, in its `LICENSE` | macOS only | macOS only |
 | SDL2 | not in this source: the installed library | zlib | no | yes |
 
 ## Nuked OPL3

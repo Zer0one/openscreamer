@@ -32,3 +32,19 @@ int os_glide_gl_defer_begin(os_glide_gl *gpu);
 int os_glide_gl_defer_submit(os_glide_gl *gpu,const void *bgra,size_t bytes);
 int os_glide_gl_defer_cancel(os_glide_gl *gpu);
 void os_glide_gl_close(os_glide_gl *gpu);
+typedef struct os_glide_soft os_glide_soft;
+os_glide_soft *os_glide_soft_open(unsigned width,unsigned height,char *error,size_t capacity);
+int os_glide_soft_clear(os_glide_soft *card,uint32_t argb);
+int os_glide_soft_clear_depth(os_glide_soft *card,uint32_t argb,float depth);
+int os_glide_soft_read(os_glide_soft *card,void *bgra,size_t capacity);
+int os_glide_soft_read_buffer(os_glide_soft *card,unsigned buffer,void *bgra,size_t capacity);
+int os_glide_soft_write_buffer(os_glide_soft *card,unsigned buffer,const void *bgra,size_t capacity);
+int os_glide_soft_swap(os_glide_soft *card);
+int os_glide_soft_texture(os_glide_soft *card,unsigned slot,unsigned width,unsigned height,
+                         unsigned levels,const uint32_t *bgra,size_t bytes);
+int os_glide_soft_draw(os_glide_soft *card,const os_glide_state *state,
+                      const os_glide_vertex *vertices,unsigned count,int lines);
+int os_glide_soft_defer_begin(os_glide_soft *card);
+int os_glide_soft_defer_submit(os_glide_soft *card,const void *bgra,size_t bytes);
+int os_glide_soft_defer_cancel(os_glide_soft *card);
+void os_glide_soft_close(os_glide_soft *card);

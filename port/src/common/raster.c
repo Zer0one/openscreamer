@@ -21,6 +21,7 @@
 #include "common/materials.h"
 #include "common/picture.h"
 #include "common/raster.h"
+#include "engine/state.h"
 #include "common/view.h"
 #include "common/draw_column.h"
 #include "common/draw_indexed.h"
@@ -50,9 +51,11 @@ const uint8_t *g_rally_backdrop_pixels;
 int g_rally_backdrop_pending;
 os_3dfx_backdrop g_rally_backdrop_view;
 static unsigned g_glide_w, g_glide_h;
+static struct glide_next { unsigned w, h; os_3dfx_fog fog; } g_glide_next;  /* no card is open: what the next one of this size begins with; w 0: nothing */
 void glide_close(void)
 {
     os_3dfx_close(g_glide);g_glide=NULL;g_glide_w=g_glide_h=0;
+    g_glide_next=(struct glide_next){0};
     os_3dfx_close(g_rally_dial_gpu);g_rally_dial_gpu=NULL;
     memset(g_rally_dial_cached,0,sizeof g_rally_dial_cached);
 }
@@ -765,7 +768,41 @@ void glide_prepare_target(void)
         g_glide = os_3dfx_open_backend(os_backend(), (unsigned)FB_W, (unsigned)FB_H, err, sizeof err);
         if (!g_glide) glide_fail(err);
         g_glide_w = (unsigned)FB_W; g_glide_h = (unsigned)FB_H;
+        if (g_glide_next.w == g_glide_w && g_glide_next.h == g_glide_h) os_3dfx_fog_set(g_glide, &g_glide_next.fog);
+        g_glide_next = (struct glide_next){0};
     }
+}
+/* the card's context is gone, and all that is in it (a frontend's: host/libretro/gl.c): the next picture opens
+   another, which goes on from this one's fog */
+void glide_context_lost(void)
+{
+    if (g_glide) {
+        g_glide_next.w = g_glide_w; g_glide_next.h = g_glide_h;
+        os_3dfx_fog_get(g_glide, &g_glide_next.fog);
+    }
+    const struct glide_next next = g_glide_next;
+    glide_close();
+    g_glide_next = next;
+}
+/*
+ * THE CARD'S STATE (engine/state.h), in 3Dfx alone: its fog registers, which the next picture
+ * begins with (the ground under a backdrop is fogged as the picture before left them), and the
+ * size it was opened for -- a card of another size is opened anew, and has none.  Its textures
+ * are read again.  A card that is not open is opened by the next picture: a state may come before
+ * there is a context to open it in.
+ */
+void glide_state_list(os_state *io)
+{
+    if (!os_renderer()) return;
+    unsigned size[2] = { g_glide ? g_glide_w : g_glide_next.w, g_glide ? g_glide_h : g_glide_next.h };
+    os_3dfx_fog fog = g_glide_next.fog;
+    if (g_glide) os_3dfx_fog_get(g_glide, &fog);
+    os_state_var(io, size);
+    os_state_var(io, fog);
+    if (!os_state_reading(io)) return;
+    if (g_glide && g_glide_w == size[0] && g_glide_h == size[1]) { os_3dfx_fog_set(g_glide, &fog); return; }
+    glide_close();
+    g_glide_next.w = size[0]; g_glide_next.h = size[1]; g_glide_next.fog = fog;
 }
 static void glide_flush(void)
 {

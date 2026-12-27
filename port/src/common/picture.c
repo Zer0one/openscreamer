@@ -268,6 +268,7 @@ void write_ppm_of(const char *path, const os_pixel *pixels, int rows)
  */
 void picture_state_list(os_state *io)
 {
+    if (os_renderer()) { os_state_var(io, FB_H); os_state_var(io, g_oy); }     /* (400 rows, or the 480 of a 3Dfx page: Rally's menu goes from the ones to the others) */
     /* (the room of the largest picture always: a state's size is asked before the first part has
        chosen the picture's, and must not change after) */
     const size_t pixels = fb ? (size_t)(FB_W * FB_H) : 0, most = (size_t)FB_MAXW * FB_MAXH;

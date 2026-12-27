@@ -1,11 +1,8 @@
 /* Native offscreen OpenGL 4.1 adapter. GLSL implements the shared Glide state;
  * material decoding and scene sorting are the same as Metal's. No SDL/window
- * dependency: a private CGL context is acquired per call and the host context
- * is restored before returning (also on errors). */
-#define GL_SILENCE_DEPRECATION
-#include <OpenGL/OpenGL.h>
-#include <OpenGL/gl3.h>
-#include <OpenGL/gl3ext.h>
+ * dependency: the context and its functions are the host's (glide_gl_host.h), taken for every use and
+ * given back, at OpenGL's defaults, before returning (also on errors). */
+#include "common/glide/glide_gl_host.h"
 #include "common/maths.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -18,9 +15,10 @@ _Static_assert(sizeof(os_glide_state)==448,"Glide state ABI");
 _Static_assert(sizeof(os_glide_vertex)==48,"Glide vertex ABI");
 #define TEX_SLOTS 128
 #define BATCH_VERTICES 4096
+static const os_gl *gl;      /* the functions of the context in use, set as it is taken; NULL: it could not be */
 struct gl_texture { GLuint id; unsigned refs; };
 static void texture_release(struct gl_texture *t) {
-    if(t && !--t->refs){glDeleteTextures(1,&t->id);free(t);}
+    if(t && !--t->refs){if(gl)gl->DeleteTextures(1,&t->id);free(t);}
 }
 struct deferred_gl {
     struct deferred_gl *next;
@@ -35,7 +33,7 @@ struct os_glide_gl {
     GLuint snapshot;
     unsigned pending_count;
     struct footprint pending[MAX_PENDING];
-    CGLContextObj context;
+    void *context;
     unsigned width,height;
     GLuint fbo[2],color[2],depth,white;
     struct gl_texture *textures[TEX_SLOTS];
@@ -48,13 +46,36 @@ struct os_glide_gl {
     size_t deferred_bytes;
     struct deferred_gl *first,*last;
 };
-static int enter(os_glide_gl *g,CGLContextObj *old) {
-    if(!g)return -1;
-    *old=CGLGetCurrentContext();return CGLSetCurrentContext(g->context)==kCGLNoError?0:-1;
+/* The context's state as this file wants it, or OpenGL's defaults again: what a call sets by itself every
+ * time is not here. */
+static void ground(os_glide_gl *g,int ours) {
+    for(unsigned unit=2;unit-->0;){
+        gl->ActiveTexture(GL_TEXTURE0+unit);gl->BindSampler(unit,0);
+        gl->BindTexture(GL_TEXTURE_2D,ours&&unit?g->white:0);
+    }
+    gl->BindBuffer(GL_PIXEL_PACK_BUFFER,0);gl->BindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
+    static const GLenum rows[]={GL_PACK_ROW_LENGTH,GL_PACK_SKIP_ROWS,GL_PACK_SKIP_PIXELS,GL_UNPACK_ROW_LENGTH,GL_UNPACK_SKIP_ROWS,GL_UNPACK_SKIP_PIXELS};
+    for(unsigned i=0;i<sizeof rows/sizeof *rows;i++)gl->PixelStorei(rows[i],0);
+    gl->PixelStorei(GL_PACK_ALIGNMENT,ours?1:4);gl->PixelStorei(GL_UNPACK_ALIGNMENT,ours?1:4);
+    gl->ColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);gl->Disable(GL_CULL_FACE);gl->Disable(GL_FRAMEBUFFER_SRGB);
+    if(ours){gl->Disable(GL_DITHER);return;}
+    gl->Enable(GL_DITHER);gl->Disable(GL_SCISSOR_TEST);gl->Disable(GL_DEPTH_TEST);gl->Disable(GL_STENCIL_TEST);gl->Disable(GL_BLEND);
+    gl->DepthFunc(GL_LESS);gl->DepthMask(GL_TRUE);gl->ClearDepth(1);gl->ClearColor(0,0,0,0);
+    gl->StencilMask(~0u);gl->StencilFunc(GL_ALWAYS,0,~0u);gl->StencilOp(GL_KEEP,GL_KEEP,GL_KEEP);
+    gl->BlendFuncSeparate(GL_ONE,GL_ZERO,GL_ONE,GL_ZERO);
+    gl->UseProgram(0);gl->BindVertexArray(0);gl->BindBuffer(GL_ARRAY_BUFFER,0);
+    gl->BindRenderbuffer(GL_RENDERBUFFER,0);gl->BindFramebuffer(GL_FRAMEBUFFER,0);
 }
-static int leave(CGLContextObj old) {
-    GLenum err=glGetError();
-    int bad=CGLSetCurrentContext(old)!=kCGLNoError;
+static int enter(os_glide_gl *g,void **old) {
+    if(!g||!(gl=os_gl_take(g->context,old)))return -1;
+    for(int i=0;i<16&&gl->GetError();i++){}      /* (what others left there) */
+    ground(g,1);
+    return 0;
+}
+static int leave(os_glide_gl *g,void *old) {
+    GLenum err=gl->GetError();
+    ground(g,0);
+    int bad=os_gl_give(g->context,old)!=0;
     if(err)fprintf(stderr,"[glide-opengl] GL error 0x%x\n",err);
     return err||bad?-1:0;
 }
@@ -95,8 +116,8 @@ static void draw_with_destination(os_glide_gl *g)
 {
     GLenum kind = g->lines ? GL_LINES : GL_TRIANGLES;
     unsigned step = g->lines ? 2 : 3, first = 0;
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, g->texture_barrier ? g->color[1] : g->snapshot);
+    gl->ActiveTexture(GL_TEXTURE1);
+    gl->BindTexture(GL_TEXTURE_2D, g->texture_barrier ? g->color[1] : g->snapshot);
     for (unsigned i = 0; i < g->count; i += step) {
         struct footprint triangle;
         int sync = g->snapshot_dirty || g->lines || g->pending_count == MAX_PENDING;
@@ -110,71 +131,71 @@ static void draw_with_destination(os_glide_gl *g)
                        !separates_triangles(&g->pending[k], &triangle);
         }
         if (sync) {
-            if (i > first) glDrawArrays(kind, first, i-first);
-            if (g->texture_barrier) glTextureBarrierNV();
-            else glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, g->width, g->height);
+            if (i > first) gl->DrawArrays(kind, first, i-first);
+            if (g->texture_barrier) gl->TextureBarrierNV();
+            else gl->CopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, g->width, g->height);
             first = i;
             g->pending_count = 0;
             g->snapshot_dirty = g->lines;
         }
         if (!g->lines) g->pending[g->pending_count++] = triangle;
     }
-    glDrawArrays(kind, first, g->count-first);
-    glBindTexture(GL_TEXTURE_2D, g->white);
-    glActiveTexture(GL_TEXTURE0);
+    gl->DrawArrays(kind, first, g->count-first);
+    gl->BindTexture(GL_TEXTURE_2D, g->white);
+    gl->ActiveTexture(GL_TEXTURE0);
 }
 
 static int batch(os_glide_gl *g) {
     if(!g->count)return 0;
     const os_glide_state *s=&g->state;
     if(s->p[GS_RIGHT]<=s->p[GS_LEFT]||s->p[GS_BOTTOM]<=s->p[GS_TOP]){g->count=0;return 0;}
-    glBindFramebuffer(GL_FRAMEBUFFER,g->fbo[1]);
-    glViewport(0,0,g->width,g->height);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(s->p[GS_LEFT],s->p[GS_TOP],s->p[GS_RIGHT]-s->p[GS_LEFT],s->p[GS_BOTTOM]-s->p[GS_TOP]);
+    gl->BindFramebuffer(GL_FRAMEBUFFER,g->fbo[1]);
+    gl->Viewport(0,0,g->width,g->height);
+    gl->Enable(GL_SCISSOR_TEST);
+    gl->Scissor(s->p[GS_LEFT],s->p[GS_TOP],s->p[GS_RIGHT]-s->p[GS_LEFT],s->p[GS_BOTTOM]-s->p[GS_TOP]);
     static const GLenum cmps[]={GL_NEVER,GL_LESS,GL_EQUAL,GL_LEQUAL,GL_GREATER,GL_NOTEQUAL,GL_GEQUAL,GL_ALWAYS};
-    if(s->p[GS_DEPTH_MODE])glEnable(GL_DEPTH_TEST);else glDisable(GL_DEPTH_TEST);
-    glDepthFunc(cmps[s->p[GS_DEPTH_CMP]]);glDepthMask(s->p[GS_DEPTH_MODE]&&s->p[GS_DEPTH_WRITE]?GL_TRUE:GL_FALSE);
+    if(s->p[GS_DEPTH_MODE])gl->Enable(GL_DEPTH_TEST);else gl->Disable(GL_DEPTH_TEST);
+    gl->DepthFunc(cmps[s->p[GS_DEPTH_CMP]]);gl->DepthMask(s->p[GS_DEPTH_MODE]&&s->p[GS_DEPTH_WRITE]?GL_TRUE:GL_FALSE);
     unsigned owner=s->p[GS_DEPTH_MODE]?(unsigned)s->f[GS_SURFACE_OWNER]:0;
-    glEnable(GL_STENCIL_TEST);glStencilMask(255);
-    glStencilFunc(GL_ALWAYS,(GLint)owner,255);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
-    if (s->f[GS_SST1_WRITE]) glDisable(GL_BLEND); else glEnable(GL_BLEND);
-    glBlendEquation(GL_FUNC_ADD);
-    glBlendFuncSeparate(blend(s->p[GS_SRC_RGB],1),blend(s->p[GS_DST_RGB],0),blend(s->p[GS_SRC_ALPHA],1),blend(s->p[GS_DST_ALPHA],0));
-    glUseProgram(g->program);
-    glUniform1uiv(g->state_p,GS_PARAMETER_COUNT,s->p);glUniform1fv(g->state_f,GS_FLOAT_COUNT,s->f);
+    gl->Enable(GL_STENCIL_TEST);gl->StencilMask(255);
+    gl->StencilFunc(GL_ALWAYS,(GLint)owner,255);gl->StencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
+    if (s->f[GS_SST1_WRITE]) gl->Disable(GL_BLEND); else gl->Enable(GL_BLEND);
+    gl->BlendEquation(GL_FUNC_ADD);
+    gl->BlendFuncSeparate(blend(s->p[GS_SRC_RGB],1),blend(s->p[GS_DST_RGB],0),blend(s->p[GS_SRC_ALPHA],1),blend(s->p[GS_DST_ALPHA],0));
+    gl->UseProgram(g->program);
+    gl->Uniform1uiv(g->state_p,GS_PARAMETER_COUNT,s->p);gl->Uniform1fv(g->state_f,GS_FLOAT_COUNT,s->f);
     struct gl_texture *bound=g->replay_texture?g->replay_texture:(s->p[GS_TEXTURE]?g->textures[s->p[GS_TEXTURE]-1]:NULL);
     GLuint tex=bound?bound->id:g->white;
     if(!tex)return -1;
-    glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,tex);
+    gl->ActiveTexture(GL_TEXTURE0);gl->BindTexture(GL_TEXTURE_2D,tex);
     GLenum min=s->p[GS_MIN_FILTER]?GL_LINEAR:GL_NEAREST;
     if(s->p[GS_MIPMAP])min=s->p[GS_MIN_FILTER]?GL_LINEAR_MIPMAP_NEAREST:GL_NEAREST_MIPMAP_NEAREST;
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,min);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,s->p[GS_MAG_FILTER]?GL_LINEAR:GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,s->p[GS_CLAMP_S]?GL_CLAMP_TO_EDGE:GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,s->p[GS_CLAMP_T]?GL_CLAMP_TO_EDGE:GL_REPEAT);
-    glBindVertexArray(g->vao);glBindBuffer(GL_ARRAY_BUFFER,g->vbo);
-    glBufferData(GL_ARRAY_BUFFER,g->count*sizeof *g->vertices,g->vertices,GL_STREAM_DRAW);
+    gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,min);
+    gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,s->p[GS_MAG_FILTER]?GL_LINEAR:GL_NEAREST);
+    gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,s->p[GS_CLAMP_S]?GL_CLAMP_TO_EDGE:GL_REPEAT);
+    gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,s->p[GS_CLAMP_T]?GL_CLAMP_TO_EDGE:GL_REPEAT);
+    gl->BindVertexArray(g->vao);gl->BindBuffer(GL_ARRAY_BUFFER,g->vbo);
+    gl->BufferData(GL_ARRAY_BUFFER,g->count*sizeof *g->vertices,g->vertices,GL_STREAM_DRAW);
     if(owner){
         int destination=s->f[GS_SST1_WRITE] && (s->p[GS_SRC_RGB]!=4 || s->p[GS_DST_RGB]!=0);
         GLenum kind=g->lines?GL_LINES:GL_TRIANGLES;unsigned step=g->lines?2:3;
-        if(destination){glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,g->texture_barrier?g->color[1]:g->snapshot);}
+        if(destination){gl->ActiveTexture(GL_TEXTURE1);gl->BindTexture(GL_TEXTURE_2D,g->texture_barrier?g->color[1]:g->snapshot);}
         for(unsigned i=0;i<g->count;i+=step)for(unsigned pass=0;pass<2;pass++){
-            if(destination){if(g->texture_barrier)glTextureBarrierNV();else glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,g->width,g->height);}
-            glStencilFunc(pass?GL_NOTEQUAL:GL_EQUAL,(GLint)owner,255);
-            glDepthFunc(pass?cmps[s->p[GS_DEPTH_CMP]]:GL_ALWAYS);
-            glDrawArrays(kind,(GLint)i,(GLsizei)step);
+            if(destination){if(g->texture_barrier)gl->TextureBarrierNV();else gl->CopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,g->width,g->height);}
+            gl->StencilFunc(pass?GL_NOTEQUAL:GL_EQUAL,(GLint)owner,255);
+            gl->DepthFunc(pass?cmps[s->p[GS_DEPTH_CMP]]:GL_ALWAYS);
+            gl->DrawArrays(kind,(GLint)i,(GLsizei)step);
         }
-        if(destination){glBindTexture(GL_TEXTURE_2D,g->white);glActiveTexture(GL_TEXTURE0);}
+        if(destination){gl->BindTexture(GL_TEXTURE_2D,g->white);gl->ActiveTexture(GL_TEXTURE0);}
         g->pending_count=0;g->snapshot_dirty=1;
     } else if (s->f[GS_SST1_WRITE] && (s->p[GS_SRC_RGB] != 4 || s->p[GS_DST_RGB] != 0)) {
         draw_with_destination(g);
     } else {
-        glDrawArrays(g->lines ? GL_LINES : GL_TRIANGLES, 0, g->count);
+        gl->DrawArrays(g->lines ? GL_LINES : GL_TRIANGLES, 0, g->count);
         g->snapshot_dirty = 1;
     }
     g->count=0;
-    return glGetError()==GL_NO_ERROR?0:-1;
+    return gl->GetError()==GL_NO_ERROR?0:-1;
 }
 static void discard(os_glide_gl *g) {
     while(g->first) {
@@ -185,115 +206,110 @@ static void discard(os_glide_gl *g) {
 }
 void os_glide_gl_close(os_glide_gl *g) {
     if(!g)return;
-    CGLContextObj old=CGLGetCurrentContext();
-    if(g->context && CGLSetCurrentContext(g->context)==kCGLNoError) {
-        discard(g);g->count=0;
-        glDeleteFramebuffers(2,g->fbo);glDeleteTextures(2,g->color);
-        for(unsigned i=0;i<TEX_SLOTS;i++)texture_release(g->textures[i]);
-        glDeleteTextures(1,&g->white);glDeleteTextures(1,&g->snapshot);
-        glDeleteRenderbuffers(1,&g->depth);glDeleteBuffers(1,&g->vbo);glDeleteVertexArrays(1,&g->vao);
-        if(g->program)glDeleteProgram(g->program);
-        CGLSetCurrentContext(old==g->context?NULL:old);
+    void *old;
+    int taken=g->context&&enter(g,&old)==0;     /* (not: the context is gone, and all that was in it) */
+    discard(g);
+    for(unsigned i=0;i<TEX_SLOTS;i++)texture_release(g->textures[i]);
+    if(taken) {
+        gl->DeleteFramebuffers(2,g->fbo);gl->DeleteTextures(2,g->color);
+        gl->DeleteTextures(1,&g->white);gl->DeleteTextures(1,&g->snapshot);
+        gl->DeleteRenderbuffers(1,&g->depth);gl->DeleteBuffers(1,&g->vbo);gl->DeleteVertexArrays(1,&g->vao);
+        if(g->program)gl->DeleteProgram(g->program);
+        leave(g,old);
     }
-    if(g->context)CGLDestroyContext(g->context);free(g);
+    if(g->context)os_gl_close(g->context);
+    free(g);
 }
 static GLuint shader(GLenum type,const char *source,char *error,size_t cap) {
-    GLuint sh=glCreateShader(type);glShaderSource(sh,1,&source,NULL);glCompileShader(sh);
-    GLint good=0;glGetShaderiv(sh,GL_COMPILE_STATUS,&good);
-    if(!good) { if(error&&cap)glGetShaderInfoLog(sh,(GLsizei)cap,NULL,error);glDeleteShader(sh);return 0; }
+    GLuint sh=gl->CreateShader(type);gl->ShaderSource(sh,1,&source,NULL);gl->CompileShader(sh);
+    GLint good=0;gl->GetShaderiv(sh,GL_COMPILE_STATUS,&good);
+    if(!good) { if(error&&cap)gl->GetShaderInfoLog(sh,(GLsizei)cap,NULL,error);gl->DeleteShader(sh);return 0; }
     return sh;
 }
 os_glide_gl *os_glide_gl_open(unsigned w,unsigned h,char *error,size_t cap) {
     if(error&&cap)error[0]=0;
     if(!w||!h||w>4096||h>4096){if(error&&cap)snprintf(error,cap,"invalid dimensions");return NULL;}
     os_glide_gl *g=calloc(1,sizeof *g);if(!g)return NULL;
-    CGLPixelFormatAttribute attrs[]={kCGLPFAOpenGLProfile,(CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,kCGLPFAAccelerated,(CGLPixelFormatAttribute)0};
-    CGLPixelFormatObj pf=NULL;GLint np=0;
-    CGLError e=CGLChoosePixelFormat(attrs,&pf,&np);
-    if(e==kCGLNoError&&pf)e=CGLCreateContext(pf,NULL,&g->context);
-    if(pf)CGLDestroyPixelFormat(pf);
-    if(e!=kCGLNoError||!g->context){if(error&&cap)snprintf(error,cap,"CGL: %s",CGLErrorString(e));free(g);return NULL;}
-    CGLContextObj old;
+    g->context=os_gl_open(error,cap);if(!g->context){free(g);return NULL;}
+    void *old;
     if(enter(g,&old)){os_glide_gl_close(g);return NULL;}
     g->width=w;g->height=h;
     GLuint vs=shader(GL_VERTEX_SHADER,os_glide_gl_vertex,error,cap),fs=shader(GL_FRAGMENT_SHADER,os_glide_gl_fragment,error,cap);
     GLint linked=0;
     if(vs&&fs) {
-        g->program=glCreateProgram();glAttachShader(g->program,vs);glAttachShader(g->program,fs);
-        glBindAttribLocation(g->program,0,"position_depth");glBindAttribLocation(g->program,1,"color");glBindAttribLocation(g->program,2,"texture_q");
-        glBindFragDataLocation(g->program,0,"result");glLinkProgram(g->program);glGetProgramiv(g->program,GL_LINK_STATUS,&linked);
-        if(!linked&&error&&cap)glGetProgramInfoLog(g->program,(GLsizei)cap,NULL,error);
+        g->program=gl->CreateProgram();gl->AttachShader(g->program,vs);gl->AttachShader(g->program,fs);
+        gl->BindAttribLocation(g->program,0,"position_depth");gl->BindAttribLocation(g->program,1,"color");gl->BindAttribLocation(g->program,2,"texture_q");
+        gl->BindFragDataLocation(g->program,0,"result");gl->LinkProgram(g->program);gl->GetProgramiv(g->program,GL_LINK_STATUS,&linked);
+        if(!linked&&error&&cap)gl->GetProgramInfoLog(g->program,(GLsizei)cap,NULL,error);
     }
-    if(vs)glDeleteShader(vs);if(fs)glDeleteShader(fs);
+    if(vs)gl->DeleteShader(vs);if(fs)gl->DeleteShader(fs);
     int bad=!linked;
     if(!bad) {
-        glUseProgram(g->program);g->state_p=glGetUniformLocation(g->program,"p[0]");g->state_f=glGetUniformLocation(g->program,"f[0]");
-        glUniform1i(glGetUniformLocation(g->program,"tex"),0);
-        glUniform1i(glGetUniformLocation(g->program,"lastPixel"),1);
-        GLint count = 0; glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+        gl->UseProgram(g->program);g->state_p=gl->GetUniformLocation(g->program,"p[0]");g->state_f=gl->GetUniformLocation(g->program,"f[0]");
+        gl->Uniform1i(gl->GetUniformLocation(g->program,"tex"),0);
+        gl->Uniform1i(gl->GetUniformLocation(g->program,"lastPixel"),1);
+        GLint count = 0; gl->GetIntegerv(GL_NUM_EXTENSIONS, &count);
         for (GLint i=0; i<count; ++i)
-            if (!strcmp((const char *)glGetStringi(GL_EXTENSIONS,i),"GL_NV_texture_barrier"))
+            if (gl->TextureBarrierNV && !strcmp((const char *)gl->GetStringi(GL_EXTENSIONS,i),"GL_NV_texture_barrier"))
                 g->texture_barrier = 1;
         if (!g->texture_barrier) {
-            glGenTextures(1,&g->snapshot);
-            glBindTexture(GL_TEXTURE_2D,g->snapshot);
-            glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_BGRA,GL_UNSIGNED_BYTE,NULL);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+            gl->GenTextures(1,&g->snapshot);
+            gl->BindTexture(GL_TEXTURE_2D,g->snapshot);
+            gl->TexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_BGRA,GL_UNSIGNED_BYTE,NULL);
+            gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+            gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
         }
-        glGenVertexArrays(1,&g->vao);glBindVertexArray(g->vao);glGenBuffers(1,&g->vbo);glBindBuffer(GL_ARRAY_BUFFER,g->vbo);
-        for(unsigned a=0;a<3;a++){glEnableVertexAttribArray(a);glVertexAttribPointer(a,4,GL_FLOAT,GL_FALSE,sizeof(os_glide_vertex),(void *)(uintptr_t)(a*16));}
-        glGenTextures(2,g->color);glGenFramebuffers(2,g->fbo);glGenRenderbuffers(1,&g->depth);
-        glBindRenderbuffer(GL_RENDERBUFFER,g->depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH32F_STENCIL8,w,h);
+        gl->GenVertexArrays(1,&g->vao);gl->BindVertexArray(g->vao);gl->GenBuffers(1,&g->vbo);gl->BindBuffer(GL_ARRAY_BUFFER,g->vbo);
+        for(unsigned a=0;a<3;a++){gl->EnableVertexAttribArray(a);gl->VertexAttribPointer(a,4,GL_FLOAT,GL_FALSE,sizeof(os_glide_vertex),(void *)(uintptr_t)(a*16));}
+        gl->GenTextures(2,g->color);gl->GenFramebuffers(2,g->fbo);gl->GenRenderbuffers(1,&g->depth);
+        gl->BindRenderbuffer(GL_RENDERBUFFER,g->depth);gl->RenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH32F_STENCIL8,w,h);
         for(unsigned b=0;b<2;b++) {
-            glBindTexture(GL_TEXTURE_2D,g->color[b]);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
-            glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_BGRA,GL_UNSIGNED_BYTE,NULL);
-            glBindFramebuffer(GL_FRAMEBUFFER,g->fbo[b]);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,g->color[b],0);
-            glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_RENDERBUFFER,g->depth);
-            if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)bad=1;
+            gl->BindTexture(GL_TEXTURE_2D,g->color[b]);
+            gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+            gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+            gl->TexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_BGRA,GL_UNSIGNED_BYTE,NULL);
+            gl->BindFramebuffer(GL_FRAMEBUFFER,g->fbo[b]);gl->FramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,g->color[b],0);
+            gl->FramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_RENDERBUFFER,g->depth);
+            if(gl->CheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)bad=1;
         }
-        glGenTextures(1,&g->white);glBindTexture(GL_TEXTURE_2D,g->white);uint32_t white=0xffffffff;
-        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_BGRA,GL_UNSIGNED_BYTE,&white);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAX_LEVEL,0);
-        glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,g->white);glActiveTexture(GL_TEXTURE0);
-        glDisable(GL_DITHER);glDisable(GL_CULL_FACE);glPixelStorei(GL_UNPACK_ALIGNMENT,1);glPixelStorei(GL_PACK_ALIGNMENT,1);
-        fprintf(stderr,"[glide-opengl] %ux%u, %s / %s\n",w,h,glGetString(GL_RENDERER),glGetString(GL_VERSION));
+        gl->GenTextures(1,&g->white);gl->BindTexture(GL_TEXTURE_2D,g->white);uint32_t white=0xffffffff;
+        gl->TexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_BGRA,GL_UNSIGNED_BYTE,&white);
+        gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAX_LEVEL,0);
+        fprintf(stderr,"[glide-opengl] %ux%u, %s / %s\n",w,h,gl->GetString(GL_RENDERER),gl->GetString(GL_VERSION));
     }
-    bad|=leave(old)!=0;
+    bad|=leave(g,old)!=0;
     if(bad){if(error&&cap&&!error[0])snprintf(error,cap,"OpenGL initialization failed");os_glide_gl_close(g);return NULL;}
     if(os_glide_gl_clear(g,0xff000000)||os_glide_gl_swap(g)||os_glide_gl_clear(g,0xff000000)){if(error&&cap)snprintf(error,cap,"OpenGL clear failed");os_glide_gl_close(g);return NULL;}
     return g;
 }
 int os_glide_gl_clear_depth(os_glide_gl *g,uint32_t c,float z) {
     if(!g||g->recording||!isfinite(z)||z<0||z>1)return -1;
-    CGLContextObj old;if(enter(g,&old))return -1;
+    void *old;if(enter(g,&old))return -1;
     int bad=batch(g);
-    glBindFramebuffer(GL_FRAMEBUFFER,g->fbo[1]);glDisable(GL_SCISSOR_TEST);glDepthMask(GL_TRUE);
-    glClearColor((c>>16&255)/255.f,(c>>8&255)/255.f,(c&255)/255.f,(c>>24)/255.f);glClearDepth(z);glStencilMask(255);glClearStencil(0);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);g->snapshot_dirty=1;
-    return leave(old)||bad?-1:0;
+    gl->BindFramebuffer(GL_FRAMEBUFFER,g->fbo[1]);gl->Disable(GL_SCISSOR_TEST);gl->DepthMask(GL_TRUE);
+    gl->ClearColor((c>>16&255)/255.f,(c>>8&255)/255.f,(c&255)/255.f,(c>>24)/255.f);gl->ClearDepth(z);gl->StencilMask(255);gl->ClearStencil(0);gl->Clear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);g->snapshot_dirty=1;
+    return leave(g,old)||bad?-1:0;
 }
 int os_glide_gl_clear(os_glide_gl *g,uint32_t c){return os_glide_gl_clear_depth(g,c,1);}
 int os_glide_gl_read_buffer(os_glide_gl *g,unsigned b,void *p,size_t n) {
     if(!g||g->recording||b>1||!p||n<(size_t)g->width*g->height*4)return -1;
-    CGLContextObj old;if(enter(g,&old))return -1;int bad=batch(g);
-    glBindFramebuffer(GL_FRAMEBUFFER,g->fbo[b]);glReadPixels(0,0,g->width,g->height,GL_BGRA,GL_UNSIGNED_BYTE,p);
-    return leave(old)||bad?-1:0;
+    void *old;if(enter(g,&old))return -1;int bad=batch(g);
+    gl->BindFramebuffer(GL_FRAMEBUFFER,g->fbo[b]);gl->ReadPixels(0,0,g->width,g->height,GL_BGRA,GL_UNSIGNED_BYTE,p);
+    return leave(g,old)||bad?-1:0;
 }
 int os_glide_gl_read(os_glide_gl *g,void *p,size_t n){return os_glide_gl_read_buffer(g,1,p,n);}
 int os_glide_gl_write_buffer(os_glide_gl *g,unsigned b,const void *p,size_t n) {
     if(!g||g->recording||b>1||!p||n<(size_t)g->width*g->height*4)return -1;
-    CGLContextObj old;if(enter(g,&old))return -1;int bad=batch(g);
+    void *old;if(enter(g,&old))return -1;int bad=batch(g);
     if (b==1) g->snapshot_dirty=1;
-    glBindTexture(GL_TEXTURE_2D,g->color[b]);glTexSubImage2D(GL_TEXTURE_2D,0,0,0,g->width,g->height,GL_BGRA,GL_UNSIGNED_BYTE,p);
-    return leave(old)||bad?-1:0;
+    gl->BindTexture(GL_TEXTURE_2D,g->color[b]);gl->TexSubImage2D(GL_TEXTURE_2D,0,0,0,g->width,g->height,GL_BGRA,GL_UNSIGNED_BYTE,p);
+    return leave(g,old)||bad?-1:0;
 }
 int os_glide_gl_swap(os_glide_gl *g) {
-    if(!g||g->recording)return -1;CGLContextObj old;if(enter(g,&old))return -1;int bad=batch(g);
+    if(!g||g->recording)return -1;void *old;if(enter(g,&old))return -1;int bad=batch(g);
     g->snapshot_dirty=1;
     GLuint t=g->color[0];g->color[0]=g->color[1];g->color[1]=t;t=g->fbo[0];g->fbo[0]=g->fbo[1];g->fbo[1]=t;
-    return leave(old)||bad?-1:0;
+    return leave(g,old)||bad?-1:0;
 }
 int os_glide_gl_texture(os_glide_gl *g,unsigned slot,unsigned w,unsigned h,unsigned levels,const uint32_t *pixels,size_t bytes) {
     if(!g||slot>=TEX_SLOTS||!pixels||!w||!h||w>256||h>256||!levels||levels>9)return -1;
@@ -301,23 +317,25 @@ int os_glide_gl_texture(os_glide_gl *g,unsigned slot,unsigned w,unsigned h,unsig
     if(levels>maximum)return -1;
     size_t need=0;unsigned x=w,y=h;for(unsigned i=0;i<levels;i++){need+=(size_t)x*y*4;x=x>1?x/2:1;y=y>1?y/2:1;}
     if(bytes<need)return -1;
-    CGLContextObj old;if(enter(g,&old))return -1;int bad=batch(g);
+    void *old;if(enter(g,&old))return -1;int bad=batch(g);
     struct gl_texture *t=calloc(1,sizeof *t);
-    if(!t){leave(old);return -1;}
-    t->refs=1;glGenTextures(1,&t->id);glBindTexture(GL_TEXTURE_2D,t->id);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAX_LEVEL,levels-1);
+    if(!t){leave(g,old);return -1;}
+    t->refs=1;gl->GenTextures(1,&t->id);gl->BindTexture(GL_TEXTURE_2D,t->id);gl->TexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAX_LEVEL,levels-1);
     const uint8_t *p=(const uint8_t *)pixels;x=w;y=h;
-    for(unsigned i=0;i<levels;i++){glTexImage2D(GL_TEXTURE_2D,i,GL_RGBA8,x,y,0,GL_BGRA,GL_UNSIGNED_BYTE,p);p+=(size_t)x*y*4;x=x>1?x/2:1;y=y>1?y/2:1;}
+    for(unsigned i=0;i<levels;i++){gl->TexImage2D(GL_TEXTURE_2D,i,GL_RGBA8,x,y,0,GL_BGRA,GL_UNSIGNED_BYTE,p);p+=(size_t)x*y*4;x=x>1?x/2:1;y=y>1?y/2:1;}
     texture_release(g->textures[slot]);g->textures[slot]=t;
-    return leave(old)||bad?-1:0;
+    return leave(g,old)||bad?-1:0;
 }
-int os_glide_gl_draw(os_glide_gl *g,const os_glide_state *s,const os_glide_vertex *v,unsigned n,int lines) {
+/* One draw more: kept for the batch.  `taken`: the context is in use already; else it is taken only when a
+ * batch has to go before. */
+static int queue(os_glide_gl *g,int taken,const os_glide_state *s,const os_glide_vertex *v,unsigned n,int lines) {
     if(!g||!s||!v||!n||n>BATCH_VERTICES||n%(lines?2:3)||s->p[0]!=g->width||s->p[1]!=g->height||
        s->p[20]>g->width||s->p[21]>g->height||s->p[22]>g->width||s->p[23]>g->height||s->p[3]>7||s->p[15]>TEX_SLOTS||
        s->p[24]>1||s->p[25]>1||s->p[26]>1||s->p[27]>1)return -1;
     if(!isfinite(s->f[GS_SURFACE_OWNER]) || s->f[GS_SURFACE_OWNER]<0 || s->f[GS_SURFACE_OWNER]>255 || floorf(s->f[GS_SURFACE_OWNER])!=s->f[GS_SURFACE_OWNER])return -1;
     if(s->p[GS_TEXTURE]&&!g->textures[s->p[GS_TEXTURE]-1])return -1;
     for(unsigned i=16;i<20;i++)if(s->p[i]>7&&s->p[i]!=15)return -1;
-    CGLContextObj old;if(enter(g,&old))return -1;int bad=0;
+    int bad=0;
     if(g->recording) {
         size_t size=sizeof(struct deferred_gl)+n*sizeof *v;
         struct deferred_gl *d=size>32u*1024u*1024u-g->deferred_bytes?NULL:calloc(1,size);
@@ -333,27 +351,32 @@ int os_glide_gl_draw(os_glide_gl *g,const os_glide_state *s,const os_glide_verte
             else {if(g->last)g->last->next=d;else g->first=d;g->last=d;g->deferred_bytes+=size;}
         }
     } else {
-        if(g->count&&(g->lines!=lines||memcmp(&g->state,s,sizeof *s)||g->count+n>BATCH_VERTICES))bad=batch(g);
+        if(g->count&&(g->lines!=lines||memcmp(&g->state,s,sizeof *s)||g->count+n>BATCH_VERTICES)){
+            void *old;
+            if(taken)bad=batch(g);else if(enter(g,&old))bad=1;else {bad=batch(g);bad|=leave(g,old)!=0;}
+        }
         if(!bad){g->state=*s;g->lines=lines;memcpy(g->vertices+g->count,v,n*sizeof *v);g->count+=n;}
     }
-    return leave(old)||bad?-1:0;
+    return bad?-1:0;
 }
+int os_glide_gl_draw(os_glide_gl *g,const os_glide_state *s,const os_glide_vertex *v,unsigned n,int lines)
+{return queue(g,0,s,v,n,lines);}
 int os_glide_gl_defer_begin(os_glide_gl *g) {
-    if(!g||g->recording||g->first)return -1;CGLContextObj old;if(enter(g,&old))return -1;
-    int bad=batch(g);if(!bad)g->recording=1;return leave(old)||bad?-1:0;
+    if(!g||g->recording||g->first)return -1;void *old;if(enter(g,&old))return -1;
+    int bad=batch(g);if(!bad)g->recording=1;return leave(g,old)||bad?-1:0;
 }
 int os_glide_gl_defer_cancel(os_glide_gl *g) {
-    if(!g||!g->recording)return -1;CGLContextObj old;if(enter(g,&old))return -1;discard(g);return leave(old);
+    if(!g||!g->recording)return -1;void *old;if(enter(g,&old))return -1;discard(g);return leave(g,old);
 }
 int os_glide_gl_defer_submit(os_glide_gl *g,const void *p,size_t n) {
     if(!g||!g->recording||!p||n<(size_t)g->width*g->height*4)return -1;
     g->recording=0;int bad=os_glide_gl_clear_depth(g,0,1)||os_glide_gl_write_buffer(g,1,p,n);
-    CGLContextObj old;if(enter(g,&old)){g->recording=1;return -1;}
+    void *old;if(enter(g,&old)){g->recording=1;return -1;}
     for(struct deferred_gl *d=g->first;!bad&&d;d=d->next) {
         if(g->count&&g->replay_texture!=d->texture)bad=batch(g);
         if(bad)break;g->replay_texture=d->texture;
-        bad=os_glide_gl_draw(g,&d->state,d->vertices,d->count,d->lines);
+        bad=queue(g,1,&d->state,d->vertices,d->count,d->lines);
     }
     if(!bad)bad=batch(g);g->count=0;g->replay_texture=0;discard(g);
-    return leave(old)||bad?-1:0;
+    return leave(g,old)||bad?-1:0;
 }

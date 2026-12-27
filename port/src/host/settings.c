@@ -64,7 +64,7 @@ static void cfg_load(void)
             for (int k = 0; k < 2; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
         if (sscanf(line,"backend=%63s",val)==1) {
-            int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:OS_BACKEND_DEFAULT;
+            int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:!strcmp(val,"cpu")?OS_BACKEND_CPU:OS_BACKEND_DEFAULT;
             if(os_gpu_backend_available(b))g_cfg.backend=b;
         }
         if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 7 ? n : 1;
@@ -92,7 +92,7 @@ void cfg_save(void)
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
     if (g_cfg.game >= 2 && g_cfg.game <= 7) fprintf(f, "game=%d\n", g_cfg.game);
-    if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":"metal");
+    if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":g_cfg.backend==OS_BACKEND_CPU?"cpu":"metal");
     fclose(f);
 }
 

@@ -5,6 +5,8 @@ os_3dfx *os_3dfx_open(unsigned w, unsigned h, char *e, size_t n)
 { (void)w; (void)h; if (e && n) snprintf(e, n, "3DFX backend not built"); return NULL; }
 void os_3dfx_close(os_3dfx *r) { (void)r; }
 void os_3dfx_rally_fog_target(os_3dfx *r,uint32_t colour){(void)r;(void)colour;}
+void os_3dfx_fog_get(const os_3dfx *r,os_3dfx_fog *fog){(void)r;*fog=(os_3dfx_fog){0};}
+int os_3dfx_fog_set(os_3dfx *r,const os_3dfx_fog *fog){(void)r;(void)fog;return -1;}
 int os_3dfx_scene_depth(os_3dfx *r,int enabled){(void)r;(void)enabled;return -1;}
 int os_3dfx_profile(os_3dfx *r,int profile){(void)r;(void)profile;return -1;}
 int os_3dfx_begin(os_3dfx *r, const uint32_t *b, size_t n) { (void)r; (void)b; (void)n; return -1; }

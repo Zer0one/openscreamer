@@ -664,7 +664,8 @@ static void os_help(const char *me)
 "                 choice lit); -data DIR names either game's folder\n"
 "  -colors 256|65k  Screamer 2 / Rally software colour depth (default: 256)\n"
 "  -renderer software|3dfx  Screamer 2 / Rally rendering mode\n"
-"  -backend metal|opengl    Native GPU and display backend (saved by launcher)\n"
+"  -backend metal|opengl|cpu  What draws 3Dfx and shows the window (saved by launcher;\n"
+"                 cpu: shown by Metal)\n"
 "  -res low|high  320 x 200 or 640 x 400 for this run, in software; 3Dfx has one\n"
 "                 size, 640 x 480. The one kept is SCREEN in the launcher's OPTIONS,\n"
 "                 in launcher.cfg\n"
@@ -862,7 +863,8 @@ int os_init(int argc, char **argv)
     const char *data = os_option("OPENSCREAMER_DATA"), *home = os_option("OPENSCREAMER_HOME");
     int game = os_option("OPENSCREAMER_GAME") ? atoi(os_option("OPENSCREAMER_GAME")) : 0;    /* 0: whichever is found */
     if (os_option("OPENSCREAMER_VERSION")) snprintf(K->version, sizeof K->version, "%s", os_option("OPENSCREAMER_VERSION"));
-    K->backend = os_gpu_backend_available(OS_BACKEND_METAL) ? OS_BACKEND_METAL : OS_BACKEND_DEFAULT;
+    K->backend = os_gpu_backend_available(OS_BACKEND_METAL) ? OS_BACKEND_METAL
+               : os_gpu_backend_available(OS_BACKEND_OPENGL) ? OS_BACKEND_OPENGL : OS_BACKEND_DEFAULT;
     K->argv[K->argc++] = argv[0];
     for (int i = 1; i < argc && K->argc < 15; i++) {
         if (!strcmp(argv[i], "-d")) K->dev = 1;
@@ -876,8 +878,8 @@ int os_init(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "-backend") && i + 1 < argc) {
             const char *v=argv[++i];
-            int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:-1;
-            if(!os_gpu_backend_available(b)) return init_failed("-backend needs an available metal or opengl backend\n");
+            int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:!strcmp(v,"cpu")?OS_BACKEND_CPU:-1;
+            if(!os_gpu_backend_available(b)) return init_failed("-backend needs metal, opengl or cpu, and a build that has it\n");
             K->backend=b;K->backend_cli=1;
         }
         else if (!strcmp(argv[i], "-renderer") && i + 1 < argc) {

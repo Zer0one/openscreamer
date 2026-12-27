@@ -127,6 +127,21 @@ drawn   s_coll
 drawn   mesh_fill.face_at
 drawn   cd_decode.raw           # the CD's song as its file gives it, before it is two sides
 
+# The 3Dfx picture
+host    g_glide                 # the card, opened by the first picture that asks it for something ...
+host    g_glide_w               # ... for a picture of this size
+host    g_glide_h
+host    g_glide_next            # what the next card begins with: in the state as the card's own (raster.c, glide_state_list)
+host    gl                      # the functions of the OpenGL context in use (glide_opengl.c)
+cache   g_reciprocal            # a table of the CPU card's (glide_soft.c), made when a card is opened
+host    g_rally_dial_gpu        # the card the dials' needles are drawn with
+cache   g_rally_dial_cached     # a needle's picture: by its corners, and by this mark, which goes with that card
+cache   glide_dial.previous
+cache   glide_dial.mask
+drawn   glide_flush.pixels      # the picture as it goes to the card and comes back
+drawn   glide_flush.order
+drawn   g_rally_backdrop_view   # where the backdrop goes in the picture being made
+
 # Screamer Rally
 host    sr_ui                           # the kept record of choices: where it is in this run
 cache   sr_easing_coefficients.rows     # a table of powers a row, made when first asked for: by the row's own mark
@@ -134,7 +149,8 @@ cache   sr_easing_coefficients.ready
 cache   sr_render_mirror.trim           # the mirror's frame, read when the mirror is first shown in a part: by its own mark
 cache   sr_render_mirror.art
 drawn   sr_render_mirror.scratch        # the mirror's picture before it is put into the race's
-drawn   shaded                          # the menu's page as it fades: made and shown in one turn (the 3Dfx pages, which have no states, read it back)
-drawn   name_front                      # ... and the 3Dfx card's other page
+drawn   shaded                          # the menu's page as it fades: made, shown and (3Dfx) kept in one turn
+cache   name_front                      # ... and the 3Dfx card's other page: in the state while the name's page fades, made anew before it is read at any other time
 drawn   sr_faded_menu.pixels
+drawn   sr_league_preview_shade.pixels
 cache   g_rally_menu_bank_revision      # counts the menu's libraries let go: a mark that only grows, and grows when a state has them read again

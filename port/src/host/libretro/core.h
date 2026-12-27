@@ -13,7 +13,7 @@
  *
  * ITS FILES: libretro.c the API and the loop, content.c what was loaded (the one place that
  * decides it), options.c the Core Options, window.c the picture, the events and the messages,
- * controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
+ * gl.c the frontend's OpenGL context, controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
  */
 #ifndef OPENSCREAMER_HOST_LIBRETRO_CORE_H
 #define OPENSCREAMER_HOST_LIBRETRO_CORE_H
@@ -31,12 +31,14 @@
    frontend asks for sixty such pictures in a second: the same steps, sooner; but Screamer Rally's is a
    sixtieth of a second on the game's clock, as at 30 it is a thirtieth in all three (picture_us). */
 enum { CORE_STEP_US = 20000 };
-enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 18 };
+enum { CORE_EVENTS = 128, CORE_KEYS = 512, CORE_PADS = 2, CORE_ARGS = 24 };
 
 /* the Core Options, as numbers (options.c) */
 typedef struct {
     int high;               /* 640 x 400 */
     int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
+    int glide;              /* their 3Dfx programs' picture: 640 x 480, 65K colours ... */
+    int backend;            /* ... and what draws it: OS_BACKEND_OPENGL, _CPU (common/glide/gpu_backend.h) */
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
@@ -53,6 +55,10 @@ typedef struct {
     retro_log_printf_t          logger;
     retro_set_rumble_state_t    rumble;
     unsigned                    messages;       /* its message interface: 0 is the old one */
+    struct core_gl             *gl;             /* its OpenGL context, asked for at the load (gl.c); NULL: pictures go as memory */
+    int                         loading;        /* retro_load_game is on its way: what can only be asked for then, can */
+    int                         marked;         /* this core has told the process of its game (gl.c) */
+    int                         second;         /* another copy of the core in this process has a game: CORE_FIRST_... */
     char                       *check;          /* a check's switches, as its file had them at the load (libretro.c) */
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
@@ -114,6 +120,24 @@ void  core_notice(enum retro_log_level level, const char *format, ...);
 #define CORE_CONTENT_EXTENSIONS CORE_CONTENT_EXTENSION "|cue|chd|zip"   /* the images of a game's disc, and an archive of its versions (host/source.h) */
 int   core_content(core *c, const char *path);
 void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
+
+enum { CORE_FIRST_PLAIN = 1, CORE_FIRST_GL };       /* the copy that was loaded first: without the context, with it */
+/* gl.c -- THE FRONTEND'S OPENGL CONTEXT.  Asked for: 1, c->gl is there, and the context follows after the load. */
+#if OS_NATIVE_GLIDE
+int   core_gl_ask(core *c);
+void  core_gl_end(core *c);
+int   core_gl_show(core *c);                          /* c->rgb copied into the frontend's buffer; 0: no context just now */
+int   core_gl_failed(core *c);                        /* the context came and is of no use: given back to the frontend, c->gl is gone */
+void  core_mark(core *c, int loaded);                 /* the process told that this core has a game, and whether the context; or no more */
+int   core_first(void);                               /* ... and what another copy of the core told: 0, or CORE_FIRST_... */
+#else
+static inline void core_mark(core *c, int loaded) { (void)c; (void)loaded; }
+static inline int  core_first(void) { return 0; }
+static inline int  core_gl_ask(core *c)  { (void)c; return 0; }
+static inline void core_gl_end(core *c)  { (void)c; }
+static inline int  core_gl_show(core *c) { (void)c; return 0; }
+static inline int  core_gl_failed(core *c) { (void)c; return 0; }
+#endif
 
 /* options.c */
 void  core_options_declare(retro_environment_t env);  /* the frontend is told the Core Options */

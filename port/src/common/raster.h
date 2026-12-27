@@ -105,6 +105,9 @@ extern int g_tri_n, g_tri_listing;
 extern int g_lanes;
 
 void glide_close(void);
+void glide_context_lost(void);
+struct os_state;
+void glide_state_list(struct os_state *io);   /* the 3Dfx card's part of a game's state (engine/state.h) */
 void raster_tri(const vtx *a, const vtx *b, const vtx *c, const material *m, int id);
 void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);
 void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);

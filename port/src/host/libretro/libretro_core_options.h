@@ -113,7 +113,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",
-      "Size of the picture, shown 4:3. Auto: 640x400 in Screamer Rally, 320x200 in the other two. Applies on Restart.",
+      "Size of the software picture, shown 4:3; not used by the 3Dfx Render Mode. Auto: 640x400 in Screamer Rally, 320x200 in the other two. Applies on Restart.",
       NULL,
       "video",
       {
@@ -171,7 +171,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_colors",
       "Video > Screamer 2/Rally: Colors (Restart)",
       "Screamer 2/Rally: Colors (Restart)",
-      "Colors of the picture: 256, or the games' 65K-color graphics. Applies on Restart.",
+      "Colors of the software picture: 256, or the games' 65K-color graphics; 3Dfx has 65K. Applies on Restart.",
       NULL,
       "video",
       {
@@ -180,6 +180,34 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { NULL, NULL },
       },
       "256"
+   },
+   {
+      "openscreamer_render_mode",
+      "Video > Screamer 2/Rally: Render Mode (Restart)",
+      "Screamer 2/Rally: Render Mode (Restart)",
+      "Software, or the picture of the games' 3Dfx versions: 640x480 in 65K colors, whatever Resolution and Colors say. Applies on Restart.",
+      NULL,
+      "video",
+      {
+         { "software", "Software" },
+         { "3dfx",     "3Dfx" },
+         { NULL, NULL },
+      },
+      "software"
+   },
+   {
+      "openscreamer_3dfx_backend",
+      "Video > Screamer 2/Rally: 3Dfx Backend (Restart)",
+      "Screamer 2/Rally: 3Dfx Backend (Restart)",
+      "What draws Render Mode's 3Dfx. OpenGL: the graphics card, with RetroArch's glcore driver; it begins when content is loaded, so after a change to it close the content and load it again; Run-Ahead then uses one instance. CPU: works with every video driver, uses more of the processor. Applies on Restart.",
+      NULL,
+      "video",
+      {
+         { "opengl", "OpenGL" },
+         { "cpu",    "CPU" },
+         { NULL, NULL },
+      },
+      "opengl"
    },
    {
       "openscreamer_screamer_music",

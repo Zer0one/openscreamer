@@ -36,11 +36,15 @@
  *   --load-first "F:FILE"       the state of FILE, made after picture F, is given to the core before its
  *                               first picture, as RetroArch gives one to the second copy of the core
  *                               that it runs ahead; the pictures are counted from F + 1
+ *   --second "F:FILE"   before picture F a copy of the core, FILE, is loaded beside this one with the same
+ *                       content, as run-ahead's second instance is; told is what it does; then it is ended
  *   --refuse-at "F:FILE,..."    after picture F the core is given FILE as a state, which it must
  *                               refuse; the run goes on as if nothing had been asked
  *   --rewind "F:K,..."          the state after picture F is kept, loaded after picture F + K, and
  *                               the pictures from F + 1 are made again, keys and all
  *                               (F = 0: the state from before the first picture)
+ *   --context "F,F,..."         the OpenGL context is taken away and another given before picture F
+ *   --no-gl                     an OpenGL context is refused; --gl-lacks NAME: it comes without this function
  *   --ahead N                   as a frontend that runs ahead: after every picture the state is
  *                               kept, N more calls are made, and the state is loaded again
  *   --every                     the state is kept after every picture, as rewind keeps it; the time
@@ -49,6 +53,11 @@
  * sound.  Calls made ahead are not in it.
  * The core's options, button descriptions and notices are printed as they come.
  */
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/OpenGL.h>
+#include <OpenGL/gl3.h>
+#endif
 #include <dirent.h>
 #include <dlfcn.h>
 #include <ftw.h>
@@ -80,6 +89,8 @@ static struct {
     const char *content;
     struct { int frame; char key[64], value[64]; } opts[64]; int nopts;
     int resets[32]; int nresets;
+    int contexts[32]; int ncontexts, no_gl; const char *gl_lacks;
+    struct retro_hw_render_callback hw;
     int old_messages, updated, language;
     struct { int frame; const char *file; } saves[64], loads[64], refuses[64]; int nsaves, nloads, nrefuses;
     struct { int frame, after; void *state; size_t size; int done; void *beside; } rewinds[32]; int nrewinds;
@@ -96,8 +107,59 @@ static struct {
     uint32_t last[640 * 520]; unsigned lw, lh;
     FILE *wav_file, *sums_file;
     double times[400000]; int ntimes;
+    const char *second; int second_at;
     int card_puts;              /* files put back beside a state loaded in this process */
 } F;
+
+/* THE OPENGL CONTEXT of a core that asks for one (macOS): private, core profile, with a buffer of its own to
+ * draw into, given after the load as RetroArch does; --no-gl refuses it, --context "F,F,..." takes it away
+ * and gives another before picture F.  The picture is read back, its first row the lowest of the buffer. */
+#ifdef __APPLE__
+static CGLContextObj gl_context;
+static GLuint gl_frame, gl_colour;
+static uintptr_t gl_framebuffer(void) { return gl_frame; }
+static retro_proc_address_t gl_function(const char *name) { if (F.gl_lacks && !strcmp(name, F.gl_lacks)) return NULL; return (retro_proc_address_t)dlsym(RTLD_DEFAULT, name); }
+static void gl_give(void)
+{
+    const CGLPixelFormatAttribute attrs[] = { kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core, kCGLPFAAccelerated, (CGLPixelFormatAttribute)0 };
+    CGLPixelFormatObj format = NULL;
+    GLint n;
+    if (!F.hw.context_reset || CGLChoosePixelFormat(attrs, &format, &n) || CGLCreateContext(format, NULL, &gl_context)) return;
+    CGLDestroyPixelFormat(format);
+    CGLSetCurrentContext(gl_context);
+    glGenTextures(1, &gl_colour); glBindTexture(GL_TEXTURE_2D, gl_colour);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 640, 520, 0, GL_BGRA, GL_UNSIGNED_BYTE, NULL);
+    glGenFramebuffers(1, &gl_frame); glBindFramebuffer(GL_FRAMEBUFFER, gl_frame);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gl_colour, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glBindTexture(GL_TEXTURE_2D, 0);
+    F.hw.context_reset();
+}
+static void gl_take(void)
+{
+    if (!gl_context) return;
+    if (F.hw.context_destroy) F.hw.context_destroy();
+    CGLSetCurrentContext(NULL); CGLDestroyContext(gl_context); gl_context = NULL;
+}
+/* what the core left set would be the frontend's trouble: told */
+static void gl_read(unsigned width, unsigned height)
+{
+    static const GLenum bound[] = { GL_DRAW_FRAMEBUFFER_BINDING, GL_READ_FRAMEBUFFER_BINDING, GL_CURRENT_PROGRAM, GL_VERTEX_ARRAY_BINDING,
+                                    GL_ARRAY_BUFFER_BINDING, GL_TEXTURE_BINDING_2D, GL_PIXEL_UNPACK_BUFFER_BINDING, GL_RENDERBUFFER_BINDING };
+    static const GLenum on[] = { GL_BLEND, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_SCISSOR_TEST, GL_CULL_FACE };
+    GLint v;
+    for (unsigned i = 0; i < sizeof bound / sizeof *bound; i++) { glGetIntegerv(bound[i], &v); if (v) printf("picture %d: OpenGL: 0x%x is left bound to %d\n", F.frame, bound[i], v); }
+    for (unsigned i = 0; i < sizeof on / sizeof *on; i++) if (glIsEnabled(on[i])) printf("picture %d: OpenGL: 0x%x is left on\n", F.frame, on[i]);
+    const GLenum e = glGetError();
+    if (e) printf("picture %d: OpenGL error 0x%x\n", F.frame, e);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, gl_frame);
+    glReadPixels(0, 0, (GLsizei)width, (GLsizei)height, GL_BGRA, GL_UNSIGNED_BYTE, F.last);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+}
+#else
+static void gl_give(void) { }
+static void gl_take(void) { }
+static void gl_read(unsigned width, unsigned height) { (void)width; (void)height; }
+#endif
 
 static uint64_t fnv(uint64_t h, const void *p, size_t n)
 {
@@ -242,6 +304,7 @@ static bool environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
         const struct retro_system_av_info *av = data;
         printf("picture %d: %.3f pictures a second from here, sound %.0f Hz\n", F.frame, av->timing.fps, av->timing.sample_rate);
+        gl_take(); gl_give(); /* (RetroArch makes its video anew) */
         return true;
     }
     case RETRO_ENVIRONMENT_SET_GEOMETRY: {
@@ -252,6 +315,16 @@ static bool environment(unsigned cmd, void *data)
         return true;
     }
     case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE: ((struct retro_rumble_interface *)data)->set_rumble_state = rumble; return true;
+#ifdef __APPLE__
+    case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+        struct retro_hw_render_callback *asked = data;
+        if (asked->context_type == RETRO_HW_CONTEXT_NONE) { printf("picture %d: OpenGL: the context is given back\n", F.frame); F.hw = *asked; return true; }
+        if (F.no_gl || asked->context_type != RETRO_HW_CONTEXT_OPENGL_CORE) return false;
+        asked->get_current_framebuffer = gl_framebuffer; asked->get_proc_address = gl_function;
+        F.hw = *asked;
+        return true;
+    }
+#endif
     case RETRO_ENVIRONMENT_SHUTDOWN: F.shutdown = 1; return true;
     default: return false;
     }
@@ -263,7 +336,8 @@ static void video(const void *data, unsigned width, unsigned height, size_t pitc
     if (!data) { F.again++; if (F.sums_file) fprintf(F.sums_file, "%d again", F.frame); return; }
     F.pictures++;
     F.lw = width; F.lh = height;
-    for (unsigned y = 0; y < height; y++) memcpy(F.last + y * width, (const char *)data + y * pitch, width * 4);
+    if (data == RETRO_HW_FRAME_BUFFER_VALID) gl_read(width, height);
+    else for (unsigned y = 0; y < height; y++) memcpy(F.last + y * width, (const char *)data + y * pitch, width * 4);
     if (F.sums_file) fprintf(F.sums_file, "%d %ux%u %016llx", F.frame, width, height,
                              (unsigned long long)fnv(14695981039346656037ull, F.last, (size_t)width * height * 4));
 }
@@ -466,6 +540,33 @@ static void state_in(const char *file, __typeof__(retro_unserialize) *put, __typ
     free(state);
 }
 
+/* what the second copy asks for: a context is accepted and never made, as in RetroArch 1.21; with --no-gl refused */
+static bool second_environment(unsigned command, void *data)
+{
+    switch (command) {
+    case RETRO_ENVIRONMENT_SET_HW_RENDER: printf("picture %d: the second copy asks for a context\n", F.frame); return !F.no_gl;
+    case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK: case RETRO_ENVIRONMENT_SET_GEOMETRY: case RETRO_ENVIRONMENT_SHUTDOWN: return true;
+    default: return environment(command, data);
+    }
+}
+static int second(void)
+{
+    void *lib = dlopen(F.second, RTLD_NOW | RTLD_LOCAL);
+    if (!lib) { fprintf(stderr, "%s\n", dlerror()); return 1; }
+    SYMBOL(retro_set_environment) SYMBOL(retro_init) SYMBOL(retro_deinit) SYMBOL(retro_load_game) SYMBOL(retro_unload_game)
+    const struct retro_game_info game = { F.content, NULL, 0, NULL };
+    __typeof__(F.defs) defs = F.defs;             /* the first one's, not the copy's */
+    p_retro_set_environment(second_environment);
+    p_retro_init();
+    const bool loaded = p_retro_load_game(F.content ? &game : NULL);
+    printf("picture %d: the second copy %s\n", F.frame, loaded ? "is loaded" : "refuses the game");
+    if (loaded) p_retro_unload_game();
+    p_retro_deinit();
+    F.defs = defs;
+    dlclose(lib);
+    return 0;
+}
+
 static int session(int opening)
 {
     void *lib = dlopen(F.core, RTLD_NOW | RTLD_LOCAL);
@@ -493,11 +594,13 @@ static int session(int opening)
         const double load0 = now();
         const struct retro_game_info game = { F.content, NULL, 0, NULL };
         check_switches();
+        memset(&F.hw, 0, sizeof F.hw);
         if (!p_retro_load_game(F.content ? &game : NULL)) {
             fprintf(stderr, "the game was not loaded (%s)\n", F.content ? F.content : F.system);
             if (!F.nsystems) return 1;
             continue;
         }
+        gl_give();
         struct retro_system_av_info av;
         p_retro_get_system_av_info(&av);
         const double load = now() - load0, begin = now();
@@ -520,6 +623,8 @@ static int session(int opening)
             }
             for (int i = 0; i < F.nopts; i++) if (F.opts[i].frame == F.frame && F.frame > 0) F.updated = 1;
             for (int i = 0; i < F.nresets; i++) if (F.resets[i] == F.frame) { const double r0 = now(); p_retro_reset(); printf("picture %d: reset, %.0f ms\n", F.frame, (now() - r0) * 1000); }
+            for (int i = 0; i < F.ncontexts; i++) if (F.contexts[i] == F.frame) { gl_take(); gl_give(); }
+            if (F.second && F.frame == F.second_at && second()) return 1;
             const double t0 = now();
             F.call_sound = 0;
             p_retro_run();
@@ -642,6 +747,7 @@ static int session(int opening)
                                             (double)F.every_changed / (double)F.save_count, F.delta_sum / (double)F.save_count, F.delta_most, F.delta_most_at);
         if (F.load_count) printf("states: %ld loaded, mean %.3f ms, longest %.3f ms\n", F.load_count, F.load_time / (double)F.load_count * 1000, F.load_longest * 1000);
         if (F.card_puts) printf("files: %d put back beside a state loaded in this process (the game had written them after the state was made)\n", F.card_puts);
+        gl_take();
         p_retro_unload_game();
         printf("opening %d cycle %d: unloaded; %.1f MB\n", opening, cycle, megabytes());
         if (rumble_calls) printf("rumble: told %llu times, sum %llu, left at %u %u %u %u\n", rumble_calls, rumble_sum, rumble_now[0][0], rumble_now[0][1], rumble_now[1][0], rumble_now[1][1]);
@@ -668,6 +774,7 @@ int main(int argc, char **argv)
     for (int i = 2; i + 1 <= argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(a, "--pace")) { F.pace = 1; continue; }
+        if (!strcmp(a, "--no-gl")) { F.no_gl = 1; continue; }
         if (!strcmp(a, "--fresh")) { F.fresh = 1; continue; }
         if (!strcmp(a, "--old-messages")) { F.old_messages = 1; continue; }
         if (!strcmp(a, "--language")) { F.language = atoi(v); i++; continue; }
@@ -703,6 +810,9 @@ int main(int argc, char **argv)
             i++; continue;
         }
         if (!strcmp(a, "--content")) { F.content = v; i++; continue; }
+        if (!strcmp(a, "--second")) { F.second_at = atoi(v); F.second = strchr(v, ':') ? strchr(v, ':') + 1 : v; i++; continue; }
+        if (!strcmp(a, "--gl-lacks")) { F.gl_lacks = v; i++; continue; }
+        if (!strcmp(a, "--context")) { for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) F.contexts[F.ncontexts++] = atoi(p); i++; continue; }
         if (!strcmp(a, "--reset")) { for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) F.resets[F.nresets++] = atoi(p); i++; continue; }
         if (!strcmp(a, "--opt") || !strcmp(a, "--opt-at")) {
             for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) {

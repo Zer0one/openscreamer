@@ -7,6 +7,11 @@
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
  *                                  game each (libretro.c, TIME; host/clock.h)
  *   ...: Colors (Restart)          the program's -colors at the start
+ *   ...: Render Mode (Restart)     the program's -renderer at the start; 3Dfx has one size and its
+ *                                  colours, so the two above are not asked then
+ *   ...: 3Dfx Backend (Restart)    the program's -backend at the start.  OpenGL is drawn in a context
+ *                                  of the frontend's, which can be asked for only as a game is
+ *                                  loaded (gl.c): without one the CPU draws, and a notice says so
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
@@ -18,8 +23,9 @@
  *                                  disc image with the one that was loaded
  *                                  (core_options_versions).  Read by content.c, which finds them
  *
- * They are the launcher's SCREEN, COLORS, MIRROR and UPDOWN lines.  Its RENDER and BACKEND lines
- * are 3Dfx's, which the core does not have yet; its CONTROLS page is the frontend's remapping.
+ * They are the launcher's SCREEN, COLORS, RENDER, BACKEND, MIRROR and UPDOWN lines; BACKEND
+ * without its Metal, for which RetroArch 1.22.2 gives a core no context.  Its CONTROLS page is the
+ * frontend's remapping.
  *
  * NOTHING IS CHANGED IN SILENCE (AGENTS.md): a choice the game's files cannot give is said in a
  * notice when a game starts with it, and the game goes on with what it has.
@@ -32,6 +38,8 @@
 #include "libretro_core_options.h"
 
 #include "core.h"
+#include "common/glide/gpu_backend.h"
+#include "common/glide/render_3dfx.h"
 #include "engine/content_profile.h"
 #include "host/clock.h"
 #include "host/settings.h"
@@ -119,6 +127,8 @@ void core_options_read(core *c)
                       || (!is(c, "openscreamer_resolution", "320x200") && c->game == OS_GAME_RALLY);
     c->chosen.rate     = is(c, "openscreamer_frame_rate", "60") ? HOST_RATE_FAST : is(c, "openscreamer_frame_rate", "30") ? HOST_RATE_SLOW : HOST_RATE;
     c->chosen.colors65 = is(c, "openscreamer_colors", "65k");
+    c->chosen.glide    = is(c, "openscreamer_render_mode", "3dfx");
+    c->chosen.backend  = is(c, "openscreamer_3dfx_backend", "cpu") ? OS_BACKEND_CPU : OS_BACKEND_OPENGL;
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
@@ -141,6 +151,20 @@ int core_options_changed(core *c)
 void core_options_fit(core *c, core_choice *want)
 {
     const char *name = os_content_name(c->game);
+    if (c->game == OS_GAME_SCREAMER) want->glide = 0;
+    else if (want->glide && !os_3dfx_available()) {
+        core_notice(RETRO_LOG_WARN, "%s: this build of the core has no 3Dfx, which is for macOS. Software.", name);
+        want->glide = 0;
+    } else if (want->glide && !c->has.high65) {
+        core_notice(RETRO_LOG_WARN, "%s: 3Dfx needs the high-resolution 65K-color files, and they are not all in the game's folder. Software.", name);
+        want->glide = 0;
+    }
+    if (want->glide && want->backend == OS_BACKEND_OPENGL && !c->gl && !(c->loading && !c->second && core_gl_ask(c))) {
+        if (!c->second) core_notice(RETRO_LOG_WARN, c->loading ? "%s: 3Dfx OpenGL is not available: using CPU."
+                                                              : "%s: 3Dfx OpenGL begins when the content is loaded again: using CPU until then.", name);
+        want->backend = OS_BACKEND_CPU;
+    }
+    if (want->glide) want->high = want->colors65 = 1;
     if (c->game == OS_GAME_SCREAMER) want->colors65 = 0;
     else if (want->colors65 && !c->has.colors65) {
         core_notice(RETRO_LOG_WARN, "%s: the 65K-color graphics files are not all in the game's folder. 256 colors.", name);

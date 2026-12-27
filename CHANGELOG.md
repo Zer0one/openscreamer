@@ -102,9 +102,22 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   the originals' two, 320 x 200 and 640 x 400.
 - The test switches `OS_TALL` and `OS_WIDE` (320 x 240, 640 x 200, 640 x 240: sizes no original
   has) are gone.
+- The launcher's **BACKEND** row has a third value, **CPU**, beside METAL and OPENGL (`-backend cpu`):
+  3Dfx is drawn by the processor, and Metal shows the window. It goes by the same sums as the graphics
+  card's shaders: in a picture of a race some tens of pixels at most differ, by one step of color.
 
 ### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode (Restart)*, Software (as
+  before, the default) or 3Dfx, gives the picture of the games' 3Dfx versions, 640x480 in 65K
+  colors, in menus and races, for one player and two; Resolution and Colors do not apply in it.
+  *Screamer 2/Rally: 3Dfx Backend (Restart)* says what draws it: OpenGL (the default), the program's
+  own shaders in the frontend's graphics context, or CPU, which needs none. Where the frontend
+  gives no OpenGL the CPU draws, and a notice says so. Save states, rewind and run-ahead work as in
+  Software; a state goes from one back end to the other, and is refused with a notice between
+  Software and 3Dfx. For macOS so far, as in the program. With OpenGL
+  run-ahead works with one instance: where RetroArch's Second Instance is on, the core refuses the
+  second copy and RetroArch goes on with the first alone. With CPU both kinds work.
 - Run-ahead on a second instance, RetroArch's default, was refused and turned off by RetroArch
   with the picture at 640x400 (Screamer Rally's default), in the three games: the second copy
   of the core is given a state before its first picture and did not know its picture's size yet.

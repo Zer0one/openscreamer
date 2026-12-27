@@ -36,6 +36,7 @@ extern s1_menu_item g_page_game[6];
 extern s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 int launcher_options(void);                 /* the options' lines that are shown, made, and how many they are */
 int launcher_options_move(int by);          /* the list moved by a line, up (-1) or down; 0: there is no more that way */
+const char *launcher_backend_word(int backend);        /* the BACKEND line's word */
 int launcher_options_row(int line);         /* the list moved so that `line` is shown: the place it is shown at */
 void launcher_options_more(int *above, int *below);     /* whether lines are not shown, before the first and after the last */
 int launcher_line_version(int line);        /* the game whose version a line of the options' page says, 0: none */

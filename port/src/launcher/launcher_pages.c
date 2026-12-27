@@ -31,7 +31,7 @@
 void launcher_texts(void)
 {
     for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)snprintf(g_menu_text[os_launch_profiles[i].label],sizeof g_menu_text[0],"%s",os_launch_profiles[i].title);
-    snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",os_backend()==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+    snprintf(g_menu_text[70],sizeof g_menu_text[70],"BACKEND: %s",launcher_backend_word(os_backend()));
     strcpy(g_menu_text[79],"OPTIONS");
     strcpy(g_menu_text[83],"CONTROLS");
     strcpy(g_menu_text[LAUNCH_LINE_IMAGE],"OPEN DISC IMAGE");
@@ -288,7 +288,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=!g_cfg.music_from;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}
         if(it->line==LAUNCH_LINE_BACKEND) {
-            int next=g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_METAL:OS_BACKEND_OPENGL;
+            int next=g_launch.backend==OS_BACKEND_METAL?OS_BACKEND_OPENGL:g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_CPU:OS_BACKEND_METAL;
             if(!os_gpu_backend_available(next))return page;
             g_launch.backend=next;
         }
@@ -331,11 +331,11 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     launcher_settings_save();
     setenv("OS_RES",g_launch.res || (g_launch.renderer && profile->game!=OS_GAME_SCREAMER)?"high":"low",1);
     launcher_picture_options();
-    os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
-                       profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
     if(g_launch.backend!=os_backend())host_window_close();
     os_select_backend(g_launch.backend);
     os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
+    os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
+                       profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
     if (!os_select_game(profile->game)) os_fail(NULL);
     res_started();
     os_go(1, NULL, NULL);

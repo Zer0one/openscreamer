@@ -16,7 +16,7 @@ struct os_3dfx {
     uint32_t decoded[256 * 256];
     const uint8_t *backdrop_pixels;
     int active,scene_depth,profile;
-    int fog_distance, fog_coloured;
+    int fog_distance, fog_coloured, table_coloured;
     float fog_near;
     float fog_table[64];
 };
@@ -53,6 +53,31 @@ int os_3dfx_profile(os_3dfx*r,int profile)
      r->profile=profile;
  }
  return 0;
+}
+static int fog_table(os_3dfx *r,int distance,float near,int coloured)
+{
+    uint8_t table[64];
+    if(!glide_fog_table(table,distance,coloured))return 0;
+    for (unsigned i=0; i<64; ++i) r->fog_table[i]=table[i];
+    r->fog_distance=distance;
+    r->fog_near=near;
+    r->table_coloured=coloured;
+    return 1;
+}
+void os_3dfx_fog_get(const os_3dfx *r,os_3dfx_fog *fog)
+{
+    *fog=(os_3dfx_fog){0};
+    if(r)*fog=(os_3dfx_fog){r->profile,r->fog_distance,r->fog_coloured,r->table_coloured,r->fog_near};
+}
+int os_3dfx_fog_set(os_3dfx *r,const os_3dfx_fog *fog)
+{
+    if(!r || os_3dfx_profile(r,fog->profile))return -1;
+    if(fog->distance && !fog_table(r,fog->distance,fog->near,fog->table_coloured))return -1;
+    r->fog_distance=fog->distance;
+    r->fog_near=fog->near;
+    r->table_coloured=fog->table_coloured;
+    r->fog_coloured=fog->coloured;
+    return 0;
 }
 int os_3dfx_begin(os_3dfx *r, const uint32_t *b, size_t n)
 {
@@ -239,11 +264,7 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
             /* 5528d..552bc keys the Rally table by both distances. A miss
              * observes the colour last programmed via 54e99. */
             if (distance != r->fog_distance || (rally ? near != r->fog_near : coloured != r->fog_coloured)) {
-                uint8_t table[64];
-                if(!glide_fog_table(table,distance,rally ? r->fog_coloured : coloured))return -1;
-                for (unsigned i=0; i<64; ++i) r->fog_table[i]=table[i];
-                r->fog_distance=distance;
-                r->fog_near=near;
+                if(!fog_table(r,distance,near,rally ? r->fog_coloured : coloured))return -1;
             }
             r->fog_coloured=coloured;
             if (!(m->type==288 && glow)) {

@@ -1,10 +1,12 @@
 /*
  * libretro.c - the Libretro core: the Libretro API over the engines' contract.
  *
- * STAGE C1 (ROADMAP.md): the three games drawn in software.  A game is loaded by the placeholder
+ * The three games in software, Screamer 2 and Rally in 3Dfx too: the program's own drawing
+ * (common/glide/glide_gpu.h), by OpenGL in the frontend's context (gl.c) or by the CPU.  Every picture is
+ * finished here, in memory, and handed over.  A game is loaded by the placeholder
  * in its folder (content.c), the launcher's choices are Core Options (options.c), two RetroPads
  * and the keyboard play (controls.c, window.c), what the program writes goes to the frontend's
- * Save directory.  No save states yet (C2), no 3Dfx (C3).
+ * Save directory.
  *
  * What the program with a window does in one loop is cut here into the calls a frontend makes:
  *
@@ -53,6 +55,7 @@
 
 #include "core.h"
 #include "os_version.h"
+#include "common/glide/gpu_backend.h"
 #include "common/picture.h"
 #include "host/clock.h"
 #include "host/host.h"
@@ -138,7 +141,7 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
 {
     core *c = core_get();
     memset(info, 0, sizeof *info);
-    if (!c->told_w) { c->told_w = c->running.high ? 640 : 320; c->told_h = c->running.high ? 400 : 200; }   /* the size the game begins with */
+    if (!c->told_w) { c->told_w = c->running.high ? 640 : 320; c->told_h = c->running.glide ? 480 : c->running.high ? 400 : 200; }   /* the size the game begins with */
     info->geometry.base_width = (unsigned)c->told_w;
     info->geometry.base_height = (unsigned)c->told_h;
     info->geometry.max_width = FB_MAXW;
@@ -177,7 +180,7 @@ void retro_init(void)   { core_get(); }
 
 void retro_deinit(void)
 {
-    if (g_core) { core_empty(g_core); (free)(g_core->check); }
+    if (g_core) { core_empty(g_core); core_mark(g_core, 0); core_gl_end(g_core); (free)(g_core->check); }
     (free)(g_core);
     g_core = NULL;
 }
@@ -252,12 +255,13 @@ static int game_open(core *c)
     c->running = c->chosen;
     core_options_fit(c, &c->running);
 
-    static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game", res[] = "-res", colors[] = "-colors";
+    static char name[] = "openscreamer", data[] = "-data", home[] = "-home", game[] = "-game", res[] = "-res", colors[] = "-colors", renderer[] = "-renderer", glide[] = "3dfx", backend[] = "-backend", opengl[] = "opengl", cpu[] = "cpu";
     static char low[] = "low", high[] = "high", few[] = "256", many[] = "65k", version[] = "-version";
     char *argv[] = { name, data, c->data, home, c->home, game, c->number, res, c->running.high ? high : low,
                      colors, c->running.colors65 ? many : few };
     int argc = c->game == OS_GAME_SCREAMER ? 9 : 11;       /* (Screamer has its 256 colours and no word for them) */
     memcpy(c->argv, argv, sizeof argv);
+    if (c->running.glide) { c->argv[argc++] = renderer; c->argv[argc++] = glide; c->argv[argc++] = backend; c->argv[argc++] = c->running.backend == OS_BACKEND_CPU ? cpu : opengl; }
     if (c->version[0]) { c->argv[argc++] = version; c->argv[argc++] = c->version; }        /* (an archive: the version content.c chose) */
     /* OS_CORE_START="build/dec/MAP1 1": where to begin, as the program's own arguments say it
        (engine/engine.h): a check's race.  Without it the game's first screen. */
@@ -278,7 +282,7 @@ static int game_open(core *c)
     const os_release *const release = os_release_now(&known);
     const os_pressing *const disc = os_pressing_now();
     core_log(RETRO_LOG_INFO, "OpenScreamer %s (%s), Libretro core: %s in \"%s\", %s, %s colors; release %s%s%s%s; its files in \"%s\"\n", OS_VERSION, OS_COMMIT,
-             os_content_name(c->game), c->data, c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256",
+             os_content_name(c->game), c->data, c->running.glide ? c->running.backend == OS_BACKEND_CPU ? "3Dfx by the CPU, 640x480" : "3Dfx by OpenGL, 640x480" : c->running.high ? "640x400" : "320x200", c->running.colors65 ? "65K" : "256",
              known ? release->name : "not known", known ? "" : release ? " (the log has the row to add)" : "",
              disc ? ", disc " : "", disc ? disc->discs : "", os_release_dir());
     /* files no row of the table knows (engine/releases.h): said, with the release whose rules the game goes by */
@@ -317,7 +321,9 @@ static void options_live(core *c)
     const core_choice before = c->chosen;
     core_options_read(c);
     core_choice now = c->chosen;
-    now.high = c->running.high;                 /* the two of a start: as the game runs */
+    now.high = c->running.high;                 /* the four of a start: as the game runs */
+    now.glide = c->running.glide;
+    now.backend = c->running.backend;
     now.colors65 = c->running.colors65;
     core_options_fit(c, &now);
     if (c->game == OS_GAME_RALLY && ((c->chosen.mirror && !before.mirror) || (c->chosen.updown && !before.updown)))
@@ -338,6 +344,12 @@ static void options_live(core *c)
 bool retro_load_game(const struct retro_game_info *info)
 {
     core *c = core_get();
+    core_mark(c, 0);
+    c->second = core_first();
+    if (c->second == CORE_FIRST_GL) {            /* run-ahead's second instance (gl.c) */
+        core_log(RETRO_LOG_INFO, "a second copy of the core is not loaded beside one that draws 3Dfx by OpenGL\n");
+        return false;
+    }
     core_empty(c);
     check_take(c);
     c->told_w = c->told_h = c->told_rate = 0;
@@ -352,8 +364,13 @@ bool retro_load_game(const struct retro_game_info *info)
     struct retro_rumble_interface motors;
     c->rumble = c->env(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &motors) ? motors.set_rumble_state : NULL;
     if (info && info->path) snprintf(c->content, sizeof c->content, "%s", info->path);
-    if (!game_open(c)) return false;
+    core_gl_end(c);
+    c->loading = 1;
+    const int opened = game_open(c);
+    c->loading = 0;
+    if (!opened) return false;
     core_pads_tell(c);
+    if (!c->second) core_mark(c, 1);
     return true;
 }
 
@@ -386,6 +403,8 @@ static void stats(core *c)
 void retro_unload_game(void)
 {
     game_close(core_get());
+    core_mark(core_get(), 0);
+    core_gl_end(core_get());
 }
 
 /* THE FRONTEND'S RESTART: the game ended and loaded again, as it was loaded the first time but
@@ -456,6 +475,11 @@ void retro_run(void)
 
     if (c->on && core_options_changed(c)) options_live(c);
     if (c->on) rate_tell(c);
+    if (core_gl_failed(c) && c->running.glide && c->running.backend == OS_BACKEND_OPENGL) {
+        core_notice(RETRO_LOG_WARN, "%s: 3Dfx OpenGL is not available: using CPU.", os_content_name(c->game));
+        c->running.backend = OS_BACKEND_CPU;
+        os_select_backend(OS_BACKEND_CPU);      /* (no card is open: the next picture opens one) */
+    }
     c->poll();
     core_pads();
 
@@ -483,7 +507,10 @@ void retro_run(void)
         c->env(RETRO_ENVIRONMENT_SET_GEOMETRY, &geometry);
         c->told_w = c->width; c->told_h = c->height;
     }
-    if (c->put) c->video(c->rgb, (unsigned)c->width, (unsigned)c->height, (size_t)c->width * sizeof(uint32_t));
+    if (c->gl) {                                 /* the frontend's context: what was put, or the last one again */
+        const int shown = core_gl_show(c);
+        c->video(shown ? RETRO_HW_FRAME_BUFFER_VALID : NULL, (unsigned)c->told_w, (unsigned)c->told_h, 0);
+    } else if (c->put) c->video(c->rgb, (unsigned)c->width, (unsigned)c->height, (size_t)c->width * sizeof(uint32_t));
     else c->video(NULL, (unsigned)(c->told_w ? c->told_w : 320), (unsigned)(c->told_h ? c->told_h : 200), 0);
     c->put = 0;
     core_rumble();

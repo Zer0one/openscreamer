@@ -53,4 +53,9 @@ int os_3dfx_rally_menu_clear_white(os_3dfx *renderer);
 int os_3dfx_rally_menu_fade(os_3dfx *renderer,int white,unsigned level);
 int os_3dfx_end(os_3dfx *renderer, uint32_t *output, size_t bytes);
 void os_3dfx_rally_fog_target(os_3dfx *renderer,uint32_t colour);
+/* The card's fog registers, which stay from one picture to the next (the table is made of the
+ * distance and of the colour that was in force then).  All zeros: as a card just opened. */
+typedef struct { int32_t profile, distance, coloured, table_coloured; float near; } os_3dfx_fog;
+void os_3dfx_fog_get(const os_3dfx *renderer,os_3dfx_fog *fog);
+int os_3dfx_fog_set(os_3dfx *renderer,const os_3dfx_fog *fog);
 #endif

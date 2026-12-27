@@ -190,3 +190,16 @@ CASES = [
          frames=3600, at=[1300, 1590, 1672, 1690, 1720, 1800, 1900, 2000, 2400, 2800, 3200, 3298, 3310, 3400, 3500],
          other={'OS_CORE_START': 'build/dec/MAP1 1'}),
 ]
+
+# Render Mode 3Dfx: the same runs, through the program's own 3Dfx drawing (macOS), by OpenGL; two of them by the CPU too.  A software
+# state at the nearest size is another edition's.  Rally's first ENTER is shorter: the opening race's two
+# black pictures are the 256-colour program's alone, and a key held over them picks on the next page too.
+_3DFX = dict(opt='openscreamer_render_mode=3dfx', other_size='openscreamer_resolution=640x400,openscreamer_colors=65k')
+CASES += [
+    dict(c, **_3DFX, name=c['name'] + '-3dfx', what='3Dfx: ' + c['what'], keys=c['keys'].replace('125:enter:4', '125:enter:2') if c['game'] == 3 and 'keys' in c else c.get('keys', ''),
+         short=c['name'] in ('s2-race-keys', 'sr-menu'))
+    for c in CASES if c['name'] in ('s2-race-keys', 's2-race-end', 's2-two', 's2-league-high', 's2-menu', 's2-menu-race', 's2-menu-two', 's2-menu-attract',
+                                    'sr-race', 'sr-menu', 'sr-drive', 'sr-arcade', 'sr-battle', 'sr-champ')
+]
+CASES += [dict(c, opt=c['opt'] + ',openscreamer_3dfx_backend=cpu', name=c['name'] + '-cpu', what=c['what'].replace('3Dfx:', '3Dfx by the CPU:'))
+          for c in CASES if c['name'] in ('s2-race-keys-3dfx', 'sr-menu-3dfx')]

@@ -32,7 +32,7 @@ configuration or explicit `-res low|high` still takes precedence, in software.
 3Dfx has one size, 640x480, for menus and races, as STRT3FX has (`grSstWinOpen`
 at 0x55077); a request for 320x200 starts at 640x480 and the log says so.
 Software is 320x200 or 640x400. `-colors 65k` selects RGB565 software rendering; `-renderer 3dfx
--backend metal|opengl` selects the native GPU adapter.
+-backend metal|opengl|cpu` selects what draws it.
 
 | Key | Action |
 | --- | --- |

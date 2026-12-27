@@ -125,7 +125,7 @@ verification](SCREAMER2_RENDERERS.md) for asset formats, transparency rules and
 the distinction from executing the original DOS 3Dfx patch. The launcher retains
 the original letter height and fits only the longer labels horizontally. Its final
 BACKEND row switches Metal/OpenGL for both SDL presentation and native 3Dfx
-rasterization. The selected backend is passed explicitly to an opaque renderer
+rasterization, or has the CPU draw 3Dfx and Metal present it. The selected backend is passed explicitly to an opaque renderer
 context; CGL ownership remains inside the macOS adapter.
 
 The platform adaptations are confined to standalone glue, compilation policy and input

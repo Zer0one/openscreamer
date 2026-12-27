@@ -190,8 +190,8 @@ named with `-data`.
 This fork's launcher offers **SCREAMER**, **SCREAMER 2** (256 colours),
 **SCREAMER 2 (65K)**, **SCREAMER 2 (3DFX)**, **SCREAMER RALLY**,
 **SCREAMER RALLY (65K)** and **SCREAMER RALLY (3DFX)** on supported macOS builds.
-The last row, **BACKEND: METAL / OPENGL**, switches the GPU and display backend
-with Enter, Right or Space and remembers the choice.
+The last row, **BACKEND: METAL / OPENGL / CPU**, says what draws 3Dfx and shows the window (with
+CPU the processor draws and Metal shows), with Enter, Right or Space, and remembers the choice.
 The 65K and 3DFX choices require the game's format-2 graphics containers. See
 [renderer implementation and limits](docs/SCREAMER2_RENDERERS.md).
 The [DOSBox-X reference comparison](docs/assessment/SCREAMER2_DOSBOX_COMPARISON.md)
@@ -203,8 +203,8 @@ and the 3Dfx resolution/presentation changes.
 The [Rally 3Dfx implementation](docs/assessment/SCREAMER_RALLY_3DFX.md) uses
 original texture, material-state and fog arithmetic with native Metal/OpenGL rasterization.
 The fixed [R3/R4 scope and completion percentage](docs/assessment/SCREAMER_RALLY_PROGRESS.md) separates the [S2 reuse audit](docs/assessment/SCREAMER_RALLY_REUSE.md) from implementation and game verification.
-A [Libretro core](#libretro-core) plays the three games in software from the same engines. It is
-in development and not released yet; its first release will be for macOS on ARM64
+A [Libretro core](#libretro-core) plays the three games from the same engines, Screamer 2 and
+Screamer Rally as their 3Dfx versions too. It is in development and not released yet; its first release will be for macOS on ARM64
 ([Download](#download)).
 
 **Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
@@ -231,7 +231,7 @@ picture says so for some seconds, once at its start, and what plays instead.
 `openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
 ([how it is made](docs/ENGINE_ARCHITECTURE.md#38-the-libretro-host),
 [what was measured](docs/assessment/LIBRETRO_READINESS.md#9-the-core-for-the-three-games-stage-c1-25-december-2026)).
-It is in development: software renderers only, and tried only with scripted input. It is not
+It is in development, and tried only with scripted input. 3Dfx is there on macOS alone so far. It is not
 in a release yet: the first will be for macOS on Apple's ARM64 processors (macOS 11 or later);
 Windows and Linux follow in a later one.
 
@@ -286,7 +286,10 @@ into its cores and info folders yourself.
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30, 50 (as it
     starts) or 60 FPS for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
     Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
-    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. A choice the game's files cannot
+    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode
+    (Restart)*, Software or 3Dfx: the picture of the games' 3Dfx versions, menus and races, 640x480 in
+    65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
+    3Dfx Backend (Restart)*, OpenGL or CPU: what draws it ([below](#core-3dfx)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
   - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
     the next song that begins (**Screamer's music**, under [Choosing a version, opening an
@@ -322,18 +325,34 @@ into its cores and info folders yourself.
   state is the largest and changes most from one picture to the next (9, 13 and 27 seconds
   were measured in one race), and more in the other two (34 seconds measured in Screamer, 52
   in Screamer 2). For Screamer Rally set 60 MB: it then went back the two minutes that were
-  asked. A state of another game, of other files of the game, of the other picture size or of another
-  version of the core is refused with a notice and the game goes on. Until the first release a
-  new version of the core does not read older states.
+  asked. In 3Dfx a state is 6.9 MB in Screamer 2 and 10.5 MB in Screamer Rally.
+  A state of another game, of other files of the game, of another picture size, number of colors or
+  render mode, or of another version of the core is refused with a notice and the game goes on: a
+  state made in Software is not loaded in 3Dfx, nor one made in 3Dfx in Software; between 3Dfx's
+  two back ends states go both ways. Until the first
+  release a new version of the core does not read older states.
   The game's own files -- records, name, championship, settings, kept replays -- are not in a
   state and loading one writes none of them; they change when the game itself saves, and the
   game reads them again at every menu and race. So a record made after a state stays when that
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
+- <a id="core-3dfx"></a>**3Dfx Backend.** With *OpenGL*, the default, the graphics card draws in a context that
+  RetroArch gives the core. RetroArch switches to its `glcore` video driver for that by itself and goes
+  back to yours when the content is closed; shader presets are then the Slang ones. If you have turned
+  that switching off (*Settings > Core > Allow Cores to Switch the Video Driver*), choose
+  the `glcore` driver or *CPU* yourself: without a context the CPU draws, and a notice says so.
+  RetroArch gives a context only as content is loaded: to change to OpenGL from CPU or from
+  Software, close the content and load it again; until then the CPU draws. The other changes
+  apply on Restart. *CPU* works with every video driver, and uses more of the processor.
+  **Run-ahead with OpenGL uses one instance.** RetroArch gives a second copy of a core no context, so
+  with *Second Instance* on the core refuses that copy: RetroArch says that it could not create the
+  second instance and runs ahead with the first alone. With CPU both kinds of run-ahead work.
+  The program's third back end, Metal, is not in the core: RetroArch gives cores no Metal
+  context, up to 1.22.2 (its development version has begun to).
 - <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most that Screamer and
-  Screamer 2 show (Screamer Rally's program may show more on a fast PC, and its cars are then faster;
-  here it has the other two's 50), with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
+  Screamer 2 show (Screamer Rally's program may show more on a fast PC, and its cars are then faster:
+  so it does here at 60), with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
   twice. At 60 every picture is a new one. Screamer and Screamer 2, whose originals never show so
   many, are then faster than the original: the same steps of the game as at 50, 60 of them in a
   second, so all that a game times goes 1.2 times faster, the clocks of its races too, and only
@@ -463,7 +482,7 @@ with `openscreamer-pack` in it.
   [miniz](https://github.com/richgel999/miniz) (MIT)
   (`port/src/common/third_party/libchdr/`).
 - The 3Dfx editions' Metal and OpenGL drawing on macOS is adapted from sp00nz's Glide code for
-  POD (`port/src/common/third_party/pod_glide/`, MIT). It is not in the Libretro core.
+  POD (`port/src/common/third_party/pod_glide/`, MIT). The Libretro core has the OpenGL one.
 - The Libretro host includes the API's header, `libretro.h`, by the RetroArch team
   (`port/src/host/libretro/`, MIT).
 

@@ -1194,4 +1194,5 @@ void draw_state_list(os_state *io)
     os_state_row(io, &g_hide, g_car, sizeof g_car[0], MAX_CARS);
     os_state_var(io, g_layer); os_state_var(io, g_show_edges); os_state_var(io, g_guide_n);
     os_state_var(io, soft_next);        /* (not what the faces are: where the next picture's first one goes) */
+    glide_state_list(io);               /* (after the materials: reading those closes the card) */
 }

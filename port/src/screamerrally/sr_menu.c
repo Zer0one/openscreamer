@@ -270,6 +270,8 @@ typedef struct {
  sr_choice *c;
  int n;
 } sr_menu_state;
+/* 3Dfx: the card's other page as the name's page goes white and then black: the two pages are
+ * darkened in turn.  A state's while the name is being given (sr_menu_state_list) */
 static os_pixel name_front[FB_MAXW*(FB_MAXH+TALL_ROWS)];
 
 /* what a piece answers: 0 or more, the menu is over with that answer; or */
@@ -285,7 +287,6 @@ enum { SR_MENU_TURN,SR_MENU_CLEARING,SR_MENU_CLEARED,SR_MENU_NAME_FADE,SR_MENU_N
  * clears and swaps twice to leave both Voodoo buffers black. */
 static void sr_menu_clear_pages(sr_menu_state *m,int then)
 {
- os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);
  m->clears=m->shown?os_renderer()?2:1:0;
  m->after_clear=then;
  m->stage=SR_MENU_CLEARING;
@@ -293,6 +294,7 @@ static void sr_menu_clear_pages(sr_menu_state *m,int then)
 
 static int sr_menu_clearing(sr_menu_state *m)
 {
+ os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);     /* (each of the pages by itself: none is read back from the one before) */
  if(m->clears){m->clears--;show_pixels(fb,FB_H);return SR_MENU_PICTURE;}
  m->stage=m->after_clear;
  return SR_MENU_GO;
@@ -353,17 +355,20 @@ static int sr_menu_name_fade(sr_menu_state *m)
  picture_stands();                       /* (the white page is drawn once and darkened picture by picture: it is a state's) */
  float shade=sr_menu_fade_step(&m->name_opacity,m->menu_step,3,1);
  m->stage=SR_MENU_NAME_FADED;
- if(m->shown){show_pixels(sr_faded_menu(SR_FADE_BLACK,shade),FB_H);return SR_MENU_PICTURE;}
+ if(m->shown){
+  show_pixels(sr_faded_menu(SR_FADE_BLACK,shade),FB_H);
+  if(os_renderer()){                     /* (the pages change places: the next one is darkened from the other) */
+   size_t bytes=(size_t)FB_W*FB_H*sizeof *fb;
+   memcpy(fb,name_front,bytes);
+   memcpy(name_front,shaded,bytes);
+  }
+  return SR_MENU_PICTURE;
+ }
  return SR_MENU_GO;
 }
 
 static int sr_menu_name_faded(sr_menu_state *m)
 {
- if(m->shown && os_renderer()){
-  size_t bytes=(size_t)FB_W*FB_H*sizeof *fb;
-  memcpy(fb,name_front,bytes);
-  memcpy(name_front,shaded,bytes);
- }
  if(m->menu_audio)snd_render(m->elapsed_ticks*.01f);
  if(m->shown && host_closing())return 0;
  if(m->name_opacity<1.f)return SR_MENU_ROUND;
@@ -708,7 +713,11 @@ static int sr_menu_draw(sr_menu_state *m)
  if(m->name_commit){
   float shade=sr_menu_fade_step(&m->name_opacity,m->menu_step,2,0);
   m->stage=SR_MENU_WHITE;
-  if(m->shown){show_pixels(sr_faded_menu(SR_FADE_WHITE,shade),FB_H);return SR_MENU_PICTURE;}
+  if(m->shown){
+   show_pixels(sr_faded_menu(SR_FADE_WHITE,shade),FB_H);
+   if(os_renderer() && m->name_opacity>=1.f)memcpy(name_front,shaded,(size_t)FB_W*FB_H*sizeof *fb);
+   return SR_MENU_PICTURE;
+  }
   return SR_MENU_GO;
  }
  m->stage=SR_MENU_KEYS;
@@ -729,8 +738,6 @@ static int sr_menu_left(sr_menu_state *m)
 /* the name's page was shown a little whiter */
 static int sr_menu_white(sr_menu_state *m)
 {
- if(m->shown && os_renderer() && m->name_opacity>=1.f)
-  memcpy(name_front,shaded,(size_t)FB_W*FB_H*sizeof *fb);
  if(m->name_opacity>=1.f){
   if(m->shown && os_renderer())
    memcpy(fb,sr_faded_menu(SR_CLEAR_WHITE,1.f),(size_t)FB_W*FB_H*sizeof *fb);
@@ -1066,6 +1073,11 @@ void sr_menu_state_list(os_state *io)
  os_state_number(io,&choice);
  if(m && os_state_reading(io))
   m->c=choice==1?&m->k->profile.choice:choice==2?&m->battle_choices[0]:choice==3?&m->battle_choices[1]:choice==4?&m->previous_choice:NULL;
+ if(os_renderer()){                      /* (the room of the largest picture always, as picture_state_list) */
+  const size_t pixels=fb?(size_t)FB_W*FB_H:0;
+  os_state_planes(io,m && m->name_commit?name_front:NULL,pixels,sizeof *fb);
+  os_state_pass(io,NULL,((size_t)FB_MAXW*FB_MAXH-pixels)*sizeof *fb);
+ }
 }
 
 /* a part of Rally: its menu.  It goes by steps. */

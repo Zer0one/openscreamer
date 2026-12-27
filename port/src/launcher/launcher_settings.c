@@ -23,6 +23,8 @@
 s1_menu_item g_page_game[6];
 s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
+const char *launcher_backend_word(int backend)
+{ return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
 static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int launcher_options(void)
@@ -181,7 +183,7 @@ void launcher_options_text(void)
  OPTION(74,"SCREEN",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
  OPTION(75,"COLORS",g_launch.colors?"65K":"256");
  OPTION(76,"RENDER",g_launch.renderer?"3DFX":"SOFTWARE");
- OPTION(LAUNCH_LINE_BACKEND,"BACKEND",g_launch.backend==OS_BACKEND_OPENGL?"OPENGL":"METAL");
+ OPTION(LAUNCH_LINE_BACKEND,"BACKEND",launcher_backend_word(g_launch.backend));
  strcpy(g_menu_text[78],"BACK");
  OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60 FPS":g_launch.frames==HOST_RATE_SLOW?"30 FPS":"50 FPS");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");

@@ -402,7 +402,8 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     front = work / 'front'
-    subprocess.run(['cc', '-O2', '-I', str(ROOT / 'port/src/host/libretro'), '-o', str(front), str(ROOT / 'tools/state/front.c')], check=True)
+    subprocess.run(['cc', '-O2', '-I', str(ROOT / 'port/src/host/libretro'), '-o', str(front), str(ROOT / 'tools/state/front.c')]
+                   + (['-framework', 'OpenGL'] if sys.platform == 'darwin' else []), check=True)
     allowed = not_state()
     fill = work / 'fill.txt'
     fill_file(fill, core, allowed)

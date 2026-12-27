@@ -15,7 +15,7 @@ With both game folders present, the launcher includes the following entries and 
 | SCREAMER RALLY | Indexed Rally graphics, 256 colours |
 | SCREAMER RALLY (65K) | Rally software RGB565 |
 | SCREAMER RALLY (3DFX) | Original Rally texture/state/fog arithmetic on Metal/OpenGL |
-| BACKEND: METAL / OPENGL | Enter, Right or Space cycles the backend and stays on this row |
+| BACKEND: METAL / OPENGL / CPU | Enter, Right or Space cycles the backend and stays on this row |
 
 Selection is remembered. Software has the two sizes of the original programs,
 320x200 and 640x400. 3DFX has one, 640x480, the only video mode S2_3DFX opens
@@ -184,15 +184,16 @@ and results are in `build/verification/metal-scene-final/`.
 
 ## Runtime OpenGL backend (2026-11-15)
 
-The final launcher row switches between Metal and OpenGL. The selection is saved
-as `backend=metal|opengl` in `openscreamer.cfg` and survives process restart and
+The final launcher row switches between Metal, OpenGL and, since 27 December 2026, the CPU
+(`glide_soft.c`: the card's sums in whole numbers, presented by Metal). The selection is saved
+as `backend=metal|opengl|cpu` in `openscreamer.cfg` and survives process restart and
 menu/race transitions. The standalone recreates its display when switching and
 returns focus to this row; it does not launch a game. Its text uses uppercase
 because the original menu alphabet maps lowercase character codes differently.
 All five rows retain the previous letter height and spacing, with the additional
 row below the games rather than shrinking the whole menu.
 
-`-backend metal|opengl` overrides the saved setting for that invocation. This is
+`-backend metal|opengl|cpu` overrides the saved setting for that invocation. This is
 independent of `-renderer software|3dfx` and `-colors`: for Screamer 1, indexed
 Screamer 2 and 65K, the selected API presents the software framebuffer; for 3DFX
 it also rasterizes the scene. Metal remains the default. A requested unavailable

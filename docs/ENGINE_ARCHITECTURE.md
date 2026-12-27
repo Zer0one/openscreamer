@@ -856,17 +856,47 @@ the option the build is the program's, unchanged.
   screen.
 - **Files.** `<Save>/openscreamer/<game>` is the program's home for the game in hand; nothing is
   written in the game's folder, and the screenshot key is not passed on.
-- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, MIRROR and UPDOWN lines,
+- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, RENDER, BACKEND, MIRROR and UPDOWN lines,
   each game's version, Screamer's music and the motors. An option that is not of every game is named
-  by its games, and none is hidden for the game that is loaded. Resolution and colours are a start's, as in the program, and wait for a restart: the games
+  by its games, and none is hidden for the game that is loaded. Resolution, colours, the render mode and its back end are a start's, as in the program, and wait for a restart: the games
   read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,
   over a race. Resolution's default, Auto, is the program's own for a game without a settings file:
   640x400 in Screamer Rally, 320x200 in the other two. The picture's turns are read by the next race. What a game's files cannot give is
   said in a notice at the start, and the game runs with what it has; nothing changes in silence.
 - **Reset** is the game closed and opened again with the same content and the options as they are
   now; closing and opening again leaves the process as it was (memory level after a few cycles).
-- **What stage C1 is not.** No save states (C2), no 3Dfx editions (C3), no launcher, no mirrored
-  picture in Rally. Not released.
+- **3Dfx** (stage C3, 27 December 2026). *Render Mode* and *3Dfx Backend* start Screamer 2 or Rally with
+  `-renderer 3dfx -backend opengl|cpu`, the program's own switches, and the engines do what they do
+  with a window: the same calls of `render_3dfx.h`, 640 x 480, menus and races, the card's picture read
+  back and the flat things painted over it. Below `glide_gpu.h` it is the program's drawing too.
+  - *OpenGL* is one file for both hosts, `glide_opengl.c` with its shaders. The context and the
+    functions come from the host by the four calls of `glide_gl_host.h`: the program's private context
+    (`glide_gl_private.c`), or here the frontend's (`host/libretro/gl.c`). It is asked for in
+    `retro_load_game`, the one moment the API has for it, and only when 3Dfx is to be drawn by OpenGL.
+    The frontend makes it after the load and may take it and give another at any time (full screen, another
+    frame rate): what was in it goes with it (`glide_context_lost`), the fog registers are carried over, and the next picture
+    makes the rest anew. The drawing leaves OpenGL's defaults after every use, nothing bound. The
+    finished picture, whoever drew it, is copied into the frontend's buffer: with a context
+    RetroArch takes no picture from memory.
+  - *CPU* is `glide_soft.c`: what the two games ask of the card, by the sums of the shaders in whole numbers,
+    filled by strips on up to four threads, the same picture with any number of them. It asks the
+    frontend for nothing.
+  - OpenGL refused, a context without what is needed, and a Restart that asks for OpenGL after a load
+    without it: the CPU draws, and a notice says so. The option keeps its value.
+  - Metal is not here: `OS_GPU_METAL` is the program's, since RetroArch gives a core no Metal context
+    (1.21, 1.22.2).
+  - *Run-ahead's second instance* is a copy of the core whose pictures are to be shown, and the context is
+    the first one's: RetroArch 1.22.2 (nightly of 9 October 2026) refuses the copy one, 1.21 says yes,
+    never makes it, and ended. So a copy loaded beside one that has the context refuses its game, and
+    RetroArch runs ahead with the first alone; beside one without the context it asks for none and draws by the
+    CPU. The first tells by a variable of the process's environment, from its load to its unload
+    (`core_mark`, with the process's number); `front --second` checks it.
+
+  Of the card a state holds its fog registers alone, which the next picture begins
+  with (`glide_state_list`), and beside them the picture's rows (Rally's 3Dfx menu goes from 400 to
+  480); textures are made again from the files, every picture is drawn whole. So a state goes from one back end to
+  the other. On systems where the program has no 3Dfx the core has none either, and says so.
+- **What the core is not.** No launcher, no mirrored picture in Rally. Not released.
 - **The controllers.** A frontend does not say whether anybody holds one: a port counts as connected
   from the first time something is pressed on it, with the ports before it, so that port 1 is always
   the first player's. A motor goes on until the frontend is told otherwise: the core stops it when
@@ -964,7 +994,7 @@ page's lines the menu shows, which song is in hand). An engine names its modules
 one table (`state_pieces` in `s1_engine.c`) and `engine/flow.c` writes them into one block:
 
 - a head: a mark, the format's version (`OS_STATE_VERSION`), the game, the edition (colours,
-  size; none in a state from before the first part, which chooses them; a core that is
+  size, render mode; none in a state from before the first part, which chooses them; a core that is
   given a state before its own first picture, as RetroArch's second instance for run-ahead is, tells
   what its first part would take: `res_asked`), the content's identity
   (taken from the files a game is known by), the number of pieces, the block's length and a sum
