@@ -199,11 +199,14 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_3dfx_backend",
       "Video > Screamer 2/Rally: 3Dfx Backend (Restart)",
       "Screamer 2/Rally: 3Dfx Backend (Restart)",
-      "What draws Render Mode's 3Dfx. OpenGL: the graphics card, with RetroArch's glcore driver; it begins when content is loaded, so after a change to it close the content and load it again; Run-Ahead then uses one instance. CPU: works with every video driver, uses more of the processor. Applies on Restart.",
+      "What draws Render Mode's 3Dfx. OpenGL and Vulkan: the graphics card, with RetroArch's glcore or vulkan driver; they begin when content is loaded, so after a change to one close the content and load it again; Run-Ahead then uses one instance. CPU: works with every video driver, uses more of the processor. Applies on Restart.",
       NULL,
       "video",
       {
          { "opengl", "OpenGL" },
+#if OS_GPU_VULKAN
+         { "vulkan", "Vulkan" },
+#endif
          { "cpu",    "CPU" },
          { NULL, NULL },
       },

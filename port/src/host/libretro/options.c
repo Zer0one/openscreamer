@@ -9,9 +9,10 @@
  *   ...: Colors (Restart)          the program's -colors at the start
  *   ...: Render Mode (Restart)     the program's -renderer at the start; 3Dfx has one size and its
  *                                  colours, so the two above are not asked then
- *   ...: 3Dfx Backend (Restart)    the program's -backend at the start.  OpenGL is drawn in a context
- *                                  of the frontend's, which can be asked for only as a game is
- *                                  loaded (gl.c): without one the CPU draws, and a notice says so
+ *   ...: 3Dfx Backend (Restart)    the program's -backend at the start.  OpenGL and Vulkan are drawn in a
+ *                                  context of the frontend's, which can be asked for only as a
+ *                                  game is loaded (gl.c, vk.c): without it the next draws, from
+ *                                  Vulkan to OpenGL to the CPU, and a notice says so
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
@@ -128,7 +129,8 @@ void core_options_read(core *c)
     c->chosen.rate     = is(c, "openscreamer_frame_rate", "60") ? HOST_RATE_FAST : is(c, "openscreamer_frame_rate", "30") ? HOST_RATE_SLOW : HOST_RATE;
     c->chosen.colors65 = is(c, "openscreamer_colors", "65k");
     c->chosen.glide    = is(c, "openscreamer_render_mode", "3dfx");
-    c->chosen.backend  = is(c, "openscreamer_3dfx_backend", "cpu") ? OS_BACKEND_CPU : OS_BACKEND_OPENGL;
+    c->chosen.backend  = is(c, "openscreamer_3dfx_backend", "cpu") ? OS_BACKEND_CPU
+                       : is(c, "openscreamer_3dfx_backend", "vulkan") ? OS_BACKEND_VULKAN : OS_BACKEND_OPENGL;
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
@@ -148,6 +150,15 @@ int core_options_changed(core *c)
     return c->env(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated;
 }
 
+/* what draws 3Dfx, of what was chosen: that, if its context is there or can be had, else the next that can,
+   from Vulkan to OpenGL to the CPU; with a context of the other in hand, that one */
+static int context_for(core *c, int backend)
+{
+    if (c->loading && !c->second && !c->gl && !c->vk &&
+        !(backend == OS_BACKEND_VULKAN && core_vk_ask(c))) core_gl_ask(c);
+    return c->vk ? OS_BACKEND_VULKAN : c->gl ? OS_BACKEND_OPENGL : OS_BACKEND_CPU;
+}
+
 void core_options_fit(core *c, core_choice *want)
 {
     const char *name = os_content_name(c->game);
@@ -159,10 +170,13 @@ void core_options_fit(core *c, core_choice *want)
         core_notice(RETRO_LOG_WARN, "%s: 3Dfx needs the high-resolution 65K-color files, and they are not all in the game's folder. Software.", name);
         want->glide = 0;
     }
-    if (want->glide && want->backend == OS_BACKEND_OPENGL && !c->gl && !(c->loading && !c->second && core_gl_ask(c))) {
-        if (!c->second) core_notice(RETRO_LOG_WARN, c->loading ? "%s: 3Dfx OpenGL is not available: using CPU."
-                                                              : "%s: 3Dfx OpenGL begins when the content is loaded again: using CPU until then.", name);
-        want->backend = OS_BACKEND_CPU;
+    if (want->glide && want->backend != OS_BACKEND_CPU) {
+        const int asked = want->backend;
+        want->backend = context_for(c, asked);
+        if (want->backend != asked && !c->second)
+            core_notice(RETRO_LOG_WARN, c->loading ? "%s: 3Dfx %s is not available: using %s."
+                                                   : "%s: 3Dfx %s begins when the content is loaded again: using %s until then.",
+                        name, os_gpu_backend_name(asked), os_gpu_backend_name(want->backend));
     }
     if (want->glide) want->high = want->colors65 = 1;
     if (c->game == OS_GAME_SCREAMER) want->colors65 = 0;

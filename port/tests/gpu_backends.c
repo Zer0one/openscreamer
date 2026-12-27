@@ -191,13 +191,37 @@ static void check_software(void) {
     assert(os_glide_gpu_texture(g,128,1,1,1,input,4)==-1);
     os_glide_gpu_close(g);restored();
 }
+#if OS_GPU_VULKAN
+#include "vk_device.h"
+/* the host of glide_vulkan.c: a device of this check's own */
+static struct { vk_device made; os_vk vk; } card;
+void *os_vk_open(char *error,size_t n) {
+    const char *missing="";
+    if(!vk_device_make(&card.made)){snprintf(error,n,"no Vulkan");return NULL;}
+    card.vk=(os_vk){.gpu=card.made.gpu,.device=card.made.device,.queue=card.made.queue,.family=card.made.family};
+    if(!os_vk_load(&card.vk,card.made.instance,card.made.of_instance,card.made.of_device,&missing)){snprintf(error,n,"no %s",missing);return NULL;}
+    return &card;
+}
+void os_vk_close(void *context){(void)context;vk_device_end(&card.made);}
+const os_vk *os_vk_take(void *context){(void)context;return &card.vk;}
+VkResult os_vk_submit(void *context,const VkSubmitInfo *work,VkFence done){(void)context;return card.vk.QueueSubmit(card.vk.queue,1,work,done);}
+#endif
 int main(void) {
+#if OS_GPU_VULKAN
+    vk_device there;
+    if(!vk_device_make(&there)){puts("SKIP: no Vulkan on this computer");return 77;}
+    vk_device_end(&there);
+#endif
     CGLPixelFormatAttribute attrs[]={kCGLPFAOpenGLProfile,(CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,kCGLPFAAccelerated,(CGLPixelFormatAttribute)0};
     CGLPixelFormatObj pf=NULL;GLint np=0;
     assert(CGLChoosePixelFormat(attrs,&pf,&np)==kCGLNoError && pf);
     assert(CGLCreateContext(pf,NULL,&host)==kCGLNoError);CGLDestroyPixelFormat(pf);
     assert(CGLSetCurrentContext(host)==kCGLNoError);
     for(int i=0;i<3;i++){check(OS_BACKEND_METAL);check(OS_BACKEND_OPENGL);check_software();}
+#if OS_GPU_VULKAN
+    for(int i=0;i<3;i++)check(OS_BACKEND_VULKAN);
+    puts("PASS Vulkan: the same");
+#endif
     CGLSetCurrentContext(NULL);CGLDestroyContext(host);
     puts("PASS Metal/OpenGL and the CPU card: orientation, front/back, retained textures, invalid inputs, capture/cancel/close, 6 context lifecycles and host context restoration");
     return 0;

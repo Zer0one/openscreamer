@@ -878,7 +878,7 @@ int os_init(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "-backend") && i + 1 < argc) {
             const char *v=argv[++i];
-            int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:!strcmp(v,"cpu")?OS_BACKEND_CPU:-1;
+            int b=!strcmp(v,"metal")?OS_BACKEND_METAL:!strcmp(v,"opengl")?OS_BACKEND_OPENGL:!strcmp(v,"vulkan")?OS_BACKEND_VULKAN:!strcmp(v,"cpu")?OS_BACKEND_CPU:-1;
             if(!os_gpu_backend_available(b)) return init_failed("-backend needs metal, opengl or cpu, and a build that has it\n");
             K->backend=b;K->backend_cli=1;
         }

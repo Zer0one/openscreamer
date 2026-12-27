@@ -98,14 +98,18 @@ void core_gl_end(core *c)
 int core_gl_failed(core *c)
 {
     if (!c->gl || !c->gl->failed) return 0;
+    core_gl_end(c);
+    core_context_back(c);
+    return 1;
+}
+void core_context_back(core *c)
+{
     struct retro_hw_render_callback none = { .context_type = RETRO_HW_CONTEXT_NONE };
     struct retro_system_av_info info;
-    core_gl_end(c);
     if (c->marked) core_mark(c, 1);
     c->env(RETRO_ENVIRONMENT_SET_HW_RENDER, &none);
     retro_get_system_av_info(&info);
     c->env(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info);
-    return 1;
 }
 
 /* The process's own environment, not the game's (port.h): (setenv).  With the process's number, since
@@ -115,7 +119,7 @@ void core_mark(core *c, int loaded)
 {
     char text[40];
     if (loaded) {
-        snprintf(text, sizeof text, "%ld %s", (long)getpid(), c->gl ? "gl" : "plain");
+        snprintf(text, sizeof text, "%ld %s", (long)getpid(), c->gl || c->vk ? "context" : "plain");
         (setenv)(MARK, text, 1);
     } else if (c->marked) (unsetenv)(MARK);
     c->marked = loaded;
@@ -126,7 +130,7 @@ int core_first(void)
     long process = 0;
     char what[8] = "";
     if (!text || sscanf(text, "%ld %7s", &process, what) != 2 || process != (long)getpid()) return 0;
-    return !strcmp(what, "gl") ? CORE_FIRST_GL : CORE_FIRST_PLAIN;
+    return !strcmp(what, "context") ? CORE_FIRST_CONTEXT : CORE_FIRST_PLAIN;
 }
 
 /* c->rgb in the frontend's buffer; 0: there is no context to do it in */

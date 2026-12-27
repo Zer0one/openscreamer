@@ -23,8 +23,9 @@ package, beside `LICENSE`.
 | miniz, by Rich Geldreich and others | `.../libchdr/deps/miniz-3.1.1/` | MIT, below | yes | yes |
 | Zstandard (the decoder), by Meta Platforms | `.../libchdr/deps/zstd-1.5.7/` | BSD 3-Clause, below | yes | yes |
 | dr_flac, by David Reid | `.../libchdr/include/dr_libs/` | public domain, or MIT No Attribution | yes | yes |
-| `libretro.h`, by the RetroArch team | `port/src/host/libretro/` | MIT, below | yes | no |
+| `libretro.h` and `libretro_vulkan.h`, by the RetroArch team | `port/src/host/libretro/` | MIT, below | yes | no |
 | Glide adaptation from POD, by sp00nz | `port/src/common/third_party/pod_glide/` | MIT, in its `LICENSE` | macOS only | macOS only |
+| Vulkan headers, by the Khronos Group | not in this source: the installed ones, when the core is built | MIT, or Apache 2.0 | macOS only | no |
 | SDL2 | not in this source: the installed library | zlib | no | yes |
 
 ## Nuked OPL3

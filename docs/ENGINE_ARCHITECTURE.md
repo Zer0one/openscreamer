@@ -866,7 +866,7 @@ the option the build is the program's, unchanged.
 - **Reset** is the game closed and opened again with the same content and the options as they are
   now; closing and opening again leaves the process as it was (memory level after a few cycles).
 - **3Dfx** (stage C3, 27 December 2026). *Render Mode* and *3Dfx Backend* start Screamer 2 or Rally with
-  `-renderer 3dfx -backend opengl|cpu`, the program's own switches, and the engines do what they do
+  `-renderer 3dfx -backend opengl|vulkan|cpu`, the program's own switches (it has no Vulkan itself), and the engines do what they do
   with a window: the same calls of `render_3dfx.h`, 640 x 480, menus and races, the card's picture read
   back and the flat things painted over it. Below `glide_gpu.h` it is the program's drawing too.
   - *OpenGL* is one file for both hosts, `glide_opengl.c` with its shaders. The context and the
@@ -878,11 +878,26 @@ the option the build is the program's, unchanged.
     makes the rest anew. The drawing leaves OpenGL's defaults after every use, nothing bound. The
     finished picture, whoever drew it, is copied into the frontend's buffer: with a context
     RetroArch takes no picture from memory.
+  - *Vulkan* is `glide_vulkan.c`: OpenGL's order of draws and its shaders, `glide.vert` and `glide.frag`,
+    made into SPIR-V words in `glide_vk_shaders.h` by `tools/glide_spirv.py`; the header is in the
+    repository, and the build stops if the shaders changed after it. Vulkan 1.0 without extensions or
+    features; its functions come by name, no library is linked, and a build needs Khronos' headers
+    (`vulkan/vulkan_core.h`): without them it has no Vulkan, and says so. The device is the
+    frontend's (`host/libretro/vk.c`), by the rules of the OpenGL context: asked for at the load, lost and
+    given again at any time. The finished picture is shown by `set_image`, one image for each sync index.
+    A draw that reads the pixel it writes over has it as the pass's input attachment, after a
+    barrier wherever OpenGL has its texture barrier. *The program does not have it*: on macOS it
+    has Metal, and Vulkan there is MoltenVK over Metal, a library more to bring along for the same picture.
+    The drawing asks its host for a device through `glide_vk_host.h` and holds nothing of the frontend's, so
+    that the program on another system can use it. `tests/gpu_backends.c` checks it too, where the
+    computer has a Vulkan (`tests/vk_device.h`).
   - *CPU* is `glide_soft.c`: what the two games ask of the card, by the sums of the shaders in whole numbers,
     filled by strips on up to four threads, the same picture with any number of them. It asks the
     frontend for nothing.
-  - OpenGL refused, a context without what is needed, and a Restart that asks for OpenGL after a load
-    without it: the CPU draws, and a notice says so. The option keeps its value.
+  - What was chosen refused at the load: the next draws, from Vulkan to OpenGL to the CPU. A context that
+    comes without what is needed: the CPU, since another can be asked for only at a load. A Restart
+    that asks for a context after a load without it, or with the other: what is there goes on. A notice says
+    each, and the option keeps its value.
   - Metal is not here: `OS_GPU_METAL` is the program's, since RetroArch gives a core no Metal context
     (1.21, 1.22.2).
   - *Run-ahead's second instance* is a copy of the core whose pictures are to be shown, and the context is

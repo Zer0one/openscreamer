@@ -43,8 +43,11 @@
  *   --rewind "F:K,..."          the state after picture F is kept, loaded after picture F + K, and
  *                               the pictures from F + 1 are made again, keys and all
  *                               (F = 0: the state from before the first picture)
- *   --context "F,F,..."         the OpenGL context is taken away and another given before picture F
+ *   --context "F,F,..."         the context is taken away and another given before picture F
  *   --no-gl                     an OpenGL context is refused; --gl-lacks NAME: it comes without this function
+ *   --no-vk                     a Vulkan device is refused; it is there to give when built with -DFRONT_VULKAN
+ *                               (front_vk.h), port/src, port/tests, port/src/host/libretro and Khronos'
+ *                               headers among the includes
  *   --ahead N                   as a frontend that runs ahead: after every picture the state is
  *                               kept, N more calls are made, and the state is loaded again
  *   --every                     the state is kept after every picture, as rewind keeps it; the time
@@ -89,7 +92,7 @@ static struct {
     const char *content;
     struct { int frame; char key[64], value[64]; } opts[64]; int nopts;
     int resets[32]; int nresets;
-    int contexts[32]; int ncontexts, no_gl; const char *gl_lacks;
+    int contexts[32]; int ncontexts, no_gl, no_vk; const char *gl_lacks;
     struct retro_hw_render_callback hw;
     int old_messages, updated, language;
     struct { int frame; const char *file; } saves[64], loads[64], refuses[64]; int nsaves, nloads, nrefuses;
@@ -160,6 +163,17 @@ static void gl_give(void) { }
 static void gl_take(void) { }
 static void gl_read(unsigned width, unsigned height) { (void)width; (void)height; }
 #endif
+
+#ifdef FRONT_VULKAN
+#include "front_vk.h"
+#else
+static void vk_give(void) { }
+static void vk_take(void) { }
+static void vk_read(unsigned width, unsigned height) { (void)width; (void)height; }
+#endif
+static int is_vk(void) { return F.hw.context_type == RETRO_HW_CONTEXT_VULKAN; }
+static void context_give(void) { if (is_vk()) vk_give(); else gl_give(); }
+static void context_take(void) { vk_take(); gl_take(); }
 
 static uint64_t fnv(uint64_t h, const void *p, size_t n)
 {
@@ -304,7 +318,7 @@ static bool environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
         const struct retro_system_av_info *av = data;
         printf("picture %d: %.3f pictures a second from here, sound %.0f Hz\n", F.frame, av->timing.fps, av->timing.sample_rate);
-        gl_take(); gl_give(); /* (RetroArch makes its video anew) */
+        context_take(); context_give(); /* (RetroArch makes its video anew) */
         return true;
     }
     case RETRO_ENVIRONMENT_SET_GEOMETRY: {
@@ -318,12 +332,18 @@ static bool environment(unsigned cmd, void *data)
 #ifdef __APPLE__
     case RETRO_ENVIRONMENT_SET_HW_RENDER: {
         struct retro_hw_render_callback *asked = data;
-        if (asked->context_type == RETRO_HW_CONTEXT_NONE) { printf("picture %d: OpenGL: the context is given back\n", F.frame); F.hw = *asked; return true; }
+        if (asked->context_type == RETRO_HW_CONTEXT_NONE) { printf("picture %d: %s: the context is given back\n", F.frame, is_vk() ? "Vulkan" : "OpenGL"); context_take(); F.hw = *asked; return true; }
+#ifdef FRONT_VULKAN
+        if (asked->context_type == RETRO_HW_CONTEXT_VULKAN && !F.no_vk) { F.hw = *asked; return true; }
+#endif
         if (F.no_gl || asked->context_type != RETRO_HW_CONTEXT_OPENGL_CORE) return false;
         asked->get_current_framebuffer = gl_framebuffer; asked->get_proc_address = gl_function;
         F.hw = *asked;
         return true;
     }
+#endif
+#ifdef FRONT_VULKAN
+    case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE: *(const void **)data = &held.face; return held.there;
 #endif
     case RETRO_ENVIRONMENT_SHUTDOWN: F.shutdown = 1; return true;
     default: return false;
@@ -336,7 +356,7 @@ static void video(const void *data, unsigned width, unsigned height, size_t pitc
     if (!data) { F.again++; if (F.sums_file) fprintf(F.sums_file, "%d again", F.frame); return; }
     F.pictures++;
     F.lw = width; F.lh = height;
-    if (data == RETRO_HW_FRAME_BUFFER_VALID) gl_read(width, height);
+    if (data == RETRO_HW_FRAME_BUFFER_VALID) { if (is_vk()) vk_read(width, height); else gl_read(width, height); }
     else for (unsigned y = 0; y < height; y++) memcpy(F.last + y * width, (const char *)data + y * pitch, width * 4);
     if (F.sums_file) fprintf(F.sums_file, "%d %ux%u %016llx", F.frame, width, height,
                              (unsigned long long)fnv(14695981039346656037ull, F.last, (size_t)width * height * 4));
@@ -600,7 +620,7 @@ static int session(int opening)
             if (!F.nsystems) return 1;
             continue;
         }
-        gl_give();
+        context_give();
         struct retro_system_av_info av;
         p_retro_get_system_av_info(&av);
         const double load = now() - load0, begin = now();
@@ -623,7 +643,7 @@ static int session(int opening)
             }
             for (int i = 0; i < F.nopts; i++) if (F.opts[i].frame == F.frame && F.frame > 0) F.updated = 1;
             for (int i = 0; i < F.nresets; i++) if (F.resets[i] == F.frame) { const double r0 = now(); p_retro_reset(); printf("picture %d: reset, %.0f ms\n", F.frame, (now() - r0) * 1000); }
-            for (int i = 0; i < F.ncontexts; i++) if (F.contexts[i] == F.frame) { gl_take(); gl_give(); }
+            for (int i = 0; i < F.ncontexts; i++) if (F.contexts[i] == F.frame) { context_take(); context_give(); }
             if (F.second && F.frame == F.second_at && second()) return 1;
             const double t0 = now();
             F.call_sound = 0;
@@ -747,7 +767,7 @@ static int session(int opening)
                                             (double)F.every_changed / (double)F.save_count, F.delta_sum / (double)F.save_count, F.delta_most, F.delta_most_at);
         if (F.load_count) printf("states: %ld loaded, mean %.3f ms, longest %.3f ms\n", F.load_count, F.load_time / (double)F.load_count * 1000, F.load_longest * 1000);
         if (F.card_puts) printf("files: %d put back beside a state loaded in this process (the game had written them after the state was made)\n", F.card_puts);
-        gl_take();
+        context_take();
         p_retro_unload_game();
         printf("opening %d cycle %d: unloaded; %.1f MB\n", opening, cycle, megabytes());
         if (rumble_calls) printf("rumble: told %llu times, sum %llu, left at %u %u %u %u\n", rumble_calls, rumble_sum, rumble_now[0][0], rumble_now[0][1], rumble_now[1][0], rumble_now[1][1]);
@@ -775,6 +795,7 @@ int main(int argc, char **argv)
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(a, "--pace")) { F.pace = 1; continue; }
         if (!strcmp(a, "--no-gl")) { F.no_gl = 1; continue; }
+        if (!strcmp(a, "--no-vk")) { F.no_vk = 1; continue; }
         if (!strcmp(a, "--fresh")) { F.fresh = 1; continue; }
         if (!strcmp(a, "--old-messages")) { F.old_messages = 1; continue; }
         if (!strcmp(a, "--language")) { F.language = atoi(v); i++; continue; }

@@ -1,10 +1,21 @@
 /* Glide shader math adapted from the POD native port, MIT;
  * see third_party/pod_glide/LICENSE. */
+#ifdef VULKAN
+layout(std430, set=0, binding=0) readonly buffer State { uint p[GS_PARAMETER_COUNT]; float f[GS_FLOAT_COUNT]; };
+#else
 uniform uint p[GS_PARAMETER_COUNT];
 uniform float f[GS_FLOAT_COUNT];
+#endif
 #include "common/glide/glide_rgb565.inc"
+#ifdef VULKAN
+layout(set=0, binding=1) uniform sampler2D tex;
+layout(input_attachment_index=0, set=0, binding=2) uniform subpassInput lastPixel;
+#define LAST_PIXEL subpassLoad(lastPixel)
+#else
 uniform sampler2D tex;
 uniform sampler2D lastPixel;
+#define LAST_PIXEL texelFetch(lastPixel, ivec2(gl_FragCoord.xy), 0)
+#endif
 in vec4 iterated;
 in vec3 uvq;
 in vec2 depth;
@@ -93,7 +104,7 @@ void main() {
         int d = sst1_dither(int(gl_FragCoord.x)+int(f[GS_RASTER_X]), int(gl_FragCoord.y)+int(f[GS_RASTER_Y]));
         int alpha = int(floor(clamp(a, 0.0, 1.0) * 255.0 + 0.5));
         vec3 prior = vec3(0.0);
-        if (src != 4u || dst != 0u) prior = texelFetch(lastPixel, ivec2(gl_FragCoord.xy), 0).rgb;
+        if (src != 4u || dst != 0u) prior = LAST_PIXEL.rgb;
         rgb = vec3(sst1_write_channel(rgb.r, prior.r, alpha, src, dst, d, false),
                     sst1_write_channel(rgb.g, prior.g, alpha, src, dst, d, true),
                     sst1_write_channel(rgb.b, prior.b, alpha, src, dst, d, false)) / 255.0;

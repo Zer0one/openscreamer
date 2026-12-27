@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "common/glide/glide_footprint.h"
 #include "common/glide/glide_gpu_internal.h"
 #include "host/message.h"
 #include "glide_gl_shaders.h"
@@ -27,7 +28,6 @@ struct deferred_gl {
     os_glide_vertex vertices[];
 };
 #define MAX_PENDING 128
-struct footprint { float x[3], y[3]; };
 struct os_glide_gl {
     int texture_barrier, snapshot_dirty;
     GLuint snapshot;
@@ -88,30 +88,6 @@ static GLenum blend(unsigned n,int src) {
     case 7:return GL_ONE_MINUS_DST_ALPHA;default:return GL_SRC_ALPHA_SATURATE;
     }
 }
-/* The rasterizer owns each shared edge once. A second triangle can read
- * the same framebuffer snapshot when its covered pixels are disjoint. */
-static int separates_triangles(const struct footprint *a, const struct footprint *b)
-{
-    for (int i = 0; i < 3; ++i) {
-        int j = (i + 1) % 3, k = (i + 2) % 3;
-        double nx = a->y[i] - a->y[j], ny = a->x[j] - a->x[i];
-        double side = nx*(a->x[k]-a->x[i]) + ny*(a->y[k]-a->y[i]);
-        if (side == 0) continue;
-        if (side < 0) { nx = -nx; ny = -ny; }
-        double guard = fabs(nx) + fabs(ny);
-        int outside = 1, opposite = 1, shared = 0;
-        for (int v = 0; v < 3; ++v) {
-            double distance = nx*(b->x[v]-a->x[i]) + ny*(b->y[v]-a->y[i]);
-            if (distance > -guard) outside = 0;
-            if (distance > 0) opposite = 0;
-            if (b->x[v] == a->x[i] && b->y[v] == a->y[i]) shared |= 1;
-            if (b->x[v] == a->x[j] && b->y[v] == a->y[j]) shared |= 2;
-        }
-        if (outside || (shared == 3 && opposite)) return 1;
-    }
-    return 0;
-}
-
 static void draw_with_destination(os_glide_gl *g)
 {
     GLenum kind = g->lines ? GL_LINES : GL_TRIANGLES;

@@ -13,7 +13,7 @@
  *
  * ITS FILES: libretro.c the API and the loop, content.c what was loaded (the one place that
  * decides it), options.c the Core Options, window.c the picture, the events and the messages,
- * gl.c the frontend's OpenGL context, controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
+ * gl.c the frontend's OpenGL context, vk.c its Vulkan device, controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
  */
 #ifndef OPENSCREAMER_HOST_LIBRETRO_CORE_H
 #define OPENSCREAMER_HOST_LIBRETRO_CORE_H
@@ -38,7 +38,7 @@ typedef struct {
     int high;               /* 640 x 400 */
     int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
     int glide;              /* their 3Dfx programs' picture: 640 x 480, 65K colours ... */
-    int backend;            /* ... and what draws it: OS_BACKEND_OPENGL, _CPU (common/glide/gpu_backend.h) */
+    int backend;            /* ... and what draws it: OS_BACKEND_OPENGL, _VULKAN, _CPU (common/glide/gpu_backend.h) */
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
@@ -56,6 +56,7 @@ typedef struct {
     retro_set_rumble_state_t    rumble;
     unsigned                    messages;       /* its message interface: 0 is the old one */
     struct core_gl             *gl;             /* its OpenGL context, asked for at the load (gl.c); NULL: pictures go as memory */
+    struct core_vk             *vk;             /* its Vulkan device, instead (vk.c); never both */
     int                         loading;        /* retro_load_game is on its way: what can only be asked for then, can */
     int                         marked;         /* this core has told the process of its game (gl.c) */
     int                         second;         /* another copy of the core in this process has a game: CORE_FIRST_... */
@@ -121,13 +122,14 @@ void  core_notice(enum retro_log_level level, const char *format, ...);
 int   core_content(core *c, const char *path);
 void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
 
-enum { CORE_FIRST_PLAIN = 1, CORE_FIRST_GL };       /* the copy that was loaded first: without the context, with it */
+enum { CORE_FIRST_PLAIN = 1, CORE_FIRST_CONTEXT };       /* the copy that was loaded first: without the context, with it */
 /* gl.c -- THE FRONTEND'S OPENGL CONTEXT.  Asked for: 1, c->gl is there, and the context follows after the load. */
 #if OS_NATIVE_GLIDE
 int   core_gl_ask(core *c);
 void  core_gl_end(core *c);
 int   core_gl_show(core *c);                          /* c->rgb copied into the frontend's buffer; 0: no context just now */
 int   core_gl_failed(core *c);                        /* the context came and is of no use: given back to the frontend, c->gl is gone */
+void  core_context_back(core *c);                     /* the frontend told that no context is wanted any more: pictures go as memory */
 void  core_mark(core *c, int loaded);                 /* the process told that this core has a game, and whether the context; or no more */
 int   core_first(void);                               /* ... and what another copy of the core told: 0, or CORE_FIRST_... */
 #else
@@ -137,6 +139,18 @@ static inline int  core_gl_ask(core *c)  { (void)c; return 0; }
 static inline void core_gl_end(core *c)  { (void)c; }
 static inline int  core_gl_show(core *c) { (void)c; return 0; }
 static inline int  core_gl_failed(core *c) { (void)c; return 0; }
+#endif
+/* vk.c -- THE FRONTEND'S VULKAN DEVICE, by the same four calls */
+#if OS_GPU_VULKAN
+int   core_vk_ask(core *c);
+void  core_vk_end(core *c);
+int   core_vk_show(core *c);
+int   core_vk_failed(core *c);
+#else
+static inline int  core_vk_ask(core *c)  { (void)c; return 0; }
+static inline void core_vk_end(core *c)  { (void)c; }
+static inline int  core_vk_show(core *c) { (void)c; return 0; }
+static inline int  core_vk_failed(core *c) { (void)c; return 0; }
 #endif
 
 /* options.c */

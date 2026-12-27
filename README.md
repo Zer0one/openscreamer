@@ -242,7 +242,8 @@ cmake --build build/core -j
 
 writes `openscreamer_libretro.dylib` (`.so` on Linux) and `openscreamer_libretro.info` in
 `build/core`. Nothing is installed: name the core to RetroArch with `-L`, or copy the two files
-into its cores and info folders yourself.
+into its cores and info folders yourself. *3Dfx Backend: Vulkan* is in it where Khronos' Vulkan headers
+are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library is needed.
 
 - **Content.** In the installed game's folder, beside `DATA` and `GFX`, make an empty file with the
   extension `.openscreamer` and the name the game should have in RetroArch -- `Screamer.openscreamer`,
@@ -289,7 +290,7 @@ into its cores and info folders yourself.
     picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode
     (Restart)*, Software or 3Dfx: the picture of the games' 3Dfx versions, menus and races, 640x480 in
     65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
-    3Dfx Backend (Restart)*, OpenGL or CPU: what draws it ([below](#core-3dfx)). A choice the game's files cannot
+    3Dfx Backend (Restart)*, OpenGL, Vulkan or CPU: what draws it ([below](#core-3dfx)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
   - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
     the next song that begins (**Screamer's music**, under [Choosing a version, opening an
@@ -337,18 +338,21 @@ into its cores and info folders yourself.
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
-- <a id="core-3dfx"></a>**3Dfx Backend.** With *OpenGL*, the default, the graphics card draws in a context that
-  RetroArch gives the core. RetroArch switches to its `glcore` video driver for that by itself and goes
-  back to yours when the content is closed; shader presets are then the Slang ones. If you have turned
-  that switching off (*Settings > Core > Allow Cores to Switch the Video Driver*), choose
-  the `glcore` driver or *CPU* yourself: without a context the CPU draws, and a notice says so.
-  RetroArch gives a context only as content is loaded: to change to OpenGL from CPU or from
-  Software, close the content and load it again; until then the CPU draws. The other changes
-  apply on Restart. *CPU* works with every video driver, and uses more of the processor.
-  **Run-ahead with OpenGL uses one instance.** RetroArch gives a second copy of a core no context, so
+- <a id="core-3dfx"></a>**3Dfx Backend.** With *OpenGL*, the default, and *Vulkan* the graphics card draws in a
+  context that RetroArch gives the core; the picture is the same. RetroArch switches to its `glcore` or
+  `vulkan` video driver for that by itself and goes back to yours when the content is closed; shader presets
+  are then the Slang ones. If you have turned that switching off (*Settings > Core > Allow Cores to
+  Switch the Video Driver*), choose the driver and the back end that go together, or *CPU*. A back
+  end that cannot be had gives way to the next, from Vulkan to OpenGL to CPU, and a notice says so.
+  RetroArch gives a context only as content is loaded: to change to OpenGL or Vulkan, from
+  one another, from CPU or from Software, close the content and load it again; until then what could
+  be had before draws. The other changes apply on Restart. *CPU* works with every video driver, and
+  uses more of the processor.
+  On macOS RetroArch's Vulkan is MoltenVK, which draws by Metal.
+  **Run-ahead with OpenGL or Vulkan uses one instance.** RetroArch gives a second copy of a core no context, so
   with *Second Instance* on the core refuses that copy: RetroArch says that it could not create the
   second instance and runs ahead with the first alone. With CPU both kinds of run-ahead work.
-  The program's third back end, Metal, is not in the core: RetroArch gives cores no Metal
+  The program has no Vulkan, since on macOS it has Metal itself. Metal is not in the core: RetroArch gives cores no Metal
   context, up to 1.22.2 (its development version has begun to).
 - <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most that Screamer and
   Screamer 2 show (Screamer Rally's program may show more on a fast PC, and its cars are then faster:

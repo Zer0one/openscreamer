@@ -3,7 +3,11 @@
 in vec4 position_depth;
 in vec4 color;
 in vec4 texture_q;
+#ifdef VULKAN
+layout(std430, set=0, binding=0) readonly buffer State { uint p[GS_PARAMETER_COUNT]; float f[GS_FLOAT_COUNT]; };
+#else
 uniform uint p[GS_PARAMETER_COUNT];
+#endif
 out vec4 iterated;
 out vec3 uvq;
 out vec2 depth;
