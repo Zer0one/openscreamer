@@ -253,15 +253,15 @@ static int s1_race_key(viewer *v, int k)
             g_rpl_view = (g_rpl_view + 2) % (S1_PLAYER_VIEWS + 1) - 1;
             if (g_rpl_view >= 0) s1_view_change(g_rpl_view);
         }
-        else if (v->mode == VIEWER_DRIVE && !g_swoop.on) {              /* 0x19b5f: no other view until this one is reached */
+        else if (v->mode == VIEWER_DRIVE) {
             int to = (g_view + 1) % S1_PLAYER_VIEWS;
             if (to == 1 && (g_cheat & 0x20)) to = 2;         /* 0x19b9e: no cockpit upside down */
-            s1_view_change(to);
+            s1_view_choose(to);
         }
         break;
     case OS_KEY_F5:  fps_toggle(); break;
     case OS_KEY_F1: case OS_KEY_F2: case OS_KEY_F3: case OS_KEY_F4:
-        if (v->mode == VIEWER_DRIVE && !g_swoop.on) s1_view_change((k - OS_KEY_F1) % S1_PLAYER_VIEWS);
+        if (v->mode == VIEWER_DRIVE) s1_view_choose((k - OS_KEY_F1) % S1_PLAYER_VIEWS);
         break;
     case OS_KEY_F11: host_full_screen(); break;
     case OS_KEY_F12: viewer_shot(v, s1_test_report); break;

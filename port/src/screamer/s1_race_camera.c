@@ -146,6 +146,26 @@ void s1_view_change(int to)
     fflush(stdout);
 }
 
+/*
+ * The player's choice of a view.  The game takes no other until this one is
+ * reached (0x19b5f); here a new press goes on at once to the next one (the
+ * maintainer, 27 December 2026), from where the camera is: what is left of the
+ * flight is added to the new one's way.  Not on the flight to the crash's view.
+ */
+void s1_view_choose(int to)
+{
+    const struct swoop left = g_swoop;
+    if (left.on && g_crash.on) return;
+    s1_view_change(to);
+    if (!left.on) return;
+    g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
+    g_swoop.yaw = wrap_pi(g_swoop.yaw + left.yaw);
+    g_swoop.pitch = wrap_pi(g_swoop.pitch + left.pitch);
+    g_swoop.roll = wrap_pi(g_swoop.roll + left.roll);
+    g_swoop.on = 1;
+    s1_swoop_done();
+}
+
 /* one 1/50 s step of the change dying away */
 void s1_swoop_step(void)
 {

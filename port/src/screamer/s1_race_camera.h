@@ -37,6 +37,7 @@ void s1_chase_step(void);
 void s1_chase_camera(camera *cam);
 void s1_swoop_start(const camera *from, const camera *now);
 void s1_view_change(int to);
+void s1_view_choose(int to);             /* the player's: also while the camera flies */
 void s1_swoop_step(void);
 void s1_view_pose(camera *cam);
 void s1_trackside_init(const char *data, int track);
