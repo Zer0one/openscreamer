@@ -68,6 +68,16 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer beside its original, played and measured in DOS on 27 December 2026:
   - The disc's music is as loud beside the effects as in the original: twice what it was. That is the
     100% of *CD Volume*.
+  - ENTER YOUR NAME: LEFT or RIGHT held goes on turning the alphabet, about nine letters a second. On
+    the tracks and the cars a key still held when the arrow can move again is taken, one step a press.
+  - Only the menu's pages fade out as they are left; every other screen, forward or back, goes black at
+    once and the next one fades in, the championship's pages too. Esc is taken while a page fades out.
+  - Only the main page gives way to the intro after 30 seconds alone.
+  - The name's letters no longer run ahead with a key held on displays above 200 Hz.
+  - The menu's effects are at their full loudness whatever the FX volume is. ENTER on the name, the
+    track and the car makes no sound; the pages make theirs as they come.
+  - Kept as it is, on purpose: Esc leaves a championship's result and its table, where the original
+    waits for ENTER.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start
   does. The keyboard's Esc still does.
 - Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own

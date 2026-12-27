@@ -12,6 +12,7 @@
 #include "engine/content_profile.h"
 #include "engine/flow.h"
 #include "engine/keys.h"
+#include "engine/key_state.h"
 #include "engine/render_format.h"
 #include "host/clock.h"
 #include "host/host.h"
@@ -235,6 +236,8 @@ typedef struct {
     int steps;
     int want;
     int shots;
+    os_key_state keys;            /* the six keys as they are held, */
+    int taken;                    /* and the one taken last (menu_held) */
     float fade, fade_in, turn, dt, idle;
     s1_kept *kept;
     const char *rpl_msg;          /* why a record's replay is not played */
@@ -393,6 +396,7 @@ int s1_menu_begin(s1_race_order *order)
         snd_init("build/dec/SOUND", "build/dec/GEN/MENU.DTR");
         volumes_menu();
     }
+    memset(&m->keys, 0, sizeof m->keys); m->taken = 0;
     m->net_msg = 0;
     m->rpl_msg = NULL;
     m->typed[0] = 0; m->rplfile[0] = 0;
@@ -447,25 +451,26 @@ static int s1_menu_turn(s1_menu_state *m)
         uint32_t now_t = (uint32_t)host_ms();
         m->dt = m->last_t ? (float)(now_t - m->last_t) / 1000.0f : 0.02f;
         m->last_t = now_t;
-        if (m->dt < 0.005f) m->dt = 0.005f;
         if (m->dt > 0.1f) m->dt = 0.1f;
     }
     /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records */
     m->want = m->page == 6 ? 5 : m->page == 8 ? 6 : m->page == -2 ? 4 : m->page == -1 ? (m->screen == 0 ? 3 : 2) : 0;
-    /* 0x27f9c: the pages left alone for 30 s (0xedc) give way to the intro again */
-    m->idle = (m->want == 0 && !m->shotfile[0]) ? m->idle + m->dt : 0.0f;
+    /* 0x27f9c: the main page left alone for 30 s (0xedc) gives way to the intro again; the pages
+       under it do not (0x288a4) */
+    m->idle = (m->want == 0 && m->page == 0 && !m->shotfile[0]) ? m->idle + m->dt : 0.0f;
     if (m->idle > 30.0f && m->result < 0 && !getenv("OS_NOINTRO") && !getenv("OS_MENU_KEYS")) { m->idle = 0.0f; m->result = 2; }
     if (!m->shotfile[0] && m->scr_shown >= 0 && (m->want != m->scr_shown || m->result >= 0)) {
-        /* 0x29738: the screen that is left goes dark, standing still.  The
-           pages' camera pulls away as it does, rolling (0x293e8, 0x294ab) */
-        if (m->scr_shown == 0 && !m->leaving_set) {
-            m->leaving_set = 1;
-            memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
-            g_mc.p1[2] = 20000.0f; g_mc.f = 1.0f; g_mc.speed = 0.6f; g_mc.roll = -(float)M_PI;
-        }
-        m->fade -= m->dt * (m->scr_shown == 0 ? 2.0f : 1.5f);
-        if (m->fade > 0.0f) {
-            if (m->scr_shown == 0) {
+        /* 0x29738: the pages go dark in half a second when another screen is chosen on them,
+           their camera pulling away and rolling (0x293e8, 0x294ab).  Every other screen is
+           black at once, and so is the way out of the menu */
+        if (m->scr_shown == 0 && m->result < 0) {
+            if (!m->leaving_set) {
+                m->leaving_set = 1;
+                memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
+                g_mc.p1[2] = 20000.0f; g_mc.f = 1.0f; g_mc.speed = 0.6f; g_mc.roll = -(float)M_PI;
+            }
+            m->fade -= m->dt * 2.0f;
+            if (m->fade > 0.0f) {
                 s1_ms_cam_step(m->dt);
                 g_mc.roll += m->dt * (float)M_PI;
                 memcpy(g_pal, m->pal_main, sizeof g_pal);
@@ -474,15 +479,16 @@ static int s1_menu_turn(s1_menu_state *m)
                 view_setup(&c);
                 s1_ms_letters_draw(&c);
                 s1_ms_logos(0.0f);
-            } else memcpy(fb, m->frozen, FB_BYTES);
-            float keep = m->fade;
-            MENU_SHOW();
-            memcpy(m->frozen, fb, 0);
-            m->fade = keep;
-            return S1_MENU_AFTER_LEAVING;
+                MENU_SHOW();
+                return S1_MENU_AFTER_LEAVING;
+            }
         }
         m->fade = 0.0f; m->scr_shown = -1; m->leaving_set = 0;
-        if (m->result >= 0) return 0;
+        if (m->result >= 0) {               /* (the black picture stands while the next part is made ready) */
+            memcpy(fb, m->frozen, FB_BYTES);
+            MENU_SHOW();
+            return S1_MENU_AFTER_LEAVING;
+        }
     }
     if (m->result >= 0) return 0;
     if (m->scr_shown != m->want) {
@@ -490,6 +496,7 @@ static int s1_menu_turn(s1_menu_state *m)
         m->fade = m->shotfile[0] ? 1.0f : 0.0f;
         m->fade_in = m->want == 0 ? 0.6f : 1.5f;
         s1_ms_enter(m->want, m->pick[1], m->pick[0], m->name_letter);
+        if (m->want == 0) snd_play(0);          /* 0x2a09e: the pages come with it, wherever from */
         m->page_sig[0] = 0;
     }
     if (m->fade < 1.0f) { m->fade += m->dt * m->fade_in; if (m->fade > 1.0f) m->fade = 1.0f; }
@@ -602,13 +609,72 @@ static int s1_menu_turn(s1_menu_state *m)
     return S1_MENU_AFTER_PICK;
 }
 
-/* the keys after a picture of the screen going dark: only the window's closing is looked at */
+/* the menu's six keys in the order the game looks at them (0x28080), by their scan codes */
+static const struct { int key; uint8_t pc; } menu_key[] = {
+    { OS_KEY_ESCAPE, 0x01 }, { OS_KEY_RETURN, 0x1c }, { OS_KEY_KP_ENTER, 0x1c }, { OS_KEY_SPACE, 0x1c },
+    { OS_KEY_DOWN, 0x50 }, { OS_KEY_UP, 0x48 }, { OS_KEY_RIGHT, 0x4d }, { OS_KEY_LEFT, 0x4b },
+};
+enum { MENU_KEYS = sizeof menu_key / sizeof menu_key[0] };
+
+/* the menu's events: a key counts once however long it is held (0x1fb64), and the six are kept
+   as they are held for menu_held */
+static int menu_event(s1_menu_state *m, os_event *ev)
+{
+    while (host_poll(ev)) {
+        if (ev->type == OS_EVENT_FOCUS_LOST) memset(&m->keys, 0, sizeof m->keys);
+        if (ev->type == OS_EVENT_KEY_DOWN || ev->type == OS_EVENT_KEY_UP) {
+            for (int i = 0; i < MENU_KEYS; i++)
+                if (menu_key[i].key == ev->key) os_keys_event(&m->keys, menu_key[i].pc, ev->type == OS_EVENT_KEY_DOWN);
+            if (ev->type == OS_EVENT_KEY_DOWN && ev->repeat) continue;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/*
+ * THE KEYS AS THEY ARE HELD (0x28080).  Each picture the game looks at the first of the six that
+ * is down, and does nothing with the one it took last; while one is down the 30 s of idleness
+ * begin again.  What needs more than the press is LEFT and RIGHT on the name, the tracks and the
+ * cars (0x2853d .. 0x28896), taken when the camera has come far enough round: the alphabet goes
+ * on turning while the key is held, about nine letters a second; a track or a car is one step a
+ * press, and a press that came too early is taken as soon as it can be if the key is still held.
+ */
+static void menu_held(s1_menu_state *m)
+{
+    uint8_t now[128];
+    os_keys_read(&m->keys, now);
+    if (getenv("OS_MENU_KEYS")) memset(&m->keys, 0, sizeof m->keys);        /* (the script's keys do not come up) */
+    int key = 0;
+    for (int i = 0; i < MENU_KEYS && !key; i++) if (now[menu_key[i].pc]) key = menu_key[i].key;
+    if (key) m->idle = 0.0f;
+    if (key != OS_KEY_LEFT && key != OS_KEY_RIGHT) { m->taken = key; return; }
+    if (m->taken == key) return;
+    const int by = key == OS_KEY_RIGHT ? 1 : -1;
+    if (m->page == -2 && m->scr_shown == 4 && g_mc.f < 0.1f) {                   /* 0x28663, 0x28819 */
+        m->name_letter = (m->name_letter + 26 + by) % 26;
+        g_save.name[m->name_pos] = (char)('A' + m->name_letter);
+        float a = (float)m->name_letter * -0.24166098f;       /* the camera walks round to it */
+        s1_ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)m->name_letter * 0.24166098f);
+    }
+    if (m->page == -1 && m->scr_shown == (m->screen == 0 ? 3 : 2) && g_mc.f < 0.8f) {        /* 0x2859e .. 0x287cd */
+        const int to = m->pick[m->screen] + by;
+        if (to < 0 || to > (m->screen == 0 ? g_track_max : g_car_max)) return;
+        m->pick[m->screen] = to; m->taken = key; snd_play(6);
+        s1_ms_cam_go((float)to * (m->screen == 0 ? -40000.0f : -4000.0f), g_mc.p1[1], g_mc.p1[2], 0.0f);
+    }
+}
+
+/* the keys after a picture of the pages going dark: ESC brings them back, from black (0x28206) */
 static void s1_menu_keys_leaving(s1_menu_state *m)
 {
     os_event ev;
-    while (host_poll(&ev)) if (ev.type == OS_EVENT_QUIT) { m->result = 0; m->fade = 0.0f; }
-    if (m->scr_shown != 0) {            /* the still picture is kept undimmed for the next frame */
-        /* frozen was overwritten by MENU_SHOW with the same undimmed picture: nothing to do */
+    while (menu_event(m, &ev)) {
+        if (ev.type == OS_EVENT_QUIT) { m->result = 0; m->fade = 0.0f; }
+        if (ev.type == OS_EVENT_KEY_DOWN && ev.key == OS_KEY_ESCAPE && m->result < 0 && m->scr_shown == 0) {
+            m->page = m->page == 8 ? 7 : m->name_from;
+            m->fade = 0.0f; m->scr_shown = -1; m->leaving_set = 0;
+        }
     }
 }
 
@@ -616,7 +682,7 @@ static void s1_menu_keys_leaving(s1_menu_state *m)
 static void s1_menu_keys_name(s1_menu_state *m)
 {
     os_event ev;
-    while (host_poll(&ev)) {
+    while (menu_event(m, &ev)) {
         if (ev.type == OS_EVENT_QUIT) m->result = 0;
         if (ev.type != OS_EVENT_KEY_DOWN) continue;
         int key = ev.key;
@@ -625,14 +691,14 @@ static void s1_menu_keys_name(s1_menu_state *m)
             CHEAT_KEY(key);
             if (key == OS_KEY_UP && m->rec_sel > 0)   { m->rec_sel--; snd_play(4); m->rpl_msg = NULL; }
             if (key == OS_KEY_DOWN && m->rec_sel < 4) { m->rec_sel++; snd_play(4); m->rpl_msg = NULL; }
-            if (key == OS_KEY_ESCAPE) { m->page = 7; snd_play(0); m->rpl_msg = NULL; }
+            if (key == OS_KEY_ESCAPE) { m->page = 7; m->rpl_msg = NULL; }
             /* 0x291f7: ENTER on a total that kept its replay plays it */
             if ((key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER) && g_save.t[m->rec_track].rpl[m->rec_sel]) {
                 s1_replay_name(m->rplfile, sizeof m->rplfile, m->rec_track + 1, g_save.t[m->rec_track].rpl[m->rec_sel]);
                 const s1_replay_state kept_replay = s1_replay_head_read(m->rplfile, &m->rplhead);
                 if (kept_replay == S1_REPLAY_GOOD) {
                     m->pick[0] = m->rplhead.track - 1 + (m->rplhead.reverse ? 6 : 0); m->pick[1] = m->rplhead.car;
-                    m->mode = 1; m->result = 1; snd_play(3);
+                    m->mode = 1; m->result = 1;
                 } else {
                     m->rpl_msg = menu_rpl_said[kept_replay == S1_REPLAY_OLD ? 1 : 2];
                     m->rplfile[0] = 0;
@@ -642,23 +708,15 @@ static void s1_menu_keys_name(s1_menu_state *m)
         }
         CHEAT_KEY(key);
         /* 0x284c1, 0x283d1: UP / DOWN go from letter to letter; 0x28696,
-           0x2882e: LEFT / RIGHT turn the alphabet.  ONE alphabet position
-           serves all three letters, as in the game */
+           0x2882e: LEFT / RIGHT turn the alphabet (menu_held).  ONE alphabet
+           position serves all three letters, as in the game */
         if (key == OS_KEY_UP && m->name_pos > 0)   { m->name_pos--; snd_play(5); }
         if (key == OS_KEY_DOWN && m->name_pos < 2) { m->name_pos++; snd_play(5); }
-        if ((key == OS_KEY_LEFT || key == OS_KEY_RIGHT) && g_mc.f < 0.1f) {      /* 0x28819: one step at a time */
-            m->name_letter += key == OS_KEY_RIGHT ? 1 : -1;
-            if (m->name_letter < 0) m->name_letter = 25;
-            if (m->name_letter > 25) m->name_letter = 0;
-            g_save.name[m->name_pos] = (char)('A' + m->name_letter);
-            float a = (float)m->name_letter * -0.24166098f;       /* the camera walks round to it */
-            s1_ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)m->name_letter * 0.24166098f);
-        }
         if (key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER || key == OS_KEY_SPACE) {   /* 0x29005 */
             s1_save_write();
-            m->page = m->next_page; m->screen = m->next_screen; snd_play(0);
+            m->page = m->next_page; m->screen = m->next_screen;      /* (no sound here, nor on the tracks, the cars and the championship) */
         }
-        if (key == OS_KEY_ESCAPE) { m->page = m->name_from; snd_play(0); }         /* 0x282fa: the page it was called from */
+        if (key == OS_KEY_ESCAPE) m->page = m->name_from;         /* 0x282fa: the page it was called from */
     }
 }
 
@@ -666,16 +724,18 @@ static void s1_menu_keys_name(s1_menu_state *m)
 static void s1_menu_keys_champ(s1_menu_state *m)
 {
     os_event ev;
-    while (host_poll(&ev)) {
+    while (menu_event(m, &ev)) {
         if (ev.type == OS_EVENT_QUIT) m->result = 0;
         if (ev.type != OS_EVENT_KEY_DOWN) continue;
         switch (ev.key) {
         case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE: {
             int what = s1_champ_enter();
-            if (what == 1) { m->page = -1; m->screen = 1; snd_play(0); }          /* 0x291ae: the car, before every race */
+            if (what == 1) { m->page = -1; m->screen = 1; }          /* 0x291ae: the car, before every race */
             else if (what == 2) m->page = 0;
+            else { m->fade = 0.0f; m->scr_shown = -1; }              /* 0x290a5, 0x291ce: the next page, from black */
             break;
         }
+        /* (on a result and on the table too, where the game takes no ESC: the maintainer, 27 December 2026) */
         case OS_KEY_ESCAPE: m->page = 0; break;
         case OS_KEY_F12: write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); break;
         default: break;
@@ -687,16 +747,17 @@ static void s1_menu_keys_champ(s1_menu_state *m)
 static void s1_menu_keys_page(s1_menu_state *m)
 {
     os_event ev;
-    while (host_poll(&ev)) {
+    while (menu_event(m, &ev)) {
         if (ev.type == OS_EVENT_QUIT) m->result = 0;
         if (ev.type != OS_EVENT_KEY_DOWN) continue;
         const s1_menu_item *it = &m->items[m->sel[m->page]];
         m->idle = 0.0f;
+        if (ev.key == OS_KEY_LEFT || ev.key == OS_KEY_RIGHT) m->taken = ev.key;       /* (the pages': it is not the next screen's too) */
         CHEAT_KEY(ev.key);
         switch (ev.key) {
-        /* sounds: 1 from line to line (0x283ca); 0 into a page, 3 into a
-           game (0x28b5f, 0x28ba2); 2 for an option and 0 for ESC are the
-           port's reading of 0x28df0 and 0x280ec */
+        /* sounds: 1 from line to line (0x283ca); 0 into a page (0x28b5f), 3 into a
+           game and into a track's records (0x28ba2, 0x28d1a); 2 for an option (0x28df0)
+           and 0 for ESC (0x280ec) */
         case OS_KEY_UP:   if (m->sel[m->page] > 0) { m->sel[m->page]--; snd_play(1); m->net_msg = 0; } break;         /* 0x2848e: no wrap */
         case OS_KEY_DOWN: if (m->sel[m->page] < m->n - 1) { m->sel[m->page]++; snd_play(1); m->net_msg = 0; } break;
         case OS_KEY_LEFT:
@@ -706,7 +767,7 @@ static void s1_menu_keys_page(s1_menu_state *m)
             if (m->page == 0 && it->line == 3) m->net_msg = 1;     /* NETWORK GAME: "NETWORK NOT FOUND" (0x20984 = 2) */
             if (!it->works) break;
             snd_play(it->value ? 2 : (m->page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || m->page == 1
-                                     || (m->page == 2 && it->line == 28) || m->page == 7 ? 0 : 3);
+                                     || (m->page == 2 && it->line == 28) ? 0 : 3);
             if (it->value) *it->value = (*it->value + 1) % (it->max + 1);   /* 0x297d4 */
             else if (m->page == 1 && it->line == 21) m->page = 7;                 /* VIEW RECORDS */
             else if (m->page == 7) { m->rec_track = it->line - 31; m->rec_sel = 0; m->page = 8; }   /* 0x2c844 */
@@ -725,7 +786,8 @@ static void s1_menu_keys_page(s1_menu_state *m)
             else if (m->page == 2) { m->mode = it->line == 29 ? S1_MODE_CONES : S1_MODE_SLALOM; m->page = -2; m->next_page = -1; m->next_screen = 0; }
             else if (m->page == 3) { m->mode = S1_MODE_ATTACK; m->resume = it->line == 25; m->page = -2; m->next_page = -1; m->next_screen = 0; }
             break;
-        case OS_KEY_ESCAPE: snd_play(0); if (m->page == 3) m->page = 2; else if (m->page == 7) m->page = 1;
+        case OS_KEY_ESCAPE: if (m->page) snd_play(0);
+                          if (m->page == 3) m->page = 2; else if (m->page == 7) m->page = 1;
                           else if (m->page != 0) m->page = 0;
                           else { m->result = 0; os_return_to_launcher(); }
                           break;
@@ -743,26 +805,16 @@ static void s1_menu_keys_pick(s1_menu_state *m)
 {
     m->turn += 0.012f;
     os_event ev;
-    while (host_poll(&ev)) {
+    while (menu_event(m, &ev)) {
         if (ev.type == OS_EVENT_QUIT) m->result = 0;
         if (ev.type != OS_EVENT_KEY_DOWN) continue;
-        int max = m->screen == 0 ? g_track_max : g_car_max;
         int key0 = ev.key;
         /* 0x28fd5, 0x28255: leaving the track screen, the new track has been seen */
         if (m->screen == 0 && (key0 == OS_KEY_RETURN || key0 == OS_KEY_KP_ENTER || key0 == OS_KEY_SPACE || key0 == OS_KEY_ESCAPE)
             && g_save.seen != g_save.level) { g_save.seen = g_save.level; s1_save_write(); }
         CHEAT_KEY(key0);
         switch (ev.key) {
-        /* 0x2859e .. 0x287cd: not until the camera is most of the way to the last one */
-        case OS_KEY_LEFT: case OS_KEY_RIGHT: {
-            int to = m->pick[m->screen] + (ev.key == OS_KEY_RIGHT ? 1 : -1);
-            if (to < 0 || to > max || g_mc.f >= 0.8f) break;
-            m->pick[m->screen] = to; snd_play(6);
-            s1_ms_cam_go((float)to * (m->screen == 0 ? -40000.0f : -4000.0f), g_mc.p1[1], g_mc.p1[2], 0.0f);
-            break;
-        }
         case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
-            snd_play(0);
             if (m->screen == 0) m->screen = 1;
             else if (m->mode == 2) { m->pick[0] = s1_champ_stage_at(g_ch.stage).race; g_ch.car = m->pick[1]; s1_champ_save(); m->result = 1; }  /* 0x28f22 */
             else m->result = 1;
@@ -841,6 +893,7 @@ os_step_next s1_menu_step(int *result)
     s1_menu_state *m = &g_menu;
     if (m->after) {
         res_started();
+        os_keys_begin(&m->keys);
         switch (m->after) {
         case S1_MENU_AFTER_LEAVING: s1_menu_keys_leaving(m); break;
         case S1_MENU_AFTER_NAME:    s1_menu_keys_name(m); break;
@@ -848,9 +901,15 @@ os_step_next s1_menu_step(int *result)
         case S1_MENU_AFTER_PAGE:    s1_menu_keys_page(m); break;
         default:                    s1_menu_keys_pick(m); break;
         }
+        menu_held(m);
         m->after = 0;
     }
-    if (m->result < 0 && (m->after = s1_menu_turn(m)) != 0) return OS_STEP_PICTURE;
+    if (m->result < 0 && (m->after = s1_menu_turn(m)) != 0) {
+        if (getenv("OS_MENULOG"))               /* a test: the menu as each picture shows it */
+            printf("menu %u page %d screen %d shown %d line %d pick %d %d name %.3s at %d fade %.2f idle %.1f result %d\n", (unsigned)host_ms(),
+                   m->page, m->screen, m->scr_shown, m->page >= 0 ? m->sel[m->page] : -1, m->pick[0], m->pick[1], g_save.name, m->name_pos, m->fade, m->idle, m->result);
+        return OS_STEP_PICTURE;
+    }
     s1_menu_end(m);
     *result = m->result;
     return OS_STEP_OVER;

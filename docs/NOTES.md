@@ -2009,7 +2009,8 @@ and the CREDITS, the `#`-separated blocks of `LOCAL.DAT`'s `ATTR.TXT` ("… PRES
 "A … PRODUCTION", "COPYRIGHT 1995", DIRECTED BY ANTONIO FARINA, …), one block at a time
 for 4 s (`0xed6`), each line sliding in (`0x27b64`, font 0 colour 2, 20 rows apart).
 A key starts a fade of picture and sound (`0x27d28`), then the menu. The menu's first
-page, left alone for **30 s** (`0xedc`, timer `0x1d248`), goes back to it (`0x27f9c`).
+page, left alone for **30 s** (`0xedc`, timer `0x1d248`), goes back to it (`0x27f9c`);
+the pages under it do not (`0x288a4`), and any key that is down begins the 30 s again.
 
 **The intro in detail (`build/decomp/demo_camera.c`).** Mode word `0x100`; set-up
 `0x12f4c` (flags `0x2001`: started at once, flag `0x2000` = attract), difficulty NORMAL,
@@ -2834,6 +2835,23 @@ its memory read some sixteen times a second; the rest is read in the program.
   24674 of 32767, where the port had 10565, 10870 and 12336: half.  The effects of a race were as loud as
   the port's.  So `volumes` (`host/settings.c`) gives the disc twice what the shared half (`g_cd_gain`) has.
   Screamer 2 and Screamer Rally keep the half until their own measure.
+- *Keys* (`0x28080`): each picture the first of ESC, ENTER, DOWN, UP, RIGHT, LEFT that is down; the last
+  one taken (`0x1fb64`) is not taken again until no key is down or another was.  The name's letters do not
+  write it, so a held LEFT / RIGHT goes on whenever the camera is there (`0x20378` under 0.1): measured, a
+  letter every 0.115 s from the first.  Tracks and cars: under 0.8, once a press.  The port keeps the six
+  keys as they are held from their events (`menu_held`), the keyboard's and the controller's alike, and
+  looks at no repeat of the system's.
+- *Fades* (`0x29738`): the pages go dark in 0.5 s when another screen is chosen on them; ESC in that time
+  brings them back.  All the rest is black at once, forward and back, a championship page to the next too
+  (`0x290a5` sets the fade to nought); then 0.67 s of fading in, 1.67 s for the pages.
+- *Sounds* (`0x1f708`): 0 as the pages come (`0x29ea0`) and into a page, 3 into a game and a track's
+  records, 1 and 4 line to line, 2 an option, 5 the name's place, 6 track and car.  None for ENTER on name,
+  track, car and championship.  The menu's effects were equally loud with FX at 0x3000, 0x6000 and 0x7fff:
+  its volumes are for the race (`volumes_menu`).
+- **Not as the original, wanted** (the maintainer, 27 December 2026): ESC leaves a championship's result
+  and its table for the menu.  The original takes no ESC there, only ENTER.
+
+`OS_MENULOG=1` prints the menu as each picture shows it.
 
 **Screamer 2 and Screamer Rally.**  Their setup programs are the same family and still carry the
 music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,
