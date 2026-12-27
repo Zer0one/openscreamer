@@ -70,6 +70,12 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
     100% of *CD Volume*.
   - ENTER YOUR NAME: LEFT or RIGHT held goes on turning the alphabet, about nine letters a second. On
     the tracks and the cars a key still held when the arrow can move again is taken, one step a press.
+  - The five seconds after the finish take no Esc, P, M or Backspace (on a controller Select, Start or
+    a button): they opened PLAY AGAIN? and lost the replay. The replay after them, and a record's, can
+    be skipped as before.
+  - P in a replay opens the CD player over it.
+  - In the CD player a held key goes on by itself, after half a second and about eleven times a second,
+    the volume too.
   - Only the menu's pages fade out as they are left; every other screen, forward or back, goes black at
     once and the next one fades in, the championship's pages too. Esc is taken while a page fades out.
   - Only the main page gives way to the intro after 30 seconds alone.

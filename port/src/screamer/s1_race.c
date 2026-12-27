@@ -199,6 +199,10 @@ static int s1_race_key(viewer *v, int k)
         return 0;
     }
     if (viewer_key_hidden(k)) return 0;
+    /* the end screen's five seconds take no ESC, P, M nor BACKSPACE (0x211d0: the race is over);
+       the replay after them does */
+    if ((g_finished || g_game_over) && !g_replay && !g_dialog && v->mode == VIEWER_DRIVE
+        && (k == OS_KEY_ESCAPE || k == 'p' || k == OS_KEY_PAUSE || k == 'm' || k == OS_KEY_BACKSPACE)) return 0;
     switch (k) {
     case OS_KEY_ESCAPE:
         if (viewer_mouse_free(v)) { }
@@ -234,7 +238,7 @@ static int s1_race_key(viewer *v, int k)
            (Danik, 2026-10-09; 0x21048 only counts them down). */
         break;
     case 'p':
-        if (v->mode == VIEWER_DRIVE && !g_dialog && !g_replay) s1_cd_open();     /* 0x211d0 */
+        if (v->mode == VIEWER_DRIVE && !g_dialog) s1_cd_open();     /* 0x211d0: over the replay too */
         else v->paused = !v->paused;
         break;
     case OS_KEY_PAUSE:                     /* (START, and the keyboard's Pause: the CD player, over the still race) */
@@ -488,7 +492,8 @@ static int s1_race_turn(void)
     while (host_poll(&ev)) {
         if (ev.type == OS_EVENT_QUIT) { run.running = 0; g_window_closed = 1; }
         viewer_event(v, &ev);
-        if (ev.type != OS_EVENT_KEY_DOWN) continue;
+        if (ev.type == OS_EVENT_FOCUS_LOST || (ev.type == OS_EVENT_KEY_UP && ev.key == g_cd.held)) g_cd.held = 0;
+        if (ev.type != OS_EVENT_KEY_DOWN || (ev.repeat && v->mode == VIEWER_DRIVE)) continue;      /* (the CD player repeats by itself) */
         if (s1_race_key(v, ev.key)) run.running = 0;
     }
     viewer_keys(v, dt);
@@ -535,6 +540,9 @@ static int s1_race_turn(void)
     /* the trackside view has no instruments (overlay 0 in the view table) */
     /* 0x1ffec: the whole picture is turned over before the instruments go on */
     picture_turn(g_cheat & 0x10, g_cheat & 0x20);
+    if (getenv("OS_MENULOG"))                        /* a test: where the race stands as each picture shows it */
+        printf("race %u over %d %d end %.1f replay %d at %d question %d %d radar %d view %d %d cd %d\n", (unsigned)host_ms(), g_finished, g_game_over,
+               g_end_clock, g_replay, g_rpl_at, g_dialog, g_dialog_sel, g_radar_zoom, g_view, g_rpl_view, g_cd.on);
     if (s1_race_screens(v, dt)) run.running = 0;
     if (s1_test_cycle()) run.running = 0;            /* (OS_CYCLETEST) */
     if (!g_intro && !g_cd.on) frame_fade_in(&g_fade_in, dt);

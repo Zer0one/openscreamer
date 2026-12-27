@@ -55,9 +55,15 @@ int   g_dialog_sel, g_rpl_view = -1;
  * Port: with the disc's tracks for music (s1_music) the screen is the game's: the tracks that are
  * there, the CD volume theirs alone.  With the sound card's songs the seven songs (MUSIC1..7.HMP)
  * stand in for the tracks 2 to 8, the CD and MU volumes both act on that one stream, and leaving
- * plays the chosen song from its start.  Eject does nothing.  A press of - / + is one stroke of
- * the bar (the game's is 48000 a second of key).
+ * plays the chosen song from its start.  Eject does nothing.
+ *
+ * A HELD KEY goes on by the keyboard's own repeat, which the game leaves as it finds it: half a
+ * second, then 10.9 a second, what a PC's keyboard starts with.  So LEFT, RIGHT and ENTER do here,
+ * from the keyboard and the controller alike, and each act of - / + is 48000 a second of the
+ * picture's time.
  */
+#define CD_KEY_WAIT  0.5f
+#define CD_KEY_EVERY (1.0f / 10.9f)
 static uint32_t born;           /* when the CD player was first shown: its cursor blinks from then */
 struct cd g_cd;
 int     g_song_now;
@@ -65,7 +71,7 @@ int     g_song_now;
 void s1_cd_open(void)
 {
     memset(&g_cd, 0, sizeof g_cd);
-    g_cd.on = 1; g_cd.fade = 1.0f;
+    g_cd.on = 1; g_cd.fade = 1.0f; g_cd.dt = 0.02f;
     g_cd.first = 1; g_cd.last = 7;
     if (g_music_disc) {
         int first = 0, last = 0;
@@ -88,23 +94,30 @@ static void s1_cd_close(void)
     volumes_apply(1.0f);                        /* (the other way's volumes, where the choice was changed meanwhile) */
 }
 
-void s1_cd_key(int key)
+static void s1_cd_act(int key)
 {
     static int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
     if (key == OS_KEY_LEFT && g_cd.sel > 0)  { g_cd.sel--; g_cd.press = 0.0f; }
     if (key == OS_KEY_RIGHT && g_cd.sel < 6) { g_cd.sel++; g_cd.press = 0.0f; }
-    if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE) { s1_cd_close(); return; }      /* (PAUSE: START, out of it again) */
     if (key != OS_KEY_RETURN && key != OS_KEY_KP_ENTER) return;
+    const int stroke = (int)(48000.0f * (g_cd.dt < 0.01f ? 0.01f : g_cd.dt));
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
     case 0: s1_cd_close(); break;
     case 2: if (g_cd.track > g_cd.first) { g_cd.track--; g_cd.changed = 1; } break;
     case 3: if (g_cd.track < g_cd.last) { g_cd.track++; g_cd.changed = 1; } break;
-    case 4: *vol[g_cd.chan] -= 1024; if (*vol[g_cd.chan] < 0) *vol[g_cd.chan] = 0; break;
-    case 5: *vol[g_cd.chan] += 1024; if (*vol[g_cd.chan] > 0x7fff) *vol[g_cd.chan] = 0x7fff; break;
+    case 4: *vol[g_cd.chan] -= stroke; if (*vol[g_cd.chan] < 0) *vol[g_cd.chan] = 0; break;
+    case 5: *vol[g_cd.chan] += stroke; if (*vol[g_cd.chan] > 0x7fff) *vol[g_cd.chan] = 0x7fff; break;
     case 6: g_cd.chan = (g_cd.chan + 1) % 3; break;
     default: break;
     }
+}
+
+void s1_cd_key(int key)
+{
+    if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE || key == 'p') { s1_cd_close(); return; }      /* (PAUSE: START, out of it again) */
+    g_cd.held = key; g_cd.again = CD_KEY_WAIT;
+    s1_cd_act(key);
 }
 
 void s1_cd_draw(float dt)
@@ -115,6 +128,10 @@ void s1_cd_draw(float dt)
     static const int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
     static const int bar_colour[4] = { 22, 214, 208, 208 };
     if (!born) born = (uint32_t)host_ms();
+    g_cd.dt = dt;
+    if (g_cd.held && (g_cd.again -= dt) <= 0.0f) { g_cd.again += CD_KEY_EVERY; s1_cd_act(g_cd.held); }
+    if (getenv("OS_MENULOG"))                   /* a test: the player as each picture shows it */
+        printf("cd %u button %d of %d track %d volumes %d %d %d press %.2f\n", (unsigned)host_ms(), g_cd.sel, g_cd.chan, g_cd.track, g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu, g_cd.press);
     /* the race's sound dies away (0xd11: 16384 a second of 0x6000) and the music stops */
     if (g_cd.fade > 0.0f) {
         g_cd.fade -= dt * (16384.0f / 24576.0f);

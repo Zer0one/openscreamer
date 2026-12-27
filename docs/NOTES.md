@@ -2848,10 +2848,15 @@ its memory read some sixteen times a second; the rest is read in the program.
   records, 1 and 4 line to line, 2 an option, 5 the name's place, 6 track and car.  None for ENTER on name,
   track, car and championship.  The menu's effects were equally loud with FX at 0x3000, 0x6000 and 0x7fff:
   its volumes are for the race (`volumes_menu`).
+- *The end screen* (flags `0x401c`, `0x2121f`): the five seconds take neither ESC, P nor M.  In a replay
+  P opens the CD player (`0x211d0`) and M turns the radar.  The port's own: ENTER, and ESC, end the replay.
+- *The CD player* reads the keyboard as DOS gives it: its keys go on by the keyboard's repeat, which the
+  game does not set.  The port has what a PC's keyboard starts with, half a second and 10.9 a second
+  (DOSBox's own is about 30 a second), and each act of - and + is 48000 a second of the picture's time.
 - **Not as the original, wanted** (the maintainer, 27 December 2026): ESC leaves a championship's result
   and its table for the menu.  The original takes no ESC there, only ENTER.
 
-`OS_MENULOG=1` prints the menu as each picture shows it.
+`OS_MENULOG=1` prints the menu, the CD player and the race's end as each picture shows them.
 
 **Screamer 2 and Screamer Rally.**  Their setup programs are the same family and still carry the
 music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,
