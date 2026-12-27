@@ -18,6 +18,7 @@
 #include "host/settings.h"
 #include "common/art.h"
 #include "common/backdrop.h"
+#include "common/between.h"
 #include "common/draw.h"
 #include "common/draw_frame.h"
 #include "common/glide/gpu_backend.h"
@@ -293,6 +294,7 @@ typedef struct {
     float at,orbit,eye;                     /* the viewer without a race: where along the road, and from where */
     /* the race's clocks */
     int timed;
+    int between;                        /* drawn between two frames of the game (sr_race_clock_turn) */
     uint64_t last,race_ticks;
     int clock_first;                    /* no frame yet since race_ticks was set (sr_clock_wait) */
     double accumulator;
@@ -591,6 +593,16 @@ static int sr_race_ready(sr_race *r)
     return SR_GO;
 }
 
+/* AT FRAME RATE 60 the race has the frames it has at 50, one each two ticks, and a picture comes
+   every sixtieth of a second, on the way from the frame before the last to the last: the cameras
+   by where they stood before, as sr_scene_camera always could, all else by common/between.h.
+   This is how much of the way is done. */
+static float sr_race_way(const sr_race *r)
+{
+    if(r->between && !r->paused)return (float)(r->accumulator/(.01*SR_CLOCK_WAIT));
+    return r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
+}
+
 /* A TURN, first piece: the clock, the keys, the race moved on by what the clock says, and the
    scene drawn.  It ends where the indexed attract race blanks the screen before its emblem. */
 static int sr_race_turn(sr_race *r)
@@ -598,12 +610,26 @@ static int sr_race_turn(sr_race *r)
     r->ticks=0;
     r->resumed=0;
     r->draw_time=(sr_clock_sample){0};
-    uint64_t previous_race_ticks=r->race_ticks;
-    if(r->timed){
+    uint64_t previous_race_ticks=r->race_ticks,fine=0;
+    r->between=r->timed && r->window && !r->demo_script && !r->capture_headless && host_frame_rate_now()==HOST_RATE_FAST;
+    if(r->between){
+        /* a picture each time, and a frame of the game when its two ticks have passed */
+        if(r->clock_first){                     /* (the first frame's one tick: sr_clock_wait) */
+            while(host_ms()/10<=r->race_ticks)host_wait(1);
+            r->ticks=1;
+        }
+        fine=host_fine();
+        if(!r->clock_first)r->accumulator+=(double)(fine-r->last)/host_fine_rate();
+        while(r->accumulator>=.01*SR_CLOCK_WAIT){r->accumulator-=.01*SR_CLOCK_WAIT;r->ticks+=SR_CLOCK_WAIT;}
+        r->race_ticks+=r->ticks;
+        r->clock_first=0;
+    }else if(r->timed){
         uint64_t now=r->race_ticks+4;
+        r->accumulator=0;
+        between_cut();
         if(r->capture_headless && getenv("OS_RALLY_CAPTURE_BATCH"))now+=4;
         else if(!r->demo_script && !r->capture_headless && r->window){
-            while((now=host_ms()/10)<r->race_ticks+sr_clock_wait(r->clock_first,host_frame_rate_now()==HOST_RATE_FAST))host_wait(1);
+            while((now=host_ms()/10)<r->race_ticks+sr_clock_wait(r->clock_first))host_wait(1);
         }
         r->clock_first=0;
         uint64_t delta=now-r->race_ticks;
@@ -616,8 +642,10 @@ static int sr_race_turn(sr_race *r)
         uint32_t delta=(uint32_t)(r->race_ticks-previous_race_ticks);
         sr_cd_poll(synthetic?sr_ui->cd_clock+delta:(uint32_t)r->race_ticks);
     }
-    if(r->demo)r->attract_step=sr_race_clock(r->attract_step,r->timed?r->ticks:4).step;
-    uint64_t now=host_fine();r->dt=(float)((double)(now-r->last)/host_fine_rate());r->last=now;
+    const int frame=!r->between || r->ticks;        /* a frame of the game in this turn, not only a picture */
+    if(r->demo && frame)r->attract_step=sr_race_clock(r->attract_step,r->timed?r->ticks:4).step;
+    if(!r->between)fine=host_fine();
+    r->dt=(float)((double)(fine-r->last)/host_fine_rate());r->last=fine;
     if(r->dt>.1f)r->dt=.1f;
     if(r->capture_headless || (!r->window && getenv("OS_RALLY_FAST_RACE")))r->dt=r->capture_dt;
     if(r->demo_script){
@@ -849,7 +877,11 @@ static int sr_race_turn(sr_race *r)
         if(!r->drive_mode) {
             r->at+=(host_key_held(OS_KEY_RIGHT)-host_key_held(OS_KEY_LEFT))*40.f*r->dt;
             if(!r->paused)r->at+=30.f*r->dt;
-        } else if(!r->paused && !r->resumed) {
+        } else if(!r->paused && !r->resumed && frame) {
+            if(r->between){
+                sr_effects_show(1.f);           /* (after a state was read the smoke is still another picture's) */
+                between_keep(NULL,0);
+            }
             int replay=sr_ui && sr_ui->order.replay;
             if(r->timed && replay){
                 /* STARTL 0x24052 compares the two published float
@@ -905,7 +937,7 @@ static int sr_race_turn(sr_race *r)
     /* STARTL 0x23c96 consumes the replay records before 0x23d24
      * dispatches the camera once for each viewport actually drawn.
      * The first draw after F4 uses the snapped, still signed angles. */
-    if(r->timed && !r->paused && !r->resumed && !r->pause_screen.active){
+    if(r->timed && frame && !r->paused && !r->resumed && !r->pause_screen.active){
         for(int player=0;player<1+r->battle;player++){
             sr_host_camera *view=player?&sr_second_camera:&r->chase;
             sr_host_camera_update(view,player?&sr_race_session.car[player]:&r->drive,view->snap_pending,r->draw_time.step);
@@ -929,7 +961,7 @@ static int sr_race_turn(sr_race *r)
         sr_scene_actor(o,&r->drive,alpha);
         o->phase=(int)r->drive.shown_look;
         sr_scene_car_pose(&r->sr_pose,&r->drive);
-        cam=sr_scene_camera(&r->chase,alpha);
+        cam=sr_scene_camera(&r->chase,sr_race_way(r));
         /* Developer capture of the real session from a repeatable orbit;
          * presentation only, also useful when checking particle occlusion. */
         if(getenv("OS_RALLY_SHOT_CAMERA")) {
@@ -943,7 +975,12 @@ static int sr_race_turn(sr_race *r)
     }
     if(getenv("OS_OVERHEAD")){cam.x=point.x;cam.y=point.y;cam.z=point.z+(float)atof(getenv("OS_OVERHEAD"));cam.pitch=-1.5f;}
     /* one clock for the moving models and the textures of several frames (STARTL 0x3e5ea, read by 0x76ce9) */
-    g_anim_clock=sr_session_on?(int)((double)*r->mesh_phase*65535.):r->shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333;
+    float phase=*r->mesh_phase;
+    if(r->between){
+        phase-=.3f*(sr_ui && sr_ui->order.replay?r->replay_step:sr_race_session.time.step)*(1.f-sr_race_way(r));
+        if(phase<0.f)phase+=1.f;
+    }
+    g_anim_clock=sr_session_on?(int)((double)phase*65535.):r->shot?0:(int)((uint32_t)host_ms()%3333u)*65535/3333;
     mesh_animate_all(g_anim_clock);
     if(sr_session_on)sr_effects_show(r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04));
     if(r->drive_mode){
@@ -953,27 +990,27 @@ static int sr_race_turn(sr_race *r)
             g_car[i].rally_reflection=r->slide+i;
         }
     }
+    if(r->between && !r->paused)between_show(sr_race_way(r));
     g_rally_race_projection = r->original_projection;
-    g_hide=r->drive_mode && r->chase.view==2 && !getenv("OS_RALLY_SHOT_CAMERA")?g_car+r->chase.trackside.followed:NULL;
+    g_hide=r->drive_mode && (r->between?r->chase.previous_view:r->chase.view)==2 && !getenv("OS_RALLY_SHOT_CAMERA")?g_car+r->chase.trackside.followed:NULL;
     if(r->battle){
-        float alpha=r->paused || r->timed?1.f:(float)(r->accumulator/.04);
-        camera views[2]={cam,sr_scene_camera(&sr_second_camera,alpha)};
+        camera views[2]={cam,sr_scene_camera(&sr_second_camera,sr_race_way(r))};
         sr_battle_render_views(views,&r->backdrop,r->chase.view,sr_second_camera.view);
     }else if(!r->demo || r->attract.stage>=3){
         render_frame(&cam,&r->backdrop);
         if(sr_session_on && r->drive_mode)sr_leader_mark(&sr_race_session,r->chase.trackside.followed);
     }
     if(sr_mirror_on && !r->battle && r->chase.view!=1){
-        float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
-        camera rear=sr_scene_camera(&sr_rear_camera,alpha);
+        camera rear=sr_scene_camera(&sr_rear_camera,sr_race_way(r));
         sr_render_mirror(&rear,&r->backdrop);
     }
+    between_back();
     g_hide=NULL;
     g_rally_race_projection = RALLY_PROJECT_OFF;
     r->demo_done=0;
     if(r->demo){
         int before=r->attract.stage;
-        r->overlay=sr_attract_step(&r->attract,r->attract_step,r->skip_demo,r->credits,r->credit_count);
+        r->overlay=sr_attract_step(&r->attract,frame?r->attract_step:0.f,r->skip_demo,r->credits,r->credit_count);
 
         if(getenv("OS_RALLY_ATTRACT_TRACE") && (before!=r->attract.stage || r->overlay.finish || r->skip_demo)){
             printf("Rally attract: track=%d frame=%d stage=%d->%d sprite=%d skip=%d end=%d entrants=%d mode=%x\n",
@@ -1017,7 +1054,7 @@ static int sr_race_overlay(sr_race *r)
         sr_present_hud(r->chase.view,r->chase.trackside.followed,r->chase.easing[50],r->draw_time,r->paused && !r->pause_screen.active,r->physics_error,r->pause_screen.active);
     }
     if(r->pause_screen.active){
-        if(!r->pause_screen.player){
+        if(!r->pause_screen.player && (!r->between || r->ticks)){
             int amount=(int)(32767.*sr_race_session.time.step);
             sr_set_fx_master(sr_master_step(sr_fx_master,0,amount));
         }

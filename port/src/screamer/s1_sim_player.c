@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "host/port.h"
+#include "common/between.h"
 #include "common/draw.h"
 #include "common/draw_frame.h"
 #include "common/mesh.h"
@@ -330,6 +331,7 @@ void s1_player_reset(const path *r, int sample)
     }
     g_pat = i;
     g_chase.init = 0;
+    between_cut();
     g_pc.surface = 0.0f;
     if (g_pobj) s1_player_stand(r->p[i][2]);
     s1_player_sync();

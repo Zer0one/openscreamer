@@ -13,14 +13,13 @@
  *
  * THE FRAME RATE is the player's choice:
  *   50   the originals': their pictures come two ticks of their clock of 1/100 s apart
- *   60   the same steps of the game, no longer and no shorter, run 60 times in a second instead
- *        of 50.  So it is this clock that goes 1.2 times faster, and with it all that a game
- *        times; the games know nothing of it.  The sound is not the clock's: it is asked for by
- *        the second as it passes, and keeps its tempo and its pitch.
- *        Not so Screamer Rally, whose own program shows as many as a PC can draw (engine.h,
- *        past_fifty): the clock goes as at 50, a picture is a sixtieth of a second on it, and the
- *        game does with it what the original does: its step is never under 0.02 s, so that the
- *        cars and all that moves by the step go faster, and what it times keeps the time.
+ *   60   the clock goes as at 50, and a picture is a sixtieth of a second on it.  The three games have the
+ *        steps they have at 50 and are drawn between the last two of them (engine.h, past_fifty):
+ *        the maintainer's choice of 27 December 2026.
+ *        A game without past_fifty would have its steps run 60 times in a second instead of 50:
+ *        this clock goes 1.2 times faster then, and with it all that the game times but the sound.
+ *        That was the first 60 of Screamer and Screamer 2; none asks for it now, and it stays while
+ *        the other is on trial.
  *   30   the clock goes as at 50, and a picture is a thirtieth of a second on it, as on a PC that
  *        drew no more: the games go by the time that passed, as the originals do.  Screamer
  *        Rally's step is as long as its picture's time (sr_sim_clock.h), and its cars are

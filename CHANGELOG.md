@@ -51,11 +51,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   is chosen: in the program, the launcher and the core, whatever the frontend's language is.
 - **Frame Rate**: 30, 50 or 60 pictures a second for the three games, *Frame Rate* in the core's
   options and FRAMES on the launcher's OPTIONS page, for 3DFX too. 50, the default, is as before
-  and the speed of the original. At 60 the same steps of Screamer and Screamer 2 come 60 times
-  in a second: the game is 1.2 times faster than the original, music and sound are not. Screamer
-  Rally at 60 is as its original on a PC that fast: the cars, the opponents and what else moves by
-  the game's step go faster, the clocks of the race, the countdown and the rest keep the time, and
-  lap times are some 5 to 10 % shorter. 30 is the speed of 50 with
+  and the speed of the original. *60Hz (Interpolated)* is the game of 50, with its cars, clocks and lap
+  times, and pictures drawn between two steps of the race: cars, wheels, cameras, moving scenery and
+  smoke, never across a cut or a car put back on the road. 30 is the speed of 50 with
   fewer pictures; Screamer Rally's cars have a top speed about a tenth higher there, by the
   original's own rule. The
   core tells the frontend the new rate at once, and a state made at one rate is loaded at the

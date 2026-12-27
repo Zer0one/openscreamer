@@ -13,6 +13,7 @@ extern struct in {
     float change, clock;
     camera view;
 } g_in;
+int s1_intro_shot(void);
 
 void s1_intro_init(const char *data, int track);
 void s1_intro_step(float dt);

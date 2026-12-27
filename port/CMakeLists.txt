@@ -117,6 +117,7 @@ set(OS_SOURCES
   src/common/mesh.c
   src/common/unr.c
   src/common/scene.c
+  src/common/between.c
   src/screamer/s1_sim_drive.c
   src/common/sound.c
   src/common/cdaudio.c
@@ -418,6 +419,9 @@ if(OS_PLATFORM_TESTS AND APPLE)
   add_executable(os_mesh_reach_test tests/mesh_reach.c src/common/mesh.c)
   target_include_directories(os_mesh_reach_test PRIVATE src)
   add_test(NAME mesh_reach COMMAND os_mesh_reach_test)
+  add_executable(os_between_test tests/between.c src/common/between.c)
+  target_include_directories(os_between_test PRIVATE src)
+  add_test(NAME between COMMAND os_between_test)
   add_executable(os_state_test tests/state.c src/engine/state.c)
   target_include_directories(os_state_test PRIVATE src)
   add_test(NAME state COMMAND os_state_test)

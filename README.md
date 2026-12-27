@@ -176,10 +176,9 @@ of no known release); Enter or Right takes the next, Left the one before, and th
 is written under the title while the line is lit. With one version the line says that one; a
 game that was not found has `-`. The choice is kept with the other options. **SCR 1 MUSIC** is
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
-50 FPS, the speed of the original; 60 FPS, where Screamer and Screamer 2 run 1.2 times faster
-than the original and Screamer Rally's cars alone are faster ([below](#frame-rate)), while music
-and sound keep their pace; 30 FPS, the speed of 50 with fewer pictures, as on
-a slower PC. The page has twelve lines and shows seven at the size its
+50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
+([below](#frame-rate));
+30HZ, the speed of 50 with fewer pictures. Music and sound never change. The page has twelve lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -284,8 +283,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     archive is as it was when the archive is loaded again. The options of
     the two games that are not loaded list every known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
-    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30, 50 (as it
-    starts) or 60 FPS for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
+    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
+    starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
     Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
     picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode
     (Restart)*, Software or 3Dfx: the picture of the games' 3Dfx versions, menus and races, 640x480 in
@@ -349,25 +348,29 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   be had before draws. The other changes apply on Restart. *CPU* works with every video driver, and
   uses more of the processor.
   On macOS RetroArch's Vulkan is MoltenVK, which draws by Metal.
+  **A grey window after closing, with RetroArch's `gl` driver.** With *OpenGL* and `gl` set as the video driver,
+  RetroArch (1.22.2, macOS) cannot start `gl` again after `glcore` when the content is closed, whatever the core: quit
+  and open it again. *Vulkan* and *CPU* do not have this, nor has *OpenGL* with `glcore` or `metal` set as the driver.
   **Run-ahead with OpenGL or Vulkan uses one instance.** RetroArch gives a second copy of a core no context, so
   with *Second Instance* on the core refuses that copy: RetroArch says that it could not create the
   second instance and runs ahead with the first alone. With CPU both kinds of run-ahead work.
   The program has no Vulkan, since on macOS it has Metal itself. Metal is not in the core: RetroArch gives cores no Metal
   context, up to 1.22.2 (its development version has begun to).
-- <a id="frame-rate"></a>**Frame Rate.** The core makes 50 pictures a second, the most that Screamer and
-  Screamer 2 show (Screamer Rally's program may show more on a fast PC, and its cars are then faster:
-  so it does here at 60), with the sound of each picture: on a screen of 60 Hz a frontend shows one picture in five
-  twice. At 60 every picture is a new one. Screamer and Screamer 2, whose originals never show so
-  many, are then faster than the original: the same steps of the game as at 50, 60 of them in a
-  second, so all that a game times goes 1.2 times faster, the clocks of its races too, and only
-  music and sound keep their pace. Screamer Rally does what its original does on a PC that draws 60:
-  the step of its cars is never under 0.02 s, so cars, opponents, cameras and the menus' movements
-  go faster (1.2 times the time, where it is 1.1 in a race at 50), while the race's and the laps'
-  clocks, the countdown and all else it times keep the time. A lap there is some 5 to 10 % shorter
-  than at 50, and so are the records. At 30 a game has the
-  speed of 50 and shows fewer pictures. In Screamer Rally the cars are not quite the same at 30:
-  the original drives them by steps as long as a picture, and at the longer steps their top speed
-  is about a tenth higher. Records made at different rates are in one table. A state made at one rate is loaded at
+- <a id="frame-rate"></a>**Frame Rate.** Pictures a second. The games keep one speed, but for Screamer Rally at 30; music and sound
+  never change.
+  - *50*, the default, is the original's speed: the most that Screamer and Screamer 2 show, and the
+    core's choice for Screamer Rally, whose program may show more on a fast PC. On a screen of 60 Hz a
+    frontend shows one picture in five twice.
+  - *60Hz (Interpolated)*: the game of 50, with its cars, its clocks and its lap times, in 60 pictures a second.
+    The race is worked out as often as at 50 (50 times a second in Screamer and Screamer Rally, 17.7 in Screamer 2),
+    and each picture is drawn between the last two of these steps: cars, wheels, cameras, moving scenery and
+    smoke. A cut from one camera to another, a car put back on the road and a race begun again stay sharp. In
+    Screamer and Screamer Rally the picture is therefore up to a fiftieth of a second behind the race. Figures and
+    instruments, menus and videos change as often as at 50.
+  - *30* is the speed of 50 with fewer pictures. Screamer Rally's cars have a top speed about a
+    tenth higher there: the original drives them by steps as long as a picture.
+
+  Records made at different rates are in one table. A state made at one rate is loaded at
   the others.
 - Fast forward, reset and closing the content are the frontend's.
 

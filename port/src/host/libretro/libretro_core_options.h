@@ -128,13 +128,13 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_frame_rate",
       "Video > Frame Rate",
       "Frame Rate",
-      "Pictures a second. 50 is the original's speed. At 60 Screamer and Screamer 2 run 1.2 times faster, their clocks too; in Screamer Rally only the cars are faster and the clocks keep the time, as in the original on a fast PC. Music and sound never change. 30 is the speed of 50 with fewer pictures, as on a slower PC.",
+      "50: the speed of the originals. 60: the same speed, with pictures drawn in between. 30: the same speed with fewer pictures; only Rally's top speed is about 10% higher.",
       NULL,
       "video",
       {
-         { "30", "30 FPS" },
-         { "50", "50 FPS" },
-         { "60", "60 FPS" },
+         { "30", "30Hz" },
+         { "50", "50Hz" },
+         { "60", "60Hz (Interpolated)" },
          { NULL, NULL },
       },
       "50"
@@ -185,7 +185,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_render_mode",
       "Video > Screamer 2/Rally: Render Mode (Restart)",
       "Screamer 2/Rally: Render Mode (Restart)",
-      "Software, or the picture of the games' 3Dfx versions: 640x480 in 65K colors, whatever Resolution and Colors say. Applies on Restart.",
+      "3Dfx: the picture of the games' 3Dfx versions, 640x480 in 65K colors. To have it by OpenGL or Vulkan, close the content and load it again: a Restart alone gives CPU.",
       NULL,
       "video",
       {
@@ -199,7 +199,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_3dfx_backend",
       "Video > Screamer 2/Rally: 3Dfx Backend (Restart)",
       "Screamer 2/Rally: 3Dfx Backend (Restart)",
-      "What draws Render Mode's 3Dfx. OpenGL and Vulkan: the graphics card, with RetroArch's glcore or vulkan driver; they begin when content is loaded, so after a change to one close the content and load it again; Run-Ahead then uses one instance. CPU: works with every video driver, uses more of the processor. Applies on Restart.",
+      "What draws 3Dfx. OpenGL, Vulkan: the graphics card; to change to one, close the content and load it again. CPU: works with every video driver, applies on Restart.",
       NULL,
       "video",
       {

@@ -247,6 +247,9 @@ static int s1_intro_camera_step(camera *cam)
     return 1;
 }
 
+/* which car's camera is on and at which post: another number, another shot */
+int s1_intro_shot(void) { return g_in.car * 1000 + g_ic[g_in.car].last; }
+
 void s1_intro_draw(void)
 {
     if (g_in.st != 3 && g_in.st != 4 && g_in.line < g_nattr) {

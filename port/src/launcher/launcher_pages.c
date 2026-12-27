@@ -119,8 +119,8 @@ void launcher_words(int page, int row)
         if (above) more_sign(72, 0);
         if (below) more_sign(184, 1);
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_FRAMES) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.frames == HOST_RATE_FAST ? "60 FPS - FASTER THAN THE ORIGINAL"
-                             : g_launch.frames == HOST_RATE_SLOW ? "30 FPS - AS ON A SLOWER PC" : "50 FPS - THE SPEED OF THE ORIGINAL", 0, 2);
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.frames == HOST_RATE_FAST ? "60HZ (INTERPOLATED)"
+                             : g_launch.frames == HOST_RATE_SLOW ? "30HZ - AS ON A SLOWER PC" : "50HZ - THE SPEED OF THE ORIGINAL", 0, 2);
             return;
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_MUSIC) {

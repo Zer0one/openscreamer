@@ -185,7 +185,7 @@ void launcher_options_text(void)
  OPTION(76,"RENDER",g_launch.renderer?"3DFX":"SOFTWARE");
  OPTION(LAUNCH_LINE_BACKEND,"BACKEND",launcher_backend_word(g_launch.backend));
  strcpy(g_menu_text[78],"BACK");
- OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60 FPS":g_launch.frames==HOST_RATE_SLOW?"30 FPS":"50 FPS");
+ OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60HZ":g_launch.frames==HOST_RATE_SLOW?"30HZ":"50HZ");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
  /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */

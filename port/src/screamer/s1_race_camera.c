@@ -205,7 +205,7 @@ void s1_trackside_init(const char *data, int track)
     g_have_rpl = splines_load(file, g_rpl_spl, 1);
 }
 
-int s1_trackside_camera(camera *cam)
+int s1_trackside_camera(camera *cam, int *post)
 {
     if (!g_have_rpl || !g_pobj) return 0;
     const s1_car_state *c = &g_pc;
@@ -215,7 +215,7 @@ int s1_trackside_camera(camera *cam)
         const int32_t *n = g_rpl_spl[0].node[i];
         float dx = (float)n[1] - c->x, dy = (float)n[2] - c->y, dz = (float)n[3] - c->z;
         float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        if (d > 0.0f && d < best) { best = d; at = n; }
+        if (d > 0.0f && d < best) { best = d; at = n; *post = i; }
     }
     if (!at) return 0;
     float x = (float)at[1], y = (float)at[2], z = (float)at[3];

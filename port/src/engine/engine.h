@@ -124,8 +124,9 @@ typedef struct os_engine {
        its memory.  After it `game` is gone, and a start may follow. */
     void (*stop)(os_instance *game);
 
-    /* 1: the game's own program can show more than fifty pictures a second, and has its own way
-       then: at Frame Rate 60 the game is given the time as it passes (host/clock.h). */
+    /* 1: the game has its own way with more than fifty pictures a second -- the port
+       draws between two of its steps, in all three (common/between.h, s2_race.c): at Frame Rate
+       60 the game is given the time as it passes (host/clock.h). */
     int past_fifty;
 } os_engine;
 

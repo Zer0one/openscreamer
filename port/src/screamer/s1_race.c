@@ -21,6 +21,7 @@
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
+#include "common/between.h"
 #include "common/draw.h"
 #include "common/draw_frame.h"
 #include "common/materials.h"
@@ -128,6 +129,7 @@ void s1_race_restart(const path *r)
     g_final_rank = g_game_over = 0;
     g_contact.ready = 0;
     g_swoop.on = 0;
+    between_cut();
     if (s1_race_order_now()->laps > 0) g_total_laps = s1_race_order_now()->laps;
     if (g_mode != 1) g_total_laps = 1;
     s1_attack_restart();
@@ -168,6 +170,7 @@ void s1_race_restart(const path *r)
  * track (common/viewer.c), which is also what the developer's switch adds to a race.
  */
 
+static int shot;                /* which camera had the last picture (common/between.h): 0 the car's own */
 static int beside;              /* the trackside camera had the last picture (s1_race_camera) */
 
 /* what the flow keeps from one picture to the next */
@@ -295,6 +298,26 @@ static void s1_race_step(const path *r, const s1_drive_input *in)
                 g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
 }
 
+/*
+ * AT FRAME RATE 60 the race has its 50 steps a second as ever, and each picture is drawn between
+ * the last two of them (common/between.h), as far on as the time the steps have not had yet.
+ */
+static int s1_between(void)
+{
+    return host_frame_rate_now() == HOST_RATE_FAST && !g_dialog && !g_cd.on;     /* (those are over a still picture) */
+}
+
+static void s1_race_camera(viewer *v);
+
+static void s1_between_keep(void)
+{
+    camera view;
+    s1_race_camera(&run.v);
+    viewer_view(&run.v, &view);
+    /* (a chase camera begins with the first step after its car was put down) */
+    between_keep((g_intro ? g_in.cam_ok : g_chase.init) ? &view : NULL, shot);
+}
+
 /* the race for the time that went by: what the player holds, then its steps */
 static void s1_race_drive(float dt, int autopilot)
 {
@@ -315,6 +338,7 @@ static void s1_race_drive(float dt, int autopilot)
     if (g_dialog || g_cd.on) run.phys_acc = 0.0f;       /* the question, and the CD player, are over a still picture */
     while (run.phys_acc >= S1_DRIVE_DT) {
         run.phys_acc -= S1_DRIVE_DT;
+        if (s1_between()) s1_between_keep(); else between_cut();
         if (g_intro) {                   /* 0x2780c: only the others, the scenery and the credits */
             g_race_clock += S1_DRIVE_DT;
             g_race_on = (g_race_clock >= S1_RACE_HOLD);
@@ -395,10 +419,13 @@ static void s1_race_camera(viewer *v)
     /* the race is over: the game's trackside camera, the car in view.  The camera flies there
        from the view in use, as for any other change (0x19c04); a replay cuts to it (0x19cbe) */
     camera side;
+    int post = 0;
+    shot = g_intro ? s1_intro_shot() : 0;
     if (!((g_finished || g_game_over || (g_replay && g_rpl_view < 0)) && !getenv("OS_NOTRACKSIDE")
-        && s1_trackside_camera(&side))) beside = 0;
+        && s1_trackside_camera(&side, &post))) beside = 0;
     else {
-        if (!beside && !g_replay) { camera from; s1_view_pose(&from); s1_swoop_start(&from, &side); }
+        shot = post + 1;
+        if (!beside && !g_replay) { camera from; s1_view_pose(&from); s1_swoop_start(&from, &side); between_flight(shot); }
         beside = 1;
         v->cam = side;
         if (g_swoop.on && !g_replay) {
@@ -465,7 +492,7 @@ static int s1_race_turn(void)
         if (s1_race_key(v, ev.key)) run.running = 0;
     }
     viewer_keys(v, dt);
-    if (v->changed) { g_chase.init = 0; g_swoop.on = 0; }
+    if (v->changed) { g_chase.init = 0; g_swoop.on = 0; between_cut(); }
 
     if (v->mode == VIEWER_DRIVE) {
         s1_race_drive(dt, autopilot);
@@ -498,7 +525,13 @@ static int s1_race_turn(void)
     g_anim_clock = (int)(g_anim_time * 65535.0f);
     mesh_animate_all(g_anim_clock);
     s1_smoke_dump();
+    if (v->mode == VIEWER_DRIVE && s1_between()) {
+        const float part = run.phys_acc / S1_DRIVE_DT;
+        view = between_view(&view, shot, part);
+        between_show(part);
+    }
     s1_render_race(&view, &run.sk);
+    between_back();
     /* the trackside view has no instruments (overlay 0 in the view table) */
     /* 0x1ffec: the whole picture is turned over before the instruments go on */
     picture_turn(g_cheat & 0x10, g_cheat & 0x20);

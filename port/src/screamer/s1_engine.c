@@ -35,6 +35,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "common/between.h"
 #include "common/draw.h"
 #include "common/picture.h"
 #include "common/materials.h"
@@ -122,6 +123,7 @@ static const os_state_piece state_pieces[] = {
     { "s1 menu part", menu_part_state },
     { "s1 loading", s1_loading_state_list },
     { "objects", draw_state_list },
+    { "between", between_state_list },
     { "s1 race", s1_race_state_list },
     { "s1 cameras", s1_camera_state_list },
     { "s1 player", s1_player_state_list },
@@ -173,7 +175,7 @@ const os_engine s1_engine = {
     start, frame, sound,
     save_size, save, load,
     stop,
-    0
+    1                                       /* (its race is drawn between two of its steps: s1_race.c) */
 };
 
 /* the menu's part from one picture to the next: the menu, then the loading picture */

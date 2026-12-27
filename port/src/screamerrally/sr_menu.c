@@ -307,7 +307,7 @@ static int sr_menu_turn(sr_menu_state *m)
  uint64_t next_tick;
  if(m->script || m->shot)next_tick=m->menu_ticks+2;
  else{
-  while((next_tick=host_ms()/10)<m->menu_ticks+sr_clock_wait(m->clock_first,host_frame_rate_now()==HOST_RATE_FAST))host_wait(1);
+  while((next_tick=host_ms()/10)<m->menu_ticks+sr_clock_wait(m->clock_first))host_wait(1);
  }
  m->clock_first=0;
  m->elapsed_ticks=(unsigned)(next_tick-m->menu_ticks);

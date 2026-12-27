@@ -819,19 +819,22 @@ the option the build is the program's, unchanged.
   picture's time at every call, 882 frames, counted from the calls so that none is
   lost or made twice. For this `host/clock.h` got two entries: the fixed clock on by so much, and
   back to its beginning when a game is loaded.
-  **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. In Screamer and Screamer 2 at 60 the calls are 60 a second
-  and each still moves the clock by 20,000 microseconds, so a game's steps are to the bit those of 50
-  and only sooner; a call has 735 frames of sound. At 30 a call moves the clock by a thirtieth of a
-  second and has 1,470 frames. Screamer Rally's engine says `past_fifty` (`engine/engine.h`): at 60 a
-  call moves its clock by a sixtieth of a second, the clock's pace with a window stays the time's, the
-  game waits for one tick as STARTL does, and `host_show` holds the window to sixty. What goes by the
-  step (never under 0.02 s: cars, steering, suspension, opponents, sparks, cameras, moving scenery, the
-  menu's movements) goes at 1.2 times the time; what goes by the time or its ticks (race and lap
-  clocks, countdown, the finish's delay, blinking, sound) keeps it. A replay runs the steps it was
+  **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. At 60 all three games have the steps
+  they have at 50 and are drawn between the last two of them: the engines say `past_fifty` (`engine/engine.h`), a call
+  moves the clock by a sixtieth of a second and has 735 frames of sound, the clock's pace with a window stays the
+  time's, and `host_show` holds the window to sixty. Screamer 2's race has 17.7 frames a second at every rate and always
+  was drawn between two (`s2_race.c`). Screamer (50 steps a second) and Screamer Rally (a frame each two ticks of
+  0.01 s) do it in one place, `common/between.h`: before a step the moving objects are noted as they stand, with the
+  camera, and a picture puts them on the way and back again, so that the race never reads a place in between. Rally's
+  cameras had where they stood before in their own record and are drawn by that. Nothing is drawn on the way
+  across a change of camera, a car put back, a race begun again, or a puff of smoke in an old one's place. What is noted
+  is in a game's state, whose version it raised to 7: run-ahead and rewind give the same pictures. (Until
+  27 December 2026 the 60 of Screamer was the steps of 50 run 1.2 times faster, and Rally's one frame each tick; that clock,
+  `host_clock_pace`, is there while the new 60 is on trial, and no game asks for it.) At 30 a call moves the clock by a thirtieth of a
+  second and has 1,470 frames. A replay of Rally runs the steps it was
   recorded with, against the time that passes. The length of a call that is no whole number of
   microseconds follows from the clock itself (`picture_us`), so a state says all. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
-  state. With a window it is the clock itself that goes 60/50 times faster (`host_clock_pace`), the
-  sound's own time excepted (`host_clock_heard`), and at 30 `host_show` waits for a picture's place.
+  state. With a window, at 30 `host_show` waits for a picture's place.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts
   the image's data back: a plain static of the adapter's goes back with it. Everything that changes
   is therefore in one block from the C library, whose pointer is set before the state is saved. A

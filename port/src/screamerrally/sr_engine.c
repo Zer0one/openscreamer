@@ -40,6 +40,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "host/settings.h"
+#include "common/between.h"
 #include "common/draw.h"
 #include "common/materials.h"
 #include "common/picture.h"
@@ -95,6 +96,7 @@ static const os_state_piece state_pieces[] = {
     { "cd", snd_cd_state_list },
     { "sr order", sr_race_order_state_list },
     { "objects", draw_state_list },
+    { "between", between_state_list },
     { "sr race part", sr_race_state_list },
     { "sr race", sr_race_host_state_list },
     { "sr time attack", sr_attack_state_list },
@@ -150,7 +152,7 @@ const os_engine sr_engine = {
     start, frame, sound,
     save_size, save, load,
     stop,
-    1                                       /* (it waits for one tick of 1/100 s: sr_sim_clock.h) */
+    1                                       /* (its race is drawn between two of its frames: sr_race.c) */
 };
 
 int sr_part(int argc, char **argv)
