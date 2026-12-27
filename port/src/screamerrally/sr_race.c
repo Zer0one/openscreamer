@@ -709,7 +709,8 @@ static int sr_race_turn(sr_race *r)
             int key;
             if(host_poll_all(&ev)){
                 if(ev.type==OS_EVENT_QUIT)r->running=0;
-                if(ev.type!=OS_EVENT_KEY_DOWN || (ev.repeat && !(r->pause_screen.active && r->pause_screen.player)))continue;
+                held_key_event(&r->pause_screen.held,&ev);
+                if(ev.type!=OS_EVENT_KEY_DOWN || ev.repeat)continue;     /* (the CD player repeats by itself) */
                 key=ev.key;
                 if(sample_navigation && key!=OS_KEY_F12)key=controls_rally_menu_key(&g_player[0],key,r->demo);
             }else{
@@ -1069,7 +1070,10 @@ static int sr_race_overlay(sr_race *r)
         }
         snd_render(r->timed?r->ticks*.01f:r->dt);
     }
-    if(r->pause_screen.active)sr_pause_paint(&r->pause_screen,sr_ui->volume,(uint32_t)r->race_ticks);
+    if(r->pause_screen.active){
+        sr_pause_held(&r->pause_screen,(uint32_t)r->race_ticks,sr_ui->volume);
+        sr_pause_paint(&r->pause_screen,sr_ui->volume,(uint32_t)r->race_ticks);
+    }
     if(r->shot){write_ppm(r->shot);if(r->trace)fclose(r->trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();return 0;}
     if(r->window){show_picture();return SR_PICTURE;}
     g_show_to_k=0;g_show_fade=1;

@@ -5,7 +5,9 @@
 extern int g_dialog_sel, g_rpl_view;
 /* (track: the song's number, which is the disc's track less one; first, last: the songs the screen lists;
    changed: another was chosen, and leaving plays it from its start) */
-extern struct cd { int on, sel, chan, track; float press, fade; int first, last, changed; int held; float again, dt; } g_cd;
+#include "common/held_key.h"
+
+extern struct cd { int on, sel, chan, track; float press, fade; int first, last, changed; held_key held; float dt; } g_cd;
 extern int g_song_now;
 
 void s1_cd_open(void);

@@ -86,6 +86,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
     flights take its time.
   - Kept as it is, on purpose: Esc leaves a championship's result and its table, where the original
     waits for ENTER.
+- Screamer 2 beside its original, read in its program and measured in DOS on 27 December 2026:
+  - M, C and Esc held act once in the program, where the keyboard's repeat had them act again and again.
+- In the CD player of Screamer 2 and Screamer Rally a held key goes on as in Screamer's, after half a
+  second and about eleven times a second, on the keyboard and on a controller.
 - Screamer Rally: Back (RetroPad's Select) no longer opens the pause in a race, as in Screamer 2: Start
   does. The keyboard's Esc still does.
 - Two players on one screen: the controller's view button (Y, RetroPad's X) changes the view of its own

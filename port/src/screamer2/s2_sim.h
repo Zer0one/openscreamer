@@ -198,6 +198,7 @@ int  s2_menu_show_first(void);
 int  s2_menu_show_second(void);
 extern int g_s2m_frames;
 void s2_menu_race_go(int track);
+void s2_cd_volume(void);                                 /* the disc as loud as the race's record says */
 void s2_race_results_keep(void);                         /* a race from the game's menu: what it leaves for the menu */
 const uint8_t *s2_menu_keys(void);
 float s2_menu_elapsed(void);

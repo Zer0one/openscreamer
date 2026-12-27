@@ -57,13 +57,10 @@ int   g_dialog_sel, g_rpl_view = -1;
  * stand in for the tracks 2 to 8, the CD and MU volumes both act on that one stream, and leaving
  * plays the chosen song from its start.  Eject does nothing.
  *
- * A HELD KEY goes on by the keyboard's own repeat, which the game leaves as it finds it: half a
- * second, then 10.9 a second, what a PC's keyboard starts with.  So LEFT, RIGHT and ENTER do here,
+ * A HELD KEY goes on by the keyboard's own repeat (common/held_key.h).  So LEFT, RIGHT and ENTER do here,
  * from the keyboard and the controller alike, and each act of - / + is 48000 a second of the
  * picture's time.
  */
-#define CD_KEY_WAIT  0.5f
-#define CD_KEY_EVERY (1.0f / 10.9f)
 static uint32_t born;           /* when the CD player was first shown: its cursor blinks from then */
 struct cd g_cd;
 int     g_song_now;
@@ -116,7 +113,7 @@ static void s1_cd_act(int key)
 void s1_cd_key(int key)
 {
     if (key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE || key == 'p') { s1_cd_close(); return; }      /* (PAUSE: START, out of it again) */
-    g_cd.held = key; g_cd.again = CD_KEY_WAIT;
+    held_key_down(&g_cd.held, key);
     s1_cd_act(key);
 }
 
@@ -129,7 +126,8 @@ void s1_cd_draw(float dt)
     static const int bar_colour[4] = { 22, 214, 208, 208 };
     if (!born) born = (uint32_t)host_ms();
     g_cd.dt = dt;
-    if (g_cd.held && (g_cd.again -= dt) <= 0.0f) { g_cd.again += CD_KEY_EVERY; s1_cd_act(g_cd.held); }
+    const int again = held_key_due(&g_cd.held, dt);
+    if (again) s1_cd_act(again);
     if (getenv("OS_MENULOG"))                   /* a test: the player as each picture shows it */
         printf("cd %u button %d of %d track %d volumes %d %d %d press %.2f\n", (unsigned)host_ms(), g_cd.sel, g_cd.chan, g_cd.track, g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu, g_cd.press);
     /* the race's sound dies away (0xd11: 16384 a second of 0x6000) and the music stops */

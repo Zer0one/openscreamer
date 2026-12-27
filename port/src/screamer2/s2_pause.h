@@ -2,8 +2,10 @@
 #ifndef OPENSCREAMER_S2_PAUSE_H
 #define OPENSCREAMER_S2_PAUSE_H
 
+#include "common/held_key.h"
 
-extern struct s2_pz { int on, sel, n, item[4], cd, cd_sel, chan, first, last, track; float clock, pressed;
+
+extern struct s2_pz { int on, sel, n, item[4], cd, cd_sel, chan, first, last, track; float clock, pressed, dt; held_key held;
  } g_s2_pz;
 
 void s2_pause_open(void);

@@ -1644,6 +1644,7 @@ void s2_sound_pause(float dt, int on)
 
 /* the race record's two volumes, which the race's CD player sets: 0 the CD's (0x130d5c), 1 the
    effects' (0x130d58); 0..0x7fff */
+void s2_cd_volume(void) { snd_cd_volume((float)(I32(0x130d5c) >> 7) / 255.0f); }
 int s2_volume(int which) { return I32(which ? 0x130d58 : 0x130d5c); }
 void s2_volume_set(int which, int v) { I32(which ? 0x130d58 : 0x130d5c) = v < 0 ? 0 : v > 0x7fff ? 0x7fff : v; }
 
@@ -1773,7 +1774,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         if (!from_menu) I32(0x130d58) = I32(0x130d5c) = 0x7fff;     /* (no menu: both volumes full -- the pause screen and the
                                                                    CD player work with these two) */
         s2_dtr("build/dec/GAME/MISC.DTR", "CD_TRACKS", 0x11f0d8, 4, 4);
-        snd_cd_volume((float)(I32(0x130d5c) >> 7) / 255.0f);
+        s2_cd_volume();
         const int t = I32(0x130c4c), song = getenv("OS_CDTRACK") ? atoi(getenv("OS_CDTRACK"))   /* (a test: another song) */
                                           : t >= 0 && t < 7 ? I32(0x11f0d8 + 4 * (uint32_t)t) : 0;
         const int music = from_menu ? I32(0x130d64) != 0 : 1;

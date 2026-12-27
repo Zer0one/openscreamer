@@ -37,9 +37,9 @@
  * cursor drawn at (x, 0x61) -- for 0.2 s after ENTER its pressed sprite (0x113480: x, pressed,
  * plain); LEFT / RIGHT; ENTER: 0 play / pause, 1 eject (nothing here), 2 / 3 the track before /
  * after (playing on if it was playing, else only chosen), 4 / 5 the chosen volume down / up by
- * 480 a hundredth while held, 6 which volume, CD (0x130d5c) or FX (0x130d58); for 4..6 its
+ * 480 a hundredth of the picture's time, 6 which volume, CD (0x130d5c) or FX (0x130d58); for 4..6 its
  * name at (0x40, 0x45) (font 5 colour 2) and a stroke of colour 66 / 33 / 12 every 1024, 3
- * apart from x 0x55, y 0x45..0x4a.  ESC leaves it.
+ * apart from x 0x55, y 0x45..0x4a.  A key held acts again at the keyboard's pace.  ESC leaves it.
  */
 struct s2_pz g_s2_pz;
 
@@ -62,6 +62,35 @@ static void s2_pause_line(int x0, int y0, int y1, int colour)
         for (int x = x0 * g_s; x < x0 * g_s + g_s && x < FB_W; x++) fb[y * FB_W + x] = (uint8_t)colour;
 }
 
+/* a make code in the CD player */
+static void s2_cd_act(int k)
+{
+    if (k == OS_KEY_LEFT && g_s2_pz.cd_sel > 0) { g_s2_pz.cd_sel--; g_s2_pz.pressed = 0.0f; }
+    if (k == OS_KEY_RIGHT && g_s2_pz.cd_sel < 6) { g_s2_pz.cd_sel++; g_s2_pz.pressed = 0.0f; }
+    if (k != OS_KEY_RETURN && k != OS_KEY_KP_ENTER) return;
+    g_s2_pz.pressed = g_s2_pz.clock + 0x14;
+    const int playing = snd_cd_track() && !snd_cd_paused();
+    switch (g_s2_pz.cd_sel) {
+    case 0:
+        if (playing) snd_cd_pause(1);
+        else if (snd_cd_track() == g_s2_pz.track && snd_cd_paused()) snd_cd_pause(0);
+        else if (g_s2_pz.track) snd_cd(g_s2_pz.track, 1);
+        break;
+    case 2: case 3: {
+        const int t = g_s2_pz.track + (g_s2_pz.cd_sel == 2 ? -1 : 1);
+        if (!g_s2_pz.track || t < g_s2_pz.first || t > g_s2_pz.last) break;
+        g_s2_pz.track = t;
+        if (playing) snd_cd(t, 1); else snd_cd(0, 0);
+        break;
+    }
+    case 4: case 5:
+        s2_volume_set(g_s2_pz.chan, s2_volume(g_s2_pz.chan) + (g_s2_pz.cd_sel == 4 ? -480 : 480) * (g_s2_pz.dt < 0.01f ? 1 : (int)(g_s2_pz.dt * 100.0f + 0.5f)));
+        if (g_s2_pz.chan == 0) s2_cd_volume();
+        break;
+    case 6: g_s2_pz.chan ^= 1; break;
+    }
+}
+
 void s2_pause_draw(float dt)
 {
     static const int button[7][3] = { { 59, 15, 11 }, { 83, 16, 12 }, { 113, 17, 13 }, { 137, 18, 14 }, { 167, 22, 20 }, { 167, 23, 21 }, { 217, 25, 24 } };
@@ -82,6 +111,9 @@ void s2_pause_draw(float dt)
         if(!blink)s2_text_centred(g_s2_pz.sel*22-n*11+102,g_s2_gt[label+g_s2_pz.item[g_s2_pz.sel]],0,1,2);
     }
     if (!g_s2_pz.cd) return;
+    g_s2_pz.dt = dt;
+    const int again = held_key_due(&g_s2_pz.held, dt);
+    if (again) s2_cd_act(again);
     hud_sprite_draw(0x1c, 0x28, 10);
     const int now = snd_cd_track() ? snd_cd_track() : g_s2_pz.track;
     if (now) g_s2_pz.track = now;
@@ -93,12 +125,6 @@ void s2_pause_draw(float dt)
     }
     const int sel = g_s2_pz.cd_sel;
     hud_sprite_draw(button[sel][0], 0x61, (g_s2_pz.pressed > g_s2_pz.clock ? button[sel][1] : button[sel][2]));
-    if (sel == 4 || sel == 5) {                        /* (ENTER held: 480 a hundredth) */
-        if (host_key_held(OS_KEY_RETURN) || host_key_held(OS_KEY_KP_ENTER)) {
-            s2_volume_set(g_s2_pz.chan, s2_volume(g_s2_pz.chan) + (sel == 4 ? -1 : 1) * (int)(dt * 100.0f * 480.0f));
-            if (g_s2_pz.chan == 0) snd_cd_volume((float)(s2_volume(0) >> 7) / 255.0f);
-        }
-    }
     if (sel > 3) {
         s2_text(0x40, 0x45, name[g_s2_pz.chan], 5, 2, 2);
         for (int k = 0; k < s2_volume(g_s2_pz.chan) / 1024; k++) s2_pause_line(k * 3 + 0x55, 0x45, 0x4a, bar[(k / 10) & 3]);
@@ -118,26 +144,8 @@ int s2_pause_key(int k)
     if (k == OS_KEY_PAUSE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }      /* (START: resume, wherever the cursor is) */
     if (g_s2_pz.cd) {
         if (k == OS_KEY_ESCAPE) { g_s2_pz.cd = 0; s2_pause_close(0); return 0; }
-        if (k == OS_KEY_LEFT && g_s2_pz.cd_sel > 0) g_s2_pz.cd_sel--;
-        if (k == OS_KEY_RIGHT && g_s2_pz.cd_sel < 6) g_s2_pz.cd_sel++;
-        if (k != OS_KEY_RETURN && k != OS_KEY_KP_ENTER) return 0;
-        g_s2_pz.pressed = g_s2_pz.clock + 0x14;
-        const int playing = snd_cd_track() && !snd_cd_paused();
-        switch (g_s2_pz.cd_sel) {
-        case 0:
-            if (playing) snd_cd_pause(1);
-            else if (snd_cd_track() == g_s2_pz.track && snd_cd_paused()) snd_cd_pause(0);
-            else if (g_s2_pz.track) snd_cd(g_s2_pz.track, 1);
-            break;
-        case 2: case 3: {
-            const int t = g_s2_pz.track + (g_s2_pz.cd_sel == 2 ? -1 : 1);
-            if (!g_s2_pz.track || t < g_s2_pz.first || t > g_s2_pz.last) break;
-            g_s2_pz.track = t;
-            if (playing) snd_cd(t, 1); else snd_cd(0, 0);
-            break;
-        }
-        case 6: g_s2_pz.chan ^= 1; break;
-        }
+        held_key_down(&g_s2_pz.held, k);
+        s2_cd_act(k);
         return 0;
     }
     const int n = g_s2_pz.n;

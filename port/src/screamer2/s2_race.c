@@ -499,7 +499,8 @@ static int s2_race_turn(void)
     while (host_poll(&ev)) {
         if (ev.type == OS_EVENT_QUIT) { run.running = 0; g_window_closed = 1; }
         viewer_event(v, &ev);
-        if (ev.type != OS_EVENT_KEY_DOWN) continue;
+        held_key_event(&g_s2_pz.held, &ev);
+        if (ev.type != OS_EVENT_KEY_DOWN || ev.repeat) continue;      /* (the CD player repeats by itself) */
         if (s2_race_key(v, ev.key)) run.running = 0;
     }
     viewer_keys(v, dt);

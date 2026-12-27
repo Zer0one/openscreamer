@@ -27,27 +27,9 @@ void sr_pause_begin(sr_pause_screen *screen, int championship, uint32_t ticks)
     sr_pause_list(&screen->menu, championship, toc.enabled);
 }
 
-int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
+/* a make code in the CD player */
+static void sr_player_key(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
 {
-    int enter = key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER;
-    int escape = key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE || key == OS_KEY_SPACE;
-    if (!s->player) {
-        int action = sr_pause_select(&s->menu, (key==OS_KEY_DOWN)-(key==OS_KEY_UP), enter, escape);
-        if (action == SR_CD_PLAYER) {
-            s->player = 1;
-            s->opened = ticks;
-            s->last_tick = ticks;
-            if (!s->tray_open && s->track < s->first_track) s->track = s->first_track;
-            if (!s->tray_open && s->track > s->last_track) s->track = s->last_track;
-            return SR_STAY_PAUSED;
-        }
-        if (action != SR_STAY_PAUSED) s->active = 0;
-        return action;
-    }
-    if (escape) {
-        s->active = 0;
-        return SR_RESUME;
-    }
     if (key == OS_KEY_LEFT || key == OS_KEY_RIGHT) {
         int button = s->button + (key == OS_KEY_RIGHT ? 1 : -1);
         if (button >= 0 && button <= 6) {
@@ -55,7 +37,7 @@ int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
             s->pressed = 0;
         }
     }
-    if (!enter) return SR_STAY_PAUSED;
+    if (key != OS_KEY_RETURN && key != OS_KEY_KP_ENTER) return;
     s->pressed_at = ticks;
     s->pressed = 1;
     int playing = snd_cd_track() && !snd_cd_paused();
@@ -90,7 +72,7 @@ int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
         break;
     }
     case 4: case 5: {
-        /* One make code (including keyboard repeat) consumes this frame's
+        /* One make code (including the held key's) consumes this frame's
          * 100 Hz delta. Further frames without a make leave the gain alone. */
         uint32_t elapsed = ticks - s->last_tick;
         int change = 480 * (int)(elapsed > 69 ? 69 : elapsed);
@@ -104,7 +86,38 @@ int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
         s->channel ^= 1;
         break;
     }
+}
+
+int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
+{
+    int enter = key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER;
+    int escape = key == OS_KEY_ESCAPE || key == OS_KEY_PAUSE || key == OS_KEY_SPACE;
+    if (!s->player) {
+        int action = sr_pause_select(&s->menu, (key==OS_KEY_DOWN)-(key==OS_KEY_UP), enter, escape);
+        if (action == SR_CD_PLAYER) {
+            s->player = 1;
+            s->opened = ticks;
+            s->last_tick = ticks;
+            if (!s->tray_open && s->track < s->first_track) s->track = s->first_track;
+            if (!s->tray_open && s->track > s->last_track) s->track = s->last_track;
+            return SR_STAY_PAUSED;
+        }
+        if (action != SR_STAY_PAUSED) s->active = 0;
+        return action;
+    }
+    if (escape) {
+        s->active = 0;
+        return SR_RESUME;
+    }
+    held_key_down(&s->held, key);
+    sr_player_key(s, key, ticks, volumes);
     return SR_STAY_PAUSED;
+}
+
+void sr_pause_held(sr_pause_screen *s, uint32_t ticks, int volumes[2])
+{
+    const int again = s->player ? held_key_due(&s->held, (float)(ticks - s->last_tick) * .01f) : 0;
+    if (again) sr_player_key(s, again, ticks, volumes);
 }
 
 /* A bar is one pixel wide in every edition. The RGB565 programs use plain
