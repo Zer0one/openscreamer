@@ -145,7 +145,7 @@ static const os_state_piece state_pieces[] = {
 /* the options the parts themselves set for each other (the rest of the table is the host's) */
 static const char *const state_marks[] = { "OS_INTRO_DONE", "OS_INTRO", "OS_GAME_CHOSEN", "OS_FPS", NULL };
 
-static uint32_t state_edition(void) { return (uint32_t)g_s; }       /* 1: 320 x 200, 2: 640 x 400 */
+static uint32_t state_edition(int begun) { return (uint32_t)(begun ? g_s : res_asked()); }       /* 1: 320 x 200, 2: 640 x 400 */
 
 static const os_flow_states states = { state_pieces, state_inputs, state_marks, state_edition };
 

@@ -956,7 +956,9 @@ page's lines the menu shows, which song is in hand). An engine names its modules
 one table (`state_pieces` in `s1_engine.c`) and `engine/flow.c` writes them into one block:
 
 - a head: a mark, the format's version (`OS_STATE_VERSION`), the game, the edition (colours,
-  size; none in a state from before the first part, which chooses them), the content's identity
+  size; none in a state from before the first part, which chooses them; a core that is
+  given a state before its own first picture, as RetroArch's second instance for run-ahead is, tells
+  what its first part would take: `res_asked`), the content's identity
   (taken from the files a game is known by), the number of pieces, the block's length and a sum
   of what follows;
 - one piece a module, each with its name and length, so that a block that does not fit is

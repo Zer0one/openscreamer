@@ -136,6 +136,14 @@ void res_fail(const char *why)
     os_fail(NULL);                           /* (a part that somebody runs without a flow) */
 }
 
+/* which of the two sets a part begun now would take, 1 low or 2 high (g_s, once one is begun) */
+int res_asked(void)
+{
+    if (os_renderer()) return 2;
+    const char *run = getenv("OS_RES");
+    return (run ? !strcmp(run, "high") : launcher_res()) ? 2 : 1;
+}
+
 void res_init(void)
 {
     /* Rally has both sets. Use its high mode for a fresh standalone profile;

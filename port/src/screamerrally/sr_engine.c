@@ -110,7 +110,7 @@ static const os_state_piece state_pieces[] = {
 static const char *const state_marks[] = { "OS_COND", "OS_RALLY_LAPS", "OS_CAR", "OS_GAME_CHOSEN", "OS_FPS", NULL };
 
 /* the picture's size (1: 320 x 200, 2: 640 x 400) and its colours (256, or 65 thousand) */
-static uint32_t state_edition(void) { return (uint32_t)g_s | (os_highcolor() ? 0x100u : 0u); }
+static uint32_t state_edition(int begun) { return (uint32_t)(begun ? g_s : res_asked()) | (os_highcolor() ? 0x100u : 0u); }
 
 static const os_flow_states states = { state_pieces, state_inputs, state_marks, state_edition };
 

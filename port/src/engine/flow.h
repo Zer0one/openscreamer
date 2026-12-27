@@ -70,7 +70,7 @@ typedef struct {
     const os_state_piece *pieces;
     const os_state_piece *inputs;
     const char *const    *marks;
-    uint32_t            (*edition)(void);
+    uint32_t            (*edition)(int begun);  /* before the first part has begun: what it would take */
 } os_flow_states;
 
 void os_flow_state(os_state *io);       /* the flow's own list */

@@ -271,7 +271,7 @@ static os_state_whose whose_of(const os_flow *flow)
 {
     os_state_whose whose;
     whose.game = (uint32_t)os_game();
-    whose.edition = flow->states->edition ? flow->states->edition() : 0;
+    whose.edition = flow->states->edition ? flow->states->edition(flow->step != NULL) : 0;     /* (a second copy of the core, which runs ahead, is given a state before its first picture) */
     whose.content = os_content_identity();
     return whose;
 }

@@ -102,6 +102,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- Run-ahead on a second instance, RetroArch's default, was refused and turned off by RetroArch
+  with the picture at 640x400 (Screamer Rally's default), in the three games: the second copy
+  of the core is given a state before its first picture and did not know its picture's size yet.
 - Content may be an image of the game's disc -- a `.cue` file with its `.bin` files, or a `.chd`
   -- beside the `.openscreamer` file of an installed game.
 - The core runs from macOS 11. Built without a word on it, it asked for the macOS of the Mac

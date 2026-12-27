@@ -33,6 +33,9 @@
  *                               made FILE.files again (the old one is moved aside).  Before the first of
  *                               them no key and no button is pressed: the run begins as nobody's,
  *                               and takes the keys up where the state stands
+ *   --load-first "F:FILE"       the state of FILE, made after picture F, is given to the core before its
+ *                               first picture, as RetroArch gives one to the second copy of the core
+ *                               that it runs ahead; the pictures are counted from F + 1
  *   --refuse-at "F:FILE,..."    after picture F the core is given FILE as a state, which it must
  *                               refuse; the run goes on as if nothing had been asked
  *   --rewind "F:K,..."          the state after picture F is kept, loaded after picture F + K, and
@@ -80,7 +83,8 @@ static struct {
     int old_messages, updated, language;
     struct { int frame; const char *file; } saves[64], loads[64], refuses[64]; int nsaves, nloads, nrefuses;
     struct { int frame, after; void *state; size_t size; int done; void *beside; } rewinds[32]; int nrewinds;
-    int ahead, every, quiet, silent_until;
+    int ahead, every, quiet, silent_until, first;
+    const char *first_file;
     uint64_t call_sound;
     double save_time, load_time, save_longest, load_longest; long save_count, load_count, every_changed;
     double delta_sum, delta_most; int delta_most_at;   /* what a frontend's rewind would keep of a state: see `--every` */
@@ -437,6 +441,31 @@ static void fresh(void)
 
 #define SYMBOL(name) __typeof__(name) *p_##name = (__typeof__(name) *)dlsym(lib, #name); if (!p_##name) { fprintf(stderr, "no %s\n", #name); return 1; }
 
+/* the state of `file`, and the save folder as it was when the state was made, if it was kept */
+static void state_in(const char *file, __typeof__(retro_unserialize) *put, __typeof__(retro_serialize_size) *size_of)
+{
+    FILE *f = fopen(file, "rb");
+    size_t size = 0;
+    void *state = NULL;
+    if (f) { fseek(f, 0, SEEK_END); size = (size_t)ftell(f); fseek(f, 0, SEEK_SET); state = malloc(size ? size : 1); if (fread(state, 1, size, f) != size) size = 0; fclose(f); }
+    {                               /* the save folder as it was when the state was made, if it was kept */
+        char files[1024], aside[1024], cmd[2048];
+        struct stat st;
+        snprintf(files, sizeof files, "%s.files", file);
+        if (F.save && !stat(files, &st)) {
+            snprintf(aside, sizeof aside, "%s.before-%d", F.save, F.frame);
+            snprintf(cmd, sizeof cmd, "cp -R '%s' '%s'", files, F.save);
+            if (rename(F.save, aside) || system(cmd)) printf("picture %d: the save folder was not put back\n", F.frame);
+        }
+    }
+    const unsigned long long files = files_mark();
+    const double l0 = now();
+    const bool ok = put(state, size);
+    printf("picture %d: state %s, %zu bytes, %.3f ms (the core says a state is %zu bytes)\n", F.frame, ok ? "loaded" : "REFUSED", size, (now() - l0) * 1000, size_of());
+    files_same(files);
+    free(state);
+}
+
 static int session(int opening)
 {
     void *lib = dlopen(F.core, RTLD_NOW | RTLD_LOCAL);
@@ -482,7 +511,8 @@ static int session(int opening)
                 card_keep(F.rewinds[i].beside);
                 if (!F.rewinds[i].size || !p_retro_serialize(F.rewinds[i].state, F.rewinds[i].size)) { printf("picture 0: no state to go back to\n"); F.rewinds[i].done = 1; }
             }
-        for (F.frame = 1; F.frame <= F.frames && !F.shutdown; F.frame++) {
+        if (F.first) { F.frame = F.first; state_in(F.first_file, p_retro_unserialize, p_retro_serialize_size); }
+        for (F.frame = F.first + 1; F.frame <= F.frames && !F.shutdown; F.frame++) {
             for (int i = 0; i < F.nkeys; i++) {
                 if (!F.keyboard || F.frame <= F.silent_until) break;
                 if (F.keys[i].frame == F.frame) F.keyboard(true, (unsigned)F.keys[i].key, 0, 0);
@@ -551,26 +581,7 @@ static int session(int opening)
                 free(state);
             }
             for (int i = 0; i < F.nloads; i++) if (F.loads[i].frame == F.frame) {
-                FILE *f = fopen(F.loads[i].file, "rb");
-                size_t size = 0;
-                void *state = NULL;
-                if (f) { fseek(f, 0, SEEK_END); size = (size_t)ftell(f); fseek(f, 0, SEEK_SET); state = malloc(size ? size : 1); if (fread(state, 1, size, f) != size) size = 0; fclose(f); }
-                {                               /* the save folder as it was when the state was made, if it was kept */
-                    char files[1024], aside[1024], cmd[2048];
-                    struct stat st;
-                    snprintf(files, sizeof files, "%s.files", F.loads[i].file);
-                    if (F.save && !stat(files, &st)) {
-                        snprintf(aside, sizeof aside, "%s.before-%d", F.save, F.frame);
-                        snprintf(cmd, sizeof cmd, "cp -R '%s' '%s'", files, F.save);
-                        if (rename(F.save, aside) || system(cmd)) printf("picture %d: the save folder was not put back\n", F.frame);
-                    }
-                }
-                const unsigned long long files = files_mark();
-                const double l0 = now();
-                const bool ok = p_retro_unserialize(state, size);
-                printf("picture %d: state %s, %zu bytes, %.3f ms (the core says a state is %zu bytes)\n", F.frame, ok ? "loaded" : "REFUSED", size, (now() - l0) * 1000, p_retro_serialize_size());
-                files_same(files);
-                free(state);
+                state_in(F.loads[i].file, p_retro_unserialize, p_retro_serialize_size);
             }
             for (int i = 0; i < F.nrefuses; i++) if (F.refuses[i].frame == F.frame) {
                 FILE *f = fopen(F.refuses[i].file, "rb");
@@ -669,6 +680,11 @@ int main(int argc, char **argv)
                 *file++ = 0;
                 F.refuses[F.nrefuses].frame = atoi(p); F.refuses[F.nrefuses++].file = file;
             }
+            i++; continue;
+        }
+        if (!strcmp(a, "--load-first")) {
+            const char *file = v ? strchr(v, ':') : NULL;
+            if (file) { F.first = atoi(v); F.first_file = file + 1; }
             i++; continue;
         }
         if (!strcmp(a, "--save-at") || !strcmp(a, "--load-at")) {

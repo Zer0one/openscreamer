@@ -300,6 +300,15 @@ def check_case(case, args, front, core, fill, allowed, top):
         for f in (image_run, work / 'image-load'):
             if f.exists() and not args.keep and not bad:
                 f.unlink()
+    # a core that has made no picture yet is given a state: RetroArch's run-ahead on a second instance
+    first = [n for n in case['at'] if (work / ('state-%d' % n)).exists()][:1 if args.short else 2]
+    for n in first:
+        c, code = run(front, core, work, 'first', case, content, last, ['--load-first', '%d:%s' % (n, work / ('state-%d' % n))])
+        d = first_difference(A, sums(c)[0], n + 1, last)
+        if 'state loaded' not in (c / 'log.txt').read_text(errors='replace'):
+            said.append('N=%d: refused by a core that made no picture yet' % n)
+        elif d:
+            said.append('N=%d, given before the first picture: picture or sound differs from %d on' % (n, d))
     if not said:
         # no part reads a picture it did not say it keeps: the run with every other picture
         # spoilt once shown (common/picture.c) is the same run
