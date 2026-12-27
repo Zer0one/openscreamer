@@ -2822,6 +2822,9 @@ image, an archive, or files `track_NN` (the game's `music` folder, the game's fo
 `0x2636c` plays nothing.  With the tracks the CD volume is theirs (192 / 255, at half in the mix
 as Screamer 2's) and MU the card's alone; with the card's songs both act on the one stream, as
 before.  The launcher's own page plays the card's song.
+Over the game's volumes stands the port's mixer (`g_mixer`, `common/sound.c`; `mixer_apply`): CD,
+effects and FM in percent, 100 = the samples as they were, no part of a state.  With one over 100
+the sum is bent above three quarters of the range (24576) and never reaches the limit.
 
 **Screamer 2 and Screamer Rally.**  Their setup programs are the same family and still carry the
 music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,

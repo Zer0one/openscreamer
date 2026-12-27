@@ -18,6 +18,8 @@
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
  *   Screamer: Music                the option OS_MUSICFROM, which a song asks for when it begins
  *                                  (host/settings.h): the launcher's MUSIC line
+ *   CD Volume, Effects Volume,     the option OS_MIXER, at once (host/settings.h, mixer_apply): the
+ *   FM Volume (Screamer Only)      launcher's CD VOL, FX VOL and FM VOL lines
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
  *                                  -version.  One option a game, the loaded game's with the
  *                                  versions found, in archives and folders alike, and for a
@@ -120,6 +122,12 @@ static int is(core *c, const char *key, const char *value)
     return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp(var.value, value);
 }
 
+static int percent(core *c, const char *key)
+{
+    struct retro_variable var = { key, NULL };
+    return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value ? atoi(var.value) : 100;
+}
+
 void core_options_read(core *c)
 {
     /* Auto, and a value this core does not know: as the program with a window starts a game with
@@ -135,6 +143,9 @@ void core_options_read(core *c)
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+    c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");
+    c->chosen.mix_fx   = percent(c, "openscreamer_effects_volume");
+    c->chosen.mix_fm   = percent(c, "openscreamer_screamer_fm_volume");
 }
 
 const char *core_options_version(core *c, int game)

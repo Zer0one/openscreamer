@@ -128,6 +128,11 @@ void launcher_words(int page, int row)
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - THE SOUND CARD MUSIC" : "SCREAMER - THE CD AUDIO TRACKS", 0, 2);
             return;
         }
+        if (row >= 0 && row < n && launcher_mixer(items[row].line)) {
+            static const char *const says[3] = { "VOLUME OF THE CD AUDIO TRACKS", "VOLUME OF THE EFFECTS", "SCREAMER - VOLUME OF THE FM MUSIC" };
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, says[items[row].line - LAUNCH_LINE_MIXER], 0, 2);
+            return;
+        }
         if (!game) return;
         static const char *const called[4] = { "", "SCREAMER", "SCREAMER 2", "SCREAMER RALLY" };
         char name[160], text[260];
@@ -169,6 +174,14 @@ static void version_turn(int game, int by)
     launcher_settings_save(); launcher_options_text();
 }
 
+/* a volume of the mixer's: the value before or after, heard at once (the settings file's, as MUSIC is) */
+static void mixer_turn(int line, int by)
+{
+    int *const percent = launcher_mixer(line);
+    *percent = mixer_step(*percent, by);
+    mixer_apply(); cfg_save(); launcher_options_text();
+}
+
 /* a page that takes its keys itself; 1: this one was its own */
 int launcher_event(int *page, int *row, const os_event *ev)
 {
@@ -185,12 +198,13 @@ int launcher_event(int *page, int *row, const os_event *ev)
         return 1;
     }
     if (*page == PAGE_LAUNCH_OPTIONS && ev->key == OS_KEY_LEFT) {
-        /* a game's version: the one before (ENTER and RIGHT, the menu's own, take the next) */
+        /* a game's version, a volume: the one before (ENTER and RIGHT, the menu's own, take the next) */
         int n;
         const s1_menu_item *items = launcher_items(*page, &n);
-        const int game = *row >= 0 && *row < n ? launcher_line_version(items[*row].line) : 0;
-        if (!game) return 0;
-        version_turn(game, -1);
+        const int line = *row >= 0 && *row < n ? items[*row].line : 0, game = launcher_line_version(line);
+        if (launcher_mixer(line)) mixer_turn(line, -1);
+        else if (game) version_turn(game, -1);
+        else return 0;
         snd_play(1);
         return 1;
     }
@@ -286,6 +300,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==81)g_launch.mirror=!g_launch.mirror;
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=!g_cfg.music_from;cfg_save();}      /* (the settings file's, as the volumes are) */
+        if(launcher_mixer(it->line)){mixer_turn(it->line,1);return page;}
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}
         if(it->line==LAUNCH_LINE_BACKEND) {
             int next=g_launch.backend==OS_BACKEND_METAL?OS_BACKEND_OPENGL:g_launch.backend==OS_BACKEND_OPENGL?OS_BACKEND_CPU:OS_BACKEND_METAL;

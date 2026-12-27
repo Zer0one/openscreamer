@@ -25,8 +25,11 @@ s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,LAUNCH_LINE_BACKEND,78};
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
+ LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
+int *launcher_mixer(int line)
+{ return line==LAUNCH_LINE_MIXER?&g_cfg.mix_cd:line==LAUNCH_LINE_MIXER+1?&g_cfg.mix_fx:line==LAUNCH_LINE_MIXER+2?&g_cfg.mix_fm:NULL; }
 int launcher_options(void)
 {
  for(int i=0;i<LAUNCH_OPTIONS_SHOWN;i++)g_page_launch_options[i]=(s1_menu_item){g_options_line[g_options_top+i],1,NULL,0};
@@ -195,6 +198,12 @@ void launcher_options_text(void)
   OPTION(LAUNCH_LINE_VERSION+game,game_word[game],os_game_available(game)?name:"-");     /* (a game that was not found: nothing to choose) */
  }
  OPTION(LAUNCH_LINE_MUSIC,game_word[1],g_cfg.music_from==MUSIC_FROM_FM?"MUSIC FM":"MUSIC CD");     /* (Screamer's alone, and says so) */
+ static const char*const mixer_word[3]={"CD VOL","FX VOL","FM VOL"};
+ for(int i=0;i<3;i++) {
+  char percent[8];
+  snprintf(percent,sizeof percent,"%d",*launcher_mixer(LAUNCH_LINE_MIXER+i));
+  OPTION(LAUNCH_LINE_MIXER+i,mixer_word[i],percent);
+ }
 #undef OPTION
 }
 void launcher_picture_options(void)

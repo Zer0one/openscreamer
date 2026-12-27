@@ -19,7 +19,7 @@
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD, 100, 100, 100 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -48,6 +48,8 @@ void cfg_key_names(int game, char key[6][40])
     fclose(f);
 }
 
+static int mixer_value(int n) { return n < 0 ? 0 : n > MIXER_MOST ? MIXER_MOST : n; }
+
 static void cfg_load(void)
 {
     FILE *f = fopen("openscreamer.cfg", "r");
@@ -73,6 +75,9 @@ static void cfg_load(void)
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_fx=%d", &n) == 1) g_cfg.vol_fx = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
+        if (sscanf(line, "mixer_cd=%d", &n) == 1) g_cfg.mix_cd = mixer_value(n);
+        if (sscanf(line, "mixer_fx=%d", &n) == 1) g_cfg.mix_fx = mixer_value(n);
+        if (sscanf(line, "mixer_fm=%d", &n) == 1) g_cfg.mix_fm = mixer_value(n);
         if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
         if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
         cfg_key_line(line, g_cfg_key);
@@ -88,6 +93,9 @@ void cfg_save(void)
             g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
     if (g_cfg.music_from) fprintf(f, "music_from=%s\n", music_from_word(g_cfg.music_from));
+    if (g_cfg.mix_cd != 100) fprintf(f, "mixer_cd=%d\n", g_cfg.mix_cd);
+    if (g_cfg.mix_fx != 100) fprintf(f, "mixer_fx=%d\n", g_cfg.mix_fx);
+    if (g_cfg.mix_fm != 100) fprintf(f, "mixer_fm=%d\n", g_cfg.mix_fm);
     fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
@@ -206,6 +214,7 @@ void part_begin(int argc, char **argv)
     g_argv = argv; g_argc = argc;
     g_dev = os_dev();
     res_init();
+    mixer_apply();
 }
 
 /* SCREAMER'S MUSIC, FROM THE DISC OR FROM THE CARD (the settings file's music_from=, OS_MUSICFROM) */
@@ -219,6 +228,24 @@ int music_from(void)
     const char *run = getenv("OS_MUSICFROM");
     if (run) for (int k = 0; k < 2; k++) if (!strcmp(run, music_from_word(k))) return k;
     return g_cfg.music_from == MUSIC_FROM_FM ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+}
+
+/* THE PORT'S MIXER (host/settings.h) */
+void mixer_apply(void)
+{
+    int cd = g_cfg.mix_cd, fx = g_cfg.mix_fx, fm = g_cfg.mix_fm;
+    const char *run = getenv("OS_MIXER");
+    if (run) sscanf(run, "%d,%d,%d", &cd, &fx, &fm);
+    snd_mixer(mixer_value(cd), mixer_value(fx), mixer_value(fm));
+}
+
+int mixer_step(int percent, int by)
+{
+    static const int value[] = { 0, 25, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 175, 200 };
+    const int n = sizeof value / sizeof value[0];
+    int at = 0;
+    while (at < n - 1 && value[at] < percent) at++;
+    return value[(at + n + by) % n];
 }
 
 int g_music_disc;

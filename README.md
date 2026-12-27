@@ -225,6 +225,13 @@ Screamer 2 and Screamer Rally have the disc's tracks only: there are no FM songs
 discs, and nothing to choose. Where a game's tracks are not found, a line at the foot of the
 picture says so for some seconds, once at its start, and what plays instead.
 
+**The mixer.** Beside the games' own volumes, as a sound card's mixer was: **CD VOL**, **FX VOL**
+and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`
+and `mixer_fm=` in `openscreamer.cfg`; `OS_MIXER=cd,fx,fm` for one run), *CD Volume*, *Effects
+Volume* and *FM Volume (Screamer Only)* in the core. 0 to 200 percent; 100, as they start, changes
+nothing. A change is heard at once. With one of them over 100 the loudest moments are limited
+softly instead of cut.
+
 ## Libretro core
 
 `openscreamer_libretro` is the same three engines behind the Libretro API, without SDL
@@ -295,6 +302,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     the next song that begins (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
     notice says so once at the start: Screamer plays its FM songs, the other two no music.
+    *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
+    the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*.
 - **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):
 

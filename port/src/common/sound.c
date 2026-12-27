@@ -161,6 +161,22 @@ static void update_sb16_voice(voice *vo)
 }
 
 static float g_cd_gain = 0.5f;
+
+/*
+ * THE PORT'S MIXER (host/settings.h, mixer_apply): what a sound card's own mixer did beside the
+ * game's volumes -- the disc's tracks, the effects, the FM songs, each 0 .. 2, 1 = as it comes.
+ * Over the game's own volumes and fades, at once, and no part of a state.  With one of them
+ * over 1 the mix is bent under the output's limit instead of cut at it: as it is up to three
+ * quarters of the range, then ever less.  With none over 1 every sample is what it was.
+ */
+static struct { float cd, effects, fm; } g_mixer = { 1.0f, 1.0f, 1.0f };
+
+static float held(float x, int bent)
+{
+    const float knee = 24576.0f, room = 32767.0f - knee, over = fabsf(x) - knee;
+    if (bent && over > 0.0f) return copysignf(knee + room * over / (over + room), x);
+    return x > 32767.0f ? 32767.0f : x < -32768.0f ? -32768.0f : x;
+}
 static float g_lp_b0 = 1.0f, g_lp_b1, g_lp_b2, g_lp_a1, g_lp_a2;      /* the filter: one stage, as it comes */
 
 static void lowpass_set(float hz)
@@ -228,14 +244,11 @@ static void mix(int16_t *out, int frames, int cd)
         zr[0] = g_lp_b1 * holdr - g_lp_a1 * accr + zr[1]; zr[1] = g_lp_b2 * holdr - g_lp_a2 * accr;
         float ml = 0.0f, mr = 0.0f;
         music_frame(&ml, &mr);
-        if (cd) cd_audio_frame(&ml, &mr, g_cd_gain);
-        accl += ml; accr += mr;
-        if (accl > 32767.0f) accl = 32767.0f;
-        if (accl < -32768.0f) accl = -32768.0f;
-        if (accr > 32767.0f) accr = 32767.0f;
-        if (accr < -32768.0f) accr = -32768.0f;
-        out[2 * i] = (int16_t)accl;
-        out[2 * i + 1] = (int16_t)accr;
+        ml *= g_mixer.fm; mr *= g_mixer.fm;
+        if (cd) cd_audio_frame(&ml, &mr, g_cd_gain * g_mixer.cd);
+        const int bent = g_mixer.effects > 1.0f || g_mixer.fm > 1.0f || (cd && g_mixer.cd > 1.0f);
+        out[2 * i] = (int16_t)held(accl * g_mixer.effects + ml, bent);
+        out[2 * i + 1] = (int16_t)held(accr * g_mixer.effects + mr, bent);
     }
 #undef holdl
 #undef holdr
@@ -255,9 +268,10 @@ static void mix(int16_t *out, int frames, int cd)
    frame of the last pair waits for the next asking. */
 static void device_frame(int16_t *out, float l, float r)
 {
-    cd_audio_frame(&l, &r, g_cd_gain);
-    out[0] = (int16_t)(l > 32767.0f ? 32767 : l < -32768.0f ? -32768 : (int)l);
-    out[1] = (int16_t)(r > 32767.0f ? 32767 : r < -32768.0f ? -32768 : (int)r);
+    cd_audio_frame(&l, &r, g_cd_gain * g_mixer.cd);
+    const int bent = cd_audio_track() && (g_mixer.cd > 1.0f || g_mixer.effects > 1.0f || g_mixer.fm > 1.0f);      /* (without the disc's the mix has been) */
+    out[0] = (int16_t)held(l, bent);
+    out[1] = (int16_t)held(r, bent);
 }
 
 void snd_frames(int16_t *out, int frames)
@@ -607,6 +621,14 @@ int snd_play_once(int id, int handle)
     int same = vo && id >= 0 && id < g_nsample && vo->s == &g_sample[id];
     unlock();
     return same ? handle : snd_play(id);
+}
+
+/* the port's mixer: the three in percent (g_mixer) */
+void snd_mixer(int cd, int effects, int fm)
+{
+    lock();
+    g_mixer.cd = (float)cd / 100.0f; g_mixer.effects = (float)effects / 100.0f; g_mixer.fm = (float)fm / 100.0f;
+    unlock();
 }
 
 /* the game's master volumes (0x1f93c): 1 = where the game starts them, 0x6000 of 0x7fff */

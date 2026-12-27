@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_SETTINGS_H
 #define OPENSCREAMER_SETTINGS_H
 
-extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from; } g_cfg;
+extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm; } g_cfg;
 extern char **g_argv;
 extern int g_argc;
 extern int g_dev;
@@ -24,6 +24,13 @@ void volumes_apply(float fade);
 enum { MUSIC_FROM_CD, MUSIC_FROM_FM };
 int  music_from(void);                  /* MUSIC_FROM_: the run's switch, else the settings file's */
 const char *music_from_word(int from);  /* "cd", "fm" */
+/* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
+   percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
+   and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or
+   after (1) this one of those the options offer, and round. */
+#define MIXER_MOST 200
+void mixer_apply(void);
+int  mixer_step(int percent, int by);
 /* the song that plays is a track of the disc (screamer/s1_sound.c says so, and has it in its state):
    the CD volume is the track's alone and the MU volume the card's songs' alone, as in the game */
 extern int g_music_disc;

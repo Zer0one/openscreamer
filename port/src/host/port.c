@@ -724,6 +724,8 @@ static void os_help(const char *me)
 "  original's SETUP chose: music_from=cd|fm in openscreamer.cfg (the launcher's MUSIC line),\n"
 "  OS_MUSICFROM for one run.  The tracks come with a disc image or an archive, or are files\n"
 "  track_02 .. track_08 in the game's folder's music folder; without them the songs play.\n"
+"THE MIXER beside the games' own volumes: mixer_cd=, mixer_fx= and mixer_fm= in openscreamer.cfg,\n"
+"  0 to 200 percent (the launcher's CD VOL, FX VOL and FM VOL lines); OS_MIXER=cd,fx,fm for one run.\n"
 "\n"
 "SWITCHES FOR ONE RUN (environment variables)\n"
 "  OS_RES=low|high    OS_DETAIL=0..3    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"

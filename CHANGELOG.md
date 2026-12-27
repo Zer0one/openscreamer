@@ -49,6 +49,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - A game's versions are listed in one order everywhere, the English ones first (*Europe* at their
   head), then *Italy* and *Poland*, and the first that was found is the one played until another
   is chosen: in the program, the launcher and the core, whatever the frontend's language is.
+- A mixer beside the games' own volumes: *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)* in
+  the core's options, CD VOL, FX VOL and FM VOL on the launcher's OPTIONS page, 0 to 200 percent.
+  100, the default, leaves the sound as it was; a change is heard at once, and over 100 the
+  loudest moments are limited softly.
 - **Frame Rate**: 30, 50 or 60 pictures a second for the three games, *Frame Rate* in the core's
   options and FRAMES on the launcher's OPTIONS page, for 3DFX too. 50, the default, is as before
   and the speed of the original. *60Hz (Interpolated)* is the game of 50, with its cars, clocks and lap

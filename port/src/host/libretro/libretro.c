@@ -247,6 +247,15 @@ static void music_way(const core_choice *as)
     setenv("OS_MUSICFROM", music_from_word(as->music_from), 1);
 }
 
+/* the mixer, at once (the launcher's three VOL lines; host/settings.h) */
+static void mixer_way(const core_choice *as)
+{
+    char three[40];
+    snprintf(three, sizeof three, "%d,%d,%d", as->mix_cd, as->mix_fx, as->mix_fm);
+    setenv("OS_MIXER", three, 1);
+    mixer_apply();
+}
+
 /* The game of c->content, started from its beginning with the options as the frontend has them. */
 static int game_open(core *c)
 {
@@ -278,6 +287,7 @@ static int game_open(core *c)
     core_content_started(c);
     picture_turns(&c->running);
     music_way(&c->running);
+    mixer_way(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);
     const os_pressing *const disc = os_pressing_now();
@@ -336,6 +346,7 @@ static void options_live(core *c)
                      now.music_from == MUSIC_FROM_FM ? "FM" : "CD");
         session_music_tell();
     }
+    if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;
 }
 

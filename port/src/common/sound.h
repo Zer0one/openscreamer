@@ -37,6 +37,7 @@ void snd_render(float seconds);
 /* the mix as the device plays it: the next `frames` frames, 44100 Hz, two channels (host/sound.h) */
 void snd_frames(int16_t *out, int frames);
 void snd_masters(float effects, float music);   /* 1 = the game's starting level */
+void snd_mixer(int cd, int effects, int fm);    /* the port's mixer over the game's volumes: percent, 100 = as they come */
 struct os_state;
 void snd_state_list(struct os_state *io);   /* the mixer's part of a game's state (engine/state.h) */
 void music_state_list(struct os_state *io); /* the music player's and its driver's */
