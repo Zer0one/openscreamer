@@ -36,12 +36,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   did with "CD ROM" for its music card in SETUP: track 2 for the intro, 3 for the menu, 6, 4, 5,
   7, 8 and 2 for the six tracks, each round and round. They are there from a disc image, from an
   archive, or as files `track_02` to `track_08` in the game's `music` folder. The choice the
-  original's SETUP had is **SCR 1 MUSIC** on the launcher's OPTIONS page and *Screamer: Music* in
-  the core: CD, as it starts, or the sound card's FM songs. CD without the tracks plays FM. With
+  original's SETUP had is **MUSIC** on the launcher's OPTIONS page and *Screamer: Music* in
+  the core: CD or the sound card's FM songs, each alone, or Auto, as it starts, the port's own: the
+  CD's tracks, or the FM songs where the tracks are not found. With
   the disc's tracks the race's CD player lists the tracks that are there, goes on from where the track stopped unless another
   was chosen, and its CD and MU volumes are each one music's alone.
 - A game whose audio tracks are not found says so on the screen, once at its start, and what
-  plays instead: Screamer its FM songs, Screamer 2 and Screamer Rally no music.
+  plays instead: Screamer in Auto its FM songs, else no music.
 - Screamer 2 plays by the program of its disc. *(Europe)* and *(Italy)* have the first, of October
   1996: the attract race has no music until a race was run from the menu with MUSIC on; after
   RACE AGAIN a free run keeps the best lap's times it had; a race without music leaves a track

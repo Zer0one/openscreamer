@@ -175,7 +175,7 @@ there. The [Libretro core](#libretro-core) has the same list and the same defaul
 which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
 of no known release); Enter or Right takes the next, Left the one before, and the whole name
 is written under the title while the line is lit. With one version the line says that one; a
-game that was not found has `-`. The choice is kept with the other options. **SCR 1 MUSIC** is
+game that was not found has `-`. The choice is kept with the other options. **MUSIC** is
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
@@ -218,9 +218,10 @@ card's songs (FM), or -- music card "CD ROM" -- the disc's own audio tracks, 2 t
 the intro, 3 for the menu, 6, 4, 5, 7, 8 and 2 for the six tracks. The disc's tracks are there
 when the game is played from a disc image or from an archive, or as files `track_02` to
 `track_08` (`.ogg`, `.mp3` or `.wav`) in a folder `music` inside `screamer`. The choice is
-**SCR 1 MUSIC** on the launcher's OPTIONS page (`music_from=cd` or `fm` in `openscreamer.cfg`;
-`OS_MUSICFROM` for one run): **CD**, as it starts, plays the disc's tracks, **FM** the songs. CD
-where the tracks are not found plays the FM songs. With the disc's tracks the race's CD player (P)
+**MUSIC** on the launcher's OPTIONS page (`music_from=auto`, `cd` or `fm` in
+`openscreamer.cfg`; `OS_MUSICFROM` for one run): **CD** plays the disc's tracks alone and **FM** the
+songs alone, as in the original; **AUTO**, as it starts, plays the tracks, or the songs where the
+tracks are not found. With the disc's tracks the race's CD player (P)
 lists the tracks that are there, its CD volume is theirs and its MU volume the FM songs' alone,
 as in the original.
 
@@ -299,10 +300,10 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     3Dfx Backend*, OpenGL, Vulkan or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
     (Restart)*, Auto or Disabled ([below](#3dfx-logo)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
-  - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
-    the next song that begins (**Screamer's music**, under [Choosing a version, opening an
+  - *Audio*: *Screamer: Music*, Auto (the default), CD (the disc's audio tracks) or FM (the sound card's
+    songs), from the next song that begins (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
-    notice says so once at the start: Screamer plays its FM songs, the other two no music.
+    notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*.

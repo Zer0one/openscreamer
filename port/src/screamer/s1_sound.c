@@ -216,8 +216,9 @@ int s1_song_for(int slot)
  *
  * Port: SETUP's choice is the settings' music_from (host/settings.h).  The disc's tracks are
  * there when the game's files came with them -- an image of the disc, an archive, or files
- * track_NN in the game's music folder (common/cdaudio.c).  CD, the default, plays them; without
- * them the player is told (host/session.c, session_music_tell) and the card's songs play.
+ * track_NN in the game's music folder (common/cdaudio.c).  CD plays them and nothing else, as
+ * SETUP's "CD ROM" did; AUTO, the port's own and the default, plays the card's songs where there are
+ * none.  Tracks that are not there are told (host/session.c, session_music_tell).
  */
 int s1_music_tracks(int *first, int *last) { return cd_audio_tracks(first, last); }
 
@@ -225,9 +226,10 @@ int s1_music_tracks(int *first, int *last) { return cd_audio_tracks(first, last)
 int s1_music_disc(void)
 {
     int first = 0, last = 0;
-    const int from = music_from(), have = s1_music_tracks(&first, &last), disc = have && from != MUSIC_FROM_FM;
+    const int from = music_from(), have = s1_music_tracks(&first, &last), disc = from == MUSIC_FROM_CD || (from == MUSIC_FROM_AUTO && have);
     if (os_once(6)) {
-        if (disc) printf("Screamer's music: the disc's tracks, %d to %d (music_from=%s)\n", first, last, music_from_word(from));
+        if (disc && !have) printf("Screamer's music: the disc's tracks, as chosen, and none came with the game's files: no music\n");
+        else if (disc) printf("Screamer's music: the disc's tracks, %d to %d (music_from=%s)\n", first, last, music_from_word(from));
         else if (have) printf("Screamer's music: the sound card's songs (FM), as chosen; the disc's tracks %d to %d are not played\n", first, last);
         else printf("Screamer's music: the sound card's songs (FM): no track of the disc came with the game's files\n");
     }

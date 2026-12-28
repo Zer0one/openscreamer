@@ -73,6 +73,7 @@ void s1_cd_open(void)
     if (g_music_disc) {
         int first = 0, last = 0;
         if (s1_music_tracks(&first, &last)) { g_cd.first = first - 1; g_cd.last = last - 1; }
+        else { g_cd.first = g_song_now; g_cd.last = g_song_now - 1; }   /* (no track there: no number is drawn, and the song stays what it is) */
     }
     g_cd.track = (g_song_now >= g_cd.first && g_song_now <= g_cd.last) ? g_song_now : g_cd.first;
     g_cd.changed = g_cd.track != g_song_now;

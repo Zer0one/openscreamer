@@ -18,13 +18,14 @@ void part_begin(int argc, char **argv);   /* what every part of every game begin
 void volumes_apply(float fade);
 void volumes_menu(void);
 /* SCREAMER'S MUSIC: the CD's audio tracks, or the sound card's songs (FM).  Its SETUP chose between
-   the two with the music card ("CD ROM"); Screamer 2 and Screamer Rally have the CD's tracks and
-   nothing else, whatever is chosen (docs/NOTES.md 35).  Kept in the
-   settings file (music_from=) and taken for one run from the switch OS_MUSICFROM.  Tracks that are
-   not there are told as a game starts (host/session.c, session_music_tell). */
-enum { MUSIC_FROM_CD, MUSIC_FROM_FM };
+   the two with the music card ("CD ROM"), and the one chosen was all it played: CD and FM here.  AUTO,
+   the port's own and the default, is the CD's tracks where they are and the songs where they are not.
+   Screamer 2 and Screamer Rally have the CD's tracks and nothing else, whatever is chosen
+   (docs/NOTES.md 35).  Kept in the settings file (music_from=) and taken for one run from the switch
+   OS_MUSICFROM.  Tracks that are not there are told as a game starts (host/session.c, session_music_tell). */
+enum { MUSIC_FROM_AUTO, MUSIC_FROM_CD, MUSIC_FROM_FM, MUSIC_FROMS };
 int  music_from(void);                  /* MUSIC_FROM_: the run's switch, else the settings file's */
-const char *music_from_word(int from);  /* "cd", "fm" */
+const char *music_from_word(int from);  /* "auto", "cd", "fm" */
 /* THE NETWORK GAME'S FIXES: 1, the faults of the originals' own network game are corrected; 0, it is
    as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
    OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */

@@ -199,7 +199,7 @@ void launcher_options_text(void)
   version_brief(game,name,sizeof name);
   OPTION(LAUNCH_LINE_VERSION+game,game_word[game],os_game_available(game)?name:"-");     /* (a game that was not found: nothing to choose) */
  }
- OPTION(LAUNCH_LINE_MUSIC,game_word[1],g_cfg.music_from==MUSIC_FROM_FM?"MUSIC FM":"MUSIC CD");     /* (Screamer's alone, and says so) */
+ OPTION(LAUNCH_LINE_MUSIC,"MUSIC",g_cfg.music_from==MUSIC_FROM_FM?"FM":g_cfg.music_from==MUSIC_FROM_CD?"CD":"AUTO");     /* (Screamer's alone: the foot says so, as with FM VOL) */
  static const char*const mixer_word[3]={"CD VOL","FX VOL","FM VOL"};
  for(int i=0;i<3;i++) {
   char percent[8];

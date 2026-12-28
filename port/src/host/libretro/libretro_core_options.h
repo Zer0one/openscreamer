@@ -244,15 +244,16 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_music",
       "Audio > Screamer: Music",
       "Screamer: Music",
-      "Select CD audio tracks or FM music. Takes effect from the next song.",
+      "Select CD audio tracks or FM music. 'Auto' uses FM when the CD tracks are missing. Takes effect from the next song.",
       NULL,
       "audio",
       {
+         { "auto", "Auto" },
          { "cd",   "CD" },
          { "fm",   "FM" },
          { NULL, NULL },
       },
-      "cd"
+      "auto"
    },
    {
       "openscreamer_cd_volume",

@@ -40,7 +40,7 @@ typedef struct {
     int              code;
     int              every, times, shown;       /* OS_RESTART */
     int              frames;                    /* calls of session_frame so far */
-    int              music_told;                /* session_music_tell, in this start of the game */
+    int              music_told;                /* session_music_tell, in this start of the game: 1 + the choice it was told for; -1, due */
     const char      *image;                     /* OS_IMAGE */
     const char      *changes;                   /* OS_IMAGE_CHANGES */
 } session;
@@ -101,11 +101,12 @@ int session_open(int argc, char **argv)
 void session_music_tell(void)
 {
     session *s = g_session;
-    if (!s || !s->game || s->engine == &launcher_engine || s->music_told) return;
-    const int songs = s->engine->game == OS_GAME_SCREAMER;       /* (the one game with songs for a sound card) */
-    if ((songs && music_from() == MUSIC_FROM_FM) || cd_audio_tracks(NULL, NULL)) return;
-    s->music_told = 1;
-    host_notice(songs ? "CD music not found: FM music plays instead."
+    if (!s || !s->game || s->engine == &launcher_engine) return;
+    /* (the one game with songs for a sound card; to the others the choice is nothing) */
+    const int from = s->engine->game == OS_GAME_SCREAMER ? music_from() : MUSIC_FROM_CD;
+    if (s->music_told == 1 + from || from == MUSIC_FROM_FM || cd_audio_tracks(NULL, NULL)) return;
+    s->music_told = 1 + from;
+    host_notice(from == MUSIC_FROM_AUTO ? "CD music not found: FM music plays instead."
                       : "CD music not found: the game plays without music.");
 }
 
@@ -115,8 +116,8 @@ static int start(int game)
     const os_start how = { os_argc(), os_argv() };
     s->engine = engine_of(game);
     s->game = s->engine->start(&how);
-    s->music_told = 0;
-    if (s->game) { session_music_tell(); return 1; }
+    s->music_told = -1;
+    if (s->game) return 1;
     char text[100];
     snprintf(text, sizeof text, "openscreamer: %s could not be started\n", s->engine->name);
     host_error(text, NULL);
@@ -146,6 +147,7 @@ int session_frame(uint32_t elapsed_us)
     const os_frame_in in = { elapsed_us, 1 };        /* (the time is still asked by the loops themselves: engine.h) */
     os_frame_out out;
     s->engine->frame(s->game, &in, &out);
+    if (s->music_told < 0) { s->music_told = 0; session_music_tell(); }     /* (the first picture's worth has read the settings file) */
     if (out.picture) host_show();
     s->frames++;
     if (s->changes) os_image_changes();                 /* OS_IMAGE_CHANGES=<file>: a check */

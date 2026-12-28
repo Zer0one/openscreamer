@@ -44,7 +44,7 @@ typedef struct {
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
-    int music_from;         /* Screamer's music: MUSIC_FROM_CD, MUSIC_FROM_FM (host/settings.h) */
+    int music_from;         /* Screamer's music: MUSIC_FROM_ (host/settings.h) */
     int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
     int logo;               /* the 3dfx logo as a game starts, where its file is there (host/settings.h, logo_3dfx) */
     int mix_cd, mix_fx, mix_fm;     /* the mixer, percent (host/settings.h, mixer_apply) */

@@ -146,7 +146,8 @@ void core_options_read(core *c)
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
-    c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+    c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM
+                         : is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
     c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");

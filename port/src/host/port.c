@@ -703,7 +703,7 @@ static void os_help(const char *me)
 "  music folder as track_02.ogg, track_03.ogg ... (.mp3 and .wav work too).\n"
 "\n"
 "SETTINGS in openscreamer.cfg (the launcher's OPTIONS line, and the switch for one run)\n"
-"  music_from=cd|fm       Screamer's music (SCR 1 MUSIC, OS_MUSICFROM)\n"
+"  music_from=auto|cd|fm  Screamer's music (MUSIC, OS_MUSICFROM)\n"
 "  mixer_cd= mixer_fx= mixer_fm=   volumes, 0 to 200 percent (CD VOL, FX VOL, FM VOL, OS_MIXER=cd,fx,fm)\n"
 "  network_fixes=0|1      fixes of the original network game (NET FIX, OS_NETFIXES)\n"
 "  logo_3dfx=0|1          the 3dfx logo, shown if VOODOO.OVL is in the home directory (LOGO, OS_3DFXLOGO).\n"

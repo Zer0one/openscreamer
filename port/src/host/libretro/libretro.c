@@ -368,7 +368,7 @@ static void options_live(core *c)
         music_way(&now);
         if (c->game == OS_GAME_SCREAMER)
             core_log(RETRO_LOG_INFO, "Screamer: Music is now %s: the song that plays goes on, the next one that begins is the choice's\n",
-                     now.music_from == MUSIC_FROM_FM ? "FM" : "CD");
+                     now.music_from == MUSIC_FROM_FM ? "FM" : now.music_from == MUSIC_FROM_CD ? "CD" : "Auto");
         session_music_tell();
     }
     if (now.network_fixes != c->running.network_fixes) network_way(&now);

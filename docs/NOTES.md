@@ -2816,9 +2816,10 @@ the volumes fade, the drive is stopped where it is when the CD volume reaches no
 whatever the stack held**.  Read as meant: another track chosen plays from its start, else the
 drive goes on.
 
-**Port.**  SETUP's choice is `music_from` (cd, as it starts, or fm: `openscreamer.cfg`,
+**Port.**  SETUP's choice is `music_from` (cd or fm, or auto, as it starts: `openscreamer.cfg`,
 `OS_MUSICFROM`, the launcher's MUSIC line, the core's *Screamer: Music*).  CD where no track is
-found plays the card's songs, and `session_music_tell` says so on the screen, once a start.  The disc's tracks are there from an
+found plays nothing, as the original, and the CD player draws no number; auto, the port's own, plays the card's songs
+there (28 December 2026; before, CD did).  `session_music_tell` says which on the screen, once a start.  The disc's tracks are there from an
 image, an archive, or files `track_NN` (the game's `music` folder, the game's folder, the home's
 `openscreamer.screamer.music`); a track that is not there is silence and a line in the log, as
 `0x2636c` plays nothing.  With the tracks the CD volume is theirs (192 / 255, whole in the mix since

@@ -19,7 +19,7 @@
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD, 100, 100, 100, 1, 1 };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_AUTO, 100, 100, 100, 1, 1 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -63,7 +63,7 @@ static void cfg_load(void)
         if (sscanf(line, "speech=%d", &n) == 1) g_cfg.speech = n != 0;
         if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
         if (sscanf(line, "music_from=%63s", val) == 1)
-            for (int k = 0; k < 2; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
+            for (int k = 0; k < MUSIC_FROMS; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
         if (sscanf(line, "network_fixes=%d", &n) == 1) g_cfg.network_fixes = n != 0;
         if (sscanf(line, "logo_3dfx=%d", &n) == 1) g_cfg.logo = n != 0;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
@@ -224,14 +224,14 @@ void part_begin(int argc, char **argv)
 /* SCREAMER'S MUSIC, FROM THE DISC OR FROM THE CARD (the settings file's music_from=, OS_MUSICFROM) */
 const char *music_from_word(int from)
 {
-    return from == MUSIC_FROM_FM ? "fm" : "cd";
+    return from == MUSIC_FROM_FM ? "fm" : from == MUSIC_FROM_CD ? "cd" : "auto";
 }
 
 int music_from(void)
 {
     const char *run = getenv("OS_MUSICFROM");
-    if (run) for (int k = 0; k < 2; k++) if (!strcmp(run, music_from_word(k))) return k;
-    return g_cfg.music_from == MUSIC_FROM_FM ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+    if (run) for (int k = 0; k < MUSIC_FROMS; k++) if (!strcmp(run, music_from_word(k))) return k;
+    return g_cfg.music_from;
 }
 
 /* THE NETWORK GAME'S FIXES (the settings file's network_fixes=, OS_NETFIXES) */
