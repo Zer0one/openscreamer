@@ -103,6 +103,7 @@ void os_return_to_launcher(void)
     unsetenv("OS_GAME_CHOSEN");
     unsetenv("OS_INTRO");
     unsetenv("OS_INTRO_DONE");
+    unsetenv("OS_LOGO_DONE");
     if (!os_select_game(OS_GAME_SCREAMER)) os_fail(NULL);
     os_select_renderer(0, 0);
     os_next(1, NULL, NULL);

@@ -56,7 +56,7 @@ static long file_size(const char *p)
 }
 
 /* `name` in `dir`, its letters of any case: the path as the disk has it */
-static int ci_find(const char *dir, const char *name, char *out, size_t outsize)
+int os_source_beside(const char *dir, const char *name, char *out, size_t outsize)
 {
     DIR *d = opendir(dir);
     if (!d) return 0;
@@ -200,7 +200,7 @@ static long disk_find(void *ctx, const char *name, int *handle)
     const size_t room = sizeof k->file[0].path;
     if (!k->dir[0]) { if (snprintf(path, room, "%s", name) >= (int)room) return -1; }      /* (one image: the path itself) */
     else if (snprintf(path, room, "%s/%s", k->dir, name) >= (int)room || file_size(path) < 0) {
-        if (!ci_find(k->dir, name, path, room)) return -1;
+        if (!os_source_beside(k->dir, name, path, room)) return -1;
     }
     const long size = file_size(path);
     if (size >= 0) *handle = k->n++;
@@ -558,7 +558,7 @@ static int folder_file(const os_source *s, const char *name, char *out, size_t n
         if (len >= sizeof part) return 0;
         memcpy(part, name, len); part[len] = 0;
         char next[1024];
-        if (!ci_find(at, part, next, sizeof next)) return 0;
+        if (!os_source_beside(at, part, next, sizeof next)) return 0;
         strcpy(at, next);
         name += len;
     }

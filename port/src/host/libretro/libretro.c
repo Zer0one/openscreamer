@@ -254,6 +254,21 @@ static void network_way(const core_choice *as)
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
 }
 
+/* the 3dfx logo: asked as a game starts (the launcher's LOGO line; host/settings.h) */
+static void logo_way(const core_choice *as)
+{
+    setenv("OS_3DFXLOGO", as->logo ? "1" : "0", 1);
+}
+
+/* a file of the machine's, as a BIOS is one (host/host.h) */
+const char *host_system_dir(void)
+{
+    const char *system = NULL;
+    if (!g_core || !g_core->env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system) || !system || !*system) return "";
+    snprintf(g_core->system, sizeof g_core->system, "%s/openscreamer", system);
+    return g_core->system;
+}
+
 /* the mixer, at once (the launcher's three VOL lines; host/settings.h) */
 static void mixer_way(const core_choice *as)
 {
@@ -295,6 +310,7 @@ static int game_open(core *c)
     picture_turns(&c->running);
     music_way(&c->running);
     network_way(&c->running);
+    logo_way(&c->running);
     mixer_way(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);

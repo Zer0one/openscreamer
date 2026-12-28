@@ -22,7 +22,7 @@
 
 typedef struct { int line, works, *value, max; } s1_menu_item;
 
-extern char g_menu_text[94][40];
+extern char g_menu_text[95][40];
 
 /* the menu, by steps: s1_menu_begin (0: there is none to show, the program is to end), then
    s1_menu_step for every picture until it answers OS_STEP_OVER with what the menu ends in:

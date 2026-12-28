@@ -26,7 +26,7 @@ s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
 static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
- LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_BACKEND,78};
+ LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int *launcher_mixer(int line)
 { return line==LAUNCH_LINE_MIXER?&g_cfg.mix_cd:line==LAUNCH_LINE_MIXER+1?&g_cfg.mix_fx:line==LAUNCH_LINE_MIXER+2?&g_cfg.mix_fm:NULL; }
@@ -191,6 +191,7 @@ void launcher_options_text(void)
  OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60HZ":g_launch.frames==HOST_RATE_SLOW?"30HZ":"50HZ");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
+ OPTION(LAUNCH_LINE_LOGO,"LOGO",g_cfg.logo?"AUTO":"OFF");
  OPTION(LAUNCH_LINE_NETWORK,"NET FIX",g_cfg.network_fixes?"ON":"OFF");
  /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */
  for(int game=1;game<=3;game++) {

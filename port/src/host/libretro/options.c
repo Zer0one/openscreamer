@@ -15,6 +15,8 @@
  *                                  context of the frontend's, which can be asked for only as a
  *                                  game is loaded (gl.c, vk.c): without it the next draws, from
  *                                  Vulkan to OpenGL to the CPU, and a notice says so
+ *   ...: 3Dfx Logo (Restart)       the option OS_3DFXLOGO, asked as a game starts in 3Dfx: the launcher's
+ *                                  LOGO line (host/settings.h, logo_3dfx)
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
@@ -146,6 +148,7 @@ void core_options_read(core *c)
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM : MUSIC_FROM_CD;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
+    c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");
     c->chosen.mix_fx   = percent(c, "openscreamer_effects_volume");
     c->chosen.mix_fm   = percent(c, "openscreamer_screamer_fm_volume");

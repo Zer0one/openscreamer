@@ -91,6 +91,9 @@ def run(front, core, work, name, case, content, frames, extra, env_more=None):
     shutil.rmtree(out, ignore_errors=True)
     (out / 'save').mkdir(parents=True)
     (out / 'system').mkdir()
+    if case.get('system'):                  # a file of the player's own that the core reads there
+        (out / 'system/openscreamer').mkdir()
+        shutil.copy(ROOT / case['system'], out / 'system/openscreamer')
     if case.get('home'):                    # the game's own files as an earlier game left them
         shutil.copytree(ROOT / case['home'], out / 'save' / 'openscreamer' / SLUG[case['game']])
     env = {k: v for k, v in os.environ.items() if not k.startswith(('OS_', 'OPENSCREAMER'))}
@@ -388,6 +391,9 @@ def main():
         cases = [c for c in cases if c.get('short')]
     for c in [c for c in cases if c.get('home') and not (ROOT / c['home']).is_dir()]:
         print('%-28s not checked: its files are private and not here (%s)' % (c['name'], c['home']))
+        cases.remove(c)
+    for c in [c for c in cases if c.get('system') and not (ROOT / c['system']).is_file()]:
+        print('%-28s not checked: its file is private and not here (%s)' % (c['name'], c['system']))
         cases.remove(c)
     if args.what == 'list':
         for c in cases:

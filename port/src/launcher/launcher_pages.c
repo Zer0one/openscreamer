@@ -127,6 +127,10 @@ void launcher_words(int page, int row)
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.network_fixes ? "NETWORK GAME - FAULTS CORRECTED" : "NETWORK GAME - AS THE ORIGINAL", 0, 2);
             return;
         }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_LOGO) {
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.logo ? "3DFX LOGO - WITH VOODOO.OVL" : "3DFX LOGO - NOT SHOWN", 0, 2);
+            return;
+        }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_MUSIC) {
             /* what the two values are (the font has no apostrophe) */
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - THE SOUND CARD MUSIC" : "SCREAMER - THE CD AUDIO TRACKS", 0, 2);
@@ -305,6 +309,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=!g_cfg.music_from;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
+        if(it->line==LAUNCH_LINE_LOGO){g_cfg.logo=!g_cfg.logo;cfg_save();}
         if(launcher_mixer(it->line)){mixer_turn(it->line,1);return page;}
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}
         if(it->line==LAUNCH_LINE_BACKEND) {
@@ -348,6 +353,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     cfg_save();
     setenv("OS_GAME_CHOSEN", "1", 1);
     unsetenv("OS_INTRO_DONE");
+    unsetenv("OS_LOGO_DONE");
     launcher_settings_save();
     setenv("OS_RES",g_launch.res || (g_launch.renderer && profile->game!=OS_GAME_SCREAMER)?"high":"low",1);
     launcher_picture_options();

@@ -1,6 +1,10 @@
 #include "common/glide/render_3dfx.h"
+#include "common/glide/logo.h"
 #include <stdio.h>
 int os_3dfx_available(void) { return 0; }
+int logo_part(void) { return 0; }
+void logo_card_close(void) {}
+void logo_state_list(struct os_state *io) { (void)io; }
 os_3dfx *os_3dfx_open(unsigned w, unsigned h, char *e, size_t n)
 { (void)w; (void)h; if (e && n) snprintf(e, n, "3DFX backend not built"); return NULL; }
 void os_3dfx_close(os_3dfx *r) { (void)r; }

@@ -896,6 +896,11 @@ the option the build is the program's, unchanged.
   - *CPU* is `glide_soft.c`: what the two games ask of the card, by the sums of the shaders in whole numbers,
     filled by strips on up to four threads, the same picture with any number of them. It asks the
     frontend for nothing.
+  - *The 3dfx logo* (`common/glide/logo.c`) is a part of its own before a game's first (`logo_part`, asked by
+    `sr_part` and `s2_part`), and it is on the CPU card whatever draws the game: its strips and faces go over each other
+    one by one, which a graphics card has to stop for (200 ms a picture with OpenGL, 2 ms with the CPU).
+    `fill_shaded` in `glide_soft.c` is its filler, apart from the games'. The file is where
+    `host_system_dir` says.
   - What was chosen refused at the load: the next draws, from Vulkan to OpenGL to the CPU. A context that
     comes without what is needed: the CPU, since another can be asked for only at a load. A Restart
     that asks for a context after a load without it, or with the other: what is there goes on. A notice says

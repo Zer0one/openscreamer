@@ -39,6 +39,7 @@
 #include "host/frame.h"
 #include "host/settings.h"
 #include "common/draw.h"
+#include "common/glide/logo.h"
 #include "common/materials.h"
 #include "common/picture.h"
 #include "common/rumble.h"
@@ -62,6 +63,7 @@
 static int part(int argc, char **argv)
 {
     part_begin(argc, argv);
+    if (argc < 2 && logo_part()) return 0;       /* (3Dfx: the card's logo is a part of its own, before the first screen) */
     return s2_part(argc, argv);
 }
 
@@ -93,6 +95,7 @@ static const os_state_piece state_pieces[] = {
     { "controls", controls_rules_state_list },
     { "settings", settings_state_list },
     { "frame", frame_state_list },
+    { "logo", logo_state_list },
     { "picture", picture_state_list },
     { "view", view_state_list },
     { "s2 menu things", s2_menu_things_state_list },
@@ -117,7 +120,7 @@ static const os_state_piece state_pieces[] = {
     { NULL, NULL }
 };
 /* the options the parts themselves set for each other (the rest of the table is the host's) */
-static const char *const state_marks[] = { "OS_GAME_CHOSEN", "OS_FPS", NULL };
+static const char *const state_marks[] = { "OS_GAME_CHOSEN", "OS_FPS", "OS_LOGO_DONE", NULL };
 
 /* the picture's size (1: 320 x 200, 2: 640 x 400) and its colours (256, or 65 thousand) */
 static uint32_t state_edition(int begun) { return (uint32_t)(begun ? g_s : res_asked()) | (os_highcolor() ? 0x100u : 0u) | (os_renderer() ? 0x200u : 0u); }

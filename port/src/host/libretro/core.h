@@ -46,6 +46,7 @@ typedef struct {
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_CD, MUSIC_FROM_FM (host/settings.h) */
     int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
+    int logo;               /* the 3dfx logo as a game starts, where its file is there (host/settings.h, logo_3dfx) */
     int mix_cd, mix_fx, mix_fm;     /* the mixer, percent (host/settings.h, mixer_apply) */
 } core_choice;
 
@@ -85,6 +86,7 @@ typedef struct {
     char               data[768], home[768];
     char               content[1024];   /* what the frontend loaded: a file's path, or nothing */
     char              *argv[CORE_ARGS];
+    char               system[1100];    /* host_system_dir's answer */
     char               start[256];      /* OS_CORE_START, cut into arguments */
     char               number[2];       /* the game's, as the program's -game takes it */
     char               line[2][1000];   /* what was printed of a line not yet ended (host_message) */

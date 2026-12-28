@@ -17,6 +17,7 @@
 #include "host/thread.h"
 #include "common/backdrop.h"
 #include "common/draw.h"
+#include "common/glide/logo.h"
 #include "common/glide/render_3dfx.h"
 #include "common/materials.h"
 #include "common/picture.h"
@@ -58,6 +59,7 @@ void glide_close(void)
     g_glide_next=(struct glide_next){0};
     os_3dfx_close(g_rally_dial_gpu);g_rally_dial_gpu=NULL;
     memset(g_rally_dial_cached,0,sizeof g_rally_dial_cached);
+    logo_card_close();
 }
 /*
  * SCREAMER 2: A TRACK'S CONDITION (0x130c50, the race record's third word) and what the

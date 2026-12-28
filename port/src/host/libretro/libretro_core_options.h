@@ -227,6 +227,20 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "opengl"
    },
    {
+      "openscreamer_3dfx_logo",
+      "Video > Screamer 2/Rally: 3Dfx Logo (Restart)",
+      "Screamer 2/Rally: 3Dfx Logo (Restart)",
+      "The 3dfx logo before the game, in 3Dfx. Auto: shown if the system directory has openscreamer/VOODOO.OVL, which is the file HOTCGL/VOODOO.OVL of the Screamer Rally disc. Disabled: never.",
+      NULL,
+      "video",
+      {
+         { "auto",     "Auto" },
+         { "disabled", "Disabled" },
+         { NULL, NULL },
+      },
+      "auto"
+   },
+   {
       "openscreamer_screamer_music",
       "Audio > Screamer: Music",
       "Screamer: Music",

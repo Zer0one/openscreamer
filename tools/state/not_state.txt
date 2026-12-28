@@ -131,6 +131,10 @@ drawn   cd_decode.raw           # the CD's song as its file gives it, before it 
 host    g_glide                 # the card, opened by the first picture that asks it for something ...
 host    g_glide_w               # ... for a picture of this size
 host    g_glide_h
+host    g_logo                  # the 3dfx logo's (logo.c): its file, its card and its picture, drawn again after a load
+drawn   g_logo_draw             # ... the triangles on their way to that card
+drawn   object.at
+drawn   draw.out
 host    g_glide_next            # what the next card begins with: in the state as the card's own (raster.c, glide_state_list)
 host    gl                      # the functions of the OpenGL context in use (glide_opengl.c)
 cache   g_reciprocal            # a table of the CPU card's (glide_soft.c), made when a card is opened

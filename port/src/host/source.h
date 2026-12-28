@@ -93,6 +93,9 @@ long os_source_track_frames(const os_source *s, int track);
 /* `frames` frames from frame `from` on, left and right in turn; how many were given */
 long os_source_track_read(os_source *s, int track, long from, int16_t *out, long frames);
 
+/* `name` in the folder `dir`, its letters of any case: the path as the disk has it.  0: it is not there */
+int os_source_beside(const char *dir, const char *name, char *out, size_t outsize);
+
 /* The disc's own name for itself (its volume's), "" for a folder: for the log. */
 const char *os_source_volume(const os_source *s);
 

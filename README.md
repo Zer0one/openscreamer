@@ -180,7 +180,8 @@ Screamer's choice of music (below). **FRAMES** is the frame rate of the three ga
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
 30HZ, the speed of 50 with fewer pictures. Music and sound never change. **NET FIX** is the core's
-*Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. The page has sixteen lines and shows seven at the size its
+*Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
+([below](#3dfx-logo)). The page has seventeen lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -298,7 +299,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode
     (Restart)*, Software or 3Dfx: the picture of the games' 3Dfx versions, menus and races, 640x480 in
     65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
-    3Dfx Backend (Restart)*, OpenGL, Vulkan or CPU: what draws it ([below](#core-3dfx)). A choice the game's files cannot
+    3Dfx Backend (Restart)*, OpenGL, Vulkan or CPU: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
+    (Restart)*, Auto or Disabled ([below](#3dfx-logo)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
   - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
     the next song that begins (**Screamer's music**, under [Choosing a version, opening an
@@ -367,6 +369,19 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
+- <a id="3dfx-logo"></a>**The 3dfx logo.** On a PC with a 3dfx card, Screamer 2 and Screamer Rally begin with the turning
+  3dfx logo. It is not the games': the card's library draws it, and its shapes are in that library's file. The
+  file is not part of this project. To see the logo, copy `VOODOO.OVL` from the folder `HOTCGL` of your Screamer
+  Rally disc (every edition has it, no Screamer 2 disc does; one file serves both games) to
+  - `openscreamer/VOODOO.OVL` in RetroArch's System directory, for the core, whose information
+    file names it as optional firmware;
+  - the program's home directory (`~/Library/Application Support/openscreamer` on macOS, beside `openscreamer.cfg`), for
+    the program.
+
+  Capital and small letters in the name do not matter. The file is only read, never run. Without it, or with a file
+  that is not that library, the game starts without the logo and nothing is said but a line in the log. The logo
+  lasts two and a half seconds at every frame rate, and as in the original no key skips it. *3Dfx Logo*: Disabled, or
+  LOGO: OFF in the launcher, never shows it.
 - <a id="core-3dfx"></a>**3Dfx Backend.** With *OpenGL*, the default, and *Vulkan* the graphics card draws in a
   context that RetroArch gives the core; the picture is the same. RetroArch switches to its `glcore` or
   `vulkan` video driver for that by itself and goes back to yours when the content is closed; shader presets

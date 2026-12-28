@@ -10,6 +10,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - COLLEG. SERIALE, two PCs on a serial cable, is no longer in the MULTIPLAYER pages of Screamer 2
   and Screamer Rally, in every edition and language: it only ever said that no connection could be made. The
   pages have two rows, the game on one screen and GIOCO IN RETE.
+- **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
+  library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
+  `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start
+  as before. LOGO in the launcher and *3Dfx Logo* in the core turn it off.
 - One archive a game holds its versions. The new tool `openscreamer-pack` looks through a folder
   of disc images -- `.cue` with `.bin`, `.chd`, and zips of a cue sheet with its files, which
   only the tool reads -- and writes `Screamer.zip`, `Screamer 2.zip` and `Screamer Rally.zip`,

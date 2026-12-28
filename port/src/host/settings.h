@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_SETTINGS_H
 #define OPENSCREAMER_SETTINGS_H
 
-extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm, network_fixes; } g_cfg;
+extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm, network_fixes, logo; } g_cfg;
 extern char **g_argv;
 extern int g_argc;
 extern int g_dev;
@@ -29,6 +29,9 @@ const char *music_from_word(int from);  /* "cd", "fm" */
    as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
    OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */
 int  network_fixes(void);
+/* THE 3DFX LOGO (common/glide/logo.c): 1, shown as a game starts in 3Dfx, where its file is there; 0,
+   never.  Kept in the settings file (logo_3dfx=0) and taken for one run from the switch OS_3DFXLOGO. */
+int  logo_3dfx(void);
 /* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
    percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
    and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or

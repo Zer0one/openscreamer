@@ -19,7 +19,7 @@
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD, 100, 100, 100, 1 };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_CD, 100, 100, 100, 1, 1 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -65,6 +65,7 @@ static void cfg_load(void)
         if (sscanf(line, "music_from=%63s", val) == 1)
             for (int k = 0; k < 2; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
         if (sscanf(line, "network_fixes=%d", &n) == 1) g_cfg.network_fixes = n != 0;
+        if (sscanf(line, "logo_3dfx=%d", &n) == 1) g_cfg.logo = n != 0;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
         if (sscanf(line,"backend=%63s",val)==1) {
             int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:!strcmp(val,"cpu")?OS_BACKEND_CPU:OS_BACKEND_DEFAULT;
@@ -95,6 +96,7 @@ void cfg_save(void)
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
     if (g_cfg.music_from) fprintf(f, "music_from=%s\n", music_from_word(g_cfg.music_from));
     if (!g_cfg.network_fixes) fprintf(f, "network_fixes=0\n");
+    if (!g_cfg.logo) fprintf(f, "logo_3dfx=0\n");
     if (g_cfg.mix_cd != 100) fprintf(f, "mixer_cd=%d\n", g_cfg.mix_cd);
     if (g_cfg.mix_fx != 100) fprintf(f, "mixer_fx=%d\n", g_cfg.mix_fx);
     if (g_cfg.mix_fm != 100) fprintf(f, "mixer_fm=%d\n", g_cfg.mix_fm);
@@ -237,6 +239,13 @@ int network_fixes(void)
 {
     const char *run = getenv("OS_NETFIXES");
     return run ? atoi(run) != 0 : g_cfg.network_fixes;
+}
+
+/* THE 3DFX LOGO (the settings file's logo_3dfx=, OS_3DFXLOGO) */
+int logo_3dfx(void)
+{
+    const char *run = getenv("OS_3DFXLOGO");
+    return run ? atoi(run) != 0 : g_cfg.logo;
 }
 
 /* THE PORT'S MIXER (host/settings.h) */

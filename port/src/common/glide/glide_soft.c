@@ -2,8 +2,8 @@
  * glide_soft.c - the 3Dfx card on the CPU: a third answer to glide_gpu.h beside Metal and OpenGL,
  * for a host that has no graphics context to give, and for any system.
  *
- * It draws what the two games ask of the card (glide_material_state, render_3dfx.c) and refuses the
- * rest: triangles with one texture of one level or a constant colour, the chroma key, the 64-entry
+ * It draws what the two games ask of the card (glide_material_state, render_3dfx.c), what the 3dfx logo
+ * before them does (logo.c; fill_shaded), and refuses the rest: triangles with one texture of one level or a constant colour, the chroma key, the 64-entry
  * fog table, four blends, and the 16-bit picture with its 4 x 4 dither.  The sums a pixel goes
  * through are the shaders' (glide_rgb565.inc, glide.frag: the SST-1's own whole numbers), here in
  * whole numbers from the start; a triangle's corners and what runs across it are as the GPUs have
@@ -40,6 +40,8 @@ typedef struct {
     float   scale_s, scale_t;
     uint8_t owner;
     uint8_t fog_base[64], fog_delta[64];
+    int     shaded, tinted, src, dst, over;      /* the logo's (fill_shaded): the corners' colours; times the texture's; the blend as the
+                                                    card has it; whatever the depth says */
 } soft_state;
 
 typedef struct {
@@ -47,6 +49,7 @@ typedef struct {
     int32_t x[3], y[3];                          /* the corners, clockwise or the other way made the same */
     float   at_x, at_y;                          /* the first corner, where the four below are */
     float   s, t, q, z, s_x, t_x, q_x, z_x, s_y, t_y, q_y, z_y;
+    float   r, g, b, a, r_x, g_x, b_x, a_x, r_y, g_y, b_y, a_y;      /* (of a shaded one alone) */
 } soft_triangle;
 
 struct os_glide_soft {
@@ -174,10 +177,66 @@ void fill(const os_glide_soft *g, const soft_state *s, const soft_triangle *t, i
     }
 }
 
+/* THE LOGO'S TRIANGLES (logo.c), the one drawing that is not the two games': the corners' colours, alone or
+   times the texture's, the strips beside the edges by the corners' alpha, a depth that is W's, two more
+   blends.  The sums are the shader's as it writes them; nothing here is in the games' own filler. */
+static int whole(float v) { return (int)((v < 0 ? 0 : v > 1 ? 1 : v) * 255.0f + 0.5f); }
+static int written(int c, int was, int alpha, const soft_state *s, int d, int bits)
+{
+    if (s->src != 4 || s->dst != 0) {
+        const int under = ((was << bits) + 15 - d) >> bits;
+        c = (s->src == 4 ? c : (c * (s->src == 2 ? under + 1 : alpha + 1)) >> 8) +
+            (s->dst == 4 ? under : s->dst == 5 ? (under * (256 - alpha)) >> 8 : 0);
+        c = c > 255 ? 255 : c;
+    }
+    return bits == 2 ? (((c << 2) - (c >> 4) + (c >> 6) + d) >> 4) << 2 : (((c << 1) - (c >> 4) + (c >> 7) + d) >> 4) << 3;
+}
+static void fill_shaded(const os_glide_soft *g, const soft_state *s, const soft_triangle *t, int y, int from, int to)
+{
+    const float down = ((float)y + 0.5f) - t->at_y;
+    for (int x = from; x < to; x++) {
+        const float across = ((float)x + 0.5f) - t->at_x, q = t->q + down * t->q_y + across * t->q_x;
+        const size_t at = (size_t)y * g->width + (size_t)x;
+        const float z = (float)w_depth(q) / 65535.0f;
+        if (!s->over && !(z <= g->depth[at])) continue;
+#define RUNS(name) (t->name + down * t->name##_y + across * t->name##_x)
+        float c[3] = { 1, 1, 1 };
+        if (s->texture) {
+            const int w = (int)s->texture->width, h = (int)s->texture->height;
+            const float r = reciprocal(q);
+            float u = RUNS(s) * r * s->scale_s, v = RUNS(t) * r * s->scale_t;
+            u = u < 0 ? 0 : u > 1 ? 1 : u; v = v < 0 ? 0 : v > 1 ? 1 : v;      /* (it ends at its edge) */
+            const int uu = (int)floorf(u * (float)w * 16.0f - 8.0f), vv = (int)floorf(v * (float)h * 16.0f - 8.0f);
+            const int x0 = uu < 0 ? 0 : uu >> 4, y0 = vv < 0 ? 0 : vv >> 4;
+            const int x1 = uu < 0 ? 0 : x0 + 1 < w ? x0 + 1 : x0, y1 = vv < 0 ? 0 : y0 + 1 < h ? y0 + 1 : y0;
+            const uint32_t *a = s->texture->pixels + y0 * w, *b = s->texture->pixels + y1 * w;
+            const uint32_t p = mix16(mix16(a[x0], a[x1], uu & 15), mix16(b[x0], b[x1], uu & 15), vv & 15);
+            for (int k = 0; k < 3; k++) c[k] = (float)(p >> (16 - 8 * k) & 255) / 255.0f;
+        }
+        if (s->shaded) { c[0] *= RUNS(r) / 255.0f; c[1] *= RUNS(g) / 255.0f; c[2] *= RUNS(b) / 255.0f; }
+        const int alpha = whole(RUNS(a) / 255.0f), d = dither(x, (int)g->height - 1 - y);      /* (its rows go up) */
+#undef RUNS
+        uint32_t *const out = &g->colour[1][at], was = *out;
+        int put[3];
+        for (int k = 0; k < 3; k++) {
+            int n = whole(c[k]);
+            if (s->fogged) {
+                const unsigned deep = w_depth(q), i = deep >> 10;
+                const int f = s->fog_base[i] + ((s->fog_delta[i] * (int)(deep >> 2 & 255)) >> 10) + 1;
+                n += (((int)(s->fog >> (16 - 8 * k) & 255) - n) * f) >> 8;
+            }
+            put[k] = written(n, (int)(was >> (16 - 8 * k)) & (k == 1 ? 252 : 248), alpha, s, d, k == 1 ? 2 : 1);
+        }
+        *out = (uint32_t)alpha << 24 | (uint32_t)put[0] << 16 | (uint32_t)put[1] << 8 | (uint32_t)put[2];
+        if (s->depth_write) g->depth[at] = z;
+    }
+}
+
 static void fill_kind(const os_glide_soft *g, const soft_state *s, const soft_triangle *t, int y, int from, int to)
 {
 #define KIND(textured, keyed, fogged, mix) fill(g, s, t, y, from, to, textured, keyed, fogged, mix, 0)
-    if (s->depth) fill(g, s, t, y, from, to, s->texture != NULL, s->keyed, s->fogged, s->mix, 1);
+    if (s->tinted) fill_shaded(g, s, t, y, from, to);
+    else if (s->depth) fill(g, s, t, y, from, to, s->texture != NULL, s->keyed, s->fogged, s->mix, 1);
     else if (!s->texture) fill(g, s, t, y, from, to, 0, 0, s->fogged, s->mix, 0);
     else if (s->mix == MIX_OPAQUE) {
         if (s->keyed) { if (s->fogged) KIND(1, 1, 1, MIX_OPAQUE); else KIND(1, 1, 0, MIX_OPAQUE); }
@@ -348,6 +407,40 @@ static uint32_t colour_of(const float f[4])
     return c;
 }
 
+static int fog_of(const os_glide_state *s, soft_state *o)
+{
+    const uint32_t *p = s->p;
+    if (p[GS_FOG_MODE] == 3) {
+        o->fogged = 1; o->fog = p[GS_FOG_COLOR] & 0xffffff;
+        for (int i = 0; i < 64; i++) {
+            const int base = (int)s->f[8 + i], next = (int)s->f[8 + (i < 63 ? i + 1 : 63)], delta = (next - base) * 4;
+            o->fog_base[i] = (uint8_t)base; o->fog_delta[i] = (uint8_t)(delta < 0 ? 0 : delta > 255 ? 255 : delta);
+        }
+    } else if (p[GS_FOG_MODE]) return -1;
+    return 0;
+}
+
+/* the same as the logo sets it (fill_shaded): known by its depth, which is W's */
+static int shaded_state_of(const os_glide_soft *g, const os_glide_state *s, soft_state *o)
+{
+    const uint32_t *p = s->p;
+    if (p[GS_ALPHA_SOURCE] != 1 || p[GS_KEY_MODE] || (p[GS_DEPTH_CMP] != 3 && p[GS_DEPTH_CMP] != 7) || s->f[GS_SURFACE_OWNER] != 0) return -1;
+    if ((p[GS_SRC_RGB] != 1 && p[GS_SRC_RGB] != 2 && p[GS_SRC_RGB] != 4) || (p[GS_DST_RGB] != 0 && p[GS_DST_RGB] != 4 && p[GS_DST_RGB] != 5)) return -1;
+    if (p[GS_COLOR_LOCAL]) return -1;
+    if (p[GS_COLOR_FUNC] == 1) o->shaded = 1;
+    else if (p[GS_COLOR_FUNC] == 3 && p[GS_COLOR_OTHER] == 1 && (p[GS_COLOR_FACTOR] == 1 || p[GS_COLOR_FACTOR] == 8)) {
+        if (!p[GS_TEXTURE] || !g->textures[p[GS_TEXTURE] - 1] || p[GS_TEX_FUNC] != 1 || p[GS_TEX_INVERT] || !p[GS_MIN_FILTER] || !p[GS_MAG_FILTER] || !p[GS_CLAMP_S] || !p[GS_CLAMP_T]) return -1;
+        o->texture = g->textures[p[GS_TEXTURE] - 1];
+        o->scale_s = s->f[4]; o->scale_t = s->f[5];
+        o->shaded = p[GS_COLOR_FACTOR] == 1;
+    } else return -1;
+    o->tinted = 1;
+    o->src = (int)p[GS_SRC_RGB]; o->dst = (int)p[GS_DST_RGB]; o->over = p[GS_DEPTH_CMP] == 7; o->depth_write = p[GS_DEPTH_WRITE] != 0;
+    o->left = (int)p[GS_LEFT]; o->top = (int)p[GS_TOP]; o->right = (int)p[GS_RIGHT]; o->bottom = (int)p[GS_BOTTOM];
+    o->raster_x = (int)s->f[GS_RASTER_X]; o->raster_y = (int)s->f[GS_RASTER_Y];
+    return fog_of(s, o);
+}
+
 /* the card's state as the games set it, or -1 for one they do not */
 static int soft_state_of(const os_glide_soft *g, const os_glide_state *s, soft_state *o)
 {
@@ -355,6 +448,7 @@ static int soft_state_of(const os_glide_soft *g, const os_glide_state *s, soft_s
     memset(o, 0, sizeof *o);
     if (p[GS_WIDTH] != g->width || p[GS_HEIGHT] != g->height || p[GS_RIGHT] > g->width || p[GS_BOTTOM] > g->height) return -1;
     if (s->f[GS_SST1_WRITE] == 0 || p[GS_COLOR_INVERT] || p[GS_MIPMAP] || p[GS_TEXTURE] > TEX_SLOTS) return -1;
+    if (p[GS_DEPTH_MODE] == 2) return shaded_state_of(g, s, o);
     /* the colour: the texture's, or the constant one */
     int from_texture;
     if (p[GS_COLOR_FUNC] == 3 && p[GS_COLOR_FACTOR] == 8 && (p[GS_COLOR_OTHER] == 1 || p[GS_COLOR_OTHER] == 2)) from_texture = p[GS_COLOR_OTHER] == 1;
@@ -372,13 +466,7 @@ static int soft_state_of(const os_glide_soft *g, const os_glide_state *s, soft_s
     }
     if (p[GS_ALPHA_SOURCE] == 2) { o->texture_alpha = 1; if (!from_texture) o->colour |= 0xff000000u; }     /* (no texture: 255) */
     else if (p[GS_ALPHA_SOURCE] != 0) return -1;
-    if (p[GS_FOG_MODE] == 3) {
-        o->fogged = 1; o->fog = p[GS_FOG_COLOR] & 0xffffff;
-        for (int i = 0; i < 64; i++) {
-            const int base = (int)s->f[8 + i], next = (int)s->f[8 + (i < 63 ? i + 1 : 63)], delta = (next - base) * 4;
-            o->fog_base[i] = (uint8_t)base; o->fog_delta[i] = (uint8_t)(delta < 0 ? 0 : delta > 255 ? 255 : delta);
-        }
-    } else if (p[GS_FOG_MODE]) return -1;
+    if (fog_of(s, o)) return -1;
     const unsigned src = p[GS_SRC_RGB], dst = p[GS_DST_RGB];
     if (src == 4 && dst == 0) o->mix = MIX_OPAQUE;
     else if (src == 1 && dst == 5) o->mix = MIX_ALPHA;
@@ -438,6 +526,7 @@ int os_glide_soft_draw(os_glide_soft *g, const os_glide_state *state, const os_g
         t.name = v[0].field; t.name##_x = (float)((d1 * y2 - d2 * y1) * over); t.name##_y = (float)((d2 * x1 - d1 * x2) * over); } while (0)
         PLANE(s, sow); PLANE(t, tow); PLANE(z, ooz);
         PLANE(q, q);
+        if (s->tinted) { PLANE(r, r); PLANE(g, g); PLANE(b, b); PLANE(a, a); }
 #undef PLANE
         if (s->fogged && (v[0].q != v[0].oow || v[1].q != v[1].oow || v[2].q != v[2].oow)) return -1;     /* (one W for both, as the games have) */
         const int32_t ax = t.x[a], ay = t.y[a], bx = t.x[b], by = t.y[b];

@@ -40,6 +40,10 @@ void host_begin(void);
 /* the program's end: the window and whatever else the host opened are let go (host_begin may follow) */
 void host_end(void);
 
+/* where the player puts a file of the machine's and not of a game's, as a BIOS is one: the home directory
+   beside the settings, or the frontend's System directory's openscreamer folder; "": there is none */
+const char *host_system_dir(void);
+
 /* what the machine is: its memory in megabytes, 0 if it does not say */
 int  host_memory_mb(void);
 /* The tests run without a screen: is this run one of them -- asked for at the start, and in fact,

@@ -179,6 +179,8 @@ static void no_window(const char *what)
     host_error(text, NULL);
 }
 
+const char *host_system_dir(void) { return os_home_dir(); }
+
 int host_window(void)
 {
     SDL_Window *win = os_slot(0);

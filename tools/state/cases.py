@@ -201,5 +201,7 @@ CASES += [
     for c in CASES if c['name'] in ('s2-race-keys', 's2-race-end', 's2-two', 's2-league-high', 's2-menu', 's2-menu-race', 's2-menu-two', 's2-menu-attract',
                                     'sr-race', 'sr-menu', 'sr-drive', 'sr-arcade', 'sr-battle', 'sr-champ')
 ]
+CASES += [dict(name='sr-logo-3dfx', short=1, what='3Dfx: the 3dfx logo before the game, and the first screen after it', game=3, **_3DFX,
+               system='build/assessment/series/rally-cd/HOTCGL/VOODOO.OVL', frames=220, at=[1, 40, 100, 123, 125, 150])]
 CASES += [dict(c, opt=c['opt'] + ',openscreamer_3dfx_backend=cpu', name=c['name'] + '-cpu', what=c['what'].replace('3Dfx:', '3Dfx by the CPU:'))
           for c in CASES if c['name'] in ('s2-race-keys-3dfx', 'sr-menu-3dfx')]
