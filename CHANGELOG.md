@@ -175,10 +175,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   corrected, such as a game that waits forever when players leave, and each player's word is sent as early as
   it is known. On; off plays them as they were
   ([which](docs/MENU_ENTRIES.md#the-network-games-faults)). Everybody follows the one who starts the game.
-- **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode (Restart)*, Software (as
+- **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode*, Software (as
   before, the default) or 3Dfx, gives the picture of the games' 3Dfx versions, 640x480 in 65K
   colors, in menus and races, for one player and two; Resolution and Colors do not apply in it.
-  *Screamer 2/Rally: 3Dfx Backend (Restart)* says what draws it: OpenGL (the default) or Vulkan, the
+  *Screamer 2/Rally: 3Dfx Backend* says what draws it: OpenGL (the default) or Vulkan, the
   program's own shaders in the frontend's graphics context, or CPU, which needs none. Where the frontend
   does not give what was chosen the next one draws, from Vulkan to OpenGL to CPU, and a notice says so. Save states, rewind and run-ahead work as in
   Software; a state goes from one back end to the other, and is refused with a notice between

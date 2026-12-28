@@ -197,9 +197,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_render_mode",
-      "Video > Screamer 2/Rally: Render Mode (Restart)",
-      "Screamer 2/Rally: Render Mode (Restart)",
-      "3Dfx: the picture of the games' 3Dfx versions, 640x480 in 65K colors. To have it by OpenGL or Vulkan, close the content and load it again: a Restart alone gives CPU.",
+      "Video > Screamer 2/Rally: Render Mode",
+      "Screamer 2/Rally: Render Mode",
+      "Software, or the games' 3Dfx graphics (640x480, 65K colors). Close and load the content again to apply.",
       NULL,
       "video",
       {
@@ -211,9 +211,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_3dfx_backend",
-      "Video > Screamer 2/Rally: 3Dfx Backend (Restart)",
-      "Screamer 2/Rally: 3Dfx Backend (Restart)",
-      "What draws 3Dfx. OpenGL, Vulkan: the graphics card; to change to one, close the content and load it again. CPU: works with every video driver, applies on Restart.",
+      "Video > Screamer 2/Rally: 3Dfx Backend",
+      "Screamer 2/Rally: 3Dfx Backend",
+      "Draws 3Dfx on the graphics card (OpenGL, Vulkan) or on the CPU. Close and load the content again to apply.",
       NULL,
       "video",
       {
@@ -230,7 +230,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_3dfx_logo",
       "Video > Screamer 2/Rally: 3Dfx Logo (Restart)",
       "Screamer 2/Rally: 3Dfx Logo (Restart)",
-      "The 3dfx logo before the game, in 3Dfx. Auto: shown if the system directory has openscreamer/VOODOO.OVL, which is the file HOTCGL/VOODOO.OVL of the Screamer Rally disc. Disabled: never.",
+      "3dfx logo at startup. Auto: shown if VOODOO.OVL is in the openscreamer folder of the system directory. The file can be taken, for example, from the Screamer Rally disc, HOTCGL folder. Disabled: never shown.",
       NULL,
       "video",
       {

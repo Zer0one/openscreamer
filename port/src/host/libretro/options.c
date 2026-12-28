@@ -9,9 +9,9 @@
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
  *                                  game each (libretro.c, TIME; host/clock.h)
  *   ...: Colors (Restart)          the program's -colors at the start
- *   ...: Render Mode (Restart)     the program's -renderer at the start; 3Dfx has one size and its
+ *   ...: Render Mode               the program's -renderer at the start; 3Dfx has one size and its
  *                                  colours, so the two above are not asked then
- *   ...: 3Dfx Backend (Restart)    the program's -backend at the start.  OpenGL and Vulkan are drawn in a
+ *   ...: 3Dfx Backend              the program's -backend at the start.  OpenGL and Vulkan are drawn in a
  *                                  context of the frontend's, which can be asked for only as a
  *                                  game is loaded (gl.c, vk.c): without it the next draws, from
  *                                  Vulkan to OpenGL to the CPU, and a notice says so

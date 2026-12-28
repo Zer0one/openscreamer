@@ -296,10 +296,10 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
     Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
-    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode
-    (Restart)*, Software or 3Dfx: the picture of the games' 3Dfx versions, menus and races, 640x480 in
+    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode*,
+    Software or 3Dfx, when the content is closed and loaded again: the picture of the games' 3Dfx versions, menus and races, 640x480 in
     65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
-    3Dfx Backend (Restart)*, OpenGL, Vulkan or CPU: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
+    3Dfx Backend*, OpenGL, Vulkan or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
     (Restart)*, Auto or Disabled ([below](#3dfx-logo)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
   - *Audio*: *Screamer: Music*, CD (the disc's audio tracks) or FM (the sound card's songs), from
@@ -371,8 +371,9 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
 - <a id="3dfx-logo"></a>**The 3dfx logo.** On a PC with a 3dfx card, Screamer 2 and Screamer Rally begin with the turning
   3dfx logo. It is not the games': the card's library draws it, and its shapes are in that library's file. The
-  file is not part of this project. To see the logo, copy `VOODOO.OVL` from the folder `HOTCGL` of your Screamer
-  Rally disc (every edition has it, no Screamer 2 disc does; one file serves both games) to
+  file, `VOODOO.OVL`, is not part of this project. It can be taken from the Screamer Rally disc, `HOTCGL` folder, in
+  every edition, or from the disc *Screamer (Europe) (Rerelease)*, `PATCHES/S2/3DPATCH/HOTCGL` folder; the Screamer 2 discs do not
+  have it. One file serves both games. Its places are
   - `openscreamer/VOODOO.OVL` in RetroArch's System directory, for the core, whose information
     file names it as optional firmware;
   - the program's home directory (`~/Library/Application Support/openscreamer` on macOS, beside `openscreamer.cfg`), for
