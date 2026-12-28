@@ -67,7 +67,8 @@
 #include "host/source.h"
 
 #define EXT "." CORE_CONTENT_EXTENSION
-#define HOW "an empty file with the game's name and the extension " EXT ", made in the installed game's folder"
+#define LOAD "Load a disc image (.cue or .chd), an archive made by openscreamer-pack or a " EXT " file."
+#define NO_GAME "No game found. " LOAD
 
 static int is_folder(const char *path)
 {
@@ -134,14 +135,12 @@ static int from_placeholder(const char *path, os_version_found *list, int *n)
         }
     }
     if (games > 1 && !named) {
-        core_notice(RETRO_LOG_ERROR, "%d games are where this " EXT " file is: give the file the name of the game to play "
-                    "(\"Screamer 2" EXT "\").", games);
+        core_notice(RETRO_LOG_ERROR, "%d games in this folder: name the " EXT " file after the one to play, such as \"Screamer 2" EXT "\".", games);
         core_log(RETRO_LOG_ERROR, "content \"%s\": %d games in its folder, and the file has the name of none\n", path, games);
         return 0;
     }
     if (!game) {
-        core_notice(RETRO_LOG_ERROR, "This " EXT " file is not in a folder of Screamer, Screamer 2 or Screamer Rally: "
-                    "keep it in the installed game's folder, beside DATA and GFX, or beside the archive of the game's versions.");
+        core_notice(RETRO_LOG_ERROR, "No game here: put the " EXT " file in the game's folder, beside DATA and GFX, or beside the game's archive.");
         core_log(RETRO_LOG_ERROR, "content \"%s\": none of the three games in the folder it is in, as files or as an archive\n", path);
         return 0;
     }
@@ -159,7 +158,7 @@ static int from_system(core *c, os_version_found *list, int *n)
     const char *system = NULL;
     c->env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system);
     if (!system || !*system) {
-        core_notice(RETRO_LOG_ERROR, "No game: load the game's " EXT " file (" HOW ").");
+        core_notice(RETRO_LOG_ERROR, NO_GAME);
         return 0;
     }
     int games = 0, game = 0;
@@ -174,10 +173,8 @@ static int from_system(core *c, os_version_found *list, int *n)
         if (!game) { game = g; *n = m; }
     }
     if (games == 1) return game;
-    if (!games) core_notice(RETRO_LOG_ERROR, "No game: load the game's " EXT " file (" HOW "), "
-                            "or put the game in the System directory as openscreamer/screamer, openscreamer/screamer2 or openscreamer/screamerrally.");
-    else core_notice(RETRO_LOG_ERROR, "More than one game is in the System directory's openscreamer folder: "
-                     "load the " EXT " file of the game to play (" HOW ").");
+    if (!games) core_notice(RETRO_LOG_ERROR, NO_GAME);
+    else core_notice(RETRO_LOG_ERROR, "More than one game in the system directory: load the content of the one to play.");
     return 0;
 }
 
@@ -192,8 +189,8 @@ static void lines(enum retro_log_level level, const char *text)
 
 static int unusable(const os_found *found, const char *dir)
 {
-    core_notice(RETRO_LOG_ERROR, "%s cannot be played: %d of its files %s missing or damaged (the log names %s).",
-                os_content_name(found->game), found->bad, found->bad == 1 ? "is" : "are", found->bad == 1 ? "it" : "them");
+    core_notice(RETRO_LOG_ERROR, "%s: %d game file%s missing or damaged. See the log.",
+                os_content_name(found->game), found->bad, found->bad == 1 ? "" : "s");
     core_log(RETRO_LOG_ERROR, "%s in \"%s\", files that cannot be used:\n", os_content_name(found->game), dir);
     lines(RETRO_LOG_ERROR, found->list);
     return 0;
@@ -238,7 +235,7 @@ int core_content(core *c, const char *path)
 
     if (!path || !*path) game = from_system(c, list, &n);
     else if (ends_with(path, EXT)) game = from_placeholder(path, list, &n);
-    else if (is_folder(path)) core_notice(RETRO_LOG_ERROR, "A folder is not content: load the game's " EXT " file (" HOW "), an image of its disc or an archive of its versions.");
+    else if (is_folder(path)) core_notice(RETRO_LOG_ERROR, "A folder cannot be loaded. " LOAD);
     else {
         /* an image of the game's disc or an archive of its versions: the game is in it, or it says what is wrong with it */
         char why[500] = "";
@@ -248,11 +245,9 @@ int core_content(core *c, const char *path)
         if (file) os_source_close(file);
         if (!game) {
             if (!file && ends_with(path, "." OS_ARCHIVE_EXTENSION))
-                core_notice(RETRO_LOG_ERROR, "This ." OS_ARCHIVE_EXTENSION " file is no archive of a game's versions made by openscreamer-pack. "
-                            "A disc image is loaded as a .cue file with its .bin files or as a .chd: unpack it, or make a .chd of it.");
-            else if (file) core_notice(RETRO_LOG_ERROR, "This disc holds none of the three games: Screamer, Screamer 2 and Screamer Rally are known by the DATA and GFX folders on their discs.");
-            else core_notice(RETRO_LOG_ERROR, "This is neither a game's " EXT " file, nor an image of its disc that can be read (a .cue file with its .bin files, or a .chd), "
-                             "nor an archive of its versions made by openscreamer-pack.");
+                core_notice(RETRO_LOG_ERROR, "This ." OS_ARCHIVE_EXTENSION " file was not made by openscreamer-pack. Load a disc image as .cue or .chd.");
+            else if (file) core_notice(RETRO_LOG_ERROR, "None of the three Screamer games was found on this disc.");
+            else core_notice(RETRO_LOG_ERROR, "This file cannot be read. " LOAD);
             core_log(RETRO_LOG_ERROR, "content \"%s\": %s\n", path, file ? "a disc without a game's DATA and GFX folders" : why[0] ? why : "not a disc image");
         } else if (kind == OS_SOURCE_ARCHIVE) {
             char at[OS_GAME_PLACES][800];
@@ -281,7 +276,7 @@ int core_content(core *c, const char *path)
     snprintf(c->version, sizeof c->version, "%s", take->version);
     if (later) core_log(RETRO_LOG_INFO, "%s from \"%s\", %s\n", os_content_name(game), dir, image ? "a disc image" : "the one place it was found in, a folder of its files");
     if (session_look_at(dir, c->version[0] ? c->version : NULL, 0, &found) != game) {
-        core_notice(RETRO_LOG_ERROR, "%s could not be read (the log says from where).", os_content_name(game));
+        core_notice(RETRO_LOG_ERROR, "%s could not be read. See the log.", os_content_name(game));
         core_log(RETRO_LOG_ERROR, "content \"%s\": the game's files were not found in \"%s\"\n", path ? path : "", dir);
         return 0;
     }
@@ -296,7 +291,7 @@ int core_content(core *c, const char *path)
     const char *save = NULL;
     c->env(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save);
     if (!save || !*save) {
-        core_notice(RETRO_LOG_ERROR, "The frontend names no Save directory: %s has nowhere to keep its files.", os_content_name(found.game));
+        core_notice(RETRO_LOG_ERROR, "%s needs a save directory: set one in the frontend.", os_content_name(found.game));
         return 0;
     }
     if (!c->declared) core_options_versions(c->env, found.game, NULL, NULL, 0, NULL);
@@ -342,10 +337,10 @@ void core_content_refused(core *c)
     session_look_at(c->data, c->version[0] ? c->version : NULL, 1, &found);
     if (found.bad) unusable(&found, c->data);
     else if (c->running.colors65 && found.list65[0]) {
-        core_notice(RETRO_LOG_ERROR, "%s cannot be played in 65K colors: some of those files are damaged (the log names them).", os_content_name(c->game));
+        core_notice(RETRO_LOG_ERROR, "%s: damaged 65K-color files. See the log.", os_content_name(c->game));
         lines(RETRO_LOG_ERROR, found.list65);
     } else {
-        core_notice(RETRO_LOG_ERROR, "%s could not be started (the log says why).", os_content_name(c->game));
+        core_notice(RETRO_LOG_ERROR, "%s could not be started. See the log.", os_content_name(c->game));
         lines(RETRO_LOG_ERROR, c->refused);
     }
 }

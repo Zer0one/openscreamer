@@ -73,7 +73,7 @@ static void RETRO_CALLCONV net_packet(const void *bytes, size_t size, uint16_t f
     if (!l->open || size <= HEAD || size > HEAD + LINK_PACKET) return;
     head_make(c, head);
     if (memcmp(bytes, head, HEAD)) {
-        if (!l->strangers && !memcmp(bytes, head, 4)) core_notice(RETRO_LOG_WARN, "Another player has a different game or a different version of OpenScreamer.");
+        if (!l->strangers && !memcmp(bytes, head, 4)) core_notice(RETRO_LOG_WARN, "Another player has a different game or OpenScreamer version.");
         l->strangers = 1;
         return;
     }

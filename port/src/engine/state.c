@@ -227,15 +227,15 @@ int os_state_fits(const os_state_piece *pieces, const os_state_whose *whose, con
     const unsigned char *b = block;
     head h;
     g_refused[0] = 0;
-    if (!b || size < sizeof h) return refuse("This is not a saved state of OpenScreamer%s.", "");
+    if (!b || size < sizeof h) return refuse("This is not an OpenScreamer save state%s.", "");
     memcpy(&h, b, sizeof h);
-    if (memcmp(h.mark, "OSSTATE", 8)) return refuse("This is not a saved state of OpenScreamer%s.", "");
-    if (h.version != OS_STATE_VERSION) return refuse("This state was saved by another version of OpenScreamer%s: it cannot be loaded.", "");
-    if (h.game != whose->game) return refuse("This state was saved in another game of the series%s.", "");
-    if (h.content != whose->content) return refuse("This state was saved with other files of the game%s.", "");
-    if (h.edition != whose->edition) return refuse("This state was saved with other colours, another picture size or another renderer%s: choose those and start again to load it.", "");
-    if (h.length != os_state_size(pieces) || size < h.length) return refuse("This saved state is not whole%s.", "");
-    if (h.sum != sum_of(b + sizeof h, (size_t)h.length - sizeof h)) return refuse("This saved state is damaged%s.", "");
+    if (memcmp(h.mark, "OSSTATE", 8)) return refuse("This is not an OpenScreamer save state%s.", "");
+    if (h.version != OS_STATE_VERSION) return refuse("This save state is from another version of OpenScreamer%s.", "");
+    if (h.game != whose->game) return refuse("This save state is from another game%s.", "");
+    if (h.content != whose->content) return refuse("This save state is from another version of the game%s.", "");
+    if (h.edition != whose->edition) return refuse("This save state needs the Resolution, Colors and Render Mode it was saved with%s.", "");
+    if (h.length != os_state_size(pieces) || size < h.length) return refuse("This save state is incomplete%s.", "");
+    if (h.sum != sum_of(b + sizeof h, (size_t)h.length - sizeof h)) return refuse("This save state is damaged%s.", "");
     const unsigned char *at = b + sizeof h;
     uint32_t count = 0;
     for (const os_state_piece *p = pieces; p->name; p++, count++) {
@@ -243,10 +243,10 @@ int os_state_fits(const os_state_piece *pieces, const os_state_whose *whose, con
         memcpy(&ph, at, sizeof ph);
         ph.name[sizeof ph.name - 1] = 0;
         if (strcmp(ph.name, p->name) || ph.length != piece_size(p))
-            return refuse("This saved state does not fit this version of OpenScreamer (its part \"%s\").", p->name);
+            return refuse("This save state does not fit this version of OpenScreamer (%s).", p->name);
         at += sizeof ph + whole_words((size_t)ph.length);
     }
-    if (h.pieces != count) return refuse("This saved state is damaged%s.", "");
+    if (h.pieces != count) return refuse("This save state is damaged%s.", "");
     return 1;
 }
 

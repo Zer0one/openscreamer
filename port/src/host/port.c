@@ -586,7 +586,7 @@ static int game_check(void)
         snprintf(text + at, sizeof text - (size_t)at, ".\n");
         printf("FAILED\n");
         fflush(stdout);
-        host_error(text, "The archive does not have the version of the game that was asked for.");
+        host_error(text, "This archive does not have the requested version.");
         return 0;
     }
     content_scan(K, content, 0, 1, &s);
@@ -641,34 +641,28 @@ int os_exists(const char *path)
 static void os_help(const char *me)
 {
     printf(
-"OpenScreamer " OS_VERSION " -- Screamer (1995) for Linux.  It needs a copy of the original game:\n"
-"put the game's folder next to the program as \"screamer\" (or name it with -data).\n"
+"OpenScreamer " OS_VERSION " -- Screamer, Screamer 2 and Screamer Rally.  The original game files are required.\n"
 "\n"
 "USAGE\n"
 "  %s [options]                     the game: intro, menu, races\n"
 "  %s [options] build/dec/MAPn n    straight into a race on track n (1-6)\n"
-"  %s [options] build/dec/MAPnI n   the same track driven the other way\n"
+"  %s [options] build/dec/MAPnI n   the same track in reverse\n"
 "  %s ... --shot FILE [t]           save one picture (PPM) from sample t of the lap and leave\n"
 "\n"
 "OPTIONS\n"
-"  -h, --help     this text\n""  --version      the version, and nothing else\n"
-"  -data DIR      your copy of the game: the folder that holds its DATA and GFX folders,\n"
-"                 an image of its disc (.cue with its .bin files, or .chd), or an archive\n"
-"                 of the game's versions made by openscreamer-pack (\"Screamer 2.zip\")\n"
-"  -version ID    of an archive: which of its versions to play (the start names them;\n"
-"                 default: $OPENSCREAMER_VERSION, the first)\n"
+"  -h, --help     this text\n"
+"  --version      the version\n"
+"  -data DIR      the game: its folder (with DATA and GFX), a disc image (.cue or .chd)\n"
+"                 or an archive made by openscreamer-pack (.zip)\n"
 "                 default: $OPENSCREAMER_DATA, ./screamer, <program>/screamer\n"
-"                 (a folder of files already unpacked with tools/extract.sh works too)\n"
-"  -game N        1 = Screamer, 2 = Screamer 2, 3 = Rally content viewer.  Default: the one whose files are found\n"
-"                 (./screamer, ./screamer2); both found: a first page chooses (the last\n"
-"                 choice lit); -data DIR names either game's folder\n"
-"  -colors 256|65k  Screamer 2 / Rally software colour depth (default: 256)\n"
-"  -renderer software|3dfx  Screamer 2 / Rally rendering mode\n"
-"  -backend metal|opengl|cpu  What draws 3Dfx and shows the window (saved by launcher;\n"
-"                 cpu: shown by Metal)\n"
-"  -res low|high  320 x 200 or 640 x 400 for this run, in software; 3Dfx has one\n"
-"                 size, 640 x 480. The one kept is SCREEN in the launcher's OPTIONS,\n"
-"                 in launcher.cfg\n"
+"  -version ID    the version to play from an archive\n"
+"                 default: $OPENSCREAMER_VERSION, the first\n"
+"  -game N        1 = Screamer, 2 = Screamer 2, 3 = Screamer Rally\n"
+"                 default: the game found, or the launcher if there are several\n"
+"  -colors 256|65k            Screamer 2 / Rally: colors in software (default: 256)\n"
+"  -renderer software|3dfx    Screamer 2 / Rally: render mode\n"
+"  -backend metal|opengl|cpu  what draws 3Dfx (saved by the launcher)\n"
+"  -res low|high  320x200 or 640x400 in software, for this run\n"
 "  -home DIR      where settings and saves are kept\n"
 "                 default: $OPENSCREAMER_HOME, this directory if it already holds them,\n"
 #ifdef __APPLE__
@@ -678,64 +672,47 @@ static void os_help(const char *me)
 #endif
 "  -d             developer mode: walk / fly round the track, inspection keys\n"
 "\n"
-"\"build/dec/MAPn\" is only a name for track n: it is found in the game's folder, wherever that is.\n"
-"Nothing has to be unpacked: the game's own files are read as they are.\n"
-"\n"
 "IN THE MENU\n"
 "  UP / DOWN      choose a line           LEFT / RIGHT  change an option, the car, the track\n"
 "  ENTER          go on                   ESC           back (on the first page: leave)\n"
-"  OPTIONS has: DETAIL (LOW, MID, HI as the original; ULTRA draws much further),\n"
-"  difficulty, laps, speech, music, records.\n"
 "\n"
-"IN A RACE\n"
+"IN A RACE (the launcher's CONTROLS page changes the driving keys and buttons)\n"
 "  UP / DOWN      accelerate / brake      LEFT / RIGHT  steer\n"
-"  ALT / CTRL     gear up / down (cars with manual transmission); A / Z do the same\n"
-"                 (these six are the game's own CONFIG/CONTROLS.CFG; CONTROLS on the\n"
-"                 launcher's first page changes them, and the controller's, for the three\n"
-"                 games; older: a line in openscreamer.cfg, key_accelerate= key_brake=\n"
-"                 key_left= key_right= key_gear_up= key_gear_down=  with a key's name)\n"
-"  C              next view              F1 bumper cam  F2 cockpit  F3 near chase  F4 far chase\n"
-"  M              radar zoom             P   the CD player (music and volumes)\n"
-"Game controller (in a race):\n"
+"  ALT / CTRL     gear up / down (A / Z do the same)\n"
+"  C              next view               F1 bumper cam  F2 cockpit  F3 near chase  F4 far chase\n"
+"  M              radar zoom              P   the CD player (music and volumes)\n"
+"  BACKSPACE      back onto the road      ESC leave the race (it asks first)\n"
+"  F5             FPS counter             F11 full screen    F12 screenshot (shot_NNN.ppm)\n"
+"Screamer 2, second player: W accelerate, X brake, A / D steer, 2 / 1 gear up / down.\n"
+"  Views: F1 F3 F4 the first player, F5 F7 F8 the second\n"
+"\n"
+"GAME CONTROLLER (a second one is the second player's)\n"
 "  left stick     steer                   right / left trigger   accelerate / brake\n"
 "  d-pad          steer                   A / B                  accelerate / brake\n"
-"  shoulders      gear up (right) / down (left)      Y  change view (two players: his own)\n"
-"  a second controller is the second player's, in Screamer Rally's Battle and Screamer 2's\n"
-"Screamer 2, two players (MULTIPLAYER, first row): the first player's keys are the six above,\n"
-"  the second's W accelerate, X brake, A / D steer, 2 / 1 gear up / down; in the pages before\n"
-"  the race accelerate chooses and brake goes back.  Views: F1 F3 F4 the first, F5 F7 F8 the second\n"
-"  START pauses a race and resumes it; BACK asks to leave one in Screamer, nothing in the others\n"
-"  in the menus the d-pad or stick moves, A or START chooses, B or BACK goes back\n"
-"  BACKSPACE      back onto the road     ESC leave the race (it asks first)\n"
-"  F5             FPS counter            F11 full screen    F12 screenshot (shot_NNN.ppm)\n"
+"  shoulders      gear up (right) / down (left)      Y  change view\n"
+"  START          pause                   BACK  leave the race (Screamer)\n"
+"  In the menus:  d-pad or stick moves, A or START chooses, B or BACK goes back\n"
 "\n"
-"FILES IT KEEPS (in the home directory)\n"
+"FILES (in the home directory; all but the settings in a folder for each version of a game)\n"
 "  openscreamer.cfg       settings        openscreamer.records   best times, name, what is unlocked\n"
 "  openscreamer.champ     championship    openscreamer.replays/  replays of record races\n"
 "  openscreamer.ghosts/   time-attack ghosts\n"
-"  launcher.cfg           the launcher's OPTIONS   launcher.controls   its CONTROLS, if any was chosen\n"
-"  All but the settings are kept a release of a game -- the disc its files are from -- in a\n"
-"  folder of the home directory named after it (s1-europe, s2-italy ...); the start says which.\n"
+"  launcher.cfg           the launcher's OPTIONS   launcher.controls   its CONTROLS\n"
 "\n"
-"SCREAMER 2'S MUSIC is its CD's audio tracks: put them, as files, in the game's folder's\n"
-"  music folder (or the game's folder, or the home's music folder), named track_02.ogg ..\n"
-"  track_09.ogg -- .mp3 or .wav do as well.  Track 2 is the menu's; the races' are 3 to 9.\n"
-"SCREAMER'S MUSIC is its CD's audio tracks 2 to 8 or the sound card's songs (FM), as the\n"
-"  original's SETUP chose: music_from=cd|fm in openscreamer.cfg (the launcher's MUSIC line),\n"
-"  OS_MUSICFROM for one run.  The tracks come with a disc image or an archive, or are files\n"
-"  track_02 .. track_08 in the game's folder's music folder; without them the songs play.\n"
-"THE MIXER beside the games' own volumes: mixer_cd=, mixer_fx= and mixer_fm= in openscreamer.cfg,\n"
-"  0 to 200 percent (the launcher's CD VOL, FX VOL and FM VOL lines); OS_MIXER=cd,fx,fm for one run.\n"
-"THE NETWORK GAME'S FIXES: network_fixes=0 in openscreamer.cfg (the launcher's NET FIX line) leaves\n"
-"  the faults of the originals' own network game as they are; OS_NETFIXES=0|1 for one run.\n"
-"THE 3DFX LOGO before Screamer 2 and Rally in 3Dfx: shown where VOODOO.OVL is in the home directory.\n"
-"  The file can be taken, for example, from the Screamer Rally disc, HOTCGL folder.\n"
-"  logo_3dfx=0 in openscreamer.cfg (the launcher's LOGO line) for never; OS_3DFXLOGO=0|1 for one run.\n"
+"CD MUSIC comes with a disc image or an archive.  With a game's folder, put the tracks in its\n"
+"  music folder as track_02.ogg, track_03.ogg ... (.mp3 and .wav work too).\n"
+"\n"
+"SETTINGS in openscreamer.cfg (the launcher's OPTIONS line, and the switch for one run)\n"
+"  music_from=cd|fm       Screamer's music (SCR 1 MUSIC, OS_MUSICFROM)\n"
+"  mixer_cd= mixer_fx= mixer_fm=   volumes, 0 to 200 percent (CD VOL, FX VOL, FM VOL, OS_MIXER=cd,fx,fm)\n"
+"  network_fixes=0|1      fixes of the original network game (NET FIX, OS_NETFIXES)\n"
+"  logo_3dfx=0|1          the 3dfx logo, shown if VOODOO.OVL is in the home directory (LOGO, OS_3DFXLOGO).\n"
+"                         It can be taken, for example, from the Screamer Rally disc, HOTCGL folder\n"
 "\n"
 "SWITCHES FOR ONE RUN (environment variables)\n"
 "  OS_RES=low|high    OS_DETAIL=0..3    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"
 "  OS_MODE=cones|slalom|attack    OS_NOINTRO=1    OS_NOMUSIC=1    OS_NOSOUND=1\n"
-"  OS_S2PLAINMENU=1   Screamer 2 with the port's plain menu instead of the game's own\n",
+"  OS_S2PLAINMENU=1   Screamer 2 with a plain menu instead of the game's own\n",
         me, me, me, me);
 }
 
@@ -1043,8 +1020,7 @@ int os_init(int argc, char **argv)
         if (s) os_source_close(s);
         printf("Checking game data ... FAILED\n");
         fflush(stdout);
-        snprintf(text, sizeof text, "openscreamer: %s\nA game is read from its folder (the one that holds its DATA and GFX folders), from an "
-                 "image of its disc (a .cue file with its .bin files, or a .chd), or from an archive that openscreamer-pack made of its discs.\n",
+        snprintf(text, sizeof text, "openscreamer: %s\nUse the game's folder (with DATA and GFX), a disc image (.cue or .chd) or an archive made by openscreamer-pack.\n",
                  why[0] ? why : "the game's files cannot be read.");
         host_error(text, why[0] ? why : "The game's files cannot be read.");
         return init_failed(NULL);
@@ -1054,7 +1030,7 @@ int os_init(int argc, char **argv)
         printf("Checking game data ... FAILED\n");
         fflush(stdout);
         snprintf(text, sizeof text, "openscreamer: the disc in \"%s\" holds none of the three games (no folder with DATA and GFX in it).\n", K->data);
-        host_error(text, "This disc holds none of the three games.");
+        host_error(text, "None of the three Screamer games was found on this disc.");
         return init_failed(NULL);
     }
     if (!K->src) {
@@ -1062,15 +1038,14 @@ int os_init(int argc, char **argv)
         fflush(stdout);
         char text[1200];
         snprintf(text, sizeof text, "openscreamer: no game at \"%s\".\n"
-                 "Say where your copy of Screamer is with -data DIR (the folder that holds its DATA and\n"
-                 "GFX folders), or put it next to the program as \"screamer\".\n", K->data);
-        host_error(text, "The game was not found.\n\nOpenScreamer needs a copy of the original Screamer: put the game's folder "
-                         "(the one that holds DATA and GFX) next to the program, named \"screamer\".");
+                 "Name the game's folder (with DATA and GFX) with -data DIR, or put it next to the program as \"screamer\".\n", K->data);
+        host_error(text, "Game not found.\n\nPut the game's folder, the one with DATA and GFX, next to the program as "
+                         "\"screamer\", \"screamer2\" or \"screamerrally\".");
         return init_failed(NULL);
     }
     if (K->renderer) K->colors = 1;
     if (K->renderer && (!os_3dfx_available() || (K->game != 2 && K->game != OS_GAME_RALLY)))
-        return init_failed("3DFX requires Screamer 2 or Rally and a build with the native 3DFX backend\n");
+        return init_failed("3Dfx needs Screamer 2 or Screamer Rally, on macOS\n");
     return game_check() ? OS_INIT_READY : init_failed(NULL);
 }
 

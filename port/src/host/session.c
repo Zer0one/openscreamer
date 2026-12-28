@@ -105,8 +105,8 @@ void session_music_tell(void)
     const int songs = s->engine->game == OS_GAME_SCREAMER;       /* (the one game with songs for a sound card) */
     if ((songs && music_from() == MUSIC_FROM_FM) || cd_audio_tracks(NULL, NULL)) return;
     s->music_told = 1;
-    host_notice(songs ? "Music: the CD audio tracks were not found. The sound card music (FM) plays instead."
-                      : "Music: the CD audio tracks were not found. The game plays without music.");
+    host_notice(songs ? "CD music not found: FM music plays instead."
+                      : "CD music not found: the game plays without music.");
 }
 
 static int start(int game)

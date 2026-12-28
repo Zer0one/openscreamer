@@ -320,13 +320,13 @@ static int game_open(core *c)
              known ? release->name : "not known", known ? "" : release ? " (the log has the row to add)" : "",
              disc ? ", disc " : "", disc ? disc->discs : "", os_release_dir());
     /* files no row of the table knows (engine/releases.h): said, with the release whose rules the game goes by */
-    if (!known && release) core_notice(RETRO_LOG_WARN, "This release of %s is not a known one: it is played by the rules of %s, the nearest.",
+    if (!known && release) core_notice(RETRO_LOG_WARN, "Unknown version of %s: played as %s.",
                                        os_content_name(c->game), release->name);
-    else if (!known) core_notice(RETRO_LOG_WARN, "This release of %s is not a known one.", os_content_name(c->game));
+    else if (!known) core_notice(RETRO_LOG_WARN, "Unknown version of %s.", os_content_name(c->game));
     c->on = session_start();
     if (!c->on) {
         session_close();
-        core_notice(RETRO_LOG_ERROR, "%s could not be started (the log says why).", os_content_name(c->game));
+        core_notice(RETRO_LOG_ERROR, "%s could not be started. See the log.", os_content_name(c->game));
     }
     return c->on;
 }
@@ -393,7 +393,7 @@ bool retro_load_game(const struct retro_game_info *info)
     c->env(RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION, &c->messages);
     enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
     if (!c->env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
-        core_notice(RETRO_LOG_ERROR, "The frontend has no 32-bit picture.");
+        core_notice(RETRO_LOG_ERROR, "The frontend does not support 32-bit color.");
         return false;
     }
     struct retro_keyboard_callback keys = { keyboard };
@@ -470,7 +470,7 @@ static void rate_tell(core *c)
         if (!c->env(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info)) {
             c->told_rate = before;              /* (it goes on asking as before, and is given what it asks for) */
             c->rate_refused = c->running.rate;
-            core_notice(RETRO_LOG_WARN, "The frontend does not change its frame rate while a game runs: load the game again.");
+            core_notice(RETRO_LOG_WARN, "Load the content again to apply Frame Rate.");
         }
     }
     host_frame_rate(c->told_rate ? c->told_rate : HOST_RATE);      /* (what the FPS counter counts by) */
@@ -515,7 +515,7 @@ void retro_run(void)
     if (c->on) rate_tell(c);
     /* (the context came and is of no use; another can be asked for only at a load) */
     if ((core_gl_failed(c) || core_vk_failed(c)) && c->running.glide && c->running.backend != OS_BACKEND_CPU) {
-        core_notice(RETRO_LOG_WARN, "%s: 3Dfx %s is not available: using CPU.", os_content_name(c->game), os_gpu_backend_name(c->running.backend));
+        core_notice(RETRO_LOG_WARN, "%s: 3Dfx %s is not available. Using CPU.", os_content_name(c->game), os_gpu_backend_name(c->running.backend));
         c->running.backend = OS_BACKEND_CPU;
         os_select_backend(OS_BACKEND_CPU);      /* (no card is open: the next picture opens one) */
     }

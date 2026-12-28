@@ -181,28 +181,28 @@ void core_options_fit(core *c, core_choice *want)
     const char *name = os_content_name(c->game);
     if (c->game == OS_GAME_SCREAMER) want->glide = 0;
     else if (want->glide && !os_3dfx_available()) {
-        core_notice(RETRO_LOG_WARN, "%s: this build of the core has no 3Dfx, which is for macOS. Software.", name);
+        core_notice(RETRO_LOG_WARN, "%s: 3Dfx is available on macOS only. Using Software.", name);
         want->glide = 0;
     } else if (want->glide && !c->has.high65) {
-        core_notice(RETRO_LOG_WARN, "%s: 3Dfx needs the high-resolution 65K-color files, and they are not all in the game's folder. Software.", name);
+        core_notice(RETRO_LOG_WARN, "%s: 3Dfx needs the 640x400 65K-color files, which are missing. Using Software.", name);
         want->glide = 0;
     }
     if (want->glide && want->backend != OS_BACKEND_CPU) {
         const int asked = want->backend;
         want->backend = context_for(c, asked);
         if (want->backend != asked && !c->second)
-            core_notice(RETRO_LOG_WARN, c->loading ? "%s: 3Dfx %s is not available: using %s."
-                                                   : "%s: 3Dfx %s begins when the content is loaded again: using %s until then.",
+            core_notice(RETRO_LOG_WARN, c->loading ? "%s: 3Dfx %s is not available. Using %s."
+                                                   : "%s: close and load the content again to use 3Dfx %s. Using %s.",
                         name, os_gpu_backend_name(asked), os_gpu_backend_name(want->backend));
     }
     if (want->glide) want->high = want->colors65 = 1;
     if (c->game == OS_GAME_SCREAMER) want->colors65 = 0;
     else if (want->colors65 && !c->has.colors65) {
-        core_notice(RETRO_LOG_WARN, "%s: the 65K-color graphics files are not all in the game's folder. 256 colors.", name);
+        core_notice(RETRO_LOG_WARN, "%s: 65K-color files missing. Using 256 colors.", name);
         want->colors65 = 0;
     }
     if (want->high && !(want->colors65 ? c->has.high65 : c->has.high)) {
-        core_notice(RETRO_LOG_WARN, "%s: the high-resolution files are not all in the game's folder. 320x200.", name);
+        core_notice(RETRO_LOG_WARN, "%s: 640x400 files missing. Using 320x200.", name);
         want->high = 0;
     }
     if (c->game == OS_GAME_RALLY) want->mirror = want->updown = 0;

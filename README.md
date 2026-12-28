@@ -286,12 +286,9 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   its games, and none is ever hidden.
   - *System*: *Network Game Fixes*, read when a network game starts ([below](#linked-machines)). *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
     Version (Restart)*, which version is played. The loaded game's lists the versions found
-    where the content is -- in folders of the game's files and archives, one list -- in the
-    launcher's order: the English ones first, and the first is the default. A choice kept from
-    elsewhere that is not among them gives way to the default. Where one version was found the
-    option shows that one and nothing else, and so it does for a disc image; a choice kept for an
-    archive is as it was when the archive is loaded again. The options of
-    the two games that are not loaded list every known version.
+    where the content is, the English ones first; the first is the default, also when the version chosen before is
+    not among them. A disc image has its own version alone. The options of the two games that are not loaded list every
+    known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
@@ -389,10 +386,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   are then the Slang ones. If you have turned that switching off (*Settings > Core > Allow Cores to
   Switch the Video Driver*), choose the driver and the back end that go together, or *CPU*. A back
   end that cannot be had gives way to the next, from Vulkan to OpenGL to CPU, and a notice says so.
-  RetroArch gives a context only as content is loaded: to change to OpenGL or Vulkan, from
-  one another, from CPU or from Software, close the content and load it again; until then what could
-  be had before draws. The other changes apply on Restart. *CPU* works with every video driver, and
-  uses more of the processor.
+  RetroArch gives a context only as content is loaded: after changing *Render Mode* or *3Dfx Backend*, close
+  the content and load it again. *CPU* works with every video driver, and uses more of the processor.
   On macOS RetroArch's Vulkan is MoltenVK, which draws by Metal.
   **A grey window after closing, with RetroArch's `gl` driver.** With *OpenGL* and `gl` set as the video driver,
   RetroArch (1.22.2, macOS) cannot start `gl` again after `glcore` when the content is closed, whatever the core: quit

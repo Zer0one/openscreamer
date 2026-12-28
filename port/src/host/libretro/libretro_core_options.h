@@ -38,7 +38,7 @@ struct retro_core_option_v2_category option_cats_us[] = {
    {
       "system",
       "System",
-      "Configure the network game and which version of a game is played."
+      "Configure system options."
    },
    {
       "video",
@@ -53,7 +53,7 @@ struct retro_core_option_v2_category option_cats_us[] = {
    {
       "input",
       "Input",
-      "Configure how the RetroPad drives the game."
+      "Configure input options."
    },
    { NULL, NULL, NULL },
 };
@@ -63,7 +63,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_network_fixes",
       "System > Network Game Fixes",
       "Network Game Fixes",
-      "Corrects faults of the original games' own network game: a game that waits forever when players leave, standings that differ between the PCs. It also sends each player's data as early as possible, for wireless networks. Disabled plays it with its faults and its timing. All players follow the choice of the one who starts the game. Read when a network game starts.",
+      "Fixes faults of the original network game and lowers its delay. The player who starts the game decides for all.",
       NULL,
       "system",
       {
@@ -77,7 +77,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_screamer",
       "System > Screamer: Version (Restart)",
       "Screamer: Version (Restart)",
-      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version to play, among those found. Applies on Restart.",
       NULL,
       "system",
       {
@@ -94,7 +94,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_screamer2",
       "System > Screamer 2: Version (Restart)",
       "Screamer 2: Version (Restart)",
-      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version to play, among those found. Applies on Restart.",
       NULL,
       "system",
       {
@@ -113,7 +113,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_rally",
       "System > Screamer Rally: Version (Restart)",
       "Screamer Rally: Version (Restart)",
-      "Version of the game to play, of those found in its folder or archive; a disc image has its own. Applies on Restart.",
+      "Version to play, among those found. Applies on Restart.",
       NULL,
       "system",
       {
@@ -127,7 +127,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",
-      "Size of the software picture, shown 4:3; not used by the 3Dfx Render Mode. Auto: 640x400 in Screamer Rally, 320x200 in the other two. Applies on Restart.",
+      "Software rendering resolution. Auto: 640x400 in Screamer Rally, 320x200 in the others. Applies on Restart.",
       NULL,
       "video",
       {
@@ -142,7 +142,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_frame_rate",
       "Video > Frame Rate",
       "Frame Rate",
-      "50: the speed of the originals. 60: the same speed, with pictures drawn in between. 30: the same speed with fewer pictures; only Rally's top speed is about 10% higher.",
+      "50: original speed. 60: same speed, smoother. 30: fewer pictures; Screamer Rally's top speed is about 10% higher.",
       NULL,
       "video",
       {
@@ -157,7 +157,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_mirrored",
       "Video > Screamer/Screamer 2: Mirrored Picture",
       "Screamer/Screamer 2: Mirrored Picture",
-      "Races with left and right exchanged, as Screamer's cheat does. Applies from the next race.",
+      "Swaps left and right in races. Applies from the next race.",
       NULL,
       "video",
       {
@@ -171,7 +171,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_upside_down",
       "Video > Screamer/Screamer 2: Upside-Down Picture",
       "Screamer/Screamer 2: Upside-Down Picture",
-      "Races with the picture upside down, as Screamer's cheat does. Applies from the next race.",
+      "Turns the picture upside down in races. Applies from the next race.",
       NULL,
       "video",
       {
@@ -185,7 +185,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_colors",
       "Video > Screamer 2/Rally: Colors (Restart)",
       "Screamer 2/Rally: Colors (Restart)",
-      "Colors of the software picture: 256, or the games' 65K-color graphics; 3Dfx has 65K. Applies on Restart.",
+      "Colors in software rendering. Applies on Restart.",
       NULL,
       "video",
       {
@@ -244,7 +244,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_music",
       "Audio > Screamer: Music",
       "Screamer: Music",
-      "The CD's audio tracks or the sound card's songs (FM); without the tracks FM plays. Applies from the next song.",
+      "CD audio tracks or FM music. Applies from the next song.",
       NULL,
       "audio",
       {
@@ -258,7 +258,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_cd_volume",
       "Audio > CD Volume",
       "CD Volume",
-      "The loudness of the CD's audio tracks, over the game's own CD volume.",
+      "Volume of the CD music.",
       NULL,
       "audio",
       {
@@ -285,7 +285,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_effects_volume",
       "Audio > Effects Volume",
       "Effects Volume",
-      "The loudness of the effects and voices, over the game's own effects volume.",
+      "Volume of effects and voices.",
       NULL,
       "audio",
       {
@@ -312,7 +312,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_fm_volume",
       "Audio > FM Volume (Screamer Only)",
       "FM Volume (Screamer Only)",
-      "The loudness of the sound card's songs (Screamer: Music, FM), over the game's own volumes.",
+      "Volume of the FM music.",
       NULL,
       "audio",
       {
@@ -339,7 +339,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_rumble",
       "Input > Gamepad Rumble",
       "Gamepad Rumble",
-      "The controller shakes with knocks, grass and skids.",
+      "Vibrates the controller on knocks, grass and skids.",
       NULL,
       "input",
       {
