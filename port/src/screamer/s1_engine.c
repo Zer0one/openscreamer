@@ -63,6 +63,7 @@
 #include "screamer/s1_menu_scene.h"
 #include "screamer/s1_save_champ.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_race_loading.h"
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_save.h"
@@ -128,6 +129,7 @@ static const os_state_piece state_pieces[] = {
     { "s1 cameras", s1_camera_state_list },
     { "s1 player", s1_player_state_list },
     { "s1 opponents", s1_opponents_state_list },
+    { "s1 race link", s1_race_link_state_list },
     { "s1 collisions", s1_collision_state_list },
     { "s1 markers", s1_markers_state_list },
     { "s1 props", s1_props_state_list },

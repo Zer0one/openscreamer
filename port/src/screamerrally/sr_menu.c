@@ -249,6 +249,9 @@ typedef struct {
  sr_record_page records;
  unsigned record_blink_origin;
  uint64_t connection_until;
+ /* the network game (sr_link.h) */
+ int link_mode,link_ready;               /* ARCADE or CHAMPIONSHIP; the car is chosen */
+ int link_key,link_next;                 /* the key of the exchange in hand; one pressed since, for the next */
  sr_menu_bkk background;
  unsigned geometry_banks;
  int resource_page,reenter_resources;
@@ -281,7 +284,7 @@ enum {
  SR_MENU_ROUND=-3                        /* the turn is over: the next one */
 };
 enum { SR_MENU_TURN,SR_MENU_CLEARING,SR_MENU_CLEARED,SR_MENU_NAME_FADE,SR_MENU_NAME_FADED,SR_MENU_NAME_GONE,
-       SR_MENU_DRAW,SR_MENU_LEFT,SR_MENU_WHITE,SR_MENU_KEYS };
+       SR_MENU_DRAW,SR_MENU_LEFT,SR_MENU_WHITE,SR_MENU_KEYS,SR_MENU_MEET };
 
 /* STARTL 0x2d414 presents one cleared page. STRT3FX 0x3e534
  * clears and swaps twice to leave both Voodoo buffers black. */
@@ -335,18 +338,199 @@ static int sr_menu_turn(sr_menu_state *m)
 /* the page left and the screen black: out to a race, or the new page */
 static int sr_menu_cleared(sr_menu_state *m)
 {
+ const sr_link *link=&m->k->link;
+ if(m->page==SR_MENU_DISPATCH && link->started && !link->racing){m->link_ready=1;m->stage=SR_MENU_MEET;return SR_MENU_GO;}
  if(m->page==SR_MENU_DISPATCH){
   if(!sr_menu_geometry_list(&m->geometry_banks,sr_banks_for_page(m->previous_page)->exit_release,0))return 1;
   free(m->background.picture.pixels);
   return 0;
  }
+ const int meet=link->started && (m->page==8 || m->page==12 || m->page==10 || m->page==11 || (m->page==1 && m->previous_page==11));
  m->reenter_resources=m->new_car_callback;
  m->menu_step=.02f;
  m->previous_page=m->page;
  m->exit_opacity=0;
  m->departing=0;
- m->stage=m->name_commit==2?SR_MENU_NAME_FADE:SR_MENU_DRAW;
+ m->stage=m->name_commit==2?SR_MENU_NAME_FADE:meet?SR_MENU_MEET:SR_MENU_DRAW;
  return SR_MENU_GO;
+}
+
+/* ---- the network game's side of the menu (sr_link.h) ---- */
+
+static const int sr_link_keys[][2]={{1,OS_KEY_UP},{2,OS_KEY_DOWN},{4,OS_KEY_LEFT},{8,OS_KEY_RIGHT},{16,OS_KEY_RETURN},{32,OS_KEY_ESCAPE}};
+enum { SR_LINK_KEYS=sizeof sr_link_keys/sizeof *sr_link_keys };
+
+/* what this player says at a picture of the menu (0x2e254) */
+static sr_link_player sr_menu_words(const sr_menu_state *m,int key)
+{
+ const sr_profile *p=&m->k->profile;
+ const sr_choice *c=&p->choice;
+ sr_link_player w={.model=c->car,.open_circuits=p->open_tracks-3,.laps=sr_lap_slot(c->laps),.automatic=!p->manual[0],
+                   .team=c->team,.ready=m->link_ready,.setup={2,2,-1,2,2,2},.difficulty=2-c->difficulty,.opponents=p->battle_opponents};
+ if(m->k->link.championship){w.automatic=c->automatic;w.setup=c->setup;}         /* (the garage's: 0x2e2f3) */
+ player_input held=g_player[0];             /* (the steering a race would begin with; looked at, not taken) */
+ controls_state now;
+ controls_read(0,&held,&now);
+ w.steering=now.steer_analog;
+ if(key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE)key=OS_KEY_RETURN;
+ for(int i=0;i<SR_LINK_KEYS;i++)if(sr_link_keys[i][1]==key)w.key=sr_link_keys[i][0];
+ memcpy(w.name,p->name,sizeof w.name);
+ return w;
+}
+static int sr_menu_leader_key(const sr_link *link)
+{
+ for(int i=0;i<SR_LINK_KEYS;i++)if(sr_link_keys[i][0]==link->player[0].key)return sr_link_keys[i][1];
+ return 0;
+}
+/* 0x2e920: one who leaves ends the game for all of them; the page is the multiplayer one again */
+static void sr_menu_link_over(sr_menu_state *m)
+{
+ sr_link_leave(&m->k->link);
+ m->k->result=0;
+ m->link_mode=m->link_ready=0;
+ m->page=SR_MENU_MULTIPLAYER;m->sel=0;m->k->message[0]=0;
+}
+/* 0x318b8: the text stands for five seconds, whatever is pressed */
+static void sr_menu_no_network(sr_menu_state *m)
+{
+ snprintf(m->k->message,sizeof m->k->message,"%s",sr_strings[96]);
+ m->connection_until=m->menu_ticks+500;
+}
+/* THE RACE THEY HAVE AGREED ON (0x2b3f7, 0x2b94f): the first player's laps, level and opponents, no
+   damage; a championship's circuit and level are its league's */
+static int sr_menu_link_race(sr_menu_state *m)
+{
+ sr_ui_state *k=m->k;
+ const sr_link_player *leader=&k->link.player[0];
+ sr_choice race=k->profile.choice;
+ race.mode=SR_ARCADE;
+ race.laps=m->lap_values[leader->laps];race.difficulty=2-leader->difficulty;
+ race.car=leader->model;race.automatic=leader->automatic;
+ race.condition=0;race.disable_damage=1;
+ if(k->link.championship){
+  const sr_championship *league=&k->link.league.now;
+  race.mode=SR_CHAMPIONSHIP;
+  race.track=sr_track_order[league->round]+1;race.difficulty=sr_league[league->league][4];
+ }
+ k->link.racing=1;
+ if(k->link.championship)sr_link_league_begin(&k->link);
+ return sr_ui_launch(race,0);
+}
+
+/* The others are waited for between two pages: at a page's beginning, and before the race until
+ * each has its car.  From the cars on the screen says so (0x2f2cc). */
+static int sr_menu_meeting(sr_menu_state *m)
+{
+ sr_ui_state *k=m->k;
+ const int race=m->page==SR_MENU_DISPATCH;
+ const int silent=m->page==8 || m->page==10 || m->page==11;
+ const int place=m->page==8?SR_MEET_CIRCUIT:m->page==10?SR_MEET_LEAGUES:m->page==11?SR_MEET_ROUND:
+                 m->page==1 || (race && k->link.championship)?SR_MEET_GARAGE:race?SR_MEET_CAR:SR_MEET_SELECTOR;
+ os_event event;
+ int key=0,answer;
+ while(host_poll_all(&event)){if(event.type==OS_EVENT_QUIT)return 0;if(event.type==OS_EVENT_KEY_DOWN && !event.repeat){key=event.key;break;}}
+ if(!m->script)key=controls_rally_menu_key(&g_player[0],key,0);
+ const sr_link_player words=sr_menu_words(m,0);
+ for(;;){
+  answer=key==OS_KEY_ESCAPE?SR_LINK_LEFT:
+         sr_link_meet(&k->link,SR_LINK_ENTER,place,&words);
+  if(answer!=SR_LINK_DONE || !race)break;
+  int ready=1;
+  for(int i=0;i<k->link.players;i++)if(!k->link.player[i].ready)ready=0;
+  if(ready)break;
+ }
+ if(answer==SR_LINK_WAIT){
+  if(!m->shown)return SR_MENU_PICTURE;
+  os_pixels_fill(fb,os_pixel565(0),(size_t)FB_W*FB_H);
+  if(!silent){
+   const int glide=g_rally_glide_hud;
+   g_rally_glide_hud=os_renderer() && FB_W==640;
+   g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
+   s2_text_centred(100,sr_strings[102],1,1,2);
+   g_rally_glide_hud=glide;
+  }
+  show_pixels(fb,FB_H);
+  return SR_MENU_PICTURE;
+ }
+ m->stage=SR_MENU_DRAW;
+ if(answer==SR_LINK_LEFT){sr_menu_link_over(m);m->previous_page=m->page;}
+ else if(race){if(!sr_menu_link_race(m))return 1;m->stage=SR_MENU_CLEARED;}
+ return SR_MENU_GO;
+}
+
+/* A picture's worth of the network game on the page shown, with the key pressed at it: the list
+ * of who is there, or the exchange.  0: nothing more for this picture; -1: the others are still
+ * waited for; 1: the page takes *key, which is the leader's on the pages they share. */
+static int sr_menu_link_turn(sr_menu_state *m,int *key)
+{
+ sr_ui_state *k=m->k;
+ sr_link *link=&k->link;
+ const int enter=*key==OS_KEY_RETURN || *key==OS_KEY_KP_ENTER || *key==OS_KEY_SPACE;
+ if(!link->started){
+  const sr_link_player words=sr_menu_words(m,0);
+  m->link_next=0;
+  if(*key==OS_KEY_ESCAPE){sr_menu_link_over(m);m->sel=1;return 0;}
+  const int answer=sr_link_lobby(link,&words);
+  if(answer==SR_LINK_LEFT){sr_menu_link_over(m);sr_menu_no_network(m);}
+  else if(answer==SR_LINK_WAIT && enter && link->players>1)sr_link_start(link,&words,network_fixes());
+  if(link->started)m->link_mode=0;
+  return 0;
+ }
+ if(m->page==6 || m->page==18 || m->page==19)return 1;    /* (the standings: each player's own) */
+ if(!link->busy){m->link_key=*key?*key:m->link_next;m->link_next=0;}
+ else if(*key==OS_KEY_ESCAPE){sr_menu_link_over(m);return 0;}
+ else if(*key)m->link_next=*key;
+ const int garage=m->page==1 || m->page==2 || m->page==14 || m->page==15;
+ const int cars=m->page==12 || m->page==13 || garage;
+ const sr_link_player words=sr_menu_words(m,m->link_key);
+ const int answer=sr_link_meet(link,cars?SR_LINK_ENTER:SR_LINK_PAGE,
+                               garage?SR_MEET_GARAGE:cars?SR_MEET_CAR:m->page==8?SR_MEET_CIRCUIT_KEYS:
+                               m->page==10?SR_MEET_LEAGUES_KEYS:m->page==11?SR_MEET_ROUND_KEYS:SR_MEET_MODE,&words);
+ if(answer==SR_LINK_WAIT)return -1;
+ if(answer==SR_LINK_LEFT){sr_menu_link_over(m);return 0;}
+ *key=cars || !link->me?m->link_key:sr_menu_leader_key(link);
+ if(m->page!=SR_MENU_MULTIPLAYER){
+  if(*key==OS_KEY_ESCAPE && m->page!=13 && m->page!=11 && !garage){sr_menu_link_over(m);return 0;}
+  return 1;
+ }
+ if(*key==OS_KEY_ESCAPE)link->started=0;                  /* (the list again) */
+ else if(*key==OS_KEY_UP)m->link_mode=0;
+ else if(*key==OS_KEY_DOWN)m->link_mode=1;
+ else if(*key==OS_KEY_RETURN){
+  m->link_ready=0;m->sel=0;
+  link->championship=m->link_mode;
+  m->page=m->link_mode?10:8;k->profile.choice.mode=m->link_mode?SR_CHAMPIONSHIP:SR_ARCADE;
+ }
+ return 0;
+}
+
+/* the list (0x2e99c), and the choice of the game (0x31b0f) */
+static void sr_menu_link_draw(const sr_menu_state *m)
+{
+ const sr_link *link=&m->k->link;
+ char line[16];
+ if(link->started){
+  s2_sprite_centred(2,13);
+  for(int i=0;i<2;i++)if(i!=m->link_mode || (m->menu_ticks&32))s2_text_centred(70+20*i,sr_strings[7+i],1,1,2);
+  return;
+ }
+ s2_sprite_centred(2,39);
+ for(int i=0;i<link->players;i++){
+  snprintf(line,sizeof line,"\1%d.%.3s",i+1,i==link->me?m->k->profile.name:link->player[i].name);
+  s2_text_centred(40+22*i,line,1,1,2);
+ }
+ s2_text_centred(168,sr_strings[99],2,1,2);
+ if(link->players>1)s2_text_centred(184,sr_strings[15],3,3,2);
+}
+/* a page the leader chooses on: the others look on, and are told whose choice it is */
+static void sr_menu_link_shade(const sr_menu_state *m)
+{
+ char line[96];
+ if(!m->k->link.me)return;
+ sr_hud_shade(0,0,320,200);
+ if(!(m->menu_ticks&64))return;
+ snprintf(line,sizeof line,"%.3s %s",m->k->link.player[0].name,sr_strings[100]);
+ s2_text_centred(140,line,1,1,2);
 }
 
 /* the name given: its white page goes to black */
@@ -411,6 +595,14 @@ static int sr_menu_name_gone(sr_menu_state *m)
  return SR_MENU_ROUND;
 }
 
+/* the last league that may be chosen (the linked have the first three, whatever each has won: 0x38377), and
+   the round a championship is at */
+static int sr_menu_open_league(const sr_ui_state *k){return k->link.championship?2:k->profile.open_league;}
+static int sr_menu_round(const sr_ui_state *k)
+{
+ return k->link.championship?k->link.league.now.round:k->continuing?k->profile.championship.round:0;
+}
+
 /* THE PAGE DRAWN.  It ends with the picture handed over: the page fading out, the name's page
    going white, or the page as it is. */
 static int sr_menu_draw(sr_menu_state *m)
@@ -432,14 +624,17 @@ static int sr_menu_draw(sr_menu_state *m)
  char lines[28][96]={{0}},title[96]="SCREAMER RALLY",hint[96]="FRECCE   INVIO   ESC";m->n=0;
  m->c=m->battle_player?&m->battle_choices[m->battle_player-1]:&k->profile.choice;
  if(m->departing)m->c=&m->previous_choice;
- if((m->page==8 || m->page==9) && m->sprite_page!=m->page){
+ const int linked=k->link.started;
+ if((m->page==8 || m->page==9) && m->sprite_page!=m->page && !linked){
   if(k->profile.circuit_slot>=k->profile.open_tracks)k->profile.circuit_slot=0;
   m->sel=k->profile.circuit_slot;
  }
  int option_values[8];
  if(m->page==0){const char*items[]={sr_label(7,"ARCADE"),sr_label(8,"CHAMPIONSHIP"),sr_label(9,"TIME ATTACK"),sr_label(10,"MULTIPLAYER"),sr_label(11,"OPTIONS")};m->n=5;for(int i=0;i<m->n;i++)snprintf(lines[i],96,"%s",items[i]);}
- else if(m->page==SR_MENU_MULTIPLAYER)m->n=3;
- else if(m->page==8 || m->page==9){snprintf(title,sizeof title,"%s",sr_label(14,"CIRCUIT SELECTION"));m->n=k->profile.open_tracks;for(int i=0;i<m->n;i++)snprintf(lines[i],96,"%s",sr_tracks[sr_track_order[i]]);}
+ else if(m->page==SR_MENU_MULTIPLAYER)m->n=2;
+ else if(m->page==8 || m->page==9){snprintf(title,sizeof title,"%s",sr_label(14,"CIRCUIT SELECTION"));m->n=k->profile.open_tracks;
+  if(linked){m->n=6;for(int i=0;i<k->link.players;i++)if(k->link.player[i].open_circuits==4)m->n=7;}      /* (0x36a50) */
+  for(int i=0;i<m->n;i++)snprintf(lines[i],96,"%s",sr_tracks[sr_track_order[i]]);}
  else if(m->page==10){strcpy(title,"LEAGUE SELECTION");m->n=4;for(int i=0;i<m->n;i++)snprintf(lines[i],96,"LEAGUE %d%s",i+1,i>k->profile.open_league?" - BLOCCATA":"");}
  else if(m->page==11){snprintf(title,sizeof title,"LEAGUE %d - %s",m->league+1,sr_tracks[m->c->track-1]);m->n=1;snprintf(lines[0],96,"%s",sr_label(15,"ACCELERATE TO CONTINUE"));}
  else if(m->page==12){snprintf(title,sizeof title,"%s",sr_label(12,"CAR SELECTION"));m->n=4+k->profile.fifth[m->c->team];for(int i=0;i<m->n;i++)snprintf(lines[i],96,"AUTO %d",i+1);m->c->car=m->sel<m->n?m->sel:0;}
@@ -516,20 +711,28 @@ static int sr_menu_draw(sr_menu_state *m)
  if(m->page==4){
   sr_records_draw(&m->records,&k->profile.scores,m->menu_ticks-m->record_blink_origin);
  }else if(m->page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){
-  const sr_championship *ch=&k->profile.championship;
+  const sr_championship *ch=sr_ui_championship(k);
+  char names[SR_ENTRANTS][4]={{0},"CP1","CP2","CP3","CP4","CP5"};
+  memcpy(names[0],k->profile.name,3);
+  if(linked)memcpy(names,k->link.league.name,sizeof names);
   int previous_glide=g_rally_glide_hud,spacing=g_rally_race_text;
   g_rally_glide_hud=glide_selector;g_rally_race_text=1;
-  sr_league_report(ch->points,k->profile.name,ch->round,sr_league[ch->league][0],m->menu_ticks);
+  sr_league_report(ch->points,(const char (*)[4])names,linked?k->link.league.count:SR_ENTRANTS,ch->round,sr_league[ch->league][0],m->menu_ticks);
   g_rally_glide_hud=previous_glide;g_rally_race_text=spacing;
  }else if(m->page==0){
   s2_sprite_centred(175,m->sel);
  }else if(m->page==SR_MENU_MULTIPLAYER){
-  /* 0x31afb, sprite 13 and three centered localized rows. */
+  /* 0x31afb, sprite 13 and centered localized rows.  The original's third, the serial cable's game,
+   * is not among them: there is no cable here (docs/MENU_ENTRIES.md, SR-9). */
+  if(k->link.open)sr_menu_link_draw(m);
+  else{
   s2_sprite_centred(2,13);
-  for(int i=0;i<3;i++)if(i!=m->sel || (m->menu_ticks&32))
+  for(int i=0;i<2;i++)if(i!=m->sel || (m->menu_ticks&32))
    s2_text_centred(70+20*i,sr_strings[93+i],1,1,2);
   if(m->menu_ticks>=m->connection_until)k->message[0]=0;
   if(k->message[0])s2_text_centred(180,k->message,3,3,2);
+  }
+  if(linked)sr_menu_link_shade(m);
  }
  else if(m->page==1 || m->page==14 || m->page==15){
   int restart=sr_menu_scene_id(m->sprite_page)!=1 || m->garage_seen.car!=m->garage.car || m->garage_seen.slot!=m->garage.slot || m->garage_seen.action!=m->garage.action;
@@ -581,7 +784,7 @@ static int sr_menu_draw(sr_menu_state *m)
    m->league_preview=(sr_league_preview){0,1};
    m->circuit_ticks=0;
   }else m->circuit_ticks+=m->elapsed_ticks;
-  int round=k->continuing?k->profile.championship.round:0;
+  int round=sr_menu_round(k);
   hud_sprite_draw(2,4,24+m->league);
   hud_sprite_draw(216,0,87+round);
   if(m->league_preview.question){
@@ -592,12 +795,13 @@ static int sr_menu_draw(sr_menu_state *m)
     int lit=answer==m->league_preview.answer && (m->circuit_ticks&63)<=32;
     sr_menu_label_centred(answer*80,115,80,52+answer,lit?3:2,lit?3:1,2*g_s);
    }
-  }else if(!(m->circuit_ticks&64))sr_menu_label_centred(0,184,320,15,2,1,2*g_s);
+  }else if(!(m->circuit_ticks&64) && !(linked && k->link.me))sr_menu_label_centred(0,184,320,15,2,1,2*g_s);
+  if(linked)sr_menu_link_shade(m);
   g_rally_glide_hud=saved_glide_hud;
  }
  else if(m->page==18){
   int previous_glide=g_rally_glide_hud;g_rally_glide_hud=glide_selector;
-  s2_sprite_centred((int)sr_cup_heading_y,24+k->profile.championship.league);
+  s2_sprite_centred((int)sr_cup_heading_y,24+sr_ui_championship(k)->league);
   s2_sprite_centred((int)sr_cup_caption_y,14);
   g_rally_glide_hud=previous_glide;
  }else if(m->page==19){
@@ -634,13 +838,14 @@ static int sr_menu_draw(sr_menu_state *m)
   g_clip[2]=0;
   if(m->page==10){
   hud_sprite_draw(4,2,23);
-  for(int i=0;i<4;i++)hud_sprite_draw(22,36+i*40,i>k->profile.open_league?36:(i==m->sel?28:32)+i);
+  for(int i=0;i<4;i++)hud_sprite_draw(22,36+i*40,i>sr_menu_open_league(k)?36:(i==m->sel?28:32)+i);
   }else{
    m->picture_x=(float)((m->picture_x-120.)*ease[80]+120.);
    hud_sprite_px((int)(m->picture_x*g_s),48*g_s,79+m->sel);
    hud_sprite_draw(4,2,10);hud_sprite_draw(261,4,86);
   }
   m->sprite_selection=m->sel;
+  if(linked)sr_menu_link_shade(m);
   g_rally_glide_hud=saved_glide_hud;
  }else if(m->page==20){
   m->option_ticks=m->sprite_page!=m->page || m->previous_selection!=m->sel?0:m->option_ticks+m->elapsed_ticks;
@@ -754,7 +959,11 @@ static int sr_menu_keys(sr_menu_state *m)
  if(m->shown)res_started();
  do{                                     /* (the loop's text: its `continue` ends the turn) */
  int key=0;os_event event;
- if(m->script){char ch=m->script[k->script_at];if(!ch)return 0;k->script_at++;key=ch=='D'?OS_KEY_DOWN:ch=='U'?OS_KEY_UP:ch=='E'?OS_KEY_RETURN:ch=='R'?OS_KEY_RIGHT:ch=='L'?OS_KEY_LEFT:ch=='X'?OS_KEY_ESCAPE:ch=='Q'?OS_KEY_F10:ch=='.'?0:ch;}
+ if(m->script && k->link.busy){if(m->script[k->script_at]=='!'){k->script_at++;key=OS_KEY_ESCAPE;}}      /* (a !: Esc while the others are waited for) */
+ else if(m->script){char ch=m->script[k->script_at];if(!ch)return 0;
+  /* (a digit stays until that many are in the list; a bar until a linked race is over, whose results it leaves) */
+  if(ch=='|' || (ch>='2' && ch<='6' && k->link.open && !k->link.started && k->link.players<ch-'0'))ch='.';else k->script_at++;
+  key=ch=='D'?OS_KEY_DOWN:ch=='U'?OS_KEY_UP:ch=='E'?OS_KEY_RETURN:ch=='R'?OS_KEY_RIGHT:ch=='L'?OS_KEY_LEFT:ch=='X'?OS_KEY_ESCAPE:ch=='Q'?OS_KEY_F10:ch=='.'?0:ch;}
  else while(host_poll_all(&event)){if(event.type==OS_EVENT_QUIT)return 0;if(event.type==OS_EVENT_KEY_DOWN && !event.repeat){key=event.key;break;}}
  if(!m->script){
   int accept_accelerator=m->page==11 || m->page==18 || m->page==19 || m->page==6;
@@ -762,6 +971,11 @@ static int sr_menu_keys(sr_menu_state *m)
  }
  if(key==OS_KEY_F10)return 0;
  if(key==OS_KEY_F11){host_full_screen();key=0;}
+ if(k->link.open){
+  const int answer=sr_menu_link_turn(m,&key);
+  if(answer<0)return SR_MENU_PICTURE;       /* (this piece again, at the next picture) */
+  if(!answer)continue;
+ }
  if(m->page==17){
   int nav=key==OS_KEY_LEFT?SR_NAV_LEFT:key==OS_KEY_RIGHT?SR_NAV_RIGHT:
           key==OS_KEY_UP?SR_NAV_UP:key==OS_KEY_DOWN?SR_NAV_DOWN:
@@ -806,7 +1020,8 @@ static int sr_menu_keys(sr_menu_state *m)
  if(m->page==11){
   unsigned event=key==OS_KEY_ESCAPE?32:key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE?16:
                  key==OS_KEY_LEFT?4:key==OS_KEY_RIGHT?8:0;
-  int action=sr_league_preview_event(&m->league_preview,k->continuing?k->profile.championship.round:0,event);
+  int action=sr_league_preview_event(&m->league_preview,sr_menu_round(k),event);
+  if(action==SR_PREVIEW_LEAGUES && k->link.championship){sr_menu_link_over(m);continue;}
   if(action==SR_PREVIEW_LEAGUES){m->page=10;m->sel=m->league;k->continuing=0;}
   if(action==SR_PREVIEW_GARAGE){
    sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=13});
@@ -822,9 +1037,11 @@ static int sr_menu_keys(sr_menu_state *m)
    int action=sr_garage_input(&m->garage,m->c->mode,k->profile.fifth[m->c->team],event,&cue);
    m->c->car=m->garage.car;
    sr_menu_audio_play(&m->cues,cue);
-   if(action==SR_GARAGE_BACK){m->page=m->c->mode==SR_TIME_ATTACK?9:11;m->sel=0;}
+   if(action==SR_GARAGE_BACK && k->link.championship){}          /* (0x32477: nothing) */
+   else if(action==SR_GARAGE_BACK){m->page=m->c->mode==SR_TIME_ATTACK?9:11;m->sel=0;}
    else if(action==SR_GARAGE_CONFIGURE){sr_profile_setup_select(&k->profile,m->garage.slot);sr_setup_editor_init(&m->setup_editor,&m->c->setup);m->page=2;m->sel=0;}
    else if(action==SR_GARAGE_RACE){sr_profile_setup_select(&k->profile,m->garage.slot);
+    if(k->link.championship){sr_ui_save();m->page=SR_MENU_DISPATCH;continue;}      /* (when all are ready: sr_menu_meeting) */
     if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;if(k->profile.championship.active && !k->continuing){m->page=7;m->sel=0;}
      else {if(!k->continuing && !sr_championship_start(&k->profile,m->league,host_chance()|1))continue;k->profile.championship.choice=*m->c;k->profile.championship.car=m->c->car;sr_choice next;if(!sr_championship_next(&k->profile,&next))continue;k->continuing=0;sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}
     else {sr_choice next=*m->c;if(m->c->mode==SR_TIME_ATTACK && m->garage.stage==SR_GARAGE_ACTION && m->garage.action==1)next.mode=SR_FREE_DRIVING;sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}
@@ -834,7 +1051,7 @@ static int sr_menu_keys(sr_menu_state *m)
  if(m->page==SR_MENU_MULTIPLAYER){
   if(key==OS_KEY_ESCAPE){m->page=0;m->sel=3;k->message[0]=0;}
   else if(key==OS_KEY_UP && m->sel>0)m->sel--;
-  else if(key==OS_KEY_DOWN && m->sel<2)m->sel++;
+  else if(key==OS_KEY_DOWN && m->sel<1)m->sel++;
   else if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
    if(m->sel==0){
     k->message[0]=0;
@@ -844,12 +1061,8 @@ static int sr_menu_keys(sr_menu_state *m)
     }
     m->battle_player=1;m->name_idle=30.f;m->page=17;
     sr_name_init(&m->name_entry,k->profile.name);
-   }else{
-    /* 0x318b8 and 0x31951: no network, no serial port. 0x31b91 shows the
-     * text for five seconds whatever is pressed. */
-    snprintf(k->message,sizeof k->message,"%s",sr_strings[m->sel==1?96:101]);
-    m->connection_until=m->menu_ticks+500;
-   }
+   }else if(sr_link_open(&k->link)){k->message[0]=0;m->link_mode=m->link_ready=0;}
+   else sr_menu_no_network(m);
   }
   continue;
  }
@@ -881,7 +1094,13 @@ static int sr_menu_keys(sr_menu_state *m)
  }
  if(m->page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){
   if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
-   k->result=0;m->sel=0;m->league=k->profile.championship.league;
+   k->result=0;m->sel=0;m->league=sr_ui_championship(k)->league;
+   if(k->link.championship){                      /* (no prize: 0x390ed) */
+    m->page=k->link.league.now.round<sr_league[m->league][0]?11:sr_link_league_rank(&k->link,k->link.me)?19:18;
+    if(m->page==11)m->c->track=sr_track_order[k->link.league.now.round]+1;       /* (the map shown) */
+    m->link_ready=0;
+    continue;
+   }
    if(k->profile.championship.active){
     sr_choice next;sr_championship_next(&k->profile,&next);*m->c=next;
     k->continuing=1;m->page=11;
@@ -899,6 +1118,7 @@ static int sr_menu_keys(sr_menu_state *m)
  }
  if(m->page==18 || m->page==19){
   if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE){
+   if(k->link.championship){sr_menu_link_over(m);continue;}
    k->result=0;k->continuing=0;m->page=10;m->sel=m->league=k->profile.championship.league;
   }
   continue;
@@ -910,7 +1130,7 @@ static int sr_menu_keys(sr_menu_state *m)
   else if(sr_map_phase==1)direction=(key==OS_KEY_RIGHT)-(key==OS_KEY_LEFT);
   if(direction && m->sel+direction>=0 && m->sel+direction<m->n){
    sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=m->page==8?0:12});
-   m->sel+=direction;k->profile.circuit_slot=m->sel;
+   m->sel+=direction;if(!k->link.started)k->profile.circuit_slot=m->sel;
   }
   continue;
  }
@@ -927,7 +1147,7 @@ static int sr_menu_keys(sr_menu_state *m)
  }
  if((m->page==10 || m->page==12 || m->page==20) && (key==OS_KEY_UP || key==OS_KEY_DOWN)){
   int next=m->sel+(key==OS_KEY_DOWN?1:-1);
-  int last=m->page==10?k->profile.open_league:m->n-1;
+  int last=m->page==10?sr_menu_open_league(k):m->n-1;
   if(next>=0 && next<=last){
    m->sel=next;
    sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=m->page==10?0:m->page==12?4:10});
@@ -958,7 +1178,7 @@ static int sr_menu_keys(sr_menu_state *m)
  else if((m->page==8 || m->page==9) && enter){
   sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=m->page==8?2:13});
   m->c->track=sr_track_order[m->sel]+1;m->page=m->page==9?1:12;m->sel=m->c->car;m->garage=(sr_garage){0,m->c->car,0,0};sr_ui_save();}
- else if(m->page==10 && enter){if(m->sel>k->profile.open_league){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=6});m->league=m->sel;m->c->track=sr_track_order[0]+1;m->page=11;m->sel=0;}
+ else if(m->page==10 && enter){if(m->sel>sr_menu_open_league(k)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=6});m->league=m->sel;m->c->track=sr_track_order[0]+1;m->page=11;m->sel=0;if(k->link.championship)sr_link_league_start(&k->link,m->league);}
  else if(m->page==12 && enter){sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=3});m->c->car=m->sel;m->page=13;m->sel=k->profile.manual[m->battle_player==2];if(!m->battle_player)sr_ui_save();}
  else if(m->page==13 && enter && m->battle_player){
   m->c->automatic=m->sel==0;
@@ -969,6 +1189,7 @@ static int sr_menu_keys(sr_menu_state *m)
  else if(m->page==13 && enter){
   sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=3});
   sr_ui_save();
+  if(k->link.started){m->page=SR_MENU_DISPATCH;continue;}      /* (when all have chosen: sr_menu_meeting) */
   sr_choice race=*m->c;race.automatic=m->sel==0;if(!sr_ui_launch(race,0))return 1;m->page=SR_MENU_DISPATCH;continue;
  }
  else if(m->page==16){if(step || (enter && m->sel<6)){int d=step?step:1;if(m->sel==0){m->c->team=(m->c->team+d+4)%4;if(m->c->car==4 && !k->profile.fifth[m->c->team])m->c->car=0;}if(m->sel==1)m->c->car=(m->c->car+d+5)%5;if(m->sel==2){if(m->c->mode==SR_CHAMPIONSHIP)m->league=(m->league+d+4)%4;else{int at=0;while(at<7 && sr_track_order[at]+1!=m->c->track)at++;at=(at+d+k->profile.open_tracks)%k->profile.open_tracks;m->c->track=sr_track_order[at]+1;}}if(m->sel==3 && m->c->mode!=SR_CHAMPIONSHIP)m->c->condition=(m->c->condition+d+3)%3;if(m->sel==4 && m->c->mode!=SR_CHAMPIONSHIP){int at=0;while(at<4 && m->lap_values[at]!=m->c->laps)at++;m->c->laps=m->lap_values[(at+d+4)%4];}if(m->sel==5)m->c->automatic=!m->c->automatic;sr_ui_save();}
@@ -1016,6 +1237,7 @@ static os_step_next sr_menu_step(void *state,int *code)
   case SR_MENU_DRAW:       answer=sr_menu_draw(m);break;
   case SR_MENU_LEFT:       answer=sr_menu_left(m);break;
   case SR_MENU_WHITE:      answer=sr_menu_white(m);break;
+  case SR_MENU_MEET:       answer=sr_menu_meeting(m);break;
   default:                 answer=sr_menu_keys(m);break;
   }
   if(answer==SR_MENU_GO)continue;
@@ -1025,6 +1247,7 @@ static os_step_next sr_menu_step(void *state,int *code)
    if(!m->shown)return OS_STEP_ON;
    continue;
   }
+  if(m->k->link.open && !m->k->link.racing)sr_link_leave(&m->k->link);
   *code=answer;
   return OS_STEP_OVER;
  }
@@ -1097,7 +1320,7 @@ int sr_menu(void)
  m->name_idle=30.f;
  /* The -1 request returns from 0x23670 to the High Scores callback at 0x2fff5. */
  m->page=after_ranked?4:k->name_needed?17:k->result?6:0;m->league=k->league;memcpy(m->lap_values,(int[4]){1,3,5,10},sizeof m->lap_values);m->garage=(sr_garage){0,k->profile.choice.car,0,0};sr_name_init(&m->name_entry,k->profile.name);
- if(k->profile.championship.prize_pending){
+ if(k->profile.championship.prize_pending && !k->link.championship){
   k->order.choice.mode=SR_CHAMPIONSHIP;k->champ_status=2;k->result=1;
   if(m->page==17)m->name_return=6;
   else m->page=6;
@@ -1118,6 +1341,10 @@ int sr_menu(void)
  }
  if(k->return_to_garage){
   m->page=1;m->sel=m->garage.car;k->return_to_garage=0;
+ }
+ if(k->return_to_multiplayer || k->link.championship){
+  const char *keys=getenv("OS_RALLY_MENU_SCRIPT"),*bar=keys?strchr(keys+k->script_at,'|'):NULL;
+  if(bar)k->script_at=(size_t)(bar-keys)+1;
  }
  if(k->return_to_multiplayer){
   m->page=SR_MENU_MULTIPLAYER;m->sel=0;m->battle_player=0;k->return_to_multiplayer=0;

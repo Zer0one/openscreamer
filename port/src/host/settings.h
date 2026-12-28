@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_SETTINGS_H
 #define OPENSCREAMER_SETTINGS_H
 
-extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm; } g_cfg;
+extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm, network_fixes; } g_cfg;
 extern char **g_argv;
 extern int g_argc;
 extern int g_dev;
@@ -25,6 +25,10 @@ void volumes_menu(void);
 enum { MUSIC_FROM_CD, MUSIC_FROM_FM };
 int  music_from(void);                  /* MUSIC_FROM_: the run's switch, else the settings file's */
 const char *music_from_word(int from);  /* "cd", "fm" */
+/* THE NETWORK GAME'S FIXES: 1, the faults of the originals' own network game are corrected; 0, it is
+   as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
+   OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */
+int  network_fixes(void);
 /* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
    percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
    and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or

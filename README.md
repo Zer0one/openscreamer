@@ -18,7 +18,8 @@ original programs.
   640 x 480, the one size of the original 3Dfx program, for its menus and its races. Two players on one screen (MULTIPLAYER, first row) race as
   in the original: the first with the arrow keys, the second with W, X, A, D and 2 / 1 for the
   gears, or each with a game controller; views on F1, F3, F4 and F5, F7, F8. The network game
-  is not implemented.
+  (GIOCO IN RETE) of the three games works in the [Libretro core](#linked-machines); in this
+  program it says, as the original does without a network, that none was found.
 
 **Beta.** Version numbers look like `0.4.12b`; `openscreamer --version` prints it.
 
@@ -178,7 +179,8 @@ game that was not found has `-`. The choice is kept with the other options. **SC
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
-30HZ, the speed of 50 with fewer pictures. Music and sound never change. The page has twelve lines and shows seven at the size its
+30HZ, the speed of 50 with fewer pictures. Music and sound never change. **NET FIX** is the core's
+*Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. The page has sixteen lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -281,7 +283,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   all but the settings in a folder for the release there.
 - **Core Options.** In four groups; an option that is not of every game begins with the names of
   its games, and none is ever hidden.
-  - *System*: *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
+  - *System*: *Network Game Fixes*, read when a network game starts ([below](#linked-machines)). *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
     Version (Restart)*, which version is played. The loaded game's lists the versions found
     where the content is -- in folders of the game's files and archives, one list -- in the
     launcher's order: the English ones first, and the first is the default. A choice kept from
@@ -325,6 +327,25 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   (Scroll Lock by default) to give the keyboard to the game alone; the core registers a keyboard
   callback, so *Auto Enable 'Game Focus' Mode: Detect* turns it on by itself. F5, F11 and F12 are
   left to the frontend.
+- <a id="linked-machines"></a>**Linked machines**: the game's own network game, two to eight players in Screamer, two to four in
+  Screamer 2, two to six in Rally, each with their own copy of the game, screen and car, on a local network. One hosts with RetroArch's *Netplay > Host > Start Netplay
+  Host* and the others join it, each with the game loaded; then everybody goes to MULTIPLAYER, GIOCO IN
+  RETE (in Screamer it is in the main menu; in your version's language). The list shows who is there and ENTER of any of them starts.
+  In Screamer one of them, drawn by lot, then chooses the track, with his own laps and difficulty; there are no computer cars, and the
+  race ends with a table of the times. In the other two the one who hosts chooses for all: Arcade or Championship, the circuit, the laps, computer cars or none (NEMICI
+  MULTIGIOCATORE of the game's settings). It is the
+  frontend's packet interface, not its rollback netplay: nothing of one machine's picture is
+  sent. All need the same version of the core, and should play the same version of the game: like the
+  original, it does not compare them. Software and 3Dfx may be mixed. As in the original every picture of a race waits for
+  the word of all, so over a slow line, as the Internet is, there are fewer of them; whoever leaves in a race is out of it
+  and the others go on. Save states, rewind and run-ahead do nothing while linked, and a race
+  goes on while one has the frontend's menu open. Without a session the entry says that the
+  network could not be started. Tried on one Mac only, up to eight copies of RetroArch.
+  *Network Game Fixes* corrects faults of the originals' own network game: a game that waits forever
+  when players leave, standings that differ between the PCs, two cars on one place of the grid. It also sends each player's
+  word as early as it is known, so that a wireless network costs no pictures. It is on; off plays the original's
+  rules and timing, faults included. All follow the choice of the one who starts the game. What it corrects, one by
+  one, and what stays corrected without it: [MENU_ENTRIES](docs/MENU_ENTRIES.md#the-network-games-faults).
 - **Save states, rewind, run-ahead** in the three games. A state can be made anywhere: intro,
   menus, a race, the pause, the results, a replay. It holds the whole game as it stands, with
   the keys that are held; it is 8.2 MB in Screamer, 6.9 MB in Screamer 2 and 9.3 MB in

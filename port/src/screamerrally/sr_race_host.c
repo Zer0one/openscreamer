@@ -26,6 +26,7 @@
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_race_trackside.h"
 #include "screamerrally/sr_replay_dos.h"
+#include "screamerrally/sr_sim_angles.h"
 #include "screamerrally/sr_save_choice.h"
 #include "screamerrally/sr_save_host.h"
 #include "screamerrally/sr_sim.h"
@@ -88,11 +89,13 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  if(count<1 || count>SR_ENTRANTS)return 0;
  int ui=sr_ui && sr_ui->order.from_menu;
  int mode=ui && sr_ui->order.choice.mode==SR_CHAMPIONSHIP?0:ui && sr_ui->order.choice.mode>=SR_TIME_ATTACK?2:1;
- int league=ui?sr_ui->profile.championship.league:0;
+ const int linked=ui && sr_ui->link.racing,drivers=linked?sr_ui->link.players:1,own=linked?sr_ui->link.me:0;
+ int league=ui?sr_ui_championship(sr_ui)->league:0;
  int fifth=ui?sr_ui->roster_fifth:0;
  int difficulty=sr_race_order_now()->choice.difficulty;
  if(ui && sr_ui->dos_replay.count)memcpy(sr_entrant_model,sr_ui->dos_replay.models,sizeof sr_entrant_model);
  else if(ui && sr_ui->battle_active)memcpy(sr_entrant_model,sr_ui->battle.models,sizeof sr_ui->battle.models);
+ else if(linked)sr_link_roster(&sr_ui->link,sr_entrant_model);
  else if(ui && sr_ui->attract){for(int i=0;i<count;i++)sr_entrant_model[i]=i%4;}
  else {
   /* 0x2b137 reads the menu difficulty for the optional fifth model. The
@@ -124,8 +127,8 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
   }
  }
  for(int i=0;i<count;i++) {
-  int position[2];if(ui && sr_ui->order.choice.mode==SR_TIME_ATTACK){if(!sr_attack_position(position,x,z,yaw,sr_ui->race_side))return 0;}else if(!sr_grid_position(position,x,z,yaw,count-1-i))return 0;
-  if(!i) {
+  int position[2];if(ui && sr_ui->order.choice.mode==SR_TIME_ATTACK){if(!sr_attack_position(position,x,z,yaw,sr_ui->race_side))return 0;}else if(!sr_grid_position(position,x,z,yaw,!linked?count-1-i:sr_ui->link.championship?sr_ui->link.league.slot[i]:i))return 0;   /* (0x280de: the linked start in their order, the leader ahead) */
+  if(!i && !linked) {
    if(!sr_drive_init(cars,&player->tuning,&player->track,&player->model,&sr_world_service,position[0],position[1],yaw))return 0;
    cars[0].damage_factor=player->damage_factor;
    cars[0].ai_driver=player->ai_driver;
@@ -136,22 +139,28 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
    if(ui){
     settings=sr_ui->order.choice;
     if(local_second){settings.car=sr_entrant_model[i];settings.automatic=sr_ui->battle.automatic[1];}
+    if(linked && i<drivers){
+     const sr_link_player *who=&sr_ui->link.player[i];
+     settings.car=who->model;settings.team=0;settings.automatic=who->automatic;settings.setup=who->setup;
+    }
    }
    int arcade_ai=mode==1 && !(ui && (sr_ui->attract || sr_ui->battle_active));
    /* 0x27806 selects the specification by team and model. 0x28514
     * passes each entrant's own six setup values to the constructor. */
-   if(!sr_prepare_vehicle(cars+i,&content,track,sr_entrant_model[i],position[0],position[1],yaw,local_second?2:1,
+   if(!sr_prepare_vehicle(cars+i,&content,track,sr_entrant_model[i],position[0],position[1],yaw,linked && i<drivers?3:local_second?2:1,
                              arcade_ai,ui?&settings:NULL,i))return 0;
   }
  }
  for(int i=0;i<count;i++)cars[i].smoke_detail=g_detail>=2?2:g_detail;
- *player=cars[0];
+ *player=cars[own];
  unsigned split=ui && sr_ui->battle_active?SR_RACE_SPLIT_SCREEN:0;
  sr_session_on=sr_session_init_mode(&sr_race_session,cars,count,&path,&path,laps,split,&sr_world_service);
  if(sr_session_on) {
+  if(linked){sr_race_session.players=drivers;sr_race_session.own=own;}
   if(sr_ui)sr_race_session.seed=sr_ui->random_state;
   unsigned flags=ui?sr_ui->order.choice.mode==SR_ARCADE?1:sr_ui->order.choice.mode==SR_CHAMPIONSHIP?2:sr_ui->order.choice.mode==SR_TIME_ATTACK?4:8:1;
   if(split)flags=split;
+  if(linked)flags|=SR_RACE_LINKED;
   if(ui && sr_ui->attract)flags=SR_MODE_ATTRACT;
   sr_session_on=sr_session_competition(&sr_race_session,&sr_route_metrics,&sr_route_metrics ,&sr_tables.competition,difficulty,flags);
   if(flags==4)sr_race_session.rules.entrants=2;
@@ -159,7 +168,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  /* The DOS race descriptor takes the selected length even in Time Attack.
   * The loading screen and the results page have their own total-time rule. */
  if(sr_session_on && ui && !split && !sr_ui->attract && sr_ui->order.choice.mode!=SR_FREE_DRIVING){
-  int length=sr_lap_slot(sr_ui->profile.choice.laps);
+  int length=sr_lap_slot(linked?laps:sr_ui->profile.choice.laps);
   sr_score_row best_lap,best_total;
   if(sr_score_read(&sr_ui->profile.scores,sr_score_group(mode,track-1,length,1),0,&best_lap))
    sr_race_session.rules.lap_record=best_lap.time;
@@ -282,6 +291,7 @@ static int sr_prepare_vehicle(sr_drive *drive,const os_rally_paths *paths,int tr
  controls_state controls;
  int player=controller==2;
  controls_read(player,&g_player[player],&controls);
+ if(controller==3)controls.steer_analog=sr_ui->link.player[entrant].steering;   /* (a player of the linked, this machine's too: all make the same car) */
  sr_car_setup setup={2,2,-1,2,2,2};sr_car_tuning tuning;int team=0;
  if(entrant>=0 && choice && sr_ui && sr_ui->dos_replay.count){
   const unsigned char *row=sr_ui->dos_replay.header+360+44*entrant;
@@ -289,7 +299,7 @@ static int sr_prepare_vehicle(sr_drive *drive,const os_rally_paths *paths,int tr
  }
  else if(choice){
   if(!ai){setup=choice->setup;team=choice->team;}
-  else if(entrant>0 && choice->mode==SR_CHAMPIONSHIP && !sr_ui->order.replay){
+  else if(entrant>0 && choice->mode==SR_CHAMPIONSHIP && !sr_ui->order.replay && !sr_ui->link.racing){
    const unsigned char *prior=sr_ui->settings_initialized?sr_ui->last_settings+16:NULL;
    setup=sr_dos_ranked_setup(&sr_ui->profile,choice,entrant,prior);
   }
@@ -395,9 +405,45 @@ void sr_host_camera_update(sr_host_camera *chase,const sr_drive *drive,int snap,
   fflush(stdout);
  }
 }
+/* A check's driver: with OS_RALLY_ROBOT=<gas, 0..1>[,<frame>] this machine's player of a linked race
+ * keeps to the road by itself, by the controls a player has, and leaves the race at that frame. */
+static void sr_host_link_robot(sr_link_controls *out)
+{
+ const char *gas=getenv("OS_RALLY_ROBOT");
+ if(!gas)return;
+ const sr_session *s=&sr_race_session;
+ const char *leave=strchr(gas,',');
+ if(leave && s->frames==(unsigned)atoi(leave+1))host_post_key(OS_KEY_ESCAPE);
+ const sr_drive *d=&s->car[s->own];
+ sr_path_cursor target=s->cursor[s->own];
+ out->accelerator=(float)atof(gas);out->brake=0;out->analog=1;out->kind=0;out->up=out->down=0;
+ float pace;
+ if(!sr_ai_lookahead(&pace,d->body.speed,s->clock,1) || !sr_path_forward(&s->path[0],&target,pace))return;
+ const float x=(float)(target.point[0]-d->body.position[0]),z=(float)(target.point[2]-d->body.position[2]);
+ const float turn=sr_physics_difference(d->physics,(float)atan2(x,-z),d->body.angle[1])*2.f/d->tuning.spec.max_steer;
+ out->steer=turn>1.f?1.f:turn<-1.f?-1.f:turn;
+ if(fabsf(turn)>1.5f && d->body.speed>35.f)out->accelerator=0;
+}
+/* This machine's player's controls for a frame of a linked race, as sr_host_tick takes them for a
+ * race of one (the sign of a sampled axis, 0x16334, included). */
+void sr_host_link_controls(sr_link_controls *out,unsigned ticks)
+{
+ controls_state c={0};
+ controls_read(0,&g_player[0],&c);
+ *out=(sr_link_controls){.frames=(int32_t)sr_race_session.frames,.ticks=(int32_t)ticks,.accelerator=c.throttle,.brake=c.brake,
+                         .steer=c.steer,.up=c.up_held,.down=c.down_held,.analog=c.steer_analog};
+ const int kind=g_player[0].sampled_kind_plus_one-1;
+ if((unsigned)kind<=SR_STEER_BUTTONS){
+  out->kind=kind+1;
+  if(kind!=SR_STEER_AXIS)out->steer=-out->steer;
+ }
+ sr_host_link_robot(out);
+}
+
 int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks)
 {
- controls_state c={0};controls_read(0,&g_player[0],&c);
+ const int linked=sr_session_on && sr_race_session.players;
+ controls_state c={0};if(!linked)controls_read(0,&g_player[0],&c);
  if(automatic){c.throttle=1;c.steer=0;}
  if(getenv("OS_RALLY_STEER"))c.steer=(float)atof(getenv("OS_RALLY_STEER"));
  if(getenv("OS_RALLY_BRAKE"))c.brake=(float)atof(getenv("OS_RALLY_BRAKE"));
@@ -435,15 +481,24 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
    car->effect_ticks_valid=1;
   }
   sr_attack_rank();
-  sr_local_input players[2]={{input,c.steer,c.steer_analog,0}};
+  sr_local_input players[SR_ENTRANTS]={{input,c.steer,c.steer_analog,0}};
   int count=1;
+  if(linked){
+   const sr_link *l=&sr_ui->link;
+   count=l->players;
+   for(int i=0;i<count;i++){
+    const sr_link_controls *now=&l->now[i];
+    players[i]=(sr_local_input){{now->accelerator,now->brake,now->up,now->down},now->steer,now->analog,now->kind};
+    if(l->gone>>i&1){players[i]=(sr_local_input){.pedals={0,1,0,0}};sr_race_session.timing[i].flags|=SR_CAR_LEFT;}
+   }
+  }
   if(sr_race_session.mode&SR_RACE_SPLIT_SCREEN){
    controls_state p2;controls_read(1,&g_player[1],&p2);
    players[1]=(sr_local_input){{p2.throttle,p2.brake,p2.up_held,p2.down_held},p2.steer,p2.steer_analog,0};
    count=2;
   }
   const int32_t *recorded=NULL;
-  if(!pilot && !(sr_ui && sr_ui->order.replay) && !sr_input_replay &&
+  if(!linked && !pilot && !(sr_ui && sr_ui->order.replay) && !sr_input_replay &&
      !getenv("OS_RALLY_STEER") && !getenv("OS_RALLY_BRAKE")){
    for(int player=0;player<count;player++){
     int kind=g_player[player].sampled_kind_plus_one-1;
@@ -464,7 +519,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
   }
   if(ok){
    if(sr_ui)sr_ui->random_state=sr_race_session.seed;
-   *drive=sr_race_session.car[0];
+   *drive=sr_race_session.car[sr_race_session.own];
    if(getenv("OS_RALLY_COMPETITION_TRACE")) {
     if(!sr_competition_trace)sr_competition_trace=fopen(getenv("OS_RALLY_COMPETITION_TRACE"),"w");
     if(!sr_competition_trace)return 0;
@@ -500,7 +555,8 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
  if(sr_session_on){
   if(free_driving)sr_sector_event(&sr_split_times,sr_race_session.event,sr_race_session.timing,previous_records);
   for(int i=0;i<sr_race_session.count;i++)
-   sr_timing_event(&sr_split_times,&sr_race_session.event[i],i);
+   if(!linked)sr_timing_event(&sr_split_times,&sr_race_session.event[i],i);
+   else if(i==sr_race_session.own)sr_timing_event(&sr_split_times,&sr_race_session.event[i],0);
  }
  /* STARTL 0x1ccf1..0x1cd6b switches each local finisher to the
   * trackside camera attached to that same car. */
@@ -508,9 +564,10 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
  if(sr_session_on)sr_audio_tick(&chase->current,&sr_second_camera.current);
  for(int player=0;player<1+split;player++){
   sr_host_camera *cam=player?&sr_second_camera:chase;
-  int finished=sr_session_on && (sr_race_session.event[player].events&SR_EVENT_FINISH);
+  const int driven=player?player:sr_session_on?sr_race_session.own:0;
+  int finished=sr_session_on && (sr_race_session.event[driven].events&SR_EVENT_FINISH);
   if(finished){
-   cam->view=1;cam->far_view=0;cam->trackside.index=-1;cam->trackside.followed=player;
+   cam->view=1;cam->far_view=0;cam->trackside.index=-1;cam->trackside.followed=driven;
    if(g_s2_cond==1){g_fade_near=0;g_fade_far=27000;}
   }
   if(defer_camera)cam->snap_pending|=finished;
@@ -522,7 +579,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
  /* Publish on the simulation tick that finished, so the recording and its
   * checksum cover the same inputs regardless of how often we present. */
  if(sr_session_on && !split && sr_ui && !sr_ui->attract && !sr_ui->order.replay &&
-    (sr_race_session.event[0].events & SR_EVENT_FINISH))
+    (sr_race_session.event[sr_race_session.own].events & SR_EVENT_FINISH))
   sr_ui_finish(&sr_race_session);
  if(!defer_camera && sr_mirror_on && !split)sr_host_camera_update(&sr_rear_camera,drive,0,sr_race_session.time.step);
  if(trace)fprintf(trace,"%u,%d,%d,%d,%.9g,%.9g,%.9g,%d,%.9g,%d\n",drive->frames,drive->body.position[0],drive->body.position[1],drive->body.position[2],drive->body.angle[1],drive->body.speed,drive->engine.rpm,drive->engine.gear,drive->suspension.grounded,drive->collisions);

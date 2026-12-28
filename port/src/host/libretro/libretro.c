@@ -168,6 +168,7 @@ void retro_set_environment(retro_environment_t env)
     struct retro_log_callback logging;
     if (env(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &logging)) c->logger = logging.log;
     core_options_declare(env);
+    core_link_declare(env);
 }
 
 void retro_set_video_refresh(retro_video_refresh_t cb)           { core_get()->video = cb; }
@@ -247,6 +248,12 @@ static void music_way(const core_choice *as)
     setenv("OS_MUSICFROM", music_from_word(as->music_from), 1);
 }
 
+/* the network game's fixes: asked when a player starts one (the launcher's NET FIX line; host/settings.h) */
+static void network_way(const core_choice *as)
+{
+    setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
+}
+
 /* the mixer, at once (the launcher's three VOL lines; host/settings.h) */
 static void mixer_way(const core_choice *as)
 {
@@ -287,6 +294,7 @@ static int game_open(core *c)
     core_content_started(c);
     picture_turns(&c->running);
     music_way(&c->running);
+    network_way(&c->running);
     mixer_way(&c->running);
     int known = 0;
     const os_release *const release = os_release_now(&known);
@@ -316,6 +324,7 @@ static void game_close(core *c)
     const int w = c->told_w, h = c->told_h, rate = c->told_rate;
     session_close();
     core_rumble_off();
+    link_close();
     stats(c);
     core_empty(c);
     c->told_w = w; c->told_h = h; c->told_rate = rate;
@@ -346,6 +355,7 @@ static void options_live(core *c)
                      now.music_from == MUSIC_FROM_FM ? "FM" : "CD");
         session_music_tell();
     }
+    if (now.network_fixes != c->running.network_fixes) network_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;
 }
@@ -497,6 +507,7 @@ void retro_run(void)
     core_pads();
 
     const int64_t step_us = picture_us(c);
+    core_link_picture(c, (uint64_t)(1000000 / (c->told_rate ? c->told_rate : HOST_RATE)));
     if (c->on && c->ahead_us >= step_us) {       /* the game's clock is a picture ahead: the same picture again */
         c->ahead_us -= step_us;
         c->frames_skipped++;
@@ -532,7 +543,7 @@ void retro_run(void)
 /*
  * SAVE STATES (engine/state.h): the game in hand as it stands, one size for all its states --
  * what rewind and running ahead need.  A state that is refused leaves the game as it is and is
- * told with a notice.
+ * told with a notice.  While a game has the line to other players there is none (link.c).
  */
 
 /* the adapter's own piece of a state: what it counts from call to call and the game's going on
@@ -565,7 +576,7 @@ size_t retro_serialize_size(void)
 bool retro_serialize(void *data, size_t size)
 {
     core *c = core_get();
-    const size_t need = c->on ? session_save_size() : 0;
+    const size_t need = c->on && !link_here() ? session_save_size() : 0;
     if (!need || size < need) return false;
     if (!session_save(data, need)) return false;
     if (size > need) memset((char *)data + need, 0, size - need);
@@ -575,7 +586,7 @@ bool retro_serialize(void *data, size_t size)
 bool retro_unserialize(const void *data, size_t size)
 {
     core *c = core_get();
-    if (!c->on) return false;
+    if (!c->on || link_here()) return false;
     if (session_load(data, size)) return true;
     if (os_state_refused()[0]) core_notice(RETRO_LOG_WARN, "%s", os_state_refused());
     return false;

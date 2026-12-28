@@ -36,6 +36,7 @@
 #define S1_MODE_CONES  0x20
 #define S1_MODE_SLALOM 0x40
 #define S1_MODE_ATTACK 4
+#define S1_MODE_NETWORK 0x10    /* the menu's word for it: its race is an ordinary one with s1_race_order.network */
 
 extern int g_laps;
 extern float g_progress;

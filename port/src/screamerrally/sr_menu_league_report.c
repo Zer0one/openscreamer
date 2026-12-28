@@ -7,10 +7,10 @@
 
 /* STARTL 0x38f67 builds the standings in entrant order. The signed-long
  * descending sort at 0x2d444 leaves equal point totals in that order. */
-void sr_league_report(const int points[6],const char *player,int round,int rounds,unsigned ticks)
+void sr_league_report(const int points[],const char names[][4],int count,int round,int rounds,unsigned ticks)
 {
     int order[6]={0,1,2,3,4,5};
-    for(int i=1;i<6;i++){
+    for(int i=1;i<count;i++){
         int entrant=order[i],j=i;
         while(j && points[order[j-1]]<points[entrant]){
             order[j]=order[j-1];j--;
@@ -19,10 +19,9 @@ void sr_league_report(const int points[6],const char *player,int round,int round
     }
     s2_sprite_centred(2,12);
     char line[72];
-    for(int i=0;i<6;i++){
+    for(int i=0;i<count;i++){
         int entrant=order[i],score=points[entrant];
-        char cpu[4]={'C','P',(char)('0'+entrant),0};
-        snprintf(line,sizeof line,"\1%d. %.3s %s%d",i+1,entrant?cpu:player,score<10?" ":"",score);
+        snprintf(line,sizeof line,"\1%d. %.3s %s%d",i+1,names[entrant],score<10?" ":"",score);
         s2_text_centred(38+18*i,line,1,1,2);
     }
     if(round<rounds){

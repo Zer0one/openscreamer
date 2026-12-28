@@ -18,6 +18,7 @@
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_order.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
@@ -376,7 +377,7 @@ void s1_sound_step(void)
         g_nqueue = 0;
         if (g_game_over) s1_comment(25, 3, 0.0f);                  /* 0x20f88 */
         else if (g_mode == S1_MODE_ATTACK) s1_comment(g_attack_won ? 11 : 12, 3, 0.0f);   /* 0x23ef0 */
-        else s1_comment(g_player_rank == 1 ? 11 : 12, 3, 0.0f);    /* 0x23e78 */
+        else if (!s1_race_linked()) s1_comment(g_player_rank == 1 ? 11 : 12, 3, 0.0f);    /* 0x23e78; 0x23e70: nothing in the network game */
     }
     if (!over) {
         int kind = g_nmark ? g_mark[g_mark_at].kind : 0;
@@ -409,8 +410,10 @@ void s1_sound_step(void)
         if (!wrong_way) s1_comment_hold(g_nmark && (g_mark[g_mark_at].flags & 4), 20, 0.0f);
         s1_comment_hold((int)c->slide_want != 0, 10, c->spec.grip * 2.9f);      /* 0x243e3: player +0x488 is the car's grip */
         /* player +0x788 is the number of opponents, written once when the race
-           is set up (0x12c34): "bad" is for running LAST for eight seconds */
-        s1_comment_hold((g_nopp < 2 ? 2 : g_nopp) < g_player_rank, 13, 8.0f);
+           is set up (0x12c34; in the network game of the players, 0x12d68):
+           "bad" is for running LAST for eight seconds */
+        const int count = g_nopp + (s1_race_linked() ? 1 : 0);
+        s1_comment_hold((count < 2 ? 2 : count) < g_player_rank, 13, 8.0f);
         if (g_mode == 1) s1_comment_hold(g_lapped_one, 23, 2.0f);   /* 0x24464 */
         s1_comment_repeat(g_hitcar > 0.8f, 15, 0.0f);         /* 0x2454a */
     }
@@ -447,7 +450,7 @@ void s1_sound_world(float lx, float ly, int over)
     float dist[S1_OPP_MAX];
     for (int k = 0; k < g_nopp; k++) {
         dist[k] = hypotf(g_opp[k].x - lx, g_opp[k].y - ly);
-        if (over || dist[k] >= 35000.0f || getenv("OS_NOOPPSOUND")) continue;
+        if (over || dist[k] >= 35000.0f || s1_race_linked() || getenv("OS_NOOPPSOUND")) continue;     /* (0x201c0 does not call it) */
         for (int j = 0; j < 3; j++)
             if (near[j] < 0 || dist[k] < dist[near[j]]) {
                 for (int m = 2; m > j; m--) near[m] = near[m - 1];

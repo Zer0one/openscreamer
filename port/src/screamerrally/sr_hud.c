@@ -146,16 +146,20 @@ sr_champ_standings sr_champ_live_table(const sr_session *s)
   d->rank=s->place[i];
   d->finished=s->timing[i].laps>=s->rules.target_laps;
   d->model=sr_entrant_model[i];
-  if(i)snprintf(d->name,sizeof d->name,"CP%d",i);
+  if(i<s->players){
+   const sr_link_player *who=&sr_ui->link.player[i];
+   snprintf(d->name,sizeof d->name,"%.3s",who->name);
+  }else if(i)snprintf(d->name,sizeof d->name,"CP%d",i);
   else snprintf(d->name,sizeof d->name,"%.3s",sr_ui->profile.name);
   d->time=s->timing[i].race_time;
  }
  return table;
 }
 
+/* (`player`: which of the two halves of a screen; a race of linked machines has one, its own player's) */
 static void sr_hud_direction(const sr_session *s,int player,float elapsed)
 {
- const int *position=s->car[player].body.position;
+ const int *position=s->car[s->own+player].body.position;
  const unsigned mode=s->mode|(sr_ui && sr_ui->order.replay?0x100u:0);   /* (a replay has no arrows: STARTL 0x3a1eb) */
  int sprite,y;
  if(sr_direction_step(&sr_signs,sr_direction_state+player,position[0],position[2],
@@ -170,6 +174,7 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
 {
  float elapsed=time.elapsed;
  sr_session*s=&sr_race_session;char text[128];
+ const int own=s->own;
  int old_origin=g_oy,old_clip[4];memcpy(old_clip,g_clip,sizeof old_clip);
  g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
  int split=!!(s->mode&SR_RACE_SPLIT_SCREEN);
@@ -191,7 +196,7 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
  }
  if(!split && view!=1){
   LAY_TOP();
-  if(!(s->timing[0].flags&1)){
+  if(!(s->timing[own].flags&1)){
    sr_hud_direction(s,0,elapsed);
    if((s->count>1 || sr_attack.active) && (!(s->mode&4) || sr_attack.active)){
     int place=sr_attack.active?sr_attack.place:s->place[subject];
@@ -203,7 +208,7 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
     snprintf(text,sizeof text,"%d",place);
     s2_text(286,11,text,1,1,2);
    }
-   sr_draw_gap(&sr_split_times,0,0,s->place[0]);
+   sr_draw_gap(&sr_split_times,0,0,s->place[own]);
    if(!(s->rules.mode&SR_RACE_FREE)){
     int lap=s->timing[subject].furthest_lap+1;
     if(lap>s->rules.target_laps)lap=s->rules.target_laps;
@@ -242,16 +247,17 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
   sr_battle_results(s,sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10);
   text[0]=0;
  }
- else if(s->timing[0].flags&1){
+ else if(s->timing[own].flags&1){
+  const int own_choices=s->players?1:(s->mode&7)==1 && sr_ui && sr_ui->score_replay?3:2;     /* (the linked only leave: 0x3bbf0) */
   if(sr_solo_finish_time<4.f)sr_solo_finish_opening(s,sr_solo_finish_time,0);
   else if(sr_ui && sr_ui->score_ready && ((s->mode&7)==4 || (s->mode&7)==1))sr_solo_score_board(
       &sr_ui->profile.scores,sr_ui->score_group,sr_ui->score_rank,sr_ui->order.choice.track-1,
-      (s->mode&7)==1,(s->mode&7)==1 && sr_ui->score_replay?3:2,
+      (s->mode&7)==1,own_choices,
       sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10,sr_solo_finish_time,time.step,&sr_result_scroll);
   else if(sr_ui && sr_ui->score_ready && (s->mode&7)==2){
     if(!sr_ui->champ_saved)sr_ui->champ_table=sr_champ_live_table(s);
     sr_champ_score_board(&sr_ui->champ_table,sr_ui->champ_saved,sr_ui->order.choice.track-1,
-                            sr_ui->score_replay,sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10);
+                            !s->players?sr_ui->score_replay:sr_ui->link.league.wait>0.f?-1:0,sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10);
   }
   sr_solo_finish_time+=time.step;
   text[0]=0;
@@ -268,14 +274,16 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
 
 /* STARTL 0x3cfd4, called at 0x23c05 between the main picture and the mirror.
  * An Arcade race (mode bit 0) marks the leading car with sprite 34, unless it
- * is the car the race screen belongs to. The network modes' numbered labels
- * (mode bits 0x30) share that routine and are not implemented.
+ * is the car the race screen belongs to. In a race of linked machines (mode
+ * bits 0x30) every other car has its driver's name over it instead, beside the
+ * badge of its team, and dashes when the player has left.
  * 0x3ce00 projects the point 500 above the car with the scene's 128 lens. */
 void sr_leader_mark(const sr_session *s,int subject)
 {
-    if(!(s->mode&1) || (s->mode&SR_RACE_SPLIT_SCREEN))return;
+    const int linked=(s->mode&SR_RACE_LINKED)!=0;
+    if((!(s->mode&1) && !linked) || (s->mode&SR_RACE_SPLIT_SCREEN))return;
     for(int i=0;i<s->count;i++){
-        if(i==subject || s->place[i]!=1)continue;
+        if(i==subject || (!linked && s->place[i]!=1))continue;
         const float top[3]={g_car[i].x,g_car[i].y,g_car[i].z+500.f};
         vtx point;
         to_view(top,&point);
@@ -288,7 +296,18 @@ void sr_leader_mark(const sr_session *s,int subject)
         g_rally_glide_hud=rows && FB_H==480 && g_s==2;
         if(g_rally_glide_hud)g_3dfx_rows=0;
         g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
-        hud_sprite_px(x,y,34);
+        if(linked){
+            const sr_link_player *who=i<s->players?&sr_ui->link.player[i]:NULL;
+            char name[8];
+            if(s->timing[i].flags&SR_CAR_LEFT)snprintf(name,sizeof name,"\1---");
+            else if(who)snprintf(name,sizeof name,"\1%.3s",who->name);
+            else snprintf(name,sizeof name,"\1CP%d",i);
+            const int native=g_hud_native,race_text=g_rally_race_text;
+            hud_sprite_px(x,y,29);                /* (by the entrant's team, which a race clears: 0x2beb6) */
+            g_hud_native=g_rally_race_text=1;
+            s2_text(x+g_s,y+g_s,name,3,3,-1);
+            g_hud_native=native;g_rally_race_text=race_text;
+        }else hud_sprite_px(x,y,34);
         g_oy=origin;memcpy(g_clip,clip,sizeof clip);
         g_3dfx_rows=rows;g_rally_glide_hud=0;
     }

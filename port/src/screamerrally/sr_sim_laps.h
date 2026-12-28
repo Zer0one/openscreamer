@@ -5,13 +5,14 @@ extern "C" {
 #endif
 /* Race rules consume path-crossing events, not proximity to the finish line.
  * State and records belong to the host; no persistence or presentation occurs. */
-enum { SR_RACE_FREE=8, SR_RACE_SPLIT_SCREEN=64, SR_RACE_ATTRACT=128 };
+enum { SR_RACE_FREE=8, SR_RACE_LINKED=32, SR_RACE_SPLIT_SCREEN=64, SR_RACE_ATTRACT=128 };
 enum { SR_EVENT_LAP=1, SR_EVENT_BEST_LAP=2, SR_EVENT_LAP_RECORD=4,
        SR_EVENT_FINISH=8, SR_EVENT_RACE_RECORD=16, SR_EVENT_SPLIT=32 };
+enum { SR_CAR_LEFT=4 };
 typedef struct {
  int laps,furthest_lap,split,furthest_split;
  float race_time,lap_time,best_lap,split_time[5],best_split[5];
- unsigned flags;float finish_delay;
+ unsigned flags;float finish_delay;       /* 1, 2: over the line; SR_CAR_LEFT: its player is no longer there */
 } sr_race_car;
 typedef struct {
  unsigned mode;int target_laps,entrants,keep_records;

@@ -46,6 +46,7 @@
 #include "screamer/s1_menu_intro.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_race_order.h"
 #include "screamer/s1_race_attack.h"
 #include "screamer/s1_race_camera.h"
@@ -123,6 +124,7 @@ void s1_race_restart(const path *r)
 {
     g_race_clock = 0.0f;
     g_player_rank = g_nopp + 1;            /* 0x12c24: the player starts last ... */
+    if (s1_race_linked()) g_player_rank = s1_race_link_place() + 1;      /* 0x12d1b */
     g_laps = 0; g_last_lap = 0.0f;
     g_total_time = 0.0f; g_timer = 15.0f;
     g_clock_on = g_time_out = g_finished = g_race_on = 0;
@@ -142,7 +144,8 @@ void s1_race_restart(const path *r)
     s1_markers_reset();
     s1_props_reset();
     s1_sound_restart();
-    for (int k = 0; k < g_nopp; k++) s1_opponent_start(&g_opp[k], k);
+    if (!s1_race_linked())                  /* (the players tell where they stand) */
+        for (int k = 0; k < g_nopp; k++) s1_opponent_start(&g_opp[k], k);
     s1_opponents_show();
     /* the player: the start node of the last spline is its place on the grid */
     if (g_nopp_spl > g_player_spl && g_pobj) {
@@ -180,9 +183,13 @@ static struct {
     int records_ok;             /* this race's laps count as records */
     int running;
     float phys_acc;             /* time the race's steps have not had yet */
+    int halfway;                /* ... its turn waits for the others: 1 in the last step, 2 over the CD player; */
+    float dt;                   /* ... that turn's time */
+    float told;                 /* the network game: since the others were told, with the CD player open */
     int shift_key;              /* a gear change asked for, until a step takes it */
     int stage;                  /* where the flow's step goes on (s1_race_flow) */
     const s1_race_order *order; /* what this race was told */
+    s1_race_result result;      /* ... and what it leaves for the menu */
     sky sk;
     viewer v;
 } run;
@@ -207,6 +214,7 @@ static int s1_race_key(viewer *v, int k)
     case OS_KEY_ESCAPE:
         if (viewer_mouse_free(v)) { }
         else if (g_replay) g_rpl_at = g_rpl_n;                /* skip the replay */
+        else if (s1_race_linked()) return 1;                  /* 0x21234: at once */
         /* 0x1fe86: leaving a race is answered with PLAY AGAIN? over the
            darkened picture, in every mode but the network game -- the
            championship too, when the race was left or lost on time.
@@ -275,7 +283,7 @@ static int s1_race_key(viewer *v, int k)
 }
 
 /* one 1/50 s step of the race, once it is known what the player holds */
-static void s1_race_step(const path *r, const s1_drive_input *in)
+static void s1_race_step_car(const s1_drive_input *in)
 {
     s1_drive_step(&g_pc, in);
     {
@@ -283,6 +291,11 @@ static void s1_race_step(const path *r, const s1_drive_input *in)
         s1_crash_step(S1_DRIVE_DT);
         if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
     }
+}
+
+/* ... and all the rest of it.  (In the network game the others tell where they are in between: 0x20213.) */
+static void s1_race_step_rest(const path *r)
+{
     s1_opponents_step();
     s1_player_env(r);
     s1_props_step();
@@ -312,6 +325,7 @@ static int s1_between(void)
 }
 
 static void s1_race_camera(viewer *v);
+static int s1_race_picture(float dt);
 
 static void s1_between_keep(void)
 {
@@ -322,8 +336,9 @@ static void s1_between_keep(void)
     between_keep((g_intro ? g_in.cam_ok : g_chase.init) ? &view : NULL, shot);
 }
 
-/* the race for the time that went by: what the player holds, then its steps */
-static void s1_race_drive(float dt, int autopilot)
+/* the race for the time that went by: what the player holds, then its steps.  0: a network game waits
+   for the others in the middle of the last one (run.halfway) */
+static int s1_race_drive(float dt, int autopilot)
 {
     path *r = run.r;
     s1_drive_input in = { 0 };
@@ -339,6 +354,7 @@ static void s1_race_drive(float dt, int autopilot)
     if (g_cheat & 0x10) in.steer = -in.steer;                /* 0x1631c: mirrored picture, mirrored wheel */
     if (autopilot) s1_test_driver(r, &in);
     run.phys_acc += dt;
+    const int linked = s1_race_linked(), early = linked && s1_race_link_early(), steps = run.phys_acc >= S1_DRIVE_DT;
     if (g_dialog || g_cd.on) run.phys_acc = 0.0f;       /* the question, and the CD player, are over a still picture */
     while (run.phys_acc >= S1_DRIVE_DT) {
         run.phys_acc -= S1_DRIVE_DT;
@@ -382,14 +398,15 @@ static void s1_race_drive(float dt, int autopilot)
         /* 0x21048 + 0x1fd64: five seconds of the end screen, then the
            replay of a finished normal race, then the question */
         if ((g_finished || g_game_over) && !g_replay
-            && (!autopilot || getenv("OS_REPLAYCHECK"))) {
+            && (!autopilot || linked || getenv("OS_REPLAYCHECK"))) {
             g_end_clock += S1_DRIVE_DT;
-            if (g_end_clock >= 5.0f && s1_race_order_now()->championship && g_finished) {
+            if (linked) {                    /* 0x21112: whoever came in waits for those on their way; out of time, he goes */
+                if (g_end_clock >= 5.0f && (!g_finished || s1_race_link_over())) run.running = 0;
+            } else if (g_end_clock >= 5.0f && s1_race_order_now()->championship && g_finished) {
                 run.running = 0;             /* 0x1fe86: the championship goes straight on to its standings */
                 run.phys_acc = 0.0f;
                 break;
-            }
-            if (g_end_clock >= 5.0f) {
+            } else if (g_end_clock >= 5.0f) {
                 if (g_mode == 1 && g_finished && !g_replay_seen && !getenv("OS_NOREPLAY")) {
                     g_replay = 1; g_rpl_view = -1;
                     s1_race_restart(r);
@@ -411,8 +428,19 @@ static void s1_race_drive(float dt, int autopilot)
         g_pc.analog = in_analog;
         g_pc.crashed = g_crash.on;
         g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
-        s1_race_step(r, &in);
+        if (linked) s1_race_link_step(run.phys_acc < S1_DRIVE_DT);
+        s1_race_step_car(&in);
+        if (linked && !early && run.phys_acc < S1_DRIVE_DT && !s1_race_link_meet()) { run.halfway = 1; return 0; }
+        s1_race_step_rest(r);
     }
+    if (linked && !early && g_cd.on) {   /* 0x213de: over the CD player the others are told every half second, */
+        run.told += dt;                  /* and have no more pictures than that; corrected, they are told at every picture */
+        if (run.told >= 0.5f) {
+            run.told = 0.0f;
+            if (!s1_race_link_meet()) { run.halfway = 2; return 0; }
+        }
+    } else if (early && (steps || g_cd.on)) s1_race_link_say();
+    return 1;
 }
 
 /* where the picture is taken from */
@@ -463,17 +491,24 @@ static int s1_race_screens(const viewer *v, float dt)
     return end;
 }
 
-/* a picture of the race; 0: the race ends without one */
+/* a picture of the race; 0: the race ends without one; 2: a network game waits, the last one stays */
 static int s1_race_turn(void)
 {
     viewer *v = &run.v;
+    if (run.halfway) {                   /* (what is left of the turn that waited) */
+        if (!s1_race_link_meet()) return 2;
+        if (run.halfway == 1) s1_race_step_rest(run.r);
+        run.halfway = 0;
+        s1_race_camera(v);
+        return s1_race_picture(run.dt);
+    }
     float dt = frame_time();
 
     viewer_picture(v);
     /* OS_DRIVE_DEMO=<frames>: a simple robot driver takes the car round and the console
        shows speed, gear, rpm and wall hits (s1_test.c).  Run it with SDL_VIDEODRIVER=dummy. */
     const int ddemo = getenv("OS_DRIVE_DEMO") ? atoi(getenv("OS_DRIVE_DEMO")) : 0;
-    const int autopilot = (ddemo != 0) && !getenv("OS_PADTEST");   /* OS_PADTEST: a pretended controller drives (controls.c) */
+    const int autopilot = ((ddemo != 0) && !getenv("OS_PADTEST")) || (s1_race_linked() && getenv("OS_ROBOT"));   /* OS_PADTEST: a pretended controller drives (controls.c) */
     s1_test_views(ddemo);
     if (ddemo) dt = 1.0f / 50.0f;
     dt = frame_bench(dt, &g_fade_in);
@@ -496,14 +531,23 @@ static int s1_race_turn(void)
         if (ev.type != OS_EVENT_KEY_DOWN || (ev.repeat && v->mode == VIEWER_DRIVE)) continue;      /* (the CD player repeats by itself) */
         if (s1_race_key(v, ev.key)) run.running = 0;
     }
+    if (s1_race_linked() && s1_race_link_robot_leaves() && s1_race_key(v, OS_KEY_ESCAPE)) run.running = 0;
     viewer_keys(v, dt);
     if (v->changed) { g_chase.init = 0; g_swoop.on = 0; between_cut(); }
 
     if (v->mode == VIEWER_DRIVE) {
-        s1_race_drive(dt, autopilot);
+        run.dt = dt;
+        if (!s1_race_drive(dt, autopilot)) return 2;
         s1_race_camera(v);
     } else viewer_move(v, dt);
+    return s1_race_picture(dt);
+}
 
+/* ... the picture of it */
+static int s1_race_picture(float dt)
+{
+    viewer *v = &run.v;
+    const int ddemo = getenv("OS_DRIVE_DEMO") ? atoi(getenv("OS_DRIVE_DEMO")) : 0;
     camera view;
     viewer_view(v, &view);
 
@@ -564,7 +608,7 @@ static void s1_race_close(void)
     snd_close();
     /* started from the menu and left with ESC (not by closing the window): back to it */
     if (run.order->from_menu && !g_window_closed && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) {
-        s1_race_result result = { 0 };
+        s1_race_result result = run.result;
         if (run.order->championship && (g_finished || g_game_over)) {      /* 0x29acc: nothing is recorded for a race that was left */
             char hundredths[32];                 /* (the time went to the menu as text with two decimals, and is still cut so) */
             snprintf(hundredths, sizeof hundredths, "%.2f", g_total_time);
@@ -591,15 +635,20 @@ static os_step_next s1_race_flow(void *state, int *code)
     (void)state;
     for (;;) switch (run.stage) {
     case S1_RACE_TURN:
-        if (!s1_race_turn()) { run.stage = S1_RACE_LEAVE; break; }
-        run.stage = S1_RACE_SHOWN;
-        return OS_STEP_PICTURE;
+        if (s1_race_linked() && !s1_race_link_ready()) return OS_STEP_PICTURE;      /* (the last one again) */
+        switch (s1_race_turn()) {
+        case 0:  run.stage = S1_RACE_LEAVE; break;
+        case 1:  run.stage = S1_RACE_SHOWN;                      /* fall through */
+        default: return OS_STEP_PICTURE;                         /* (2: it waits, and the last one is shown again) */
+        }
+        break;
     case S1_RACE_SHOWN:
         frame_shown();
         run.stage = run.running ? S1_RACE_TURN : S1_RACE_LEAVE;
         break;
     case S1_RACE_LEAVE:
         if (run.records_ok) s1_records_enter(run.track);        /* 0x2a1a8, 0x28f42 */
+        if (s1_race_linked()) s1_race_link_leave(&run.result);
         run.stage = S1_RACE_CLOSE;
         if (!g_window_closed && !g_intro && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) {      /* 0x21d8c */
             frame_fade_out_begin();
@@ -638,7 +687,7 @@ int s1_race(int argc, char **argv)
         g_fnt_file = "build/dec/GRAF/ATTRL.FNT";      /* the credits have their own font file */
     }
     if (!g_intro) g_cheat = order->cheat;
-    run.records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !order->replay && !g_intro;   /* the robot's laps are not records */
+    run.records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !order->replay && !order->network && !g_intro;   /* the robot's laps are not records */
     g_record_lap = g_record_shown = (g_mode == 1 && track >= 1 && track <= 6) ? g_save.t[track - 1].lap[0] : 0.0f;
     const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)
                         ? argv[4] : NULL;
@@ -708,7 +757,8 @@ void s1_race_state_list(os_state *io)
     os_state_var(io, g_total_laps); os_state_var(io, g_mode); os_state_var(io, g_perfect); os_state_var(io, g_attack_won);
     os_state_var(io, g_carnage_time); os_state_var(io, g_race_clock);
     os_state_var(io, run.track); os_state_var(io, run.records_ok); os_state_var(io, run.running);
-    os_state_var(io, run.phys_acc); os_state_var(io, run.shift_key); os_state_var(io, run.stage);
+    os_state_var(io, run.result);
+    os_state_var(io, run.phys_acc); os_state_var(io, run.told); os_state_var(io, run.halfway); os_state_var(io, run.dt); os_state_var(io, run.shift_key); os_state_var(io, run.stage);
     os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
     os_state_var(io, beside);
 }

@@ -109,8 +109,10 @@ static int FUN_000368e2(int to_all, uint32_t message, uint32_t extra);
 static bool FUN_00036d22(uint32_t message, int whole, int page);
 static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1);
 static void FUN_0003770c(void);
-static uint64_t FUN_000379bf(uint32_t r0, uint32_t r1);
-static uint32_t FUN_00037b41(int message, int word, int page, uint32_t r3);
+static int FUN_000379bf(int *took);
+struct s2m_37b41 { int32_t at; uint32_t since; int32_t failed; };
+static struct s2m_37b41 s2m_37b41;
+static int FUN_00037b41(int message, int word, int page);
 static uint64_t FUN_00038996(int enter, uint32_t r1);
 static uint32_t FUN_00038b2c(int player, int every, int enter);
 static int FUN_00041fcf(void);
@@ -2936,8 +2938,9 @@ static int s2r_grid_car(int car, uint32_t folder, int load, int n, uint32_t buf)
 /*
  * SMALL MENU ONES: the screen cleared (64000 bytes) and the frame shown (0x358b9); a menu object
  * (0x361dc: its picture n, no animation -- out of the drawing list); a set-up's five numbers back to
- * the middle and the tyres to the track's (0x36cc5); the keyboard's waiting keys thrown away
- * (0x37dcf: the port keeps none); nothing (0x38462).
+ * the middle and the tyres to the track's (0x36cc5); the network's waiting packets thrown away
+ * (0x37dcf: here the race passes over the menu's by itself, and one of a race that a quicker
+ * machine is already in is not lost); nothing (0x38462).
  */
 #define HOOK_358b9
 static struct s2m_358b9 { int32_t at; } s2m_358b9;
@@ -2965,7 +2968,7 @@ static void FUN_00036cc5(int set)
     I32(set + 8) = 0;
 }
 #define HOOK_37dcf
-static void FUN_00037dcf(void) { while (FUN_000b5d84(0, 0xc, 0) != 0) FUN_000b5fa4(); }
+static void FUN_00037dcf(void) { }
 #define HOOK_38462
 static void FUN_00038462(void) { }
 
@@ -4000,9 +4003,10 @@ static void FUN_000366a8(void)
 }
 
 /*
- * THE NETWORK GAME'S PAGES (0x368e2 .. 0x3770c).  The port has no network game: the network's own
- * routines (0xb5xxx) answer nothing, so these pages wait for no one; they are carried over as the
- * game has them.  A player's record (0xd8 bytes at 0x1324f0 + 0xd8 x n; a link game's two of 0x74 at
+ * THE NETWORK GAME'S PAGES (0x368e2 .. 0x3770c).  The network's own routines (0xb5xxx) are
+ * s2_link.c's; the serial cable's (0xb48eb .. 0xb58b6) answer nothing, and no page comes to them.
+ * What is so only with the original's faults corrected goes by s2_link_now()->fixes, the choice of
+ * whoever started the game (s2_link.c lists them).  A player's record (0xd8 bytes at 0x1324f0 + 0xd8 x n; a link game's two of 0x74 at
  * 0x132bb0): +4 the message (0x1234 joining, 0x5678 leaving, 0x9abc starting), the number, the
  * name (0x1289f4), team, car, the level's and mode's words, the controls' six keys (0x127590..),
  * the set-up (0x128aa4.. or 0x36cc5's), the players' network numbers.
@@ -4029,14 +4033,18 @@ static int FUN_000368e2(int to_all, uint32_t message, uint32_t extra)
     U32(rec + 0x14) = U32(0x128a30) | U32(0x128a14) << 8;
     I32(rec + 0x50) = I32(0x131f2c);
     for (uint32_t k = 0; k < 6; k++) { U32(rec + 0x98 + 8 * k) = U32(0x127590u + 0x1c * k); U32(rec + 0x9c + 8 * k) = U32(0x12759cu + 0x1c * k); }
+    { int sw[6]; U32(rec + 0xa8) = controls_pad(0, sw) ? 0 : 1; }   /* (the port's: the steering's kind, as this machine's race will have it) */
     if (I32(0x1324e8) < 0) { FUN_00036cc5((int)(rec + 0x28)); I32(rec + 0x30) = -1; }
     else FUN_000ae6e3(rec + 0x28, 0x128aa4u + 0x18u * U32(0x1324e8) + 0x60u * U32(rec + 0xc) + 0x188u * U32(0x1289ec), 0x18);
     for (uint32_t k = 0; k < 4; k++) FUN_000ae8b0(rec + 0x58 + 0x10 * k, 0, 0x10);
-    (void)FUN_000b5bc4();
-    for (int k = 0; k < I32(0x131f2c); k++) FUN_000ae6e3(rec + 0x58 + 0x10u * (uint32_t)k, 0x1325b8u + 0xd8u * (uint32_t)k, 0x10);
+    FUN_000b5bc4(rec + 0xc8);
+    for (int k = 0; k < I32(0x131f2c) && k < 4; k++) FUN_000ae6e3(rec + 0x58 + 0x10u * (uint32_t)k, 0x1325b8u + 0xd8u * (uint32_t)k, 0x10);
+    if (message == 0x9abc && extra != 0)            /* (corrected: who starts, from the list itself -- a player's record may not have come yet) */
+        for (int k = 0; k < I32(0x131f2c) && k < 4; k++) memcpy(MP(rec + 0x58 + 0x10u * (uint32_t)k), s2_link_now()->node[k], 0x10);
+    U32(rec) = s2_link_now()->fixes ? S2_LINK_FIXED : 0;            /* (a word the original leaves alone: s2_link.h) */
     if (I32(0x131f30) == 0) FUN_000ae6e3(0x132850u + 0xd8u * (uint32_t)me, rec, 0xd8);
-    if (to_all == 0) { for (int k = 0; k < I32(0x131f2c); k++) if (k != me) (void)FUN_000b5e08(); }
-    else (void)FUN_000b5e08();
+    if (to_all == 0) { for (int k = 0; k < I32(0x131f2c); k++) if (k != me) FUN_000b5e08(rec, k); }
+    else FUN_000b5e08(rec, 9);
     return me;
 }
 
@@ -4096,39 +4104,49 @@ static bool FUN_00036d22(uint32_t message, int whole, int page)
 static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
 {
     (void)r0;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x190) + 0x190, rec = fp - 0x190, len = fp - 0x30, text = fp - 0xb8;
-    (void)len;
+    const uint32_t sp0 = s2_sp, fp = s2_push(0x190) + 0x190, rec = fp - 0x190, text = fp - 0xb8;
     uint32_t result = 0;
     FUN_0003327c(U32(0x128060), 4, 0, 1, 2);
     I32(0x131f2c) = FUN_000b5b0b();
     I32(0x131f28) = FUN_000368e2(1, 0x1234u, 0);
     int waiting = 1;
-    while (FUN_000b5d84(rec, 0xc, len) != 0 && waiting) {
-        (void)FUN_000b68c5(I32(len), rec + 0xc, 0xcc);
+    while (waiting && FUN_000b5d84(rec) != 0) {
         const uint32_t message = U32(rec + 4);
         if (message == 0x1234) {
             if (I32(rec + 0x50) > 3) {
                 int known = 0;
-                (void)FUN_000b5bc4();
+                FUN_000b5bc4(0x1325b8u + 0xd8u * U32(0x131f28));
                 for (uint32_t k = 0; k < 4; k++) if (FUN_000b7356(0x1325b8u + 0xd8u * U32(0x131f28), rec + 0x58 + 0x10 * k, 0x10) == 0) known = 1;
                 if (!known) { result = 1; goto done; }
             }
             if (I32(rec + 0x50) != 1 || I32(0x131f2c) != 4) {
                 const int was = I32(0x131f2c);
-                (void)FUN_000b5bdf(); (void)FUN_000b5b17();
+                (void)FUN_000b5bdf(rec + 0xc8); FUN_000b5b17();
                 I32(0x131f2c) = FUN_000b5b0b();
-                const int k = FUN_000b5ca0();
-                if (k > 3) { result = 1; goto done; }
+                const int k = FUN_000b5ca0(rec + 0xc8);
+                if (k < 0 || k > 3) { result = 1; goto done; }
                 if (k < was && was != I32(0x131f2c)) (void)FUN_000b7374(0x1324f0u + 0xd8u * (uint32_t)(k + 1), 0x1324f0u + 0xd8u * (uint32_t)k, 0xd8u * (uint32_t)(was - k));
                 I32(0x131f28) = FUN_000b5b11();
                 if (FUN_000b7356(0x1325b8u + 0xd8u * U32(0x131f28), rec + 0xc8, 0x10) != 0) FUN_000ae6e3(0x1324f0u + 0xd8u * (uint32_t)k, rec, 0xd8);
                 (void)FUN_000b5fa4();
             }
         } else if (message == 0x5678) {
-            if (FUN_000b5ca0() != -1) { (void)FUN_000b5c63(); (void)FUN_000b5b17(); (void)FUN_000b5fa4(); }
+            const int k = FUN_000b5ca0(rec + 0xc8);
+            if (k != -1) { FUN_000b5c63(k); FUN_000b5b17(); (void)FUN_000b5fa4(); }
         } else if (message == 0x9abc) {
+            s2_link *const link = s2_link_now();
+            link->fixes = U32(rec + 0x48) == S2_LINK_FIXED;
+            if (link->fixes) {                   /* (corrected: those it names play, and count their exchanges from nought) */
+                uint8_t named[4][S2_LINK_ADDRESS];
+                memcpy(named, MP(rec + 0x58), sizeof named);
+                const int in = s2_link_adopt((const uint8_t (*)[S2_LINK_ADDRESS])named, I32(rec + 0x50) < 4 ? I32(rec + 0x50) : 4);
+                I32(0x131f2c) = FUN_000b5b0b();
+                I32(0x131f28) = FUN_000b5b11();
+                if (!in) { link->fixes = 0; continue; }
+                I32(0x131f30) = 0;
+            }
             U32(0x1324c8) = 1;
-            FUN_000368e2(0, 0x9abcu, 0);
+            FUN_000368e2(0, 0x9abcu, link->fixes ? S2_LINK_FIXED : 0);
             waiting = 0;
         } else (void)FUN_000b5fa4();
     }
@@ -4147,7 +4165,9 @@ static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
         if (I32(0x131f2c) > 1 && ready != 0) FUN_0003327c(U32(0x127f14), 0xb8, 3, 3, 2);
         if (I32(0x131f1c) != 0 && I32(0x131f20) == 0x10 && I32(0x131f2c) > 1 && ready != 0) {
             U32(0x1324c8) = 1; I32(0x131f1c) = 0;
-            FUN_000368e2(0, 0x9abcu, 0);
+            s2_link_now()->fixes = network_fixes();
+            if (s2_link_now()->fixes) I32(0x131f30) = 0;
+            FUN_000368e2(0, 0x9abcu, s2_link_now()->fixes ? S2_LINK_FIXED : 0);
         }
     }
 done:
@@ -4194,71 +4214,77 @@ static void FUN_0003770c(void)
 /* A NETWORK MESSAGE IN THE RACE'S START (0x379bf): a player leaving (0x5678) -- dropped, 1; a
    player's record of this start (0x131f30) from another: taken (0x2468, its keys 0; 0xdef0) */
 #define HOOK_379bf
-static uint64_t FUN_000379bf(uint32_t r0, uint32_t r1)
+static int FUN_000379bf(int *took)
 {
-    (void)r0;
-    const uint32_t sp0 = s2_sp, fp = s2_push(0x100) + 0x100, rec = fp - 0xfc, len = fp - 0x20;
-    (void)len;
-    uint32_t result = 0;
-    if (FUN_000b5d84(rec, 0xc, len) != 0) {
-        (void)FUN_000b68c5(I32(len), rec + 0xc, 0xcc);
+    const uint32_t sp0 = s2_sp, rec = s2_push(0x100) + 4;
+    int result = 0;
+    *took = FUN_000b5d84(rec);
+    if (*took) {
         const uint32_t message = U32(rec + 4);
+        const int k = FUN_000b5ca0(rec + 0xc8);
         if (message == 0x5678) {
-            if (FUN_000b5ca0() != -1) { (void)FUN_000b5c63(); (void)FUN_000b5b17(); }
+            if (k != -1) { FUN_000b5c63(k); FUN_000b5b17(); }
             I32(0x131f2c) = FUN_000b5b0b();
             result = 1;
-        } else if (I32(0x131f30) == I32(rec + 0x54) && I32(rec + 8) != I32(0x131f28)) {
+        } else if (I32(0x131f30) == I32(rec + 0x54) && I32(rec + 8) != I32(0x131f28) && k >= 0 && k < 4) {
             if (message == 0x2468 || message == 0xdef0) {
-                const uint32_t k = (uint32_t)FUN_000b5ca0();
-                FUN_000ae6e3(0x1324f0u + 0xd8u * k, rec, 0xd8);
-                if (message == 0x2468) { U32(0x132534u + 0xd8u * k) = 0; U32(0x132530u + 0xd8u * k) = 0; }
+                FUN_000ae6e3(0x1324f0u + 0xd8u * (uint32_t)k, rec, 0xd8);
+                if (message == 0x2468) { U32(0x132534u + 0xd8u * (uint32_t)k) = 0; U32(0x132530u + 0xd8u * (uint32_t)k) = 0; }
             } else (void)FUN_000b5fa4();
         }
     }
     s2_sp = sp0;
-    return (uint64_t)r1 << 32 | result;
+    return result;
 }
 
-/* THE NETWORK RACE'S START (0x37b41: the message, its word, a "waiting" page first): this player's
-   record sent again every ten ticks or so until every other one has sent the same for this start;
-   ESC or a player dropped gives 1 */
+/* A PAGE'S EXCHANGE (0x37b41: the message, the page's word, a "waiting" page first): this player's
+   record sent, again every ten ticks or so with the one of the exchange before, until every other
+   one has sent the same for this exchange (0x131f30); ESC or a player leaving: failed (s2m_37b41).
+   By steps: the game waits where it stands, here the picture is shown again meanwhile.  ESC is one
+   pressed since the waiting began, and the end of the host's session is everybody's leaving. */
 #define HOOK_37b41
-static uint32_t FUN_00037b41(int message, int word, int page, uint32_t r3)
+static struct s2m_37b41 s2m_37b41;
+static int FUN_00037b41(int message, int word, int page)
 {
-    (void)r3;
+    struct s2m_37b41 *const my = &s2m_37b41;
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; }
+    my->failed = 0;
     if (page != 0) {
         FUN_00051aa4(U32(0x134794), S2_HI ? 256000u : 64000u, 0);
         FUN_0003327c(U32(0x128074), 100, 1, 1, 2);
         FUN_000ae6e3(0x1338ccu, 0x132c98u, 0x300);
         FUN_00051664(0x1338ccu, 0);
-        FUN_0007f5a2(0, 0); FUN_0007f5a2(0, 0);
+        S2M_SHOW(1);
     }
     for (int k = 0; k < I32(0x131f2c); k++) { const uint32_t rec = 0x1324f0u + 0xd8u * (uint32_t)k; U32(rec + 4) = 0; U32(rec + 0x48) = 0; U32(rec + 0x54) = 0; }
     FUN_000368e2(0, (uint32_t)message, (uint32_t)word);
-    uint32_t since = U32(0x4ce0a);
-    (void)since;
-    (void)FUN_0004ccfd(U32(0x4ce0a));
+    my->since = (uint32_t)(host_ms() / 10);
     for (;;) {
-        const uint32_t gap = (U32(0x4ce0a) & 3) + 10;
-        const uint64_t ticks = FUN_0004abf5(since, U32(0x4ce0a), gap);
-        if (gap < (uint32_t)(ticks & 0xffff)) {
-            since = U32(0x4ce0a);
-            for (int k = 0; k < I32(0x131f2c); k++) if (k != I32(0x131f28)) (void)FUN_000b5e08();
-            FUN_000368e2(0, (uint32_t)message, (uint32_t)word);
-            if (U8(0x100003) != 0) { U32(0x131f20) = 0x20; return 1; }
+        {
+            const uint32_t now = (uint32_t)(host_ms() / 10), kept = 0x132850u + 0xd8u * U32(0x131f28);
+            if (now - my->since > (now & 3) + 10) {
+                my->since = now;
+                for (int k = 0; k < I32(0x131f2c); k++) if (k != I32(0x131f28)) FUN_000b5e08(kept, k);
+                FUN_000368e2(0, (uint32_t)message, (uint32_t)word);
+                if (s2_menu_again_escape()) { U32(0x131f20) = 0x20; my->failed = 1; }
+            }
+            FUN_0004cca5(0, 0);
+            int took = 0, waiting = 0;
+            if (!link_here() || FUN_000379bf(&took) != 0) my->failed = 1;
+            if (my->failed) S2M_END;
+            for (int k = 0; k < I32(0x131f2c); k++) {
+                const uint32_t rec = 0x1324f0u + 0xd8u * (uint32_t)k;
+                if (k != I32(0x131f28) && (I32(rec + 4) != message || I32(rec + 0x48) != word || I32(0x131f30) != I32(rec + 0x54))) { waiting = 1; break; }
+            }
+            if (!waiting) {
+                FUN_000ae6e3(kept, 0x1324f0u + 0xd8u * U32(0x131f28), 0xd8);
+                s2_link_now()->fixes = U32(0x1324f0) == S2_LINK_FIXED;       /* (two started at one moment: the first one's choice) */
+                I32(0x131f30) += 1;
+                S2M_END;
+            }
+            if (took || link_wait()) continue;
         }
-        FUN_0004cca5(0, 0);
-        if ((uint32_t)FUN_000379bf(0, 0) != 0) return 1;
-        int waiting = 0;
-        for (int k = 0; k < I32(0x131f2c); k++) {
-            const uint32_t rec = 0x1324f0u + 0xd8u * (uint32_t)k;
-            if (k != I32(0x131f28) && (I32(rec + 4) != message || I32(rec + 0x48) != word || I32(0x131f30) != I32(rec + 0x54))) { waiting = 1; break; }
-        }
-        if (!waiting) {
-            FUN_000ae6e3(0x132850u + 0xd8u * U32(0x131f28), 0x1324f0u + 0xd8u * U32(0x131f28), 0xd8);
-            I32(0x131f30) += 1;
-            return 0;
-        }
+        S2M_AGAIN(2);
     }
 }
 
@@ -5049,7 +5075,7 @@ static struct s2m_431b3 { int32_t at; int32_t first, open; } s2m_431b3;
 static int FUN_000431b3(void)
 {
     struct s2m_431b3 *const my = &s2m_431b3;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; }
     typedef double ld;
     my->first = 0;
     U32(0x1324dc) = 0;
@@ -5058,7 +5084,8 @@ static int FUN_000431b3(void)
     FUN_0004eaed(0x130bc8u, 0x1115d8u, S2_SET);
     S2M_CALL(1, FUN_00044587(0x113374));
     if (U32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x4287, 0, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113374, 0); S2M_END; }
+        S2M_CALL(4, FUN_00037b41(0x2468, 0x4287, 0));
+        if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x113374, 0); S2M_END; }
         I32(0x128a10) = 0; my->open = 2;
     } else if (U32(0x1324e4) == 2) {
         if (FUN_00036d22(0x2468u, 0, 0)) { FUN_000370ed(); FUN_00044f72(0x113374, 0); S2M_END; }
@@ -5075,7 +5102,8 @@ static int FUN_000431b3(void)
         I32(0x131f1c) = (int)FUN_00038996(0, 0);
         const int fading = (U32(0x132498) & 0x7fffffff) != 0;
         if (U32(0x1324e4) == 1 && !fading) {
-            if (FUN_00037b41(0xdef0, 0x2266, 0, 0) != 0) FUN_00037167();
+            S2M_CALL(5, FUN_00037b41(0xdef0, 0x2266, 0));
+            if (s2m_37b41.failed) FUN_00037167();
             if (I32(0x131f28) != 0) { I32(0x131f1c) = I32(0x132534); U32(0x131f20) = U32(0x132530); }
         } else if (U32(0x1324e4) == 2 && !fading) {
             if (FUN_00036d22(0xdef0u, 0, 0)) FUN_000370ed();
@@ -5155,13 +5183,14 @@ static int FUN_0004189f(void)
     struct s2m_4189f *const my = &s2m_4189f;
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x70) + 0x70; }
     const uint32_t sp0 = my->sp0, fp = my->fp, strip = fp - 0x20, frame = fp - 0x1c;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; }
     typedef double ld;
     my->spin = 0.0f;
     F32(strip) = 0.0f; F32(frame) = 0.0f;
     my->first = I32(fp - 0x34);
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x1122, 0, 0) != 0) { FUN_00037167(); s2_sp = sp0; S2M_END; }
+        S2M_CALL(4, FUN_00037b41(0x2468, 0x1122, 0));
+        if (s2m_37b41.failed) { FUN_00037167(); s2_sp = sp0; S2M_END; }
         I32(0x128a0c) = 0; my->open = 3;
         for (int i = 0; i < I32(0x131f2c); i++) if (U32(0x132504u + 0xd8u * (uint32_t)i) >> 8 == 4) my->open = 4;
     } else if (I32(0x1324e4) == 2) {
@@ -5180,7 +5209,8 @@ static int FUN_0004189f(void)
         I32(0x131f1c) = (int)FUN_00038996(0, 0);
         const int fading = (U32(0x132498) & 0x7fffffff) != 0;
         if (I32(0x1324e4) == 1 && !fading) {
-            if (FUN_00037b41(0xdef0, 0x5566, 0, 0) != 0) FUN_00037167();
+            S2M_CALL(5, FUN_00037b41(0xdef0, 0x5566, 0));
+            if (s2m_37b41.failed) FUN_00037167();
             if (I32(0x131f28) != 0) { I32(0x131f1c) = I32(0x132534); U32(0x131f20) = U32(0x132530); }
         } else if (I32(0x1324e4) == 2 && !fading) {
             if (FUN_00036d22(0xdef0u, 0, 0)) FUN_000370ed();
@@ -5705,11 +5735,20 @@ static int FUN_00043914(void)
     }
     if (I32(0x1324e4) == 1) {
         if (!(U8(0x11934cu + 0xcc0u * U32(0x130d08)) & 2)) { FUN_00037167(); I32(0x132494) = 0x3bf06; s2_sp = sp0; S2M_END; }
-        for (int i = 0; i < I32(0x131f2c); i++) {
+        /* who has left the race is taken out: of the list, and of the table, whose last row his becomes.
+           The original's loop goes on from his place by the list, which is shorter by one each time:
+           the last of several is not looked at (and waited for on the next page for ever); and where
+           two are gone from the head it looks for the one it has taken out already, finds nothing and
+           begins again, for ever.  Corrected, each is looked at once, from the last one back; as it is
+           in the original, one already taken out is passed over (in either case: s2_link.c). */
+        const int backwards = s2_link_now()->fixes;
+        for (int i = backwards ? I32(0x131f2c) - 1 : 0; backwards ? i >= 0 : i < I32(0x131f2c); i += backwards ? -1 : 1) {
             const uint32_t flags = U8(0x11934cu + 0xcc0u * (uint32_t)i);
             if (!(flags & 2) && (flags & 4)) {
-                i = FUN_000b5ca0();
-                if (i != -1) { (void)FUN_000b5c63(); (void)FUN_000b5b17(); (void)FUN_000b5fa4(); }
+                const int node = FUN_000b5ca0(0x1325b8u + 0xd8u * (uint32_t)i);
+                if (node == -1) continue;
+                i = node;
+                FUN_000b5c63(i); FUN_000b5b17(); (void)FUN_000b5fa4();
                 I32(0x131f2c) = FUN_000b5b0b();
                 I32(0x131f28) = FUN_000b5b11();
                 if (i < I32(0x130c48) - 1) {
@@ -5749,7 +5788,9 @@ static int FUN_00043914(void)
                         else I32(0x128a14) = I32(0x128a14) < I32(my->races + 4) ? I32(my->races + 4) : I32(0x128a14);
                         I32(0x1324c4) = 1;
                     } else I32(0x1324c4) = 2;
-                } else if (I32(0x1324e4) == 1 || I32(0x1324e4) == 2)
+                } else if (I32(0x1324e4) == 1 && s2_link_now()->fixes)       /* (corrected: the player's own row -- two may have one team) */
+                    I32(0x1324c4) = I32(table + 4) == I32(0x131f28) ? 1 : 2;
+                else if (I32(0x1324e4) == 1 || I32(0x1324e4) == 2)
                     I32(0x1324c4) = I32(0x128a6cu + 0xcu * U32(table + 4)) == I32(0x1289ec) ? 1 : 2;
             } else {
                 if (I32(0x1324e4) == 0) I32(0x132494) = I32(0x1324c4) == 2 ? 0x431b3 : 0x3bbc4;
@@ -5793,6 +5834,11 @@ static int FUN_00043914(void)
         while (i != I32(table + 8u * (uint32_t)k + 4)) k++;
         I32(0x130c68u + 0x2cu * (uint32_t)i) = 3 - k;
     }
+    if (I32(0x1324e4) == 1 && s2_link_now()->fixes)              /* (corrected: who comes for one who left has a free place, not the one he last had) */
+        for (int i = I32(0x130c48), slot = 0; i < 4; i++, slot++) {
+            for (int k = 0; k < i; k++) if (I32(0x130c68u + 0x2cu * (uint32_t)k) == slot) { slot++; k = -1; }
+            I32(0x130c68u + 0x2cu * (uint32_t)i) = slot;
+        }
     S2M_CALL(3, FUN_000358b9());
     FUN_00044f72(0x113374, 0);
     s2_sp = sp0;
@@ -5814,7 +5860,7 @@ static int FUN_0003edb4(void)
     struct s2m_3edb4 *const my = &s2m_3edb4;
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x40) + 0x40; }
     const uint32_t sp0 = my->sp0, fp = my->fp, look = fp - 0x38;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; }
     typedef double ld;
     my->no = 1;
     my->track = U32(0x113224u + 4u * U32(0x128a1c));
@@ -5831,7 +5877,8 @@ static int FUN_0003edb4(void)
         FUN_0004bfbe(0x11da14, 0x11d6f4, (int)(0x131058u + 8u * U32(0x128a1c)));
     }
     if (U32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x2457, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x113308, 0); s2_sp = sp0; S2M_END; }
+        S2M_CALL(4, FUN_00037b41(0x2468, 0x2457, 1));
+        if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x113308, 0); s2_sp = sp0; S2M_END; }
     } else if (U32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x113308, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
@@ -5864,7 +5911,8 @@ static int FUN_0003edb4(void)
         I32(0x131f1c) = (int)FUN_00038996(1, 0);
         const int fading = (U32(0x132498) & 0x7fffffff) != 0;
         if (U32(0x1324e4) == 1 && !fading) {
-            if (FUN_00037b41(0xdef0, 0x7137, 0, 0) != 0) FUN_00037167();
+            S2M_CALL(5, FUN_00037b41(0xdef0, 0x7137, 0));
+            if (s2m_37b41.failed) FUN_00037167();
             if (I32(0x131f28) != 0) { I32(0x131f1c) = I32(0x132534); U32(0x131f20) = U32(0x132530); }
         } else if (U32(0x1324e4) == 2 && !fading) {
             if (FUN_00036d22(0xdef0u, 0x7137, 0)) FUN_000370ed();
@@ -6021,13 +6069,14 @@ static int FUN_0003f72a(void)
 }
 
 /*
- * THE NETWORK PAGE (0x3bf06): backdrop "bkg_6L.bkk"; three ways (0x1324c4 = 0: up / down blink):
- * one machine (both players' controls into 0x127708.. and on to the two players' page 0x3988d),
- * a network game (the network opened: waiting for players, 0x371fd; not opened: a message for
- * five seconds) or a link game (the line opened: waiting for the other machine; ESC gives up).
+ * THE NETWORK PAGE (0x3bf06): backdrop "bkg_6L.bkk"; two ways (0x1324c4 = 0: up / down blink):
+ * one machine (both players' controls into 0x127708.. and on to the two players' page 0x3988d) or
+ * a network game (the network opened: waiting for players, 0x371fd; not opened: a message for five
+ * seconds).  The game's third, the last row, is a link game over a serial cable: it is not among
+ * them, there being no cable here (docs/MENU_ENTRIES.md, S2-8).
  * Once started (0x1324c8): arcade or championship (up / down) for all the players -- their grid
  * places 0..3 -- on to the tracks (0x4189f) or the leagues (0x431b3).  ESC goes back a step: to the
- * main menu, or leaves the game (the network's own, which the port has not, answers nothing).
+ * main menu, or leaves the game (the network's own: s2_link.c).
  */
 #define HOOK_3bf06
 static struct s2m_3bf06 { int32_t at; uint32_t sp0, fp; int32_t row, kind, message; float shown; } s2m_3bf06;
@@ -6036,7 +6085,7 @@ static int FUN_0003bf06(void)
     struct s2m_3bf06 *const my = &s2m_3bf06;
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x30) + 0x30; }
     const uint32_t sp0 = my->sp0, fp = my->fp;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; }
+    switch (my->at) { case 1: goto at_1; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; }
     typedef double ld;
     my->row = 0; my->kind = 0; my->message = I32(fp - 0x2c);
     my->shown = 0.0f;
@@ -6051,7 +6100,8 @@ static int FUN_0003bf06(void)
         I32(0x131f1c) = (int)FUN_00038996(I32(0x1324e4) == 0 || I32(0x1324c8) != 0 || I32(0x1324c4) == 0 ? 0 : 1, 0);
         if (I32(0x1324c8) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             if (I32(0x1324e4) == 1) {
-                if (FUN_00037b41(0xdef0, 0x3344, 0, 0) != 0) FUN_00037167();
+                S2M_CALL(5, FUN_00037b41(0xdef0, 0x3344, 0));
+                if (s2m_37b41.failed) FUN_00037167();
                 if (I32(0x131f28) != 0) { I32(0x131f1c) = I32(0x132534); U32(0x131f20) = U32(0x132530); }
             } else if (I32(0x1324e4) == 2) {
                 if (FUN_00036d22(0xdef0u, 0, 0)) FUN_000370ed();
@@ -6065,7 +6115,7 @@ static int FUN_0003bf06(void)
                 if (my->row == 0 || I32(0x1324c4) != 0) { if (I32(0x1324c8) != 0 && my->kind != 0) my->kind--; }
                 else { my->row--; U32(0x4ce0a) = 0; }
             } else if (key == 2) {
-                if (my->row < 2 && I32(0x1324c4) == 0) { my->row++; U32(0x4ce0a) = 0; }
+                if (my->row < 1 && I32(0x1324c4) == 0) { my->row++; U32(0x4ce0a) = 0; }
                 else if (I32(0x1324c8) != 0 && my->kind == 0) my->kind = 1;
             } else if (key == 0x10) {
                 if (I32(0x1324c4) == 0) {
@@ -6083,30 +6133,6 @@ static int FUN_0003bf06(void)
                         } else {
                             if (FUN_0004f0c6(U32(0x11d6ec), 0x111302u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
                             my->message = 0; my->shown = 5.0f;
-                        }
-                    } else if (my->row == 2) {
-                        (void)FUN_0004f3c8(U32(0x11d6ec), 0x11130cu);
-                        if (FUN_000b4980(U32(0x11f238), U32(0x11f23c), 0, 1, 8) == 0) {
-                            if (FUN_0004f0c6(U32(0x11d6ec), 0x111316u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
-                            my->shown = 5.0f; my->message = 5;
-                        } else {
-                            if (I32(0x11f240) != 0) (void)FUN_000b4c46(U32(0x1347a4), 8);
-                            FUN_0003327c(U32(0x128048), 4, 0, 1, 2);
-                            FUN_0003327c(U32(0x128070), 100, 1, 1, 2);
-                            S2M_SHOW(2);
-                            int linked;
-                            while ((linked = FUN_000b5727()) == 0 && U8(0x100003) == 0) FUN_0004cca5(0, 0);
-                            if (linked == 0) {
-                                U32(0x131f20) = 0x20;
-                                (void)FUN_000b57e9(); (void)FUN_000b4d73();
-                                my->shown = 5.0f; my->message = 5;
-                                if (FUN_0004f0c6(U32(0x11d6ec), 0x111320u, 0x4000) == 0) (void)FUN_0004f033(U32(0x11d6ec));
-                            } else {
-                                I32(0x131f28) = FUN_000b58b6();
-                                I32(0x131f2c) = 2; I32(0x1324c4) = 2; I32(0x1324e4) = 2;
-                                FUN_000ae8b0(0x132bb0u, 0, 0xe8);
-                                I32(0x131f1c) = 0;
-                            }
                         }
                     }
                 } else if (I32(0x1324c8) != 0) {
@@ -6131,7 +6157,6 @@ static int FUN_0003bf06(void)
             FUN_0003327c(U32(0x128048), 4, 0, 1, 2);
             if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 0) FUN_0003327c(U32(0x12804c), 0x46, 1, 1, 2);
             if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 1) FUN_0003327c(U32(0x128050), 0x5a, 1, 1, 2);
-            if ((U32(0x4ce0a) & 0x20) != 0 || my->row != 2) FUN_0003327c(U32(0x128054), 0x6e, 1, 1, 2);
             if (fabsf(my->shown) != 0.0f) {
                 FUN_0003327c(my->message == 0 ? U32(0x128058) : U32(0x12806c), 0xb4, 3, 3, 2);
                 my->shown = (float)((ld)my->shown - F32(0x133350));
@@ -6483,7 +6508,7 @@ static int FUN_00040a67(void)
     struct s2m_40a67 *const my = &s2m_40a67;
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xd0) + 0xd0; }
     const uint32_t sp0 = my->sp0, fp = my->fp, setup = fp - 0x58, line = fp - 0x98;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; case 6: goto at_6; }
     typedef double ld;
     my->moving = 0;
     my->chosen = 0x128a9cu + 0x188u * U32(0x1289ec);
@@ -6513,7 +6538,8 @@ static int FUN_00040a67(void)
     }
     U32(0x1324ec) = 0;
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x1234, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
+        S2M_CALL(4, FUN_00037b41(0x2468, 0x1234, 1));
+        if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
     } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
@@ -6528,7 +6554,7 @@ static int FUN_00040a67(void)
         I32(0x1193b4) = 0x127708;
         FUN_00014e20(0x119300, (int)setup);
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
-        if (I32(0x1324e4) == 1) { if (FUN_00037b41(0x2468, 0x3456, 0, 0) != 0) FUN_00037167(); }
+        if (I32(0x1324e4) == 1) { S2M_CALL(5, FUN_00037b41(0x2468, 0x3456, 0)); if (s2m_37b41.failed) FUN_00037167(); }
         else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 0)) FUN_000370ed();
         for (int k = 0; k < my->n; k++) {
             const uint32_t e = 0x130ef0u + 0xcu * (uint32_t)k, m = U32(0x11da14u + 0x1cu * (U32(0x130fe0) + (uint32_t)k) + 0xc);
@@ -6611,7 +6637,8 @@ static int FUN_00040a67(void)
     if (I32(0x1324e4) == 1 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00037b41(0x2468, 0x3456, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
+            S2M_CALL(6, FUN_00037b41(0x2468, 0x3456, 1));
+            if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x1133a4, 0); s2_sp = sp0; S2M_END; }
             waiting = 0;
             for (int i = 0; i < I32(0x131f2c); i++) if (I32(0x132510u + 0xd8u * (uint32_t)i) != 1) waiting = 1;
         }
@@ -6644,7 +6671,7 @@ static int FUN_0003e161(void)
     struct s2m_3e161 *const my = &s2m_3e161;
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0x90) + 0x90; }
     const uint32_t sp0 = my->sp0, fp = my->fp, rec = fp - 0x64, turn_y = fp - 0x4c, turn_x = fp - 0x48;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; }
     typedef double ld;
     static const int field[6] = { 0, 5, 2, 1, 3, 4 };      /* (each item's word of the set-up) */
     my->slide = 0.0f; my->left = 0.0f; my->right = 0.0f;
@@ -6673,7 +6700,7 @@ static int FUN_0003e161(void)
     (void)FUN_0005105e(0x12420cu, 0x1338cc);
     do {
         FUN_00038d48();
-        if (I32(0x1324e4) == 1) { if (FUN_00037b41(0x2468, 0x12bb, 0, 0) != 0) FUN_00037167(); }
+        if (I32(0x1324e4) == 1) { S2M_CALL(4, FUN_00037b41(0x2468, 0x12bb, 0)); if (s2m_37b41.failed) FUN_00037167(); }
         else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 0)) FUN_000370ed();
         const int key = (int)FUN_00038996(0, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0;
         I32(0x131f1c) = key;
@@ -6787,7 +6814,7 @@ static int FUN_0003cbb8(void)
     if (!my->at) { my->sp0 = s2_sp; my->fp = s2_push(0xf0) + 0xf0; }
     const uint32_t sp0 = my->sp0, fp = my->fp;
     const uint32_t setup = fp - 0x88, line = fp - 0xc8, cam = fp - 0x64, out = fp - 0x58, turn_y = fp - 0x70, turn_x = fp - 0x6c;
-    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; case 3: goto at_3; case 4: goto at_4; case 5: goto at_5; case 6: goto at_6; }
     typedef double ld;
     my->team = U32(0x1289ec); my->chosen = 0x128a9cu + 0x188u * my->team;
     my->next = 0;
@@ -6826,7 +6853,8 @@ static int FUN_0003cbb8(void)
     U32(0x131eac) = 0;
     U32(0x1324ec) = 0;
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
+        S2M_CALL(4, FUN_00037b41(0x2468, 0x12bb, 1));
+        if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
     } else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 1)) { FUN_000370ed(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
     U32(0x4ce0a) = 0;
     U32(0x133354) = 0x3ca3d70au; U32(0x133350) = 0x3ca3d70au;
@@ -6846,7 +6874,7 @@ static int FUN_0003cbb8(void)
         FUN_000ae6e3(0x11935cu, 0x11c600u + 0x58u * (U32(my->chosen) + 5u * U32(0x1289ec)), 0x58);
         I32(0x1193b4) = 0x127708;
         FUN_00014e20(0x119300, (int)setup);
-        if (I32(0x1324e4) == 1) { if (FUN_00037b41(0x2468, 0x12bb, 0, 0) != 0) FUN_00037167(); }
+        if (I32(0x1324e4) == 1) { S2M_CALL(5, FUN_00037b41(0x2468, 0x12bb, 0)); if (s2m_37b41.failed) FUN_00037167(); }
         else if (I32(0x1324e4) == 2 && FUN_00036d22(0x2468u, 0, 0)) FUN_000370ed();
         const int key = (int)FUN_00038996(0, 0) != 0 && (U32(0x132498) & 0x7fffffff) == 0;
         I32(0x131f1c) = key;
@@ -6989,7 +7017,8 @@ static int FUN_0003cbb8(void)
     if (I32(0x1324e4) == 1 && I32(0x132494) == 0) {
         U32(0x1324ec) = 1;
         for (int waiting = 1; waiting != 0;) {
-            if (FUN_00037b41(0x2468, 0x12bb, 1, 0) != 0) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
+            S2M_CALL(6, FUN_00037b41(0x2468, 0x12bb, 1));
+            if (s2m_37b41.failed) { FUN_00037167(); FUN_00044f72(0x1132b0, 0); s2_sp = sp0; S2M_END; }
             waiting = 0;
             for (int i = 0; i < I32(0x131f2c); i++) if (I32(0x132510u + 0xd8u * (uint32_t)i) != 1) waiting = 1;
         }
@@ -7084,14 +7113,15 @@ static struct s2m_339e7 { int32_t at; } s2m_339e7;
 static int FUN_000339e7(void)
 {
     struct s2m_339e7 *const my = &s2m_339e7;
-    switch (my->at) { case 1: goto at_1; }
+    switch (my->at) { case 1: goto at_1; case 2: goto at_2; }
     static const uint32_t net[6] = { 0x18, 0xc, 0x10, 0x1c, 0x28, 0x98 }, link[6] = { 0x10, 4, 8, 0x14, 0x2c, 0x44 };
     S2M_CALL(1, FUN_00044587(0x11343c));
     U32(0x130d5c) = U32(0x128a5c); U32(0x130d60) = U32(0x128a60); U32(0x130d58) = U32(0x128a64);
     U32(0x130d64) = I32(0x128a44) == 0;
     U32(0x130c54) = U32(0x128a2c);
     if (I32(0x1324e4) == 1) {
-        if (FUN_00037b41(0x2468, 0xefdc, 1, 0) != 0) { FUN_00037167(); I32(0x132494) = 0x3bf06; S2M_END; }
+        S2M_CALL(2, FUN_00037b41(0x2468, 0xefdc, 1));
+        if (s2m_37b41.failed) { FUN_00037167(); I32(0x132494) = 0x3bf06; S2M_END; }
         U32(0x130d54) = 0;
     } else if (I32(0x1324e4) == 2) {
         if (FUN_00036d22(0x2468u, 1, 1)) {
@@ -7514,6 +7544,7 @@ static const struct { void *record; size_t size; } s2m_records[] = {
     { &s2m_44587, sizeof s2m_44587 },
     { &s2m_339e7, sizeof s2m_339e7 },
     { &s2m_dispatch, sizeof s2m_dispatch },
+    { &s2m_37b41, sizeof s2m_37b41 },
     { &s2m_394f5, sizeof s2m_394f5 },
     { &s2m_3bbc4, sizeof s2m_3bbc4 },
     { &s2m_3ff37, sizeof s2m_3ff37 },

@@ -20,7 +20,7 @@ static void (*send)(int,int,int,int,const char*);
 static void s2_sprite_centred(int y,int id){send(y,id,0,0,"");}
 static void s2_text_centred(int y,const char*s,int font,int clr,int gap){send(y,font,clr,gap,s);}
 """+code('screamerrally/sr_menu_league_report')+r"""
-void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;sr_league_report(points,"ABC",round,rounds,ticks);}
+void report(int *points,int round,int rounds,int ticks,void *cb){send=cb;static const char names[6][4]={"ABC","CP1","CP2","CP3","CP4","CP5"};sr_league_report(points,names,6,round,rounds,ticks);}
 """
 def verify(name,lib):
     orig=Original(name);u=orig.machine;raw=Path(profiles[name]['image']).read_bytes()

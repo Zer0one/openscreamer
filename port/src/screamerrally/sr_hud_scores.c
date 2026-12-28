@@ -50,7 +50,7 @@ void sr_champ_score_board(const sr_champ_standings *table,int saved,int circuit,
 {
     static const int points[]={0,10,6,3,1,0,0};
     s2_sprite_centred(4,35+circuit);
-    sr_hud_shade(0,180,320,20);
+    if(replay>=0)sr_hud_shade(0,180,320,20);
     for(int i=0;i<=replay;i++){
         int highlight=i==choice && (ticks&32);
         int font=highlight?8:7,width=replay?160:320;

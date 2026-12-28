@@ -38,6 +38,8 @@ typedef struct sr_session {
  int attack_driver;
  sr_track_observer track_observer;void *track_observer_user;
  sr_ai_observer ai_observer;void *ai_observer_user;
+ int own;           /* the car of this machine's player: 0 but in a race of linked machines */
+ int players;       /* linked machines: how many cars, from the first, have a player; 0 otherwise */
 } sr_session;
 typedef struct {sr_car_input pedals;float steer;int analog;int sampled_kind_plus_one;} sr_local_input;
 int sr_session_init_mode(sr_session *,const sr_drive *,int,const sr_path *,const sr_path *,

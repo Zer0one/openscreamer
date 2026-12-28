@@ -62,6 +62,8 @@ typedef struct s2_race_order {
     int entrants;           /* the cars as the game's menu lists them, 0 = the race's own grid (the player's
                                team and car, then the next teams and cars round) */
     struct { int team, car; } entrant[S2_ORDER_CARS];
+    int linked;             /* a network game (s2_link.h): how many play in it, 0 none.  player[0] is this machine's */
+    int me;                 /* ... and which of the cars is his */
     int own_menu;           /* the game's own menu gave it: the race's results go back to its block */
     int from_menu;          /* a menu gave it and comes next when the race is left */
 } s2_race_order;

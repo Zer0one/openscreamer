@@ -38,6 +38,7 @@
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_hud_attract.h"
+#include "screamer2/s2_link.h"
 #include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
 #include "screamer2/s2_race_order.h"
@@ -289,8 +290,11 @@ void s2_race_step(void)
         s2_robot_second(g_s2_robot_f++ < atoi(getenv("OS_S2ROBOT")));
         if (!g_s2_robot_said && s2_laps_done(0) > 0) { g_s2_robot_said = 1; printf("s2: the player's car has done a lap at frame %d\n", g_s2_robot_f); }
     }
+    if (s2_race_linked()) { s2_frame_times(s2_link_lead()->raw); s2_frame(s2_link_lead()->every); }      /* (the first one's, for all) */
+    else {
     s2_frame_times(s2_every());                          /* (the race's clock goes by the time itself, the routines by the eased step) */
     s2_frame(s2_step());
+    }
     s2_race_read();
     s2_rumble_step(s2_every());
     snd_render(s2_every());                              /* (only for OS_SNDWAV: the mix written to a file) */
@@ -368,6 +372,10 @@ static struct {
     int running;
     int first;                  /* the race's first frame is still due */
     int shown;                  /* a picture was handed over: the wait for the screen comes first */
+    int begun;                  /* a network game: every machine has its race ready */
+    int met;                    /* ... and the next frame's words are all in */
+    int leaving;                /* ... and this player goes: the others are told first */
+    float late;                 /* ... and the time that went by while the others were waited for */
     sky sk;
     viewer v;
 } run;
@@ -401,7 +409,12 @@ static int s2_race_key(viewer *v, int k)
         if (k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE || k == OS_KEY_ESCAPE) { if (!g_s2_att.end) g_s2_att.end = 1; return 0; }
         if (k != OS_KEY_F12 && k != OS_KEY_F11 && k != OS_KEY_F5) return 0;      /* (the port's own: a picture, full screen, FPS) */
     }
-    if (g_s2_on && g_s2_end_t >= 4.0f && !s2_two_players()) {        /* the race over: the choices */
+    if (g_s2_on && s2_race_linked()) {           /* a network game: ESC is out at once, unless the car is in (0x2d7c0); no pause; one way out at the end */
+        if (k == OS_KEY_ESCAPE && !s2_player_done()) run.leaving = 1;
+        if ((k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) && g_s2_end_t >= 4.0f && s2_race_board_open()) run.leaving = 1;
+        if (k == OS_KEY_ESCAPE || k == OS_KEY_PAUSE || k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) return 0;
+    }
+    if (g_s2_on && g_s2_end_t >= 4.0f && !s2_two_players() && !s2_race_linked()) {        /* the race over: the choices */
         const int replay = s2_replay_offered(), last = (s2_mode == 2 ? 0 : 1) + replay;
         if (k == OS_KEY_LEFT && g_s2_end_sel > 0) { g_s2_end_sel--; g_s2_end_blink = 32.0f; return 0; }
         if (k == OS_KEY_RIGHT && g_s2_end_sel < last) { g_s2_end_sel++; g_s2_end_blink = 32.0f; return 0; }
@@ -474,11 +487,44 @@ static int s2_race_key(viewer *v, int k)
     return 0;
 }
 
-/* a picture of the race; 0: the race ends without one */
+/* a network game, a test: OS_S2LINKROBOT=<throttle>[,<frame to leave at>]: driven by itself, and ENTER at the end;
+   OS_S2LINKSPEED=<times> the race that much faster */
+static void s2_race_robot(controls_state *ct)
+{
+    const char *gas = getenv("OS_S2LINKROBOT"), *leave = gas ? strchr(gas, ',') : NULL;
+    static int f;
+    if (!gas) return;
+    if (leave && ++f == atoi(leave + 1)) run.leaving = 1;
+    if (g_s2_end_t >= 6.0f && s2_race_board_open()) run.leaving = 1;
+    s2_link_robot((float)atof(gas), &ct->throttle, &ct->brake, &ct->steer);
+}
+
+/* ... the exchange before a frame (s2_race_meet), and the race left when the others know it.
+   1: the frame can be run; 0: the others are waited for; -1: the race is left */
+static int s2_race_line(controls_state *ct)
+{
+    const s2_link *l = s2_link_now();
+    if (!run.begun) {
+        if (!l->busy) s2_link_race_begin(s2_race_linked());
+        if (!s2_race_meet(S2_LINK_RACE_BEGIN, 0x50, s2_every())) return 0;
+        run.begun = 1; run.late = 0.0f; owed = s2_every();
+    }
+    if (!l->busy) {
+        s2_race_robot(ct);
+        s2_controls_pad(ct->throttle, ct->brake, g_s2_turns & 0x10 ? -ct->steer : ct->steer, ct->up_held, ct->down_held);
+    }
+    /* (a slow line: the frame stands for all the time that went by; a test's fast race has none) */
+    const float raw = owed < 1.5f * s2_every() || getenv("OS_S2LINKSPEED") ? s2_every() : owed;
+    if (!s2_race_meet(run.leaving ? S2_LINK_RACE_END : S2_LINK_RACE_FRAME, 8, raw)) return 0;
+    return l->now[l->me].tag == S2_LINK_RACE_END ? -1 : 1;
+}
+
+/* a picture of the race; 0: the race ends without one; 2: a network game waits, the last one stays */
 static int s2_race_turn(void)
 {
     viewer *v = &run.v;
-    float dt = frame_time();
+    float dt = frame_time() + run.late;
+    run.late = 0.0f;
 
     viewer_picture(v);
     dt = frame_bench(dt, NULL);
@@ -493,7 +539,7 @@ static int s2_race_turn(void)
         host_f5_game(s2_driving && s2_two_players());        /* (0x132b4: the second player's run.first view) */
         /* START pauses a race and resumes it (Danik, 2026-10-17): the game's pause screen, and
            out of it again wherever its cursor is.  SELECT does not pause: it does nothing */
-        if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving ? 0 : OS_KEY_ESCAPE);
+        if (g_s2_on && (s2_driving || g_s2_pz.on)) controls_start_back(OS_KEY_PAUSE, s2_driving && !s2_race_linked() ? 0 : OS_KEY_ESCAPE);
         else controls_start_back(OS_KEY_RETURN, OS_KEY_ESCAPE);
     }
     os_event ev;
@@ -513,9 +559,40 @@ static int s2_race_turn(void)
         const int two = s2_two_players();
         controls_read(0, &g_player[0], &ct);
         if (two) controls_read(1, &g_player[1], &ct2);
+        const float before = owed;
+        int stepped = 0;
+        if (getenv("OS_S2LINKSPEED") && s2_race_linked()) dt *= (float)atof(getenv("OS_S2LINKSPEED"));       /* (a test: so many times as fast) */
         owed += v->paused || g_s2_pz.on ? 0.0f : dt;
         if (owed > 0.25f) owed = 0.25f;
-        while (owed >= s2_every()) {
+        /* (a network game's frame is asked for a picture before it is due, so that the others' words
+           are there in time; who waits all the same goes a little later from then on, till the
+           machines' pictures fall together -- not on a slow line, where the time is the race's.  With two
+           players on a local network it changes nothing; with four, one or two machines sometimes stayed at
+           17 pictures a second without it.  With the fixes off it is asked for when it is due, as the original does) */
+        const float ahead = s2_race_linked() && s2_link_now()->fixes && run.begun && dt < 0.025f ? dt : 0.0f;
+        while (owed >= s2_every() - ahead) {
+            if (s2_race_linked()) {
+                const int line = run.met ? 1 : s2_race_line(&ct);
+                if (line < 0) return 0;
+                if (owed < s2_every()) { run.met = line; break; }
+                if (!line) {
+                    if (stepped) break;                  /* (what has been driven is shown) */
+                    if (before >= s2_every() || !run.begun) {        /* (the last place is shown already) */
+                        owed = before; run.late = dt < 0.25f ? dt : 0.25f;
+                        return 2;
+                    }
+                    if (owed < 1.5f * s2_every()) owed -= 0.002f;
+                    break;
+                }
+                run.met = 0;
+                s2_race_step();
+                stepped = 1;
+                if (s2_race_rules()) run.leaving = 1;
+                if (run.first) { run.first = 0; s2_race_read(); }
+                owed -= s2_link_lead()->raw;
+                if (owed < 0.0f) owed = 0.0f;
+                continue;
+            }
             if (getenv("OS_S2REPLAYTEST") && !s2_replaying()) {    /* a test: a pattern of controls, then the race kept and its replay started */
                 static int f;
                 const int part = f / 23 % 4;
@@ -537,8 +614,9 @@ static int s2_race_turn(void)
             static int n;
             if (++n == atoi(getenv("OS_S2AGAINTEST"))) { unsetenv("OS_S2AGAINTEST"); printf("s2: race again\n"); fflush(stdout); s2_race_again(); }
         }
-        s2_race_show(owed / s2_every());
-        s2_camera_show(&v->cam, owed / s2_every());
+        const float on = owed < s2_every() ? owed / s2_every() : 1.0f;       /* (over 1: a network game's next frame is waited for) */
+        s2_race_show(on);
+        s2_camera_show(&v->cam, on);
     } else viewer_move(v, dt);
 
     camera view;
@@ -559,7 +637,7 @@ static int s2_race_turn(void)
     if (g_s2_on) {
         float on = g_s2_anim_is_t - g_s2_anim_was_t;
         if (on < 0.0f) on += 1.0f;
-        g_anim_time = g_s2_anim_was_t + on * (v->mode == VIEWER_RIDE ? owed / s2_every() : 1.0f);
+        g_anim_time = g_s2_anim_was_t + on * (v->mode == VIEWER_RIDE && owed < s2_every() ? owed / s2_every() : 1.0f);
     } else g_anim_time += dt * 0.3f;
     if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
     g_anim_clock = (int)(g_anim_time * 65535.0f);
@@ -593,7 +671,7 @@ static void s2_race_close(void)
     host_f5_game(0);
     if (g_s2_on) { s2_race_leave(); s2_view_keep(); }       /* (0x2b2a8: time attack's ghost; 0x2b64e: the view) */
     if (g_s2_on && s2_race_order_now()->own_menu && !(s2_mode & 0x80)) s2_race_results_keep();   /* (for the game's menu: S2-5zq) */
-    if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */
+    if (g_s2_on && s2_mode == 2 && s2_champ() && s2_champ()->on && !s2_replaying() && !s2_race_linked()) {      /* a league's race: how it ended, for the report (a replay's is the race's) */
         s2_champ_t *c = s2_champ();
         c->nres = s2_results(c->res);
         c->report = 1;
@@ -616,7 +694,8 @@ static os_step_next s2_race_flow(void *state, int *code)
 {
     (void)state;
     if (run.shown) { frame_shown(); run.shown = 0; }
-    if (run.running && s2_race_turn()) { run.shown = 1; return OS_STEP_PICTURE; }
+    const int turn = run.running ? s2_race_turn() : 0;
+    if (turn) { run.shown = turn == 1; return OS_STEP_PICTURE; }
     s2_race_close();
     *code = 0;
     return OS_STEP_OVER;
@@ -686,6 +765,7 @@ void s2_race_state_list(os_state *io)
     os_state_var(io, g_s2_feel_finished);
     os_state_var(io, g_s2_end_t); os_state_var(io, g_s2_end_sel); os_state_var(io, g_s2_end_blink);
     os_state_var(io, run.running); os_state_var(io, run.first); os_state_var(io, run.shown);
+    os_state_var(io, run.begun); os_state_var(io, run.met); os_state_var(io, run.leaving); os_state_var(io, run.late);
     os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
     os_state_var(io, owed);
     os_state_var(io, g_s2_robot_f); os_state_var(io, g_s2_robot_said);

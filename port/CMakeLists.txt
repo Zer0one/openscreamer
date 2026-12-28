@@ -99,10 +99,13 @@ set(OS_SOURCES
   src/screamer/s1_menu.c
   src/screamer/s1_menu_intro.c
   src/screamer/s1_race_loading.c
+  src/screamer/s1_link.c
+  src/screamer/s1_race_link.c
   src/screamer2/s2_world.c
   src/screamer2/s2_draw.c
   src/screamer2/s2_race.c
   src/screamer2/s2_race_order.c
+  src/screamer2/s2_link.c
   src/screamer2/s2_race_setup.c
   src/screamer2/s2_engine.c
   src/screamer2/s2_content.c
@@ -138,6 +141,7 @@ set(OS_SOURCES
   src/host/controls.c
   src/host/sdl/controls.c
   src/host/sdl/keys.c
+  src/host/sdl/link.c
   src/screamer2/s2_sim.c
   src/screamerrally/sr_sim_car.c
   src/screamerrally/sr_sim_drive.c
@@ -179,6 +183,7 @@ set(OS_SOURCES
   src/screamerrally/sr_race_loading.c
   src/screamerrally/sr_race_order.c
   src/screamerrally/sr_save_host.c
+  src/screamerrally/sr_link.c
   src/screamerrally/sr_sound.c
 )
 
@@ -189,7 +194,7 @@ if(OS_LIBRETRO)
   add_library(openscreamer MODULE ${OS_SOURCES}
     src/host/libretro/libretro.c src/host/libretro/window.c src/host/libretro/clock.c
     src/host/libretro/sound.c src/host/libretro/controls.c src/host/libretro/thread.c
-    src/host/libretro/content.c src/host/libretro/options.c)
+    src/host/libretro/content.c src/host/libretro/options.c src/host/libretro/link.c)
   set_target_properties(openscreamer PROPERTIES OUTPUT_NAME openscreamer_libretro PREFIX "" C_VISIBILITY_PRESET hidden)
   if(APPLE)
     set_target_properties(openscreamer PROPERTIES SUFFIX ".dylib")

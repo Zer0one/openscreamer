@@ -38,7 +38,7 @@ struct retro_core_option_v2_category option_cats_us[] = {
    {
       "system",
       "System",
-      "Configure which version of a game is played."
+      "Configure the network game and which version of a game is played."
    },
    {
       "video",
@@ -59,6 +59,20 @@ struct retro_core_option_v2_category option_cats_us[] = {
 };
 
 struct retro_core_option_v2_definition option_defs_us[] = {
+   {
+      "openscreamer_network_fixes",
+      "System > Network Game Fixes",
+      "Network Game Fixes",
+      "Corrects faults of the original games' own network game: a game that waits forever when players leave, standings that differ between the PCs. It also sends each player's data as early as possible, for wireless networks. Disabled plays it with its faults and its timing. All players follow the choice of the one who starts the game. Read when a network game starts.",
+      NULL,
+      "system",
+      {
+         { "enabled",  "Enabled (Default)" },
+         { "disabled", "Disabled (Original Game)" },
+         { NULL, NULL },
+      },
+      "enabled"
+   },
    {
       "openscreamer_version_screamer",
       "System > Screamer: Version (Restart)",

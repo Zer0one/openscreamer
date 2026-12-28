@@ -83,6 +83,7 @@ int sr_profile_encode(const sr_profile *,unsigned char *,size_t);
 int sr_profile_decode(sr_profile *,const unsigned char *,size_t);
 int sr_championship_start(sr_profile *,int league,uint32_t seed);
 int sr_championship_weather(const sr_championship *,uint32_t *state);
+int sr_championship_draw(const sr_championship *,uint32_t seed,uint32_t *state);   /* ... by another seed */
 int sr_championship_next(sr_profile *,sr_choice *);
 /* Unique places 1..6. Advances once only while active. Returns 1 continuing,
  * 2 won, 3 lost, 0 rejected. Host commits it only when leaving results. */

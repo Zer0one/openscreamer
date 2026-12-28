@@ -25,6 +25,8 @@
 #ifndef OPENSCREAMER_S1_RACE_ORDER_H
 #define OPENSCREAMER_S1_RACE_ORDER_H
 
+#include "screamer/s1_link.h"
+
 typedef struct s1_race_order {
     int track;              /* 1..12 as the menu counts: over 6 is that track less 6, the other way
                                round (0x2a264).  0 without a menu: the command line names the track */
@@ -33,6 +35,7 @@ typedef struct s1_race_order {
     int laps;               /* 0 = the number the game has by itself */
     int mode;               /* 1 the race, or S1_MODE_CONES, S1_MODE_SLALOM, S1_MODE_ATTACK */
     int ghost;              /* time attack with the best run's car on the road */
+    int network;            /* a race of the network game: its players are in s1_kept.link */
     int championship;       /* a stage of the championship: the race's result goes to the menu */
     int cheat;              /* the option word the typed words make (0x1d270) */
     int intro;              /* the race behind the credits, which nobody drives */
@@ -42,12 +45,21 @@ typedef struct s1_race_order {
     int from_menu;          /* the menu gave it and comes next when the race is left */
 } s1_race_order;
 
-/* what a championship race leaves for the menu that ordered it (0x29acc) */
+/* a row of the network game's table */
+typedef struct s1_link_result {
+    char name[4];
+    int car;
+    float time;
+} s1_link_result;
+
+/* what a championship race leaves for the menu that ordered it (0x29acc), and one of the network game */
 typedef struct s1_race_result {
     int there;              /* the race ran to an end: one that was left records nothing */
     int rank;
     float time;
     int over;               /* out of time */
+    int finishers;          /* the network game: those who came in, by their times */
+    s1_link_result table[S1_LINK_PLAYERS];
 } s1_race_result;
 
 /* what the menu remembers from one visit to the next while the program runs: in the game its
@@ -67,6 +79,8 @@ typedef struct s1_kept {
     int back;               /* that order's race was left for the menu, which has not looked yet */
     s1_race_result result;  /* and what it left */
     s1_menu_memory menu;
+    s1_link link;           /* the network game: the list, and the race with the others */
+    int script_at;          /* a test's script (OS_MENU_KEYS): where it is */
 } s1_kept;
 
 s1_kept *s1_kept_get(void);         /* never NULL */

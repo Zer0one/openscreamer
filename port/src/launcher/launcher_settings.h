@@ -18,14 +18,14 @@ extern s1_menu_item g_page_game[6];
    that says which version of it is begun (LAUNCH_LINE_VERSION + the game, 1 to 3: those found in
    its folder and in its archive, one list, and a disc image opened -- os_game_versions; with one
    version the line says that one, and "-" for a game that was not found), Screamer's
-   music (the CD's tracks or the sound card's songs; host/settings.h), the mixer's three (CD VOL,
+   music (the CD's tracks or the sound card's songs; host/settings.h), the network game's fixes (NET FIX: network_fixes there), the mixer's three (CD VOL,
    FX VOL, FM VOL: mixer_apply there), BACKEND, BACK.
    Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
    has its own columns at the right, so that the words at the left stay where they are.
-   Fifteen lines, and seven are shown, the most the letters' size leaves room for: the list moves
+   Sixteen lines, and seven are shown, the most the letters' size leaves room for: the list moves
    under the lit line when that is at its first or last place and there is more beyond, and a
    small arrowhead over the list or under it says so (launcher_options_more). */
-#define LAUNCH_OPTIONS_MOST 15
+#define LAUNCH_OPTIONS_MOST 16
 #define LAUNCH_OPTIONS_SHOWN 7
 #define LAUNCH_OPTIONS_WIDE 15
 #define LAUNCH_VALUE_AT 7
@@ -35,6 +35,7 @@ extern s1_menu_item g_page_game[6];
 #define LAUNCH_LINE_MUSIC 88
 #define LAUNCH_LINE_FRAMES 89
 #define LAUNCH_LINE_MIXER 90            /* + 0, 1, 2: CD, effects, FM */
+#define LAUNCH_LINE_NETWORK 93
 int *launcher_mixer(int line);             /* the volume a line of the page has, NULL: none */
 extern s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 int launcher_options(void);                 /* the options' lines that are shown, made, and how many they are */

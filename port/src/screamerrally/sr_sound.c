@@ -147,13 +147,13 @@ static void sr_audio_position(int voice,int sample,float *previous,int dx,int dz
 void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second)
 {
  if(!sr_sound_on)return;
- sr_session*s=&sr_race_session;const sr_body *listener=&s->car[0].body;
+ sr_session*s=&sr_race_session;const int own=s->own;const sr_body *listener=&s->car[own].body;
  /* Ordinary chase view at the audio tick, before display interpolation. */
  int eye_x=eye->position[0],eye_z=eye->position[2];
  float pan_heading=eye->yaw-3.14159274f;
  int split=(s->mode&SR_RACE_SPLIT_SCREEN)!=0;
  int roads=split?s->count:(s->mode&SR_MODE_ATTRACT)?0:1;
- for(int i=0;i<roads;i++)sr_road_voice(i,s->surface_audio[i].tyre);
+ for(int i=0;i<roads;i++)sr_road_voice(i,s->surface_audio[own+i].tyre);
  /* STARTL 0x23e6f..0x23fdb: three physics stages, the swept pair,
   * the wall-only retry pass, then each affected car's stages. Motors
   * are updated by the subsequent car callback. Wall and landing
@@ -163,17 +163,17 @@ void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second)
  int wall_at=0;
  for(;wall_at<s->wall_samples_before_pair;wall_at++)
   sr_contact_play(s->wall_sample[wall_at],compound,s->frames,"wall");
- if(!(s->mode&SR_MODE_ATTRACT) && s->surface_audio[0].landed)
+ if(!(s->mode&SR_MODE_ATTRACT) && s->surface_audio[own].landed)
   sr_contact_play(18,0,s->frames,"landing");
  int pair_voice=sample>=0?sr_contact_play(sample,compound,s->frames,"pair"):-1;
  for(;wall_at<s->wall_samples_before_car_retry;wall_at++)
   sr_contact_play(s->wall_sample[wall_at],compound,s->frames,"retry-wall");
- for(int i=0;i<roads;i++)if(s->audio_retry_mask&(1u<<i)){
-  sr_road_voice(i,s->retry_audio[i].tyre);
+ for(int i=0;i<roads;i++)if(s->audio_retry_mask&(1u<<(own+i))){
+  sr_road_voice(i,s->retry_audio[own+i].tyre);
   if(i==0){
    for(;wall_at<s->wall_sample_count;wall_at++)
     sr_contact_play(s->wall_sample[wall_at],compound,s->frames,"retry-wall");
-   if(s->retry_audio[0].landed)sr_contact_play(18,0,s->frames,"landing");
+   if(s->retry_audio[own].landed)sr_contact_play(18,0,s->frames,"landing");
   }
  }
  for(int i=0;i<s->count;i++) {
@@ -204,7 +204,7 @@ void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second)
  }
  unsigned long long previous=0;
  for(int i=0;i<sr_ambient_state.count;i++)if(sr_ambient_state.source[i].active)previous|=1ull<<i;
- if(sr_ambient_step(&sr_ambient_state,listener->position,s->timing[0].laps,g_detail>=2?2:g_detail))for(int i=0;i<sr_ambient_state.count;i++){
+ if(sr_ambient_step(&sr_ambient_state,listener->position,s->timing[own].laps,g_detail>=2?2:g_detail))for(int i=0;i<sr_ambient_state.count;i++){
   const sr_ambient_source*p=sr_ambient_state.source+i;sr_effect_voice *voice=&sr_effects[9+i];
   if(!p->sample)continue;
   if(p->active && !(previous&(1ull<<i))){
@@ -219,7 +219,7 @@ void sr_audio_tick(const sr_chase_pose *eye,const sr_chase_pose *second)
   unsigned long long active=0;
   for(int i=0;i<sr_ambient_state.count;i++)if(sr_ambient_state.source[i].active && snd_playing(sr_effects[9+i].handle))active|=1ull<<i;
   printf("Rally ambient frame: %u %d %d %d %d %llx %u\n",s->frames,listener->position[0],listener->position[2],
-         s->timing[0].laps,g_detail,active,s->event[0].events);
+         s->timing[own].laps,g_detail,active,s->event[own].events);
  }
  snd_render(s->time.elapsed);
 }

@@ -726,6 +726,8 @@ static void os_help(const char *me)
 "  track_02 .. track_08 in the game's folder's music folder; without them the songs play.\n"
 "THE MIXER beside the games' own volumes: mixer_cd=, mixer_fx= and mixer_fm= in openscreamer.cfg,\n"
 "  0 to 200 percent (the launcher's CD VOL, FX VOL and FM VOL lines); OS_MIXER=cd,fx,fm for one run.\n"
+"THE NETWORK GAME'S FIXES: network_fixes=0 in openscreamer.cfg (the launcher's NET FIX line) leaves\n"
+"  the faults of the originals' own network game as they are; OS_NETFIXES=0|1 for one run.\n"
 "\n"
 "SWITCHES FOR ONE RUN (environment variables)\n"
 "  OS_RES=low|high    OS_DETAIL=0..3    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"

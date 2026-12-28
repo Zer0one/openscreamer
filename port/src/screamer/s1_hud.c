@@ -20,6 +20,7 @@
 #include "screamer/s1_hud_cockpit.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_camera.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_replay.h"
 #include "screamer/s1_save.h"
 #include "screamer/s1_sim_ai.h"
@@ -95,6 +96,7 @@ static void s1_hud_radar(void)
     }
     const float s = (float)g_radar_zoom / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
     for (int k = 0; k < g_nopp; k++) {
+        if (s1_race_linked() && !s1_race_link_other(k)) continue;       /* 0x23b53 */
         const float dx = (float)((int)g_opp[k].x - cx), dy = (float)((int)g_opp[k].y - cy);
         hud_sprite_px((int)((39.0f - (float)(int)(dy * sn + dx * cs) * s) * (float)g_s),
                       (int)((159.0f + (float)(int)(dy * cs - dx * sn) * s) * (float)g_s), 5);
@@ -177,6 +179,8 @@ void s1_hud_draw(int instruments)
     } else if (g_finished && g_mode != 1) {
         hud_text_centred(0x5a, g_text[14], 0, 2);
         if (g_perfect) hud_text_centred(0x78, g_text[15], 0, 2);
+    } else if (g_finished && s1_race_linked()) {            /* 0x18fec: until the others are in */
+        hud_text_centred(0x5a, g_text[23], 0, 2);
     } else if (g_finished) {
         if (!g_final_rank) g_final_rank = g_player_rank;
         if (g_final_rank == 1) hud_text_centred(0x3e, g_text[11], 0, 2);

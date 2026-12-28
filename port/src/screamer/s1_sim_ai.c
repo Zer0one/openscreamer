@@ -25,6 +25,7 @@
 #include "screamer/s1_sim_collision.h"
 #include "screamer/s1_sim_drive.h"
 #include "screamer/s1_sim_markers.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_sim_player.h"
 #include "engine/state.h"
 
@@ -51,8 +52,8 @@ int s1_difficulty(void)
 }
 
 static int g_opp_livery[S1_OPP_MAX];
-static car_pose g_opp_pose[S1_OPP_MAX];
-static scene_object *g_opp_shadow[S1_OPP_MAX];
+car_pose g_opp_pose[S1_OPP_MAX];
+scene_object *g_opp_shadow[S1_OPP_MAX];
 int      g_nopp;
 int      g_player_rank = 1;                /* player +0x688 */
 int      g_player_spl;                  /* which spline's start node is the player's place */
@@ -380,6 +381,7 @@ void s1_opp_assign_cars(void)
         if (row == g_spec_now) row++;
         if (row >= g_nspec) row = 0;
         if (s1_difficulty() > 2 && g_nspec > 12) row = 12;
+        if (s1_race_linked()) row = s1_race_link_car(k) < g_nspec ? s1_race_link_car(k) : 0;    /* (each player his own) */
         int model = atoi(g_spec[row].name + 4);
         if (model < 0 || model > 6 || !s1_car_mesh_ok[model]) model = 0;
         if (g_opp[k].obj) {
@@ -407,6 +409,10 @@ void s1_opponents_init(const path *r, const char *data, int track)
         g_player_spl = g_nopp > 0 ? g_nopp - 1 : 0;
         g_attack_slot = g_player_spl;
         g_nopp = 0;
+    }
+    if (s1_race_linked()) {                      /* 0x12d08, 0x13ddc: the other players, each on the line of his number */
+        g_nopp = s1_kept_get()->link.players - 1;
+        g_player_spl = s1_race_link_place();
     }
     for (int k = 0; k < g_nopp && g_ncar < MAX_CARS; k++) {
         scene_object *c = &g_car[g_ncar++];
@@ -462,6 +468,7 @@ static int s1_opp_full(const s1_opponent *o)
 /* one 1/50 s step of every opponent, up to the contacts */
 void s1_opponents_step(void)
 {
+    if (s1_race_linked()) { s1_race_link_others(); return; }
     s1_running_order();
     g_lapped_one = 0;
     for (int k = 0; k < g_nopp; k++) {
@@ -491,6 +498,7 @@ void s1_opponents_step(void)
 /* 0x1c7c0: when the player has moved and touched whom it touches, each opponent against the ones after it, and round the player */
 void s1_opponents_contact(void)
 {
+    if (s1_race_linked()) return;
     for (int k = 0; k < g_nopp; k++) {
         s1_opponent *o = &g_opp[k];
         if (o->crash || !o->full) continue;
@@ -511,6 +519,7 @@ void s1_opponents_contact(void)
 /* 0x1c83c, 0x1db28: the car as it is drawn, and its shadow, which does not tumble with it */
 void s1_opponents_show(void)
 {
+    if (s1_race_linked()) return;                               /* (as they were told: s1_race_link_others) */
     for (int k = 0; k < g_nopp; k++) {
         s1_opponent *o = &g_opp[k];
         car_pose *pose = &g_opp_pose[k];

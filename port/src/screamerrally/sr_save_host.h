@@ -8,6 +8,7 @@
 #include "engine/player_input.h"
 #include "common/sound.h"
 #include "screamerrally/sr_hud_champ_result.h"
+#include "screamerrally/sr_link.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_order.h"
 #include "screamerrally/sr_replay_dos.h"
@@ -26,6 +27,7 @@ typedef struct {
  unsigned char last_settings[380];
  int settings_initialized,last_difficulty,invalid_dos_ghost;
  sr_battle_start battle;
+ sr_link link;                           /* the network game, from the list of its players to the end of its race */
  int battle_active,return_to_multiplayer,return_to_circuit,return_to_garage,volume[2],cd_tray_open;
  rally_cd_toc cd_toc;
  uint32_t cd_clock,cd_last_poll;
@@ -64,6 +66,7 @@ void sr_save_state_list(os_state *io);
 /* the menu orders a race: this choice, to drive or (replay) to see again; in force from now on (sr_race_order.h) */
 void sr_race_order_give(sr_ui_state*k,const sr_choice*choice,int replay);
 int sr_ui_save(void);
+const sr_championship *sr_ui_championship(const sr_ui_state *k);   /* the one in hand: the linked players', or the player's own */
 int sr_ui_launch(sr_choice choice,int replay);
 int sr_ui_launch_private(const sr_replay_info *info);
 int sr_ui_launch_ranked(int length,int category,int circuit,const sr_score_row *score);

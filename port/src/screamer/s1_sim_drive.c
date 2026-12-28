@@ -141,6 +141,7 @@ void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, fl
     c->wheelbase = wheelbase;
     c->axle_rear = axle_rear;
     c->surface = 1.0f;
+    c->pace = 1.0f;
     c->k_rpm          = (float)((double)spec->maxrpm / spec->maxspd * 0.02223);
     c->k_engine_brake = (float)(spec->maxspd * 0.03);
     c->k_brake        = (float)(spec->maxspd * 0.3);
@@ -455,6 +456,7 @@ static void s1_integrate(s1_car_state *c)
     if (c->yaw < 0.0f)    c->yaw = (float)(c->yaw + S1_TURN);
     if (c->yaw > S1_TURN) c->yaw = (float)(c->yaw - S1_TURN);
 
+    if (!c->crashed && !c->launch && c->pace_to > 0.0f) s1_approach(&c->pace, c->pace_to, 0x58);      /* 0x16fdf */
     /* forward: straight on, or along the circle the steering routine worked out */
     if (c->crashed || c->launch) {
         s1_move(&c->x, sin(c->yaw) * c->speed * dt);
@@ -462,11 +464,11 @@ static void s1_integrate(s1_car_state *c)
     } else if (c->steer == 0.0f) {
         const double flat = cos(s1_tilt(c->pitch));
         const float dx = (float)(sin(c->yaw) * flat), dy = (float)(cos(c->yaw) * -flat);
-        s1_move(&c->x, (double)dx * c->speed * dt);
-        s1_move(&c->y, (double)dy * c->speed * dt);
+        s1_move(&c->x, (double)dx * c->speed * dt * c->pace);
+        s1_move(&c->y, (double)dy * c->speed * dt * c->pace);
     } else {
-        s1_move(&c->x, fabs(cos(roll)) * c->arc_x);
-        s1_move(&c->y, fabs(cos(roll)) * c->arc_y);
+        s1_move(&c->x, fabs(cos(roll)) * c->arc_x * c->pace);
+        s1_move(&c->y, fabs(cos(roll)) * c->arc_y * c->pace);
     }
 
     /* shoved off a wall */

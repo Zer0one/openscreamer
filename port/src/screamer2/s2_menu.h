@@ -377,9 +377,9 @@ static uint64_t FUN_000753a0(uint32_t list, uint32_t r1) { (void)r1; s2_menu_dra
 #define HOOK_753e8
 static uint64_t FUN_000753e8(uint32_t list, uint32_t r1) { (void)r1; s2_menu_draw_list(list, 1); return 0; }   /* (with the room) */
 #define HOOK_7f5a2                     /* the frame shown: by steps, S2M_SHOW below.  What still calls it from where it
-                                          stands is the handshake of a network or link game (0x36d22, 0x37b41), which the
-                                          port has not and no page can come to (0x1324e4 stays 0): said, and the game stopped */
-static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { (void)r0; (void)r1; os_fail("screamer 2: the network game is not in the port\n"); return 0; }
+                                          stands is the handshake of a link game by serial cable (0x36d22), which no page
+                                          can come to (0x1324e4 is never 2): said, and the game stopped */
+static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { (void)r0; (void)r1; os_fail("screamer 2: the serial link is not in the port\n"); return 0; }
 
 /*
  * THE MENU BY STEPS.  The game's menu is loops within loops, each showing its picture from where
@@ -392,6 +392,8 @@ static uint64_t FUN_0007f5a2(uint32_t r0, uint32_t r1) { (void)r0; (void)r1; os_
  *   S2M_SHOW(n)        the picture shown: the first half of 0x7f5a2, the return, and -- called
  *                      again -- the second half (the keys, the window)
  *   S2M_CALL(n, call)  a routine by steps called, again and again until it has ended
+ *   S2M_AGAIN(n)       a network game waits for the others: the picture shown last once more, and only
+ *                      ESC looked for; what is pressed meanwhile is the next picture's
  *   S2M_END            the routine's end
  * A routine begins with `switch (my->at)` to its places.  A number of the routine's own that is
  * read after one of them is in its record: the compiler tells of one that is not (it is jumped
@@ -401,6 +403,9 @@ static int s2m_picture;                /* the step ended at a picture that is to
 static void s2m_show(void) { s2m_picture = s2_menu_show_first(); }
 static void s2m_shown(void) { if (!s2_menu_show_second() && s2_in_menu) { s2_menu_exit_code = 0; s2_menu_window_gone = 1; longjmp(s2_menu_out, 1); } }
 #define S2M_SHOW(n)       do { s2m_show(); my->at = (n); return 1; at_##n: s2m_shown(); } while (0)
+static void s2m_again(void) { s2m_picture = s2_menu_again_first(); }
+static void s2m_shown_again(void) { if (!s2_menu_again_second() && s2_in_menu) { s2_menu_exit_code = 0; s2_menu_window_gone = 1; longjmp(s2_menu_out, 1); } }
+#define S2M_AGAIN(n)      do { s2m_again(); my->at = (n); return 1; at_##n: s2m_shown_again(); } while (0)
 #define S2M_CALL(n, call) do { at_##n: if (call) { my->at = (n); return 1; } } while (0)
 #define S2M_END           do { my->at = 0; return 0; } while (0)
 
@@ -567,7 +572,8 @@ static void s2_menu_keep(void);
  */
 static void s2_menu_race(void)
 {
-    const uint32_t me = 0x130c58;                        /* (entry 0: the player's -- 0x339e7) */
+    const int linked = (U32(0x130d10) & 0x20) != 0;      /* (a network game: his is the entry of his number) */
+    const uint32_t cars = 0x130c58, me = cars + (linked ? 0x2cu * U32(0x130d08) : 0);   /* (else entry 0: the player's -- 0x339e7) */
     s2_race_order order;
     s2_race_order_from_options(&order);                  /* (what the record has no word for: the ghost, a test's own set-up) */
     order.track = I32(0x130c4c) + 1;
@@ -575,7 +581,8 @@ static void s2_menu_race(void)
     order.difficulty = I32(0x130d4c);
     order.laps = getenv("OS_S2MTESTLAPS") ? atoi(getenv("OS_S2MTESTLAPS")) : I32(0x130d48);   /* (OS_S2MTESTLAPS: a test) */
     order.seed = s2_seed; order.seed_given = 1;          /* (the random numbers as 0x339e7 left them: a league's race) */
-    order.mode = (int)(U32(0x130d10) & 0xff);
+    order.mode = (int)(U32(0x130d10) & 0xdf);
+    if (linked) { order.linked = I32(0x130d0c); order.me = I32(0x130d08); }
     order.players = order.mode & 0x40 ? 2 : 1;           /* (two players: the record's first two entries, 0x339e7 case 3) */
     for (int p = 0; p < order.players; p++) {
         const uint32_t e = me + 0x2c * (uint32_t)p;
@@ -586,8 +593,8 @@ static void s2_menu_race(void)
     }
     order.entrants = I32(0x130c48);                      /* the cars as the record has them: team and model each */
     for (int i = 0; i < I32(0x130c48) && i < S2_ORDER_CARS; i++) {
-        order.entrant[i].team = I32(me + 0x2c * (uint32_t)i);
-        order.entrant[i].car = I32(me + 0x2c * (uint32_t)i + 4);
+        order.entrant[i].team = I32(cars + 0x2c * (uint32_t)i);
+        order.entrant[i].car = I32(cars + 0x2c * (uint32_t)i + 4);
     }
     order.own_menu = 1;
     s2_race_order_give(&order);
@@ -856,37 +863,40 @@ static uint32_t FUN_000b743d(uint32_t v, uint32_t buf, uint32_t radix)
 #define FUN_000b5827(...) 0
 #define HOOK_b58b6
 #define FUN_000b58b6(...) 0
+/* the network's driver (0xb59f0 ..): s2_link.c, on the way to the others the host has.  The words
+   are the original's; a player's record is always sent and taken whole (its header of 0xc bytes and the
+   0xcc after it, which the original's driver asks for apart), so there is nothing to let go. */
 #define HOOK_b5ae0
-#define FUN_000b5ae0(...) 0
+#define FUN_000b5ae0() s2_link_close()
 #define HOOK_b5b0b
-#define FUN_000b5b0b(...) 0
+#define FUN_000b5b0b() (s2_link_now()->nodes)
 #define HOOK_b5b11
-#define FUN_000b5b11(...) 0
+#define FUN_000b5b11() (s2_link_now()->me)
 #define HOOK_b5b17
-#define FUN_000b5b17(...) 0
+#define FUN_000b5b17() s2_link_sort()
 #define HOOK_b5bc4
-#define FUN_000b5bc4(...) 0
+#define FUN_000b5bc4(to) s2_link_address(MP(to))
 #define HOOK_b5bdf
-#define FUN_000b5bdf(...) 0
+#define FUN_000b5bdf(address) s2_link_add(MP(address))
 #define HOOK_b5c63
-#define FUN_000b5c63(...) 0
+#define FUN_000b5c63(node) s2_link_remove(node)
 #define HOOK_b5ca0
-#define FUN_000b5ca0(...) 0
+#define FUN_000b5ca0(address) s2_link_find(MP(address))
 #define HOOK_b5d84
-#define FUN_000b5d84(...) 0
+#define FUN_000b5d84(record) s2_link_receive(MP(record))
 #define HOOK_b5e08
-#define FUN_000b5e08(...) 0
+#define FUN_000b5e08(record, node) s2_link_send(MP(record), S2_LINK_RECORD, node)
 #define HOOK_b5fa4
 #define FUN_000b5fa4(...) 0
-#define HOOK_b66e0                     /* the network opened: 0 = done. There is none, so the page writes the game's own
+#define HOOK_b66e0                     /* the network opened: 0 = done; 1 and the page writes the game's own
                                           "network not started" for five seconds, as DOS does without IPX (0x3bf06) */
-#define FUN_000b66e0(...) 1
+#define FUN_000b66e0() s2_link_open()
 #define HOOK_b68c5
 #define FUN_000b68c5(...) 0
 #define HOOK_b7356
-#define FUN_000b7356(...) 0
+#define FUN_000b7356(a, b, n) memcmp(MP(a), MP(b), n)
 #define HOOK_b7374
-#define FUN_000b7374(...) 0
+#define FUN_000b7374(to, from, n) memmove(MP(to), MP(from), n)
 
 /* a call through an address the converted routines do not have (s2_dispatch's default): said,
    and the menu's page set to none, which ends its loop */

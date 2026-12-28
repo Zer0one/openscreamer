@@ -13,7 +13,8 @@
  *
  * ITS FILES: libretro.c the API and the loop, content.c what was loaded (the one place that
  * decides it), options.c the Core Options, window.c the picture, the events and the messages,
- * gl.c the frontend's OpenGL context, vk.c its Vulkan device, controls.c the RetroPads, clock.c sound.c thread.c the rest of the host.
+ * gl.c the frontend's OpenGL context, vk.c its Vulkan device, controls.c the RetroPads, link.c the
+ * network session, clock.c sound.c thread.c the rest of the host.
  */
 #ifndef OPENSCREAMER_HOST_LIBRETRO_CORE_H
 #define OPENSCREAMER_HOST_LIBRETRO_CORE_H
@@ -23,6 +24,7 @@
 #include "libretro.h"
 #include "engine/keys.h"
 #include "host/input.h"
+#include "host/link.h"
 
 /* A picture's time, on the game's clock: fifty a second.  It is the most the originals show -- each waits for ticks of its
    clock of 1/100 s before a picture, two in Screamer and Screamer 2 -- and the one rate at which the three
@@ -43,8 +45,24 @@ typedef struct {
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_CD, MUSIC_FROM_FM (host/settings.h) */
+    int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
     int mix_cd, mix_fx, mix_fm;     /* the mixer, percent (host/settings.h, mixer_apply) */
 } core_choice;
+
+/* the frontend's network session (link.c), and what came for the game that has the line */
+enum { CORE_PACKETS = 64 };
+typedef struct { unsigned from; size_t size; unsigned char bytes[LINK_PACKET]; } core_packet;
+typedef struct {
+    retro_netpacket_send_t          send;       /* NULL: there is no session */
+    retro_netpacket_poll_receive_t  poll;
+    unsigned                        me;         /* this player's number, the frontend's: 0 hosts */
+    int                             open;       /* a game has the line */
+    int                             strangers;  /* another game or version was heard, and it was said */
+    uint64_t                        until;      /* this picture's waiting is over then, by the computer's clock */
+    uint64_t                        sent, received, lost;
+    int                             first, count;
+    core_packet                     queue[CORE_PACKETS];
+} core_link;
 
 typedef struct {
     /* the frontend */
@@ -61,6 +79,7 @@ typedef struct {
     int                         loading;        /* retro_load_game is on its way: what can only be asked for then, can */
     int                         marked;         /* this core has told the process of its game (gl.c) */
     int                         second;         /* another copy of the core in this process has a game: CORE_FIRST_... */
+    core_link                   link;           /* its network session: it outlives a game */
     char                       *check;          /* a check's switches, as its file had them at the load (libretro.c) */
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
@@ -166,6 +185,10 @@ void core_content_started(core *c);         /* the program started: the version 
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
 void  core_options_fit(core *c, core_choice *want);
+
+/* link.c -- THE OTHER PLAYERS' MACHINES (host/link.h) */
+void  core_link_declare(retro_environment_t env);     /* the frontend is told that the core talks over its network */
+void  core_link_picture(core *c, uint64_t us);        /* a call begins: how long its picture lasts */
 
 void  core_event(const os_event *e);                 /* one more for host_poll */
 void  core_key(int down, int key, int gui);          /* a key of the keyboard */

@@ -3160,3 +3160,35 @@ program's memory (M): 24575 until 3.85, 455 at 5.39, then nought. `s2_sound_end`
 
 **Rally.** A page takes no key that was down as it came. After the finish ESC does nothing (M); in a
 replay begun from the results SPACE does nothing and ESC goes back to them at once (M).
+
+## S2-18. The network game — 2026-12-28
+
+`s2_link.c` over `host/link.h`, in the Libretro core; what it does for a player is in the README, the
+original's faults and the option for them in MENU_ENTRIES. Read in the program:
+
+- **The menu's exchange** (`0x368e2` sends, `0x371fd` takes, `0x37b41` waits for all): records of 0xd8 bytes
+  from `0x1324f0`, one a player; START 0x9abc carries everyone. The leader is the lowest address.
+- **The race's** (`0x31c8c`): tags 0x4321 before the first frame, 0x7531 before each, 0x8765 from who leaves.
+  A player's own controls are the first record of `0x127708` whichever his car (`0x2f519`), the others' the next
+  ones; the frame's time is that of the first player still in. The car's flag 4 (+0x4c) is one who is gone.
+- **The end**: an arcade race has EXIT alone and closes the network (`0x37167` opens it again); a
+  championship's board can be left four seconds after the last car is in or gone (`0x133374`). ESC is out at once
+  while the car is on the road. No pause, no replay, no RACE AGAIN.
+- **The port's own**: the race's step is the port's one step (S2-5w) while the line keeps up; on a slower one
+  a frame stands for the time that went by, eased as `0x4ae9a` does, so the race keeps its pace with fewer frames.
+  A frame's words are asked for one picture before it is due, so that the pictures between two frames stay even:
+  50 a second on both machines with 0 and 49 to 50 with 30 ms each way. Beyond that the line is the limit: with 60 ms
+  about 13 on one machine and 43 on the other, with 90 about 11 on both (one run gave 31); the clock still keeps real time.
+- **Rally does the same** (`sr_race_say`): the next frame's word goes out as soon as this one is driven. Its frame
+  is the picture itself, with nothing drawn between two, so the gain is smaller: 50, 28, 15 and 10 a second with 0, 30,
+  60 and 90 ms each way (50, 23, 12 and 9 before). One frame ahead is all its exchange allows: a word is taken only
+  for the step in hand, and only that and the one before are sent again. In both games a linked player's own controls
+  act one picture later for it (20 ms at 50); a player alone is not touched.
+  On a local network (0, 2 and 5 ms each way, 28 December 2026): with two players Screamer 2 has the same pictures without
+  it, but with four one or two machines stayed at 17 a second in 2 groups of 9; Rally loses nothing at 2 ms and 29 % in 2
+  runs of 6 at 5 ms. With it none of them did. With *Network Game Fixes* off neither game does it, as the originals.
+- **One packet for all** (the three games): with one for each player the host could be a step further before the
+  others' copies had gone through it; Screamer with eight players fell to 3 pictures a second.
+- **Tests**: `tools/link_test.py` with `OS_S2LINKROBOT=<throttle>[,<frame to leave at>]`, `OS_S2LINKSPEED=<times>`,
+  `OS_S2MTESTLAPS`, `OS_S2LOG` (every car a frame: the lines must be the same on all), `OS_S2MKEYS` (after a linked
+  race the menu's pictures count from 10000; `-n:1` is ESC at the nth picture of a wait), `OS_S2MPICS=<n>,<name with @>`.

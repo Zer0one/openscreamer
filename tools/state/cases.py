@@ -123,7 +123,7 @@ CASES = [
     dict(name='s2-menu-attract', what='the logos, the titles and the attract race left alone, ENTER, the menu', game=2,
          keys='3600:enter:4,3900:enter:4', frames=4200, at=[100, 250, 500, 1500, 2500, 3500, 3650, 3800, 4000],
          other={'OS_CORE_START': 'build/dec/MAP2 2'}),
-    dict(name='s2-menu-multi', what='MULTIPLAYER: what the network game and the serial link say, and the way back', game=2,
+    dict(name='s2-menu-multi', what='MULTIPLAYER: what the network game says without a network, the end of the list, and the way back', game=2,
          keys=S2_ROOM + ',610:right:4,680:right:4,750:right:4,820:enter:4,990:down:4,1060:enter:4,1330:esc:4,1400:down:4,1445:enter:4,1715:enter:4,1885:enter:4,'
               '1955:enter:4,2025:enter:4',
          frames=2295, at=[900, 1200, 1330, 1500, 1800, 2100],

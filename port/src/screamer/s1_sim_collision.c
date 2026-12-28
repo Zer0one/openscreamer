@@ -17,6 +17,7 @@
 #include "screamer/s1_sim_ai.h"
 #include "screamer/s1_sim_collision.h"
 #include "screamer/s1_sim_drive.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_sim_player.h"
 #include "engine/state.h"
 
@@ -88,6 +89,17 @@ static float   g_player_circle[2][2];              /* +0x52c, +0x538 */
 static int     g_player_radius;                    /* +0x544 */
 static float   g_crash_last = -1.0f;               /* when the CRASH sample was last started */
 
+/* 0x17818 opens with the CRASH sample, started afresh on every frame of
+   contact; the port steps 50 times a second, so at the game's 30 */
+static void s1_knock(void)
+{
+    if (g_race_clock < g_crash_last || g_race_clock - g_crash_last >= 1.0f / 30.0f) {
+        snd_play(SND_CRASH);
+        rumble_kick(0.55f, 0.35f, 0.1f);
+        g_crash_last = g_race_clock;
+    }
+}
+
 /*
  * The player touches an opponent (0x17818).  `d` lies from the
  * opponent's circle to the player's, `reach` is the two radii.
@@ -104,15 +116,7 @@ static void s1_player_hits(s1_opponent *o, s1_apart d, int reach)
 {
     s1_car_state *c = &g_pc;
     g_car_contact = 1;
-    /* 0x17818 opens with the CRASH sample, started afresh on every frame of
-       contact; the port steps 50 times a second, so at the game's 30 */
-    {
-        if (g_race_clock < g_crash_last || g_race_clock - g_crash_last >= 1.0f / 30.0f) {
-            snd_play(SND_CRASH);
-            rumble_kick(0.55f, 0.35f, 0.1f);
-            g_crash_last = g_race_clock;
-        }
-    }
+    s1_knock();
     if (!d.far) d.far = 1;
     const float nx = (float)((double)d.x / d.far), ny = (float)((double)d.y / d.far);
     const double by_x = (double)reach * nx - d.x, by_y = (double)reach * ny - d.y;
@@ -140,6 +144,51 @@ static void s1_player_hits(s1_opponent *o, s1_apart d, int reach)
     o->offy = S1_WHOLE(o->offy - by_y);
 }
 
+/*
+ * IN THE NETWORK GAME (0x12424, 0x175cc, 0x17b44) each machine looks after its own car alone, once a
+ * picture's exchange.  Whoever says he touches this car shoves it, the way he was not pushed himself.
+ * Of the others who are near and not in a crash each pair of circles that meet puts this car back to
+ * where they do not, and shoves it.  No speed is lost, and nothing of the other car is changed: it is told.
+ */
+static void s1_player_meets(void)
+{
+    const float strength = 5000.0f;
+    s1_car_state *c = &g_pc;
+    int near_by[S1_OPP_MAX];
+    unsigned who = 0;
+    float push[2] = { 0.0f, 0.0f };
+    const int me = s1_race_link_place();
+    for (int k = 0; k < g_nopp; k++) near_by[k] = s1_near(c->x, c->y, g_opp[k].x, g_opp[k].y);
+    for (int k = 0; k < g_nopp; k++) {
+        const s1_link_car *o = s1_race_link_other(k);
+        if (!o || !g_opp[k].obj) continue;
+        if (o->flags >> me & 1) {
+            s1_knock();
+            c->shove = strength;
+            c->shove_x = -o->push_x; c->shove_y = -o->push_y;
+            continue;
+        }
+        if (!near_by[k] || (o->flags & S1_LINK_CRASHED)) continue;
+        const int reach = g_player_radius + s1_car_radius(g_opp[k].obj->m);
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                s1_apart d = s1_circles_apart(g_player_circle[a], g_opp[k].circle[b]);
+                if (d.far >= reach) continue;
+                if (!d.far) d.far = 1;
+                s1_knock();
+                c->shove = strength;
+                c->shove_x = push[0] = (float)((double)d.x / d.far);
+                c->shove_y = push[1] = (float)((double)d.y / d.far);
+                c->x = S1_WHOLE((double)reach * c->shove_x - d.x + c->x);
+                c->y = S1_WHOLE((double)reach * c->shove_y - d.y + c->y);
+                who |= 1u << (k < me ? k : k + 1);
+                break;
+            }
+    }
+    g_car_contact = who != 0;
+    s1_race_link_touched(who, push[0], push[1]);
+}
+
 /* 0x17c5c, 0x12378, 0x173f8: the player against every opponent, and not while it is in a crash or its wheels spin off the line */
 void s1_player_collide(void)
 {
@@ -148,6 +197,11 @@ void s1_player_collide(void)
     s1_car_circles(g_pobj->m, c->x, c->y, c->yaw, g_player_circle);
     g_player_radius = s1_car_radius(g_pobj->m);
     if (g_crash.on || c->launch) return;
+    if (s1_race_linked()) {
+        if (s1_race_link_touching()) s1_player_meets();
+        s1_drive_approach(&g_hitcar, (float)g_car_contact, 0x32);
+        return;
+    }
     int near_by[S1_OPP_MAX];                       /* (from where the player is before any of them moves it) */
     for (int k = 0; k < g_nopp; k++) near_by[k] = g_opp[k].obj && g_opp[k].full && s1_near(c->x, c->y, g_opp[k].x, g_opp[k].y);
     g_car_contact = 0;

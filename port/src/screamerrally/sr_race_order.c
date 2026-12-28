@@ -23,6 +23,8 @@ static int g_order_taken;
 int sr_race_order_entrants(const sr_choice *choice)
 {
     const sr_ui_state *k = os_slot(12);
+    int models[SR_ENTRANTS];
+    if (k && k->link.racing) return sr_link_roster(&k->link, models);
     return k && k->battle_active ? k->battle.count : choice->mode >= SR_TIME_ATTACK ? 1 : 6;
 }
 

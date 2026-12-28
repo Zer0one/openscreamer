@@ -16,6 +16,7 @@
 #include "engine/render_format.h"
 #include "host/clock.h"
 #include "host/host.h"
+#include "host/link.h"
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/art.h"
@@ -113,7 +114,7 @@ static void s1_menu_frame(int screen, int pick, float turn, const uint8_t *bg, m
 }
 static int g_opt_detail = 2, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
 static const s1_menu_item g_page_main[] = {
-    { 0, 1, NULL, 0 }, { 1, 1, NULL, 0 }, { 2, 1, NULL, 0 }, { 3, 0, NULL, 0 }, { 4, 1, NULL, 0 },
+    { 0, 1, NULL, 0 }, { 1, 1, NULL, 0 }, { 2, 1, NULL, 0 }, { 3, 1, NULL, 0 }, { 4, 1, NULL, 0 },
 };
 static const s1_menu_item g_page_special[] = {      /* the game's page 4 */
     { 28, 1, NULL, 0 }, { 29, 1, NULL, 0 }, { 30, 1, NULL, 0 },
@@ -150,6 +151,8 @@ void s1_menu_settings(s1_race_order *order)
 
 /* OS_MENU_KEYS="DEUS..." presses keys by itself, one every 1.2 s, for testing: U D L R,
    E enter, X escape, C a click at OS_MENU_CLICK, S save the picture last shown, a-z typed.
+   In the network game a figure waits until so many players are in the list; at a | the script waits
+   for its race to be over, and goes on after it.
    Once a picture; 1: the script has come to its end, and the menu is to be left */
 static uint32_t script_t;               /* when the script last pressed a key */
 static int script_on, script_at, script_shots;          /* it has begun; its next letter, -1 past the end; pictures saved */
@@ -157,11 +160,14 @@ static int script_on, script_at, script_shots;          /* it has begun; its nex
 int s1_menu_script(const os_pixel *shown)
 {
     const char *script = getenv("OS_MENU_KEYS");
-    if (!script_on) { script_on = 1; script_at = 0; script_t = (uint32_t)host_ms(); }
+    s1_kept *kept = s1_kept_get();
+    if (!script_on) { script_on = 1; script_at = kept->script_at; script_t = (uint32_t)host_ms(); }
     if (!script || script_at < 0 || (uint32_t)host_ms() - script_t <= 1200) return 0;
     script_t = (uint32_t)host_ms();
     char k = script_at < (int)strlen(script) ? script[script_at] : 0;
     if (!k) { script_at = -1; return 1; }
+    if (k == '|') return 0;
+    if (k >= '2' && k <= '8') { if (kept->link.players >= k - '0') script_at++; return 0; }
     script_at++;
     if (k == 'S') {
         char name[64];
@@ -228,6 +234,7 @@ typedef struct {
     int rec_track;
     int rec_sel;
     int net_msg;
+    int link_enter;               /* ENTER was pressed on the list of players */
     int ntyped;
     int cheat_word;
     int cheat_diff;
@@ -250,8 +257,11 @@ static s1_menu_state g_menu;
 /* the port's two answers to a record's replay that cannot be played */
 static const char *const menu_rpl_said[3] = { NULL, "REPLAY OF AN OLDER VERSION", "REPLAY NOT FOUND" };
 
-/* a picture was handed over from one of the five places that show one */
-enum { S1_MENU_AFTER_LEAVING = 1, S1_MENU_AFTER_NAME, S1_MENU_AFTER_CHAMP, S1_MENU_AFTER_PAGE, S1_MENU_AFTER_PICK };
+/* a picture was handed over from one of the places that show one */
+enum { S1_MENU_AFTER_LEAVING = 1, S1_MENU_AFTER_NAME, S1_MENU_AFTER_CHAMP, S1_MENU_AFTER_PAGE, S1_MENU_AFTER_PICK, S1_MENU_AFTER_LINK };
+
+/* the network game's pages (m->page): the list of players, waiting for the track, the table of a race */
+enum { S1_PAGE_LIST = -3, S1_PAGE_WAITING = -4, S1_PAGE_TABLE = -5 };
 
 /* THE CHEATS (0x288dc, table at 0x2e00, words from MENU.DTR): five letters
    typed anywhere in the menu.  Letters that fit no word start again. */
@@ -352,6 +362,8 @@ int s1_menu_begin(s1_race_order *order)
         if (m->kept->result.there) s1_champ_result(m->kept->result.rank, m->kept->result.time, m->kept->result.over);
         m->mode = 2; m->page = 6;
     }            /* page 0 main, 1 options, -1 = the selection screens */
+    if (m->kept->back && m->kept->order.network && m->kept->result.finishers) m->page = S1_PAGE_TABLE;      /* 0x2a662 */
+    if (m->kept->link.open) s1_link_leave(&m->kept->link, 1);        /* (the game was stopped with the line open) */
     m->kept->back = 0;
     s1_save_load();
     /* OS_UNLOCK=1: everything open, for testing (not saved) */
@@ -424,7 +436,87 @@ static void menu_champ_picture(s1_menu_state *m, int which)
     m->champ_pic = which;
 }
 
-/* a turn of the menu up to its picture: which of the five places it is (S1_MENU_AFTER_), or 0
+/*
+ * THE NETWORK GAME'S PAGES (s1_link.c).  NETWORK GAME asks for the name, then for the car; then there is
+ * the list of who is there (0x2d654), where any of them starts the game with ENTER.  One, drawn by
+ * lot, gets the track screen, and the others see his name and what he is looking at (0x2db92).
+ * After the race the table of those who came in (0x2a660), and the main page.
+ */
+static s1_link_word menu_word(const s1_menu_state *m)
+{
+    s1_link_word w = { 0 };
+    w.car = m->pick[1]; w.track = m->pick[0];
+    w.difficulty = g_opt_diff == 3 ? 4 : g_opt_diff; w.laps = g_laps_of[g_opt_laps & 3]; w.cheat = m->cheat_word;
+    memcpy(w.name, g_save.name, 3);
+    return w;
+}
+
+/* 0x2ddf0: one leaves, or there is no game to be had: the main page */
+static void menu_link_over(s1_menu_state *m)
+{
+    s1_link_leave(&m->kept->link, 1);
+    m->page = 0;
+}
+
+/* a picture's worth of the list, or of the choice */
+static void menu_link_turn(s1_menu_state *m)
+{
+    s1_link *l = &m->kept->link;
+    const s1_link_word mine = menu_word(m);
+    int answer = S1_LINK_WAIT;
+    if (!l->started) {
+        answer = s1_link_lobby(l, &mine);
+        if (answer == S1_LINK_WAIT && m->link_enter && l->players > 1) s1_link_start(l, &mine, network_fixes());
+        m->link_enter = 0;
+    }
+    if (answer != S1_LINK_LEFT && l->started) answer = s1_link_choose(l, &mine);
+    if (answer == S1_LINK_LEFT) { menu_link_over(m); return; }
+    if (!l->chosen) return;
+    if (s1_link_chooses(l)) { m->page = -1; m->screen = 0; }
+    else if (m->page != S1_PAGE_WAITING) { m->page = S1_PAGE_WAITING; snd_play(7); }
+    if (answer == S1_LINK_DONE) m->result = 1;
+}
+
+static void menu_link_player(const s1_link_word *w, int x, int y)
+{
+    hud_text(x, y, w->name, 0, 2, 1);
+    hud_sprite_draw(x + 0x21, y - 0xf, w->car + 0x10);
+}
+
+static void menu_link_list(const s1_link *l)
+{
+    hud_text_centred(4, g_menu_text[48], 2, 2);
+    hud_text_centred(0x14, g_menu_text[51], 0, 2);
+    if (l->players > 1) hud_text_centred(0xba, g_menu_text[52], 0, 2);
+    menu_link_player(&l->player[l->me], 12, 0x34);
+    for (int i = 0, n = 1; i < l->players; i++)              /* two in a row, this player the first */
+        if (i != l->me) { menu_link_player(&l->player[i], 12 + (n & 1) * 0x9c, 0x34 + n / 2 * 0x26); n++; }
+}
+
+static void menu_link_waiting(const s1_link *l)
+{
+    const s1_link_word *w = s1_link_chooser(l);
+    hud_text_centred(2, g_menu_text[45], 3, 2);
+    if (!w) return;
+    hud_text_centred(0x50, w->name, 2, 2);
+    hud_text_centred(0x6e, g_menu_text[49], 2, 2);
+    hud_text_centred(0x96, g_menu_track[w->track], 3, 2);
+}
+
+static void menu_link_table(const s1_race_result *result)
+{
+    char line[96];
+    hud_text_centred(2, g_menu_text[50], 3, 2);
+    for (int i = 0; i < result->finishers; i++) {
+        const s1_link_result *r = &result->table[i];
+        const int whole = (int)r->time;
+        snprintf(line, sizeof line, "\001%d. %s %02d.%02d.%02d \002%s", i + 1, r->name, whole / 60, whole % 60,
+                 (int)((r->time - (float)whole) * 100.0f), r->car < g_nmenu_car ? g_menu_car[r->car].name : "");
+        hud_text(0x20, 0x40 + i * 0x10, line, 0, 2, 1);
+    }
+}
+
+/* a turn of the menu up to its picture: which of the places it is (S1_MENU_AFTER_), or 0
    when the menu is left (also a test's one picture into a file) */
 static int s1_menu_turn(s1_menu_state *m)
 {
@@ -453,8 +545,9 @@ static int s1_menu_turn(s1_menu_state *m)
         m->last_t = now_t;
         if (m->dt > 0.1f) m->dt = 0.1f;
     }
-    /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records */
-    m->want = m->page == 6 ? 5 : m->page == 8 ? 6 : m->page == -2 ? 4 : m->page == -1 ? (m->screen == 0 ? 3 : 2) : 0;
+    /* the game's screens: 0 the pages, 2 cars, 3 tracks, 4 the name, 5 championship, 6 records; 7 to 9 the network game's */
+    if (m->kept->link.open && m->result < 0) menu_link_turn(m);
+    m->want = m->page <= S1_PAGE_LIST ? 4 - m->page : m->page == 6 ? 5 : m->page == 8 ? 6 : m->page == -2 ? 4 : m->page == -1 ? (m->screen == 0 ? 3 : 2) : 0;
     /* 0x27f9c: the main page left alone for 30 s (0xedc) gives way to the intro again; the pages
        under it do not (0x288a4) */
     m->idle = (m->want == 0 && m->page == 0 && !m->shotfile[0]) ? m->idle + m->dt : 0.0f;
@@ -500,6 +593,17 @@ static int s1_menu_turn(s1_menu_state *m)
         m->page_sig[0] = 0;
     }
     if (m->fade < 1.0f) { m->fade += m->dt * m->fade_in; if (m->fade > 1.0f) m->fade = 1.0f; }
+    if (m->page <= S1_PAGE_LIST) {
+        if (m->page == S1_PAGE_TABLE && m->champ_pic != 5) menu_champ_picture(m, 5);
+        memcpy(g_pal, m->page == S1_PAGE_LIST ? m->pal_cars : m->page == S1_PAGE_WAITING ? m->bgpal[0] : m->pal_champ, sizeof g_pal);
+        pic_put(m->page == S1_PAGE_LIST ? m->bg_cars : m->page == S1_PAGE_WAITING ? m->bg[0] : m->bg_champ, 0);
+        if (m->page == S1_PAGE_LIST) menu_link_list(&m->kept->link);
+        else if (m->page == S1_PAGE_WAITING) menu_link_waiting(&m->kept->link);
+        else menu_link_table(&m->kept->result);
+        m->loaded_screen = -1;
+        MENU_SHOW();
+        return S1_MENU_AFTER_LINK;
+    }
     if (m->page == -2 || m->page == 8) {           /* the name (screen 4), a track's records (screen 6) */
         if (m->page == -2) {
             memcpy(g_pal, m->bgpal[1], sizeof g_pal);
@@ -743,6 +847,23 @@ static void s1_menu_keys_champ(s1_menu_state *m)
     }
 }
 
+/* the keys after a picture of the network game's pages */
+static void s1_menu_keys_link(s1_menu_state *m)
+{
+    const s1_link *l = &m->kept->link;
+    os_event ev;
+    while (menu_event(m, &ev)) {
+        if (ev.type == OS_EVENT_QUIT) m->result = 0;
+        if (ev.type != OS_EVENT_KEY_DOWN) continue;
+        const int enter = ev.key == OS_KEY_RETURN || ev.key == OS_KEY_KP_ENTER || ev.key == OS_KEY_SPACE;
+        if (ev.key == OS_KEY_F11) host_full_screen();
+        if (ev.key == OS_KEY_F12) { write_ppm("menu_page.ppm"); printf("saved menu_page.ppm\n"); }
+        if (m->page == S1_PAGE_TABLE) { if (enter || ev.key == OS_KEY_ESCAPE) m->page = 0; }
+        else if (m->page == S1_PAGE_LIST && enter) m->link_enter = 1;
+        else if (ev.key == OS_KEY_ESCAPE && l->open && (!l->started || l->fixes)) menu_link_over(m);
+    }
+}
+
 /* the keys after a picture of the pages */
 static void s1_menu_keys_page(s1_menu_state *m)
 {
@@ -764,8 +885,12 @@ static void s1_menu_keys_page(s1_menu_state *m)
             if (it->value && it->works) { *it->value = (*it->value + it->max) % (it->max + 1); snd_play(2); }
             break;
         case OS_KEY_RIGHT: case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
-            if (m->page == 0 && it->line == 3) m->net_msg = 1;     /* NETWORK GAME: "NETWORK NOT FOUND" (0x20984 = 2) */
             if (!it->works) break;
+            if (m->page == 0 && it->line == 3) {                  /* NETWORK GAME (0x28d28) */
+                m->net_msg = !link_open();                        /* "NETWORK NOT FOUND" (0x20984 = 2) */
+                link_close();                                     /* (the line is taken with the list) */
+                if (m->net_msg) break;
+            }
             snd_play(it->value ? 2 : (m->page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || m->page == 1
                                      || (m->page == 2 && it->line == 28) ? 0 : 3);
             if (it->value) *it->value = (*it->value + 1) % (it->max + 1);   /* 0x297d4 */
@@ -774,6 +899,7 @@ static void s1_menu_keys_page(s1_menu_state *m)
             /* every game starts with ENTER YOUR NAME, which then goes on
                to the screen put aside at 0x1d234 (0x28b80 .. 0x28cba) */
             else if ((m->name_from = m->page) == 0 && it->line == 0) { m->mode = 1; m->page = -2; m->next_page = -1; m->next_screen = 0; }
+            else if (m->page == 0 && it->line == 3) { m->mode = S1_MODE_NETWORK; m->page = -2; m->next_page = -1; m->next_screen = 1; }
             else if (m->page == 0 && it->line == 1) m->page = 5;
             else if (m->page == 0 && it->line == 2) m->page = 2;
             else if (m->page == 5 && it->line == 24) {            /* NEW (0x28c6b): the name, the welcome, the car */
@@ -815,12 +941,21 @@ static void s1_menu_keys_pick(s1_menu_state *m)
         CHEAT_KEY(key0);
         switch (ev.key) {
         case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
-            if (m->screen == 0) m->screen = 1;
+            if (m->mode == S1_MODE_NETWORK && m->screen == 1) {       /* the car, then the list */
+                if (s1_link_open(&m->kept->link)) { m->page = S1_PAGE_LIST; m->link_enter = 0; }
+                else { m->page = 0; m->net_msg = 1; }
+            } else if (m->mode == S1_MODE_NETWORK) {                  /* 0x28f8c: the track, for all of them */
+                const s1_link_word mine = menu_word(m);
+                s1_link_go(&m->kept->link, &mine);
+                m->result = 1;
+            }
+            else if (m->screen == 0) m->screen = 1;
             else if (m->mode == 2) { m->pick[0] = s1_champ_stage_at(g_ch.stage).race; g_ch.car = m->pick[1]; s1_champ_save(); m->result = 1; }  /* 0x28f22 */
             else m->result = 1;
             break;
         /* 0x2821e: back from the tracks is the name screen */
-        case OS_KEY_ESCAPE: if (m->mode == 2) m->page = 6; else if (m->screen == 1) m->screen = 0;
+        case OS_KEY_ESCAPE: if (m->mode == S1_MODE_NETWORK) menu_link_over(m);          /* 0x281c2 */
+                          else if (m->mode == 2) m->page = 6; else if (m->screen == 1) m->screen = 0;
                           else { m->page = -2; m->next_page = -1; m->next_screen = 0; } break;
         case OS_KEY_F11:
             host_full_screen();
@@ -865,6 +1000,16 @@ static void s1_menu_end(s1_menu_state *m)
             m->order->laps = 3;
             m->order->championship = 1;
         }
+        if (m->mode == S1_MODE_NETWORK && m->result == 1) {          /* 0x2a460: as the one has it who chose */
+            const s1_link_word *race = &m->kept->link.race;
+            const char *script = getenv("OS_MENU_KEYS"), *on = script && script_at >= 0 ? strchr(script + script_at, '|') : NULL;
+            m->kept->script_at = on ? (int)(on - script) + 1 : 0;      /* (a test's goes on after the race) */
+            m->order->network = 1;
+            m->order->track = race->track + 1;
+            m->order->difficulty = race->difficulty;
+            m->order->laps = race->laps;
+            m->order->cheat = race->cheat | s1_race_order_turns();
+        } else if (m->kept->link.open) s1_link_leave(&m->kept->link, 1);
         if (m->rplfile[0] && m->result == 1) {         /* a record's replay: the race as it was */
             m->order->difficulty = m->rplhead.diff;
             m->order->laps = m->rplhead.laps;
@@ -899,6 +1044,7 @@ os_step_next s1_menu_step(int *result)
         case S1_MENU_AFTER_NAME:    s1_menu_keys_name(m); break;
         case S1_MENU_AFTER_CHAMP:   s1_menu_keys_champ(m); break;
         case S1_MENU_AFTER_PAGE:    s1_menu_keys_page(m); break;
+        case S1_MENU_AFTER_LINK:    s1_menu_keys_link(m); break;
         default:                    s1_menu_keys_pick(m); break;
         }
         menu_held(m);

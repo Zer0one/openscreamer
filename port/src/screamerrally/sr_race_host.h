@@ -7,6 +7,7 @@
 #include "common/view.h"
 #include "screamerrally/sr_hud_instruments.h"
 #include "screamerrally/sr_hud_timing.h"
+#include "screamerrally/sr_link.h"
 #include "screamerrally/sr_menu_text.h"
 #include "screamerrally/sr_race_trackside.h"
 #include "screamerrally/sr_sim.h"
@@ -44,6 +45,7 @@ int sr_load_race_tables(void);
 int sr_prepare_drive(sr_drive*d,const os_rally_paths*p,int t,int c,const camera*point);
 int sr_host_load_cameras(sr_host_camera *camera,int track);
 void sr_host_camera_update(sr_host_camera *chase,const sr_drive *drive,int snap,float step);
+void sr_host_link_controls(sr_link_controls *,unsigned ticks);
 int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks);
 int sr_host_report(void);
 void sr_host_close(void);

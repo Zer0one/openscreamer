@@ -140,7 +140,7 @@ int sr_room_draw(int page,int selection,const sr_choice*choice,float dt,int depa
   sr_room_page=page;sr_room_selected=selection;return 0;
  }
  if(page==6 || page==18 || page==19){
-  if(page==18)sr_award_cup(sr_ui->profile.championship.league,dt);
+  if(page==18)sr_award_cup(sr_ui_championship(sr_ui)->league,dt);
   sr_room_page=page;return 1;
  }
  int group=page==0?0:page==2?2:1,selected=page==2?(selection<6?selection+1:7):page==0?selection:choice->car;

@@ -13,6 +13,7 @@
 #include "common/sound.h"
 #include "screamer/s1_race.h"
 #include "screamer/s1_race_attack.h"
+#include "screamer/s1_race_link.h"
 #include "screamer/s1_replay.h"
 #include "screamer/s1_save.h"
 #include "screamer/s1_sim_drive.h"
@@ -189,7 +190,7 @@ void s1_markers_step(s1_car_state *c)
             if (g_best_lap == 0.0f || g_last_lap < g_best_lap) g_best_lap = g_last_lap;
             if (g_finished && !g_replay) {       /* 0x20eb8: the race's total and best lap are handed back */
                 g_record_lap = g_record_shown = g_best_lap;
-                if (g_mode == 1) {
+                if (g_mode == 1 && !s1_race_linked()) {
                     g_res_lap = g_best_lap; g_res_total = g_total_time;
                     g_res_laps = g_total_laps; g_res_pending = 1;
                 }

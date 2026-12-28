@@ -69,6 +69,8 @@ typedef struct {
     float slip;           /* +0x4f0  how far past the grip limit */
     float slide_want;     /* +0x4f4 */
     float slide;          /* +0x4fc  sideways speed while skidding */
+    float pace, pace_to;  /* +0x300  how much of its way the car goes, 1 = all; what that eases to in the network
+                             game, set by the caller, 0 without one (s1_race_link.c) */
     float drift;          /* +0x128  angle between the body and its heading */
     int   spin;           /* +0x170  1 = lost it */
 

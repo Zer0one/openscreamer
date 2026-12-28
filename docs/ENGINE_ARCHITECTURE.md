@@ -794,6 +794,7 @@ the option the build is the program's, unchanged.
 | `sound.c` | `host/sound.h`: the frontend's device is always there, the adapter pulls |
 | `controls.c` | `host/input.h`: the RetroPads, their motors and the keys' names; the rules are `host/controls.c`, the program's |
 | `thread.c` | `host/thread.h` by POSIX threads |
+| `link.c` | `host/link.h`, the packets to and from linked machines, by the frontend's netpacket interface (`host/sdl/link.c` answers that there is nobody) |
 | `content.c` | What was loaded, and which game it is: the one place that decides it |
 | `options.c`, `libretro_core_options.h` | The Core Options: from the frontend's values to what the program is told; the definitions and the standard template's registration |
 | `core.h` | The one block that holds everything of the adapter's that changes |
@@ -1189,9 +1190,8 @@ own test without a game (`port/tests/state.c`).
   them and the menu's sounds depend on where the menu stands, not on the part's arguments. A
   state names them (the room, the libraries in order, the sounds' table) and a load reads
   again what differs from what is in memory -- nothing, in rewind's case.
-- *The network game* is not in the port: the MULTIPLAYER page says that the network could
-  not be started, as the original does without one, and the routine behind it ends the
-  program with a message if it is ever reached.
+- *The network game* (`s2_link.c`; Screamer's in its kept record, `s1_kept.link`) is in no list of its own: its record is one of the
+  program's kept blocks, and a state is refused while machines are linked.
 - *The port's plain test menu* (`OS_S2PLAINMENU`, from before the game's own menu was in) is
   a loop's worth of variables in no list: while it is on the screen a state is refused with
   a notice. A race started from it has its states.
@@ -1505,7 +1505,10 @@ drawing. Rally and Screamer are small; Screamer 2's 8 MB a frame makes rewind co
 **Network play.** The games' own network modes give each machine its own view, so they need the
 core to exchange the players' controls itself (the frontend's packet interface; sockets in the
 standalone), in lock-step. That depends on two machines computing the same race, which is the
-roadmap's measurement row and is not changed by this plan. The frontend's own rollback netplay
+roadmap's measurement row and is not changed by this plan. Rally and Screamer 2 have their network games in the core since 28 December 2026 that way
+(`sr_link.c`, `s2_link.c` over `host/link.h`), tried on one machine so far (`tools/link_test.py`). Screamer's (`s1_link.c`,
+`s1_race_link.c`) is another kind, as in the original: each machine drives its own car alone and tells where it stands, so it asks
+for no equal sums. The frontend's own rollback netplay
 shows one picture to everybody; it would fit only the split-screen modes and is not a goal.
 
 **B2 to B6 and C0 to C4.**

@@ -87,6 +87,8 @@ extern gspline g_opp_spl[S1_OPP_MAX + 1];
 extern int g_nopp_spl;
 extern s1_opponent g_opp[S1_OPP_MAX];
 extern int g_nopp;
+extern car_pose g_opp_pose[S1_OPP_MAX];
+extern scene_object *g_opp_shadow[S1_OPP_MAX];
 extern int g_player_rank;
 extern int g_player_spl;
 extern int g_attack_slot;

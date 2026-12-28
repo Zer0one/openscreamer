@@ -2,6 +2,8 @@
  * options.c - the Libretro core: the Core Options, from the frontend's values to what the
  * program is told.  The definitions (keys, labels, help) are in libretro_core_options.h.
  *
+ *   Network Game Fixes             the option OS_NETFIXES, which a game asks for when its player starts a
+ *                                  network game (host/settings.h): the launcher's NET FIX line
  *   Resolution (Restart)           the program's -res at the start; Auto is the size the program
  *                                  starts a game in when nothing is chosen
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
@@ -143,6 +145,7 @@ void core_options_read(core *c)
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM : MUSIC_FROM_CD;
+    c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");
     c->chosen.mix_fx   = percent(c, "openscreamer_effects_volume");
     c->chosen.mix_fm   = percent(c, "openscreamer_screamer_fm_volume");

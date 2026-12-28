@@ -199,6 +199,15 @@ void s2_menu_scene_load(const char *cont, const char *name);
 void s2_menu_scene_free(void);
 int  s2_menu_show_first(void);
 int  s2_menu_show_second(void);
+int  s2_menu_again_first(void);          /* the last picture once more, while a network game waits */
+int  s2_menu_again_second(void);
+int  s2_race_linked(void);               /* a network game's race: how many play, 0 none */
+int  s2_race_meet(int tag, int retries, float raw);     /* ... before a frame of it, which is to take so long; 0: the others are waited for */
+int  s2_race_rules(void);                /* ... after it; 1: it is to be left */
+int  s2_race_board_open(void);           /* the end's screen can be left */
+const char *s2_entry_name(int car);
+void s2_link_robot(float gas, float *throttle, float *brake, float *steer);   /* a test */
+int  s2_menu_again_escape(void);         /* ESC pressed since the waiting began */
 extern int g_s2m_frames;
 void s2_menu_race_go(int track);
 void s2_cd_volume(void);                                 /* the disc as loud as the race's record says */

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include "host/message.h"
 static int sr_reject(int line){if(getenv("OS_RALLY_DEBUG"))fprintf(stderr,"Rally session rejection at source line %d\n",line);return 0;}
-static int sr_local_slots(const sr_session *s){return (s->mode&SR_RACE_SPLIT_SCREEN)?2:1;}
+static int sr_local_slots(const sr_session *s){return (s->mode&SR_RACE_SPLIT_SCREEN)?2:s->players?s->players:1;}
 static int sr_competition(sr_session*s)
 {
  for(int i=0;i<s->count;i++) {
@@ -119,7 +119,7 @@ static int sr_control(sr_session*s,int i)
 }
 int sr_session_pair_sample(const sr_session *s)
 {
- if((s->mode&SR_MODE_ATTRACT) || !(s->impact.affected&1u))return -1;
+ if((s->mode&SR_MODE_ATTRACT) || !(s->impact.affected&1u<<s->own))return -1;
  return s->impact.sample;
 }
 
@@ -170,7 +170,7 @@ static int sr_advance_players(sr_session *state,const sr_world *w,const sr_local
  for(int i=0;i<frame.wall_count;i++){
   const sr_wall_state *wall=&frame.wall[i];
   if(!sr_sparks_emit_state(s.spark,wall->effect.point,wall->effect.velocity,wall->effect.impulse,0,effect_ticks,&s.seed))return sr_reject(__LINE__);
-  if(!attract && frame.wall_car[i]==0 && wall->impact>500){
+  if(!attract && frame.wall_car[i]==s.own && wall->impact>500){
    s.wall_sample[s.wall_sample_count++]=wall->impact>10000?0xe:wall->impact>4000?0xd:0xc;
    if(i<frame.walls_before_sweep)s.wall_samples_before_pair++;
    if(i<frame.walls_before_car_retry)s.wall_samples_before_car_retry++;
@@ -203,7 +203,7 @@ static int sr_advance_players(sr_session *state,const sr_world *w,const sr_local
    if(!sr_track_car(&s,i))return sr_reject(__LINE__);
    int split=(int)((double)s.cursor[i].progress*5/s.path[i>=sr_local_slots(&s)].count);if(split>=SR_SESSION_SPLITS)return sr_reject(__LINE__);
    sr_race_event event={0};
-   if(split!=clock->split){int by=split-clock->split;if(!sr_race_split(clock,&s.rules,by,s.place[i],i<players,s.timing[0].lap_time,s.leader+(split>0?split:0),&event))return sr_reject(__LINE__);s.event[i]=event;}
+   if(split!=clock->split){int by=split-clock->split;if(!sr_race_split(clock,&s.rules,by,s.place[i],i<players,s.timing[s.players && i<players?i:0].lap_time,s.leader+(split>0?split:0),&event))return sr_reject(__LINE__);s.event[i]=event;}
    if(s.cursor[i].lap_delta){if(!sr_race_lap(clock,&s.rules,s.cursor[i].lap_delta,i<players,s.place[i],&event))return sr_reject(__LINE__);s.event[i].events|=event.events;if(event.events&SR_EVENT_FINISH){s.finish_place[i]=++s.finish_count;s.place[i]=s.finish_place[i];}}
   }
   if(clock->flags&1) {
@@ -215,6 +215,10 @@ static int sr_advance_players(sr_session *state,const sr_world *w,const sr_local
    }else if(clock->finish_delay>0){if(!sr_control(&s,i))return sr_reject(__LINE__);}
    else {s.car[i].engine.accelerator=0;s.car[i].engine.front_brake=0;s.car[i].engine.rear_brake=1;}
   }else if(ai && !sr_control(&s,i))return sr_reject(__LINE__);
+  if(clock->flags&SR_CAR_LEFT){           /* 0x18261: it brakes to a stand where it is */
+   s.car[i].engine.accelerator=s.car[i].engine.front_brake=0;s.car[i].engine.rear_brake=1;
+   s.car[i].steering.angle=s.car[i].steering.requested=0;
+  }
  }
  /* Diagnostic sessions without the competition service still need ranks. */
  for(int i=0;i<s.count;i++)if(!s.competition_on){

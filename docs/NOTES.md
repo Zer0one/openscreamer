@@ -2867,3 +2867,31 @@ its memory read some sixteen times a second; the rest is read in the program.
 music card's texts ("CD ROM" among them), and Screamer 2's STARTL still links HMI's MIDI player,
 but neither disc has a `MUSIC.DAT` or any `.HMP` but SETUP's test song: their music is the disc's
 tracks alone, and there is nothing to choose.
+
+### 36. THE NETWORK GAME (2026-12-28; `s1_link.c`, `s1_race_link.c` over `host/link.h`)
+
+In the Libretro core. What it does for a player is in the README, the original's faults and the option for them in
+MENU_ENTRIES. Read in STARTL, its pages looked at in two originals joined by DOSBox-X's IPX:
+
+- **The kind of game.** Every machine drives its own car alone and tells where it stands; there is no computer car. The
+  sequels are different: there every machine drives the whole race from everybody's controls.
+- **The menu.** NETWORK GAME (`0x28d28`) opens IPX, or says NETWORK NOT FOUND; name, car, then the list (`0x2d654`).
+  Words by number: 0 here, 1 leaves, 2 starts, 3 the chooser's cursor, 4 he has chosen, 0x8844 who chooses. The first of the
+  list (by address) draws him from the clock: `ticks & 7`, and if there is no such player `n - ((v & 1) + 1)`. The others see
+  `0x2db92`. All race with the chooser's track, laps, difficulty and cheat word (`0x2a460`), each in his own car.
+- **The race** (`0x201c0`): the player's car, the exchange `0x1ead0`, places, contacts, camera, picture. Each starts on the
+  line of his number (`0x12d08`). A record is sent again after 0x50 hundredths, three times; then its player is out and his
+  car taken away. Whoever is at the end is not waited for: his car stands where it was last seen.
+- **Contacts** (`0x15b34`): each machine for its own car. Whoever says that he touches me shoves me, against his own push;
+  else a pair of circles that meet puts my car back and shoves it with 5000. Nothing while I am in a crash or a launch, and
+  the mask I tell keeps its old value meanwhile.
+- **The leader is held back** (`0x16fdf`): a car goes `place / n x share + 1 - share` of its way,
+  `share = 0.7 (sqrt(0.1 n) - 0.3)`.
+- **The clock** (`0x18a60`): the total time is that of the first of the list still on his way.
+- **The end** (`0x21112`): ATTENDERE until all are in or gone, five seconds at least, then the table by times (`0x2a660`).
+  Out of time one goes after five seconds. ESC leaves at once. No replay, no PLAY AGAIN, no records. The others' engines are
+  not heard (`0x1dffc` is only called for the computer's cars). Over the CD player the records go every half second (`0x213de`),
+  so all have two pictures a second (seen in the port with the fixes off).
+- **Tests**: `tools/link_test.py` with `OS_MENU_KEYS` (a figure waits for so many players, `|` for the end of the race),
+  `OS_ROBOT=1[,<exchange to press ESC at>]` (it changes no gears: automatic cars only) and `OS_LINKLOG=1` (what each told and
+  what each shows: the lines must be the same).

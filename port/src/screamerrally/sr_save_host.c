@@ -93,6 +93,10 @@ int sr_ui_save(void)
  char temporary[1200],destination[1200];snprintf(temporary,sizeof temporary,"%s.%ld",os_path("openscreamer.rally.profile.tmp"),(long)getpid());snprintf(destination,sizeof destination,"%s",os_path("openscreamer.rally.profile"));
  FILE*f=fopen(temporary,"wb");if(!f)return 0;int ok=fwrite(bytes,1,sizeof bytes,f)==sizeof bytes;if(fflush(f) || fsync(fileno(f)))ok=0;if(fclose(f))ok=0;if(ok && rename(temporary,destination)==0)return 1;snprintf(sr_ui->message,sizeof sr_ui->message,"SALVATAGGIO FALLITO: DATI PRECEDENTI CONSERVATI");return 0;
 }
+const sr_championship *sr_ui_championship(const sr_ui_state *k)
+{
+ return k->link.championship?&k->link.league.now:&k->profile.championship;
+}
 int sr_ui_launch(sr_choice choice,int replay)
 {
  if(!sr_choice_valid(&choice))return 0;
@@ -101,7 +105,9 @@ int sr_ui_launch(sr_choice choice,int replay)
   * from the active garage. Saved races already carry their own setup. */
  if(!replay && !sr_ui->battle_active && !sr_ui->attract){
   choice.team=0;
-  if(choice.mode==SR_CHAMPIONSHIP && sr_ui->profile.championship.active)
+  if(sr_ui->link.championship)
+   choice.condition=sr_ui->link.league.now.condition=sr_link_league_weather(&sr_ui->link,&sr_ui->random_state);
+  else if(choice.mode==SR_CHAMPIONSHIP && sr_ui->profile.championship.active)
    choice.condition=sr_championship_weather(&sr_ui->profile.championship,&sr_ui->random_state);
   if(choice.mode==SR_ARCADE)choice.setup=(sr_car_setup){2,2,-1,2,2,2};
   /* 0x2c2bb fixes the Time Attack distance at three laps. The selected
@@ -185,7 +191,7 @@ int sr_ui_launch_ranked(int length,int category,int circuit,const sr_score_row *
 
 void sr_ui_reserve_replay(void)
 {
- if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active || sr_ui->attract ||
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active || sr_ui->link.racing || sr_ui->attract ||
     sr_ui->order.choice.mode==SR_FREE_DRIVING || (sr_ui->order.replay && !sr_ui->dos_replay.count))return;
  unsigned slots=sr_dos_slots(3000000);
  if(slots<200)return;
@@ -326,7 +332,7 @@ void sr_ui_replay_close(void)
 int sr_ui_replay_begin(const os_rally_paths*p,int track,sr_session *session)
 {
  if(sr_ui && sr_ui->order.replay && sr_ui->dos_replay.count)return sr_ui_open_ranked();
- if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active)return 1;sr_public_crc=0;sr_public_frames=0;sr_public_error=0;sr_public_content=sr_ui_content_crc(p,track);if(!sr_public_content)return 0;
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->battle_active || sr_ui->link.racing)return 1;sr_public_crc=0;sr_public_frames=0;sr_public_error=0;sr_public_content=sr_ui_content_crc(p,track);if(!sr_public_content)return 0;
  char name[1200];
  if(sr_ui->order.replay && os_flow_loading()){   /* a state's race begun again: the frames, their count and the cars' physics come with the state */
   sr_public_replay=sr_public_room();return sr_public_replay;
@@ -379,7 +385,7 @@ static int sr_ui_replay_complete(sr_session*s)
 }
 void sr_ui_record_race(const sr_session *s,const int models[6])
 {
- if(!sr_ui || !sr_ui->order.from_menu)return;
+ if(!sr_ui || !sr_ui->order.from_menu || sr_ui->link.racing)return;
  const sr_choice *race=&sr_ui->order.choice;
  unsigned char *rows=sr_ui->last_settings+16;
  if(sr_ui->attract)sr_ui->last_difficulty=0;
@@ -491,8 +497,31 @@ void sr_ui_save_attack(const sr_session *session)
 }
 
 /* STARTL 0x3c7e7 calls 0x2ce80 once when the opening gives way to the table. */
+/* 0x2ce80 enters the time of everyone who drove and has finished: of a linked race's players each
+ * one, with its own name and car, and the board stands where this machine's player came in. */
+static void sr_link_scores(const sr_session *s)
+{
+ const sr_choice *race=&sr_ui->order.choice;
+ const int category=race->mode==SR_CHAMPIONSHIP?0:1,length=sr_lap_slot(race->laps);
+ sr_ui->score_group=sr_score_group(category,race->track-1,length,0);
+ sr_ui->score_rank=-1;
+ for(int i=0;i<s->players;i++)if(s->timing[i].flags&2){
+  const sr_link_player *who=&sr_ui->link.player[i];
+  sr_score_row score={.time=s->timing[i].race_time,.team=0,.model=(unsigned)who->model};
+  snprintf(score.name,sizeof score.name,"%.3s",who->name);
+  const int rank=sr_score_insert(&sr_ui->profile.scores,sr_ui->score_group,&score);
+  if(i==s->own)sr_ui->score_rank=rank;
+  else if(rank>=0 && sr_ui->score_rank>=rank && ++sr_ui->score_rank>=SR_SCORE_SLOTS)sr_ui->score_rank=-1;
+  score.time=s->timing[i].best_lap;
+  sr_score_insert(&sr_ui->profile.scores,sr_score_group(category,race->track-1,length,1),&score);
+ }
+ sr_ui->score_ready=1;
+ if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+}
+
 void sr_ui_race_score(const sr_session *s)
 {
+  if(s->players){sr_link_scores(s);return;}
   sr_choice *race=&sr_ui->order.choice;
   sr_score_row score={.time=s->timing[0].race_time,.team=0,.model=race->car};
   snprintf(score.name,sizeof score.name,"%.3s",sr_ui->profile.name);
@@ -539,7 +568,7 @@ void sr_ui_finish(sr_session*s)
  if(!replay_ok)snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY NON VERIFICATO / SCRITTURA FALLITA");
  if(sr_ui->order.replay){sr_ui->order.replay=0;sr_ui->order.from_menu=0;return;}
  sr_attack_keep(s);
- for(int i=0;i<s->count;i++){sr_ui->places[i]=s->finish_place[i];sr_ui->times[i]=s->timing[i].race_time;}sr_attack_result();sr_ui->best_lap=s->timing[0].best_lap;sr_ui->frames=s->frames;sr_ui->result=1;sr_ui->reported=1;
+ for(int i=0;i<s->count;i++){sr_ui->places[i]=s->finish_place[i];sr_ui->times[i]=s->timing[i].race_time;}sr_attack_result();sr_ui->best_lap=s->timing[s->own].best_lap;sr_ui->frames=s->frames;sr_ui->result=1;sr_ui->reported=1;
  printf("Rally frontend: results track=%d mode=%d frames=%u championship=%d round=%d crc=%08x\n",sr_ui->order.choice.track,sr_ui->order.choice.mode,s->frames,sr_ui->champ_status,sr_ui->profile.championship.round,sr_ui_session_crc(s));fflush(stdout);
 }
 void sr_ui_leave_championship(const sr_session *session)

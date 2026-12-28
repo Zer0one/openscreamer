@@ -31,6 +31,7 @@
 #include "common/sound.h"
 #include "common/text.h"
 #include "common/view.h"
+#include "screamer2/s2_link.h"
 #include "screamer2/s2_draw.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_menu_host.h"
@@ -477,6 +478,7 @@ void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int
    the keys that came meanwhile and says whether the menu goes on (0: the window was closed) */
 int g_s2m_frames;                                    /* the menu's pictures shown (tests: OS_S2MPAD) */
 static os_pixel g_s2m_all[FB_MAXW * (FB_MAXH + TALL_ROWS)];   /* the picture with its black rows, as it is shown */
+static os_key_state g_s2m_late;                      /* the keys that came while a network game waited: the next picture's */
 int s2_menu_show_first(void)
 {
     os_pixel *const all = g_s2m_all;
@@ -503,16 +505,14 @@ int s2_menu_show_first(void)
     }
     return g_s2m_shown;
 }
-int s2_menu_show_second(void)
+/* the window's events: the keys, and that it was closed (`late`: a network game waits, s2_menu_again_second) */
+static void menu_key(unsigned key, int down, int late)
 {
-    os_pixel *const all = g_s2m_all;
-    if (g_s2m_shown) res_started();          /* (a picture shown: this size starts -- the mark for the next start goes) */
-    if (getenv("OS_S2MSHOT")) {                       /* a test: OS_S2MSHOT=<frame>,<file>: that frame written, and the end */
-        static int f;
-        int at = 0; char name[256] = "menu.ppm";
-        sscanf(getenv("OS_S2MSHOT"), "%d,%255s", &at, name);
-        if (++f >= at) { write_ppm_of(name, all, FB_H + 2 * g_s2m_band); g_s2m_closed = 1; }
-    }
+    os_keys_event(&g_s2m_keys, key, down);
+    if (late) os_keys_event(&g_s2m_late, key, down);
+}
+static void menu_events(int late)
+{
     static const struct { int place; uint8_t pc; } map[] = {
         { OS_KEY_ESCAPE, 0x01 }, { OS_KEY_RETURN, 0x1c }, { OS_KEY_KP_ENTER, 0x1c }, { OS_KEY_SPACE, 0x39 },
         { OS_KEY_BACKSPACE, 0x0e }, { OS_KEY_TAB, 0x0f }, { OS_KEY_UP, 0x48 }, { OS_KEY_DOWN, 0x50 },
@@ -524,8 +524,6 @@ int s2_menu_show_second(void)
     };
     static const char rows[3][11] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
     static const uint8_t row_at[3] = { 0x10, 0x1e, 0x2c };
-    /* Preserve a tap even when down and up are both waiting at this poll. */
-    os_keys_begin(&g_s2m_keys);
     os_event ev;
     while (host_poll(&ev)) {
         if (ev.type == OS_EVENT_FOCUS_LOST)
@@ -536,23 +534,71 @@ int s2_menu_show_second(void)
         const int down = ev.type == OS_EVENT_KEY_DOWN;
         const int at = ev.place;
         if (down && at == OS_KEY_F12) { write_ppm("menu_shot.ppm"); printf("saved menu_shot.ppm\n"); }
-        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].place == at) os_keys_event(&g_s2m_keys, map[k].pc, down);
+        for (unsigned k = 0; k < sizeof map / sizeof map[0]; k++) if (map[k].place == at) menu_key(map[k].pc, down, late);
         if (at >= 'a' && at <= 'z') {
             const char c = (char)('A' + (at - 'a'));
-            for (int r = 0; r < 3; r++) { const char *p = strchr(rows[r], c); if (p) os_keys_event(&g_s2m_keys, row_at[r] + (p - rows[r]), down); }
+            for (int r = 0; r < 3; r++) { const char *p = strchr(rows[r], c); if (p) menu_key(row_at[r] + (unsigned)(p - rows[r]), down, late); }
         }
-        if (at >= '1' && at <= '9') os_keys_event(&g_s2m_keys, 2 + (at - '1'), down);
-        if (at == '0') os_keys_event(&g_s2m_keys, 0x0b, down);
+        if (at >= '1' && at <= '9') menu_key(2 + (unsigned)(at - '1'), down, late);
+        if (at == '0') menu_key(0x0b, down, late);
     }
+}
+/* tests: after a race of a network game the menu's pictures are counted from 10000, for their keys and their files */
+static int menu_test_first(void) { return s2_link_now()->players ? 10000 : 0; }
+int s2_menu_show_second(void)
+{
+    os_pixel *const all = g_s2m_all;
+    if (g_s2m_shown) res_started();          /* (a picture shown: this size starts -- the mark for the next start goes) */
+    if (getenv("OS_S2MSHOT")) {                       /* a test: OS_S2MSHOT=<frame>,<file>: that frame written, and the end */
+        static int f;
+        int at = 0; char name[256] = "menu.ppm";
+        sscanf(getenv("OS_S2MSHOT"), "%d,%255s", &at, name);
+        if (++f >= at) { write_ppm_of(name, all, FB_H + 2 * g_s2m_band); g_s2m_closed = 1; }
+    }
+    if (getenv("OS_S2MPICS")) {                       /* a test: OS_S2MPICS=<n>,<name with @>: every nth frame written, the menu goes on */
+        static int f;
+        if (!f) f = menu_test_first();
+        int every = 0; char form[256] = "", name[300];
+        const char *n = NULL;
+        if (sscanf(getenv("OS_S2MPICS"), "%d,%255s", &every, form) == 2 && every > 0 && ++f % every == 0 && (n = strstr(form, "@"))) {
+            snprintf(name, sizeof name, "%.*s%05d%s", (int)(n - form), form, f, n + 1);
+            write_ppm_of(name, all, FB_H + 2 * g_s2m_band);
+        }
+    }
+    /* Preserve a tap even when down and up are both waiting at this poll. */
+    os_keys_begin(&g_s2m_keys);
+    for (unsigned k = 0; k < 128; k++) g_s2m_keys.pressed[k] = g_s2m_late.pressed[k];
+    os_keys_begin(&g_s2m_late);
+    menu_events(0);
     os_keys_read(&g_s2m_keys, g_s2m_key);
     if (getenv("OS_S2MKEYS")) {                       /* a test: OS_S2MKEYS="frame:key,frame:key..." -- a scancode pressed for a frame */
-        static int f; f++;
+        static int f;
+        if (!f) f = menu_test_first();
+        f++;
         const char *p = getenv("OS_S2MKEYS");
         memset(g_s2m_key, 0, sizeof g_s2m_key);
         while (p && *p) { int at = 0, key = 0; if (sscanf(p, "%d:%x", &at, &key) == 2 && at == f && key > 0 && key < 128) g_s2m_key[key] = 1; p = strchr(p, ','); if (p) p++; }
     }
     return !g_s2m_closed;
 }
+/* THE LAST PICTURE ONCE MORE, while a network game waits for the others (S2M_AGAIN): it is not
+   counted as one of the menu's, its clocks stand, and what is pressed is kept for the next real
+   one; the waiting itself looks only at ESC. */
+int s2_menu_again_first(void) { return g_s2m_shown; }      /* (nothing is put: the host shows the last one) */
+int s2_menu_again_second(void)
+{
+    menu_events(1);
+    if (!getenv("OS_S2MKEYS")) os_keys_read(&g_s2m_keys, g_s2m_key);
+    else {                                            /* a test: OS_S2MKEYS's entry "-n:1": ESC at the nth picture shown again */
+        static int f; f++;
+        for (const char *p = getenv("OS_S2MKEYS"); p && *p; p = strchr(p, ','), p = p ? p + 1 : p) {
+            int at = 0, key = 0;
+            if (sscanf(p, "%d:%x", &at, &key) == 2 && at == -f && key > 0 && key < 128) os_keys_event(&g_s2m_late, (unsigned)key, 1);
+        }
+    }
+    return !g_s2m_closed;
+}
+int s2_menu_again_escape(void) { return g_s2m_late.pressed[1]; }
 const uint8_t *s2_menu_keys(void) { return g_s2m_key; }
 /* the frame's time (0x4adf8 reads the 1/100 s clock): seconds since the last asking; with
    OS_S2MSHOT or OS_S2MKEYS a fixed 1/30 (the same pictures every time) */

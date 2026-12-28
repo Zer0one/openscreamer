@@ -12,12 +12,12 @@
 void sr_solo_finish_opening(const sr_session *session,float timer,unsigned flags)
 {
     if(timer>=4.f || (flags&8))return;
-    const sr_race_car *driver=&session->timing[0];
+    const sr_race_car *driver=&session->timing[session->own];
     char text[96];
     switch(session->mode&7){
     case 1:
     case 2:{
-        int place=session->place[0];
+        int place=session->place[session->own];
         if(place==1)s2_text_centred(70,sr_game_text[7],0,1,2);
         snprintf(text,sizeof text,"%s %s",sr_game_text[place-1],sr_game_text[6]);
         s2_text_centred(100,text,0,1,2);

@@ -28,9 +28,14 @@
 #include "screamer2/routines/s2_exe.h"                     /* (the player's STARTL.EXE: the reference build's alone) */
 #endif
 #include "screamer2/s2_race_order.h"
+#include "screamer2/s2_link.h"
+#include "screamer2/s2_race.h"
 #include "screamer2/s2_sim.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/clock.h"
+#include "host/link.h"
+#include "host/settings.h"
 #include "common/series/sound_position.h"
 #include "common/sound.h"
 
@@ -704,6 +709,8 @@ void s2_race_results_keep(void)
        the replay left them (ESC in it: a few seconds in, the player "done" but not finished,
        which 0x43914 counts as last -- Danik's league, won twice, had 10 points) */
     if ((U32(0x130d10) & 0x100) && k->ok) return;
+    if (s2_race_order_now()->linked && s2_link_now()->taken)         /* (corrected: s2_race_meet) */
+        for (int i = 0; i < I32(0x130c48) && i < 4; i++) { I32(S2K_CAR(i) + 0xc30) = s2_link_now()->place[i]; F32(S2K_CAR(i) + 0xc38) = s2_link_now()->time[i]; }
     if (!(U32(0x130d10) & 0x100)) {                     /* (0x47e75: not from a replay) */
         U32(0x132384) = U32(0x130c48);
         for (int i = 0; i < I32(0x130c48) && i < 4; i++) {
@@ -1169,7 +1176,9 @@ int s2_ghost_on = 1;                       /* TIME ATTACK GHOST CAR */
 #define S2_REPLAY_MAX (2 * S2_GHOST_MAX)   /* a replay's: thirteen minutes */
 typedef struct { int play, count, me; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_replay_t;
 static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8], rec[S2_GHOST_MAX][0x20]; } s2_ghost;
-static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0 */
+static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0, and in a network game */
+#define S2_NET (s2_race_order_now()->linked)                    /* a network game's race: how many play */
+#define S2_MY_KEYS KEYS(S2_NET ? 0 : s2_me)                     /* his controls: in a network game the first record, whichever his car (0x2f519) */
 
 /* what outlives the port's parts of a race (os_slot 5): a free run's best lap and its splits (further on), that the race
    to come is this one again (`again`: s2_race_again_mark), and the ghost
@@ -1196,7 +1205,7 @@ int s2_attack_plan(int track, int *team, int *model)
     FILE *f;
     s2_kept *kept = s2_keep();
     s2_ghost.ok = 0; s2_ghost.count = 0; s2_ghost.track = track;
-    s2_me = 0;
+    s2_me = S2_NET ? s2_race_order_now()->me : 0;
     if (s2_mode != 4) return 0;
     const int my_team = team[0], my_model = model[0];
     team[1] = team[0]; model[1] = model[0];
@@ -1785,7 +1794,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     if ((s2_mode & (2 | 4 | 8)) && s2_race_order_now()->player[0].setup_given)
         for (uint32_t k = 0; k < 6; k++) I32(ENTRY(s2_me) + 0x14 + 4 * k) = s2_race_order_now()->player[0].setup_values[k];
     s2_menu_race_record();
-    if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode;
+    if (!getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)s2_mode | (S2_NET ? 0x20 : 0);
     /* the CD's song (0x2e1f3): the one MISC.DTR's CD_TRACKS has for the track, round and round,
        when the race's music is on (0x130d64: the menu's MUSIC as the race was ordered), at the
        settings' music volume (0x130d5c >> 7 of 255).  The load stops the drive and plays the
@@ -1828,6 +1837,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
             FUN_00037e06(0x132fa5, 0, 0, 0, F32(0x130d18)); FUN_00037e06(0x132fb1, 0, 0, 0, F32(0x130d14));
         }
         if (strlen(s2_race_order_now()->player[0].name) == 3) memcpy(s2_name, s2_race_order_now()->player[0].name, 4);   /* (the game's menu: the name entered) */
+        if (!S2_NET)                                     /* (a network game's names are in the menu's record) */
         for (int i = 0; i < ncars; i++) memcpy(MP(ENTRY(i) + 8), i == s2_me ? s2_name : "CPU", 4);   /* (0x339e7: the others "CPU", 0x110fd2) */
         if (S2_TWO && ncars > 1 && strlen(s2_race_order_now()->player[1].name) == 3) memcpy(MP(ENTRY(1) + 8), s2_race_order_now()->player[1].name, 4);   /* (the second player's letters, 0x1289f8) */
         I32(0x133054) = 0;
@@ -1916,14 +1926,18 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     for (uint32_t k = 0; k < 6; k++) {
         static const int scan[6] = { 72, 80, 75, 77, 54, 29 };
         const int entry[7] = { 1, 0, 1, 0, k < 2, 1, scan[k] };
-        for (uint32_t j = 0; j < 7; j++) I32(KEYS(s2_me) + k * 0x1c + j * 4) = entry[j];
+        for (uint32_t j = 0; j < 7; j++) I32(S2_MY_KEYS + k * 0x1c + j * 4) = entry[j];
+        for (int i = 1; i < S2_NET; i++) for (uint32_t j = 0; j < 7; j++) I32(KEYS(i) + k * 0x1c + j * 4) = entry[j];
     }
     /* a game controller: the steering is the game's joystick, an axis (the steering control's kind,
        +0x40, 0), through its own curve (0x19409); for the whole race, as a replay has the record
        as the race started (s2_controls_pad) */
     {
         int sw[6];
-        if (controls_pad(0, sw)) I32(KEYS(s2_me) + 2 * 0x1c + 8) = 0;
+        if (!S2_NET && controls_pad(0, sw)) I32(S2_MY_KEYS + 2 * 0x1c + 8) = 0;
+        /* (a network game: as every player has told the others in the menu, his own included) */
+        for (int i = 0; i < S2_NET && os_slot(9); i++)
+            memcpy(MP(KEYS(i == s2_me ? 0 : i < s2_me ? i + 1 : i) + 2 * 0x1c + 8), ((s2_menu_kept_t *)os_slot(9))->mem + (0x1324f0 + 0xd8 * i + 0xa8 - S2_BASE), 4);
     }
     /* the second player's (0x1277c8: CONTROLS.CFG's second six, as shipped W X A D 2 1), the car
        0x2f519 gives them to being the second (the mode's 0x40) */
@@ -2176,19 +2190,19 @@ void s2_controls_pad(float throttle, float brake, float steer, int gear_up, int 
 /* ... and of either player, two players (the second's record is the second car's) */
 void s2_controls_player(int player, float throttle, float brake, float steer, int gear_up, int gear_down)
 {
-    const int car = player == 1 && S2_TWO ? 1 : s2_me;
-    const int axis = I32(KEYS(car) + 2 * 0x1c + 8) == 0;
-    I32(KEYS(car) + 0xa8) = throttle <= 0.0f ? 0 : throttle >= 1.0f ? 1023 : (int)(throttle * 1023.0f + 0.5f);
-    I32(KEYS(car) + 0xac) = brake <= 0.0f ? 0 : brake >= 1.0f ? 1023 : (int)(brake * 1023.0f + 0.5f);
+    const uint32_t keys = player == 1 && S2_TWO ? KEYS(1) : S2_MY_KEYS;
+    const int axis = I32(keys + 2 * 0x1c + 8) == 0;
+    I32(keys + 0xa8) = throttle <= 0.0f ? 0 : throttle >= 1.0f ? 1023 : (int)(throttle * 1023.0f + 0.5f);
+    I32(keys + 0xac) = brake <= 0.0f ? 0 : brake >= 1.0f ? 1023 : (int)(brake * 1023.0f + 0.5f);
     if (axis) {
-        I32(KEYS(car) + 0xb0) = steer <= -1.0f ? 1023 : steer >= 1.0f ? -1023 : (int)(-steer * 1023.0f);
-        I32(KEYS(car) + 0xb4) = 0;
+        I32(keys + 0xb0) = steer <= -1.0f ? 1023 : steer >= 1.0f ? -1023 : (int)(-steer * 1023.0f);
+        I32(keys + 0xb4) = 0;
     } else {
-        I32(KEYS(car) + 0xb0) = steer > 0.3f ? 1023 : 0;
-        I32(KEYS(car) + 0xb4) = steer < -0.3f ? 1023 : 0;
+        I32(keys + 0xb0) = steer > 0.3f ? 1023 : 0;
+        I32(keys + 0xb4) = steer < -0.3f ? 1023 : 0;
     }
-    I32(KEYS(car) + 0xb8) = gear_up ? 1023 : 0;
-    I32(KEYS(car) + 0xbc) = gear_down ? 1023 : 0;
+    I32(keys + 0xb8) = gear_up ? 1023 : 0;
+    I32(keys + 0xbc) = gear_down ? 1023 : 0;
 }
 
 /* a test: car i put at (x, y), height 0, facing `heading`, as 0x2f519 leaves one on the grid */
@@ -2453,6 +2467,85 @@ void s2_car(int i, s2_car_state *c)
         c->wheel_ground[w] = I32(CAR(i) + 0x5b8 + w * 0x70);
         c->wheel_kind[w] = I32(CAR(i) + 0x5d0 + w * 0x70);
     }
+}
+
+/*
+ * A NETWORK GAME'S RACE (0x2b2a8 with the mode's 0x20; s2_link.h).  Before its first frame, and
+ * before each, every player's controls and the first one's time; who is gone has the flag 4 (no
+ * steering, no throttle).  1: all are here and in place; 0: ask again at the next picture.
+ * `raw` is the time the frame stands for.  Where the line keeps up it is the port's one step; where
+ * it does not, the time that has gone by, and the routines' step is made of it as the game makes
+ * it (0x4ae9a): fewer frames then, and the race goes at the same pace.
+ */
+int s2_race_meet(int tag, int retries, float raw)
+{
+    s2_link *l = s2_link_now();
+    s2_link_words mine = { 0 };
+    const float last = F32(0x133350);
+    mine.raw = raw; mine.every = s2_step();
+    if (raw != s2_every() || last != s2_step()) {
+        mine.every = (last * 9.0f + raw * 1.1f) / 10.0f;
+        if (mine.every > last * 2.0f) mine.every = last * 2.0f;
+        if (mine.every > 0.2f) mine.every = 0.2f; else if (mine.every < 0.02f) mine.every = 0.02f;
+    }
+    memcpy(mine.control, MP(KEYS(0) + 0xa8), sizeof mine.control);
+    if (s2_link_race(tag, retries, &mine) == S2_LINK_WAIT) return 0;
+    if (tag == S2_LINK_RACE_BEGIN) F32(0x133350) = s2_step();
+    int leaves = 0;
+    for (int i = 0; i < l->players; i++) {
+        const uint32_t keys = U32(CAR(i) + 0xb4);
+        if (l->here >> i & 1) leaves |= l->now[i].tag == S2_LINK_RACE_END;
+        if (i == l->me) continue;
+        if (l->here >> i & 1 && keys) memcpy(MP(keys + 0xa8), l->now[i].control, sizeof l->now[i].control);
+        if (l->gone >> i & 1) U8(CAR(i) + 0x4c) |= 4;
+    }
+    /* (corrected: the places as the first one leaves the board, for all: s2_link.c) */
+    if (leaves && l->over && l->fixes && !l->taken) {
+        l->taken = 1;
+        for (int i = 0; i < I32(0x130c48) && i < 4; i++) { l->place[i] = I32(CAR(i) + 0xc30); l->time[i] = F32(CAR(i) + 0xc38); }
+    }
+    return 1;
+}
+/* ... after each: it is over when every player has come in or left, and a championship's board can
+   be left four seconds later; there one player alone does not go on.  1: the race is to be left */
+int s2_race_rules(void)
+{
+    s2_link *l = s2_link_now();
+    int over = 1, staying = 0;
+    for (int i = 0; i < l->players; i++) {
+        if (!(U8(CAR(i) + 0x4c) & 6)) over = 0;
+        if (!(U8(CAR(i) + 0x4c) & 4)) staying++;
+    }
+    if (!(U32(0x130d10) & 2)) return 0;
+    if (over) l->over = 1;
+    if (l->over && l->wait > 0.0f) { l->wait -= F32(0x133354); if (l->wait < 0.0f) l->wait = 0.0f; }
+    return staying < 2;
+}
+int s2_race_linked(void) { return S2_NET; }
+/* the end's screen can be left (0x48046, 0x4819c: a championship's when all are in) */
+int s2_race_board_open(void) { return !S2_NET || s2_mode != 2 || (s2_link_now()->over && s2_link_now()->wait == 0.0f); }
+const char *s2_entry_name(int car) { return (const char *)MP(ENTRY(car) + 8); }
+
+/* a test: the player's car in a network race driven as the game's driver would, by his controls:
+   the driver (0x17726) is asked on a copy of the car */
+void s2_link_robot(float gas, float *throttle, float *brake, float *steer)
+{
+    uint8_t flags[4];
+    const uint32_t car = CAR(s2_me), sp0 = s2_sp, as = s2_push(0xcc0);
+    for (int i = 0; i < 4; i++) flags[i] = U8(CAR(i) + 0x4c);
+    memcpy(MP(as), MP(car), 0xcc0);
+    FUN_00017726((int)as, 0, 0, 0);
+    for (int i = 0; i < 4; i++) U8(CAR(i) + 0x4c) = flags[i];
+    const float turn = F32(as + 0x660) / F32(as + 0x6c), most = fabsf(turn);
+    *throttle = F32(as + 0x1ec) * gas; *brake = 0.0f;
+    if (I32(KEYS(0) + 2 * 0x1c + 8)) {                    /* (by keys, the more often held the further it is to turn) */
+        static float held;
+        held += most * 1.5f;
+        *steer = held >= 1.0f ? turn < 0.0f ? -1.0f : 1.0f : 0.0f;
+        if (held >= 1.0f) held = most < 1.0f ? held - 1.0f : 0.0f;
+    } else
+    *steer = (most < 0.3f ? 2.0f * most : 0.6f + (most - 0.3f) / 1.7f) * 0.8f * (turn < 0.0f ? -1.0f : 1.0f);
+    s2_sp = sp0;
 }
 
 int s2_player(void) { return I32(0x11f0d0); }

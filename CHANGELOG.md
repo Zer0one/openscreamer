@@ -7,6 +7,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- COLLEG. SERIALE, two PCs on a serial cable, is no longer in the MULTIPLAYER pages of Screamer 2
+  and Screamer Rally, in every edition and language: it only ever said that no connection could be made. The
+  pages have two rows, the game on one screen and GIOCO IN RETE.
 - One archive a game holds its versions. The new tool `openscreamer-pack` looks through a folder
   of disc images -- `.cue` with `.bin`, `.chd`, and zips of a cue sheet with its files, which
   only the tool reads -- and writes `Screamer.zip`, `Screamer 2.zip` and `Screamer Rally.zip`,
@@ -159,6 +162,15 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- **The network game of the three games**: GIOCO IN RETE works between copies of RetroArch in one netplay session
+  on a local network, two to eight in Screamer, two to four in Screamer 2 and two to six in Rally, each with its
+  own screen and car: Screamer's race with its table of times, Arcade and Championship of the other two, with
+  computer cars or without. The rules are each original's
+  ([README](README.md#linked-machines)). Without a session the entry says what it said before.
+- ***Network Game Fixes*** (System; the launcher's NET FIX): faults of the originals' own network game are
+  corrected, such as a game that waits forever when players leave, and each player's word is sent as early as
+  it is known. On; off plays them as they were
+  ([which](docs/MENU_ENTRIES.md#the-network-games-faults)). Everybody follows the one who starts the game.
 - **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode (Restart)*, Software (as
   before, the default) or 3Dfx, gives the picture of the games' 3Dfx versions, 640x480 in 65K
   colors, in menus and races, for one player and two; Resolution and Colors do not apply in it.

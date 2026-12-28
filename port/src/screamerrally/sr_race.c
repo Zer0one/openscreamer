@@ -126,7 +126,7 @@ static int sr_race_loading(int track,int category,int window,const char *capture
   g_fnt_file="build/dec/GRAF2/MENUL.FNT";
   g_spr_file="build/dec/GRAF2/MENUL.SPR";
   hud_load_format(1);
-  int laps=sr_ui->profile.choice.laps;
+  int laps=sr_ui->link.racing?sr_ui->order.choice.laps:sr_ui->profile.choice.laps;
   int length=sr_lap_slot(laps);
   ok=g_nfont>=3 && sr_load_local_text("build/dec/LOCAL/STRINGS.TXT",texts,22)==22
      && sr_loading_records(&sr_ui->profile.scores,category,track-1,length,records);
@@ -197,7 +197,7 @@ static void sr_render_mirror(const camera *rear,const sky *backdrop)
     g_vh=glide?84:extent;
     g_cy=glide?(28+45)*1.2f-34:(int)(extent*.65);
     g_focal_y*=.5f;
-    g_hide=g_car;
+    g_hide=g_car+sr_race_session.own;
     g_mirror_pass=1;
     fb=scratch;
     render_frame(rear,backdrop);
@@ -273,6 +273,7 @@ static void sr_battle_render_views(const camera views[2],const sky *backdrop,
 typedef struct {
     int argc,arg_track;                     /* the part's arguments, as far as they are numbers: how many, and the circuit */
     int stage;                              /* which piece of a turn is next (sr_race_step) */
+    int started;                            /* the linked machines' race: its first word is out */
     int rows_back;                          /* the loading picture waits to be shown: the rows of the picture to put back after it */
     /* what kind of race, and the tests' switches */
     int ranked_playback,demo,battle,arcade,championship,solo_scores;
@@ -315,6 +316,8 @@ typedef struct {
     sr_attract_frame overlay;
     int demo_done;
     int resumed;                            /* the pause was left in this turn */
+    int leaving;                            /* a race of linked machines: this player goes, the others are told first */
+    unsigned lasted;                        /* ... and what this machine's clock gave its last frame */
 } sr_race;
 
 /* what a piece of the race answers: 0 or more, the part is over with that answer and everything
@@ -531,6 +534,7 @@ static int sr_race_ready(sr_race *r)
                                               sr_dos_word(sr_ui->profile.scores.data+0x78);
             r->chase.view=sr_camera_initial_view(mode,saved);
             r->chase.far_view=r->chase.view==3;
+            r->chase.trackside.followed=sr_rear_camera.trackside.followed=sr_race_session.own;
             if(!r->demo && !sr_ui->order.replay)sr_dos_store(sr_ui->profile.scores.data+0x78,r->chase.view);
             if(r->condition==1 && r->chase.view==1){g_fade_near=0;g_fade_far=27000;}
         }
@@ -579,6 +583,7 @@ static int sr_race_ready(sr_race *r)
             if(!r->battle && !sr_ui->order.replay && all){sr_host_close();glide_close();os_next(1,NULL,NULL);return 0;}
         }if((!sr_ui->order.replay && !(sr_race_session.timing[0].flags&1)) || (r->battle && !(sr_race_session.timing[1].flags&1)))return 1;
     }
+    r->chase.trackside.followed=sr_race_session.own;
     r->running=1,r->paused=!r->drive_mode,r->frames=0,r->physics_error=0;r->accumulator=0;
     /* The original race polls its 100 Hz counter once per game frame.
      * Old CSV input traces and non-session terrain previews use 40 ms. */
@@ -613,14 +618,26 @@ static int race_from_menu(const sr_race *r)
    In Battle until both players have finished (0x25698) */
 static int race_pauses(const sr_race *r)
 {
+    if(sr_race_session.players)return 0;    /* (0x25640: nor in a race of linked machines: the others drive on) */
     unsigned finished=sr_race_session.timing[0].flags;
     if(r->battle)finished&=sr_race_session.timing[1].flags;
     return race_from_menu(r) && !sr_ui->order.replay && !(finished&1);
 }
 
-/* A TURN, first piece: the clock, the keys, the race moved on by what the clock says, and the
-   scene drawn.  It ends where the indexed attract race blanks the screen before its emblem. */
-static int sr_race_turn(sr_race *r)
+/* THE LINKED BEGIN TOGETHER (0x26865): each has the circuit read, and the clocks start when the last
+   one has */
+static int sr_race_link_ready(sr_race *r)
+{
+    if(!r->started){sr_link_race_begin(&sr_ui->link);r->started=1;}
+    sr_link_controls mine;
+    sr_host_link_controls(&mine,1);
+    if(sr_link_race(&sr_ui->link,SR_LINK_RACE_BEGIN,0x50,&mine)==SR_LINK_WAIT)return SR_PICTURE;
+    r->last=host_fine();r->race_ticks=host_ms()/10;r->clock_first=1;
+    return SR_GO;
+}
+
+/* A TURN, first piece: the clock */
+static int sr_race_time(sr_race *r)
 {
     r->ticks=0;
     r->resumed=0;
@@ -663,6 +680,56 @@ static int sr_race_turn(sr_race *r)
     r->dt=(float)((double)(fine-r->last)/host_fine_rate());r->last=fine;
     if(r->dt>.1f)r->dt=.1f;
     if(r->capture_headless || (!r->window && getenv("OS_RALLY_FAST_RACE")))r->dt=r->capture_dt;
+    return SR_GO;
+}
+
+/* ... the linked machines' turn at a frame (0x23d5c): everyone's controls, and the first one's clock.
+   The race is left when the others know it (0x239cb). */
+static int sr_race_link_leaves(const sr_link *l){return l->now[l->me].tag==SR_LINK_RACE_END;}
+static int sr_race_meet(sr_race *r)
+{
+    r->lasted=r->ticks;
+    if(!sr_race_session.players || (r->between && !r->ticks) || r->physics_error)return SR_GO;
+    sr_link *l=&sr_ui->link;
+    sr_link_controls mine;
+    sr_host_link_controls(&mine,r->ticks);
+    if(sr_link_race(l,r->leaving?SR_LINK_RACE_END:SR_LINK_RACE_FRAME,8,&mine)==SR_LINK_WAIT)return SR_PICTURE;
+    const sr_race_car *cars=sr_race_session.timing;
+    const int leaves=sr_race_link_leaves(l);
+    if(l->championship && (leaves || (l->league.over && l->gone)))sr_link_league_places(l,sr_race_session.place);
+    if(leaves){
+        /* the standings, for one who came in and is not the last there (0x38bfa, 0x38df2) */
+        unsigned left=0;
+        for(int i=0;i<l->players;i++)if((cars[i].flags&(2|SR_CAR_LEFT))==SR_CAR_LEFT)left|=1u<<i;
+        const int standings=l->championship && cars[l->me].flags&2 && sr_link_league_result(l,sr_race_session.count,left);
+        if(!standings)sr_link_leave(l);
+        sr_ui->return_to_multiplayer=!standings;
+        sr_ui->result=standings;sr_ui->order.from_menu=0;
+        os_next(1,NULL,NULL);
+        return SR_END;
+    }
+    r->ticks=sr_link_ticks(l);
+    return SR_GO;
+}
+
+/* THE NEXT FRAME'S WORD GOES OUT AS SOON AS THIS ONE IS DRIVEN, a picture before it is due: the way
+   to the others then costs the race only what is longer than a picture (on a wireless network, 5 ms,
+   a third of the pictures was lost without it, as the machines' pictures happened to fall).  The original
+   sends it when the frame begins: without this call, with the fixes off, sr_race_meet does.  The time it carries is the last frame's,
+   so none is lost.  As Screamer 2's (s2_race_turn, `ahead`). */
+static void sr_race_say(sr_race *r)
+{
+    if(!sr_race_session.players || !sr_ui->link.fixes || (r->between && !r->ticks) || r->physics_error)return;
+    sr_link_controls mine;
+    sr_host_link_controls(&mine,r->lasted);
+    sr_link_race_say(&sr_ui->link,r->leaving?SR_LINK_RACE_END:SR_LINK_RACE_FRAME,&mine);
+}
+
+/* ... and the keys, the race moved on by what the clock says, and the scene drawn.  It ends where
+   the indexed attract race blanks the screen before its emblem. */
+static int sr_race_turn(sr_race *r)
+{
+    const int frame=!r->between || r->ticks,own=sr_race_session.own;
     if(r->demo_script){
         char ch=r->demo_script[sr_ui->script_at];
         if(!ch)return SR_END;
@@ -692,7 +759,8 @@ static int sr_race_turn(sr_race *r)
         const char *script=getenv("OS_RALLY_MENU_SCRIPT");
         int queued=script && script[sr_ui->script_at];
         if(r->battle_result_input && queued){
-            char ch=script[sr_ui->script_at++];
+            char ch=script[sr_ui->script_at];
+            if(ch=='|')ch='E';else sr_ui->script_at++;          /* (sr_menu_keys) */
             int key=ch=='L'?OS_KEY_LEFT:ch=='R'?OS_KEY_RIGHT:ch=='E'?OS_KEY_RETURN:0;
             if(ch=='Q'){r->running=0;return SR_END;}
             if(key)host_post_key(key);
@@ -734,7 +802,8 @@ static int sr_race_turn(sr_race *r)
                 int before=sr_battle_choice;
                 int has_replay=solo_result && r->arcade && sr_ui->score_replay;
                 int flags=0,play_replay=0;
-                if(r->championship && solo_result){
+                if(r->championship && sr_race_session.players)flags=event==16 && !(sr_ui->link.league.wait>0.f)?3:0;
+                else if(r->championship && solo_result){
                     if(event==4)sr_battle_choice=0;
                     if(event==8 && sr_ui->score_replay)sr_battle_choice=1;
                     if(event==16){
@@ -748,7 +817,8 @@ static int sr_race_turn(sr_race *r)
                         flags=sr_battle_choice==2?3:1;
                         play_replay=sr_battle_choice==0;
                     }
-                }else flags=sr_battle_result_event(&sr_battle_choice,event);
+                }else if(sr_race_session.players)flags=event==16?3:0;      /* (ESCI alone) */
+                else flags=sr_battle_result_event(&sr_battle_choice,event);
                 if(sr_battle_choice!=before){
                     sr_battle_blink_origin=(uint32_t)host_ms()-320;
                     controls_rally_consume(key);
@@ -767,6 +837,7 @@ static int sr_race_turn(sr_race *r)
                         }
                         sr_ui->champ_saved=1;
                     }
+                    if(sr_race_session.players){r->leaving=1;continue;}
                     if(play_replay){
                         sr_ui->replay_from_score=1;
                         sr_ui_launch(sr_ui->order.choice,1);
@@ -822,6 +893,11 @@ static int sr_race_turn(sr_race *r)
                 sr_pause_begin(&r->pause_screen,sr_ui->order.choice.mode==SR_CHAMPIONSHIP,(uint32_t)r->race_ticks);
                 controls_menu_mode(1);controls_start_back(OS_KEY_PAUSE,OS_KEY_ESCAPE);
                 r->paused=1;continue;
+            }
+            if(sr_race_session.players && (key==OS_KEY_ESCAPE || key==OS_KEY_SPACE || key=='r')){
+                /* 0x25640: out at once, unless the car is in already */
+                if(key==OS_KEY_ESCAPE && !(sr_race_session.timing[own].flags&1))r->leaving=1;
+                continue;
             }
             if((key==OS_KEY_ESCAPE || key==OS_KEY_SPACE) && race_from_menu(r)){
                 if(key==OS_KEY_SPACE || !sr_ui->order.replay)continue;      /* (the race over, or no key of a replay's) */
@@ -882,7 +958,7 @@ static int sr_race_turn(sr_race *r)
             r->follow_held=follow_down;
             for(int player=0;player<(r->battle?2:1);player++){
                 sr_host_camera *camera_state=player?&sr_second_camera:&r->chase;
-                unsigned flags=sr_session_on?sr_race_session.timing[player].flags:0;
+                unsigned flags=sr_session_on?sr_race_session.timing[own+player].flags:0;
                 int view=sr_camera_key_view(camera_keys,player,camera_mode,flags);
                 if((cycle_camera>>player&1) && !camera_keys && !(flags&2)){
                     const int views[]={2,4,6,3};
@@ -944,6 +1020,15 @@ static int sr_race_turn(sr_race *r)
             }
         }
     }
+    if(sr_race_session.players && frame && sr_ui->link.championship){
+        unsigned finished=0,gone=0;
+        for(int i=0;i<sr_race_session.players;i++){
+            if(sr_race_session.timing[i].flags&2)finished|=1u<<i;
+            if(sr_race_session.timing[i].flags&SR_CAR_LEFT)gone|=1u<<i;
+        }
+        if(sr_link_league_frame(&sr_ui->link,finished,gone,sr_race_session.time.step))r->leaving=1;
+    }
+    sr_race_say(r);
     if(!r->demo && !r->battle && sr_ui && sr_ui->order.from_menu && sr_session_on){
         int all=1;for(int i=0;i<sr_race_session.count;i++)if(!(sr_race_session.timing[i].flags&1))all=0;
         if(sr_ui->order.replay && sr_race_session.frames==sr_public_frames){
@@ -985,9 +1070,10 @@ static int sr_race_turn(sr_race *r)
     if(r->drive_mode) {
         scene_object *o=&g_car[0];
         float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
-        sr_scene_actor(o,&r->drive,alpha);
-        o->phase=(int)r->drive.shown_look;
-        sr_scene_car_pose(&r->sr_pose,&r->drive);
+        const sr_drive *first=own?&sr_race_session.car[0]:&r->drive;
+        sr_scene_actor(o,first,alpha);
+        o->phase=(int)first->shown_look;
+        sr_scene_car_pose(&r->sr_pose,first);
         cam=sr_scene_camera(&r->chase,sr_race_way(r));
         /* Developer capture of the real session from a repeatable orbit;
          * presentation only, also useful when checking particle occlusion. */
@@ -1069,7 +1155,7 @@ static int sr_race_overlay(sr_race *r)
         /* The three solo result tables enter the master ramp after the
          * finish banner. Battle waits for both local finish flags. */
         if(!r->paused && !r->physics_error){
-            unsigned finished=sr_race_session.timing[0].flags&1;
+            unsigned finished=sr_race_session.timing[sr_race_session.own].flags&1;
             if(r->battle)finished&=sr_race_session.timing[1].flags;
             if(finished && (r->battle || sr_solo_finish_time>=4.f)){
                 int before=sr_fx_master;
@@ -1154,11 +1240,14 @@ static os_step_next sr_race_step(void *state,int *code)
         int next;
         switch(r->stage){
         case 0: next=sr_race_begin(r);r->stage=1;break;
-        case 1: next=sr_race_ready(r);r->stage=2;break;
-        case 2: next=sr_race_turn(r);r->stage=3;break;
-        case 3: next=sr_race_overlay(r);r->stage=4;break;
-        case 4: next=sr_race_shown(r);r->stage=5;break;
-        default:next=sr_race_round(r);r->stage=2;
+        case 1: next=sr_race_ready(r);r->stage=sr_race_session.players?2:3;break;
+        case 2: next=sr_race_link_ready(r);if(next!=SR_PICTURE)r->stage=3;break;       /* (waiting: the same again) */
+        case 3: next=sr_race_time(r);r->stage=4;break;
+        case 4: next=sr_race_meet(r);if(next!=SR_PICTURE)r->stage=5;break;
+        case 5: next=sr_race_turn(r);r->stage=6;break;
+        case 6: next=sr_race_overlay(r);r->stage=7;break;
+        case 7: next=sr_race_shown(r);r->stage=8;break;
+        default:next=sr_race_round(r);r->stage=3;
             if(next==SR_GO && !r->window)return OS_STEP_ON;         /* (a race without a screen: a turn and no picture) */
             break;
         }

@@ -423,8 +423,9 @@ void s2_hud_draw(float dt)
             for (int k = 0; k < nr; k++) done += r[k].done != 0;
             s2_records_enter();
             s2_sprite_centred(4, 0x27 + g_s2_track - 1);
-            s2_dark_box(0, 0xb4, 0x140, 0x14);
-            if (!s2_replay_offered())
+            if (s2_race_board_open()) s2_dark_box(0, 0xb4, 0x140, 0x14);
+            if (!s2_race_board_open()) { }               /* (a network game's: when all are in) */
+            else if (!s2_replay_offered())
                 s2_text_centred(0xb8, g_s2_gt[15], lit ? 8 : 7, lit ? 3 : 1, 2);
             else
                 for (int k = 0; k < 2; k++) {
@@ -439,7 +440,7 @@ void s2_hud_draw(float dt)
                 const int y = (done - 1) * -5 + 0x5f + k * 0xc;
                 if (!r[k].done) continue;
                 s2_clock(clock, sizeof clock, r[k].time);
-                snprintf(buf, sizeof buf, "\001%c. %s        %s %s%d", '1' + k, r[k].car == s2_player() ? s2_name : "CPU", clock, points_of[k] < 10 ? " " : "", points_of[k]);
+                snprintf(buf, sizeof buf, "\001%c. %s        %s %s%d", '1' + k, r[k].car == s2_player() ? s2_name : s2_entry_name(r[k].car), clock, points_of[k] < 10 ? " " : "", points_of[k]);
                 s2_text(0x26, y, buf, 7, 1, 2);
                 hud_sprite_draw(0x71, y - 1, r[k].team * 5 + 0x2e + r[k].model);
             }
@@ -449,7 +450,9 @@ void s2_hud_draw(float dt)
             const int three = s2_replay_offered(), wide = three ? 0x6a : 0xa0;
             s2_sprite_centred(4, 0x27 + g_s2_track - 1);
             s2_dark_box(0, 0xb4, 0x140, 0x14);
-            for (int k = 0; k < 2 + three; k++) {
+            if (s2_race_linked())                        /* (a network game's: EXIT alone, 0x473be) */
+                s2_text_centred(0xb8, g_s2_gt[13], (int)g_s2_end_blink & 0x20 ? 8 : 7, (int)g_s2_end_blink & 0x20 ? 3 : 1, 2);
+            else for (int k = 0; k < 2 + three; k++) {
                 const int lit = (k == g_s2_end_sel) && ((int)g_s2_end_blink & 0x20);
                 const char *t = g_s2_gt[11 + !three + k];
                 s2_text(k * wide + ((wide - s2_text_wide(t, lit ? 8 : 7, 2)) >> 1), 0xb8, t, lit ? 8 : 7, lit ? 3 : 1, 2);

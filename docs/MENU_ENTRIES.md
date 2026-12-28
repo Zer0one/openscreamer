@@ -27,7 +27,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-1 | Main | GIOCO NORMALE | Single race | works | KEEP | |
 | S1-2 | Main | CAMPIONATO | Championship | works | KEEP | |
 | S1-3 | Main | MODI SPECIALI | Opens the three special modes | works | KEEP | |
-| S1-4 | Main | GIOCO IN RETE | IPX network game, up to 8 players | failure text (RETE NON TROVATA) | DECIDED | Choice A |
+| S1-4 | Main | GIOCO IN RETE | IPX network game, up to 8 players | core: works in a session of the frontend's netplay, else the failure text (RETE NON TROVATA); standalone: failure text | DECIDED | Choice A |
 | S1-5 | Main | OPZIONI | Opens the options | works | KEEP | |
 | S1-6 | Special modes | TIME ATTACK | Race against the clock and a ghost | works | KEEP | |
 | S1-7 | Special modes | CONE CARNAGE | Knock down the cones | works | KEEP | |
@@ -60,13 +60,13 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-4 | Main | MULTIGIOCATORE | Opens the multiplayer page | works | KEEP | |
 | S2-5 | Main | IMPOSTAZIONI | Opens the settings | works | KEEP | |
 | S2-6 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | works | KEEP | Built on 24 December 2026 as read in the original (NOTES2 S2-12): two cars and no computer cars, team, name, car and gearbox chosen in two halves with each player's race controls, two views one above the other, no mirror, cockpit view, lap times, replay or records. Still open: a whole race beside DOS update by update, listening, real controllers |
-| S2-7 | Multiplayer | GIOCO IN RETE | IPX network game, up to 4 players | failure text (INITIALIZZAZIONE RETE FALLITA) | DECIDED | Choice A |
-| S2-8 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | failure text (IMPOSSIBILE STABILIRE CONNESSIONE) | DECIDED | Choice B |
+| S2-7 | Multiplayer | GIOCO IN RETE | IPX network game, up to 4 players | core: works in a session of the frontend's netplay, else the failure text (INITIALIZZAZIONE RETE FALLITA); standalone: failure text | DECIDED | Choice A |
+| S2-8 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | taken out, on purpose | DECIDED | Choice B. The page has two rows, MOD. COMBATTIMENTO and GIOCO IN RETE |
 | S2-9 | Settings | TRASMISSIONE | Automatic or manual | works | KEEP | |
 | S2-10 | Settings | LIVELLO DETTAGLIO | Drawing distance | works | KEEP | |
 | S2-11 | Settings | NUMERO DI GIRI 1 / 3 / 5 / 10 | Laps | works | KEEP | |
 | S2-12 | Settings | ABILITÀ NEMICI ARCADE | Opponents' level | works | KEEP | |
-| S2-13 | Settings | NEMICI MULTIGIOCATORE | Computer cars in a network or serial game | no effect | BUILD (small) | The value is kept. The original uses it only for the network and the serial link, where it fills the grid to four; two players on one PC race alone. Part of the network work, not of S2-6 |
+| S2-13 | Settings | NEMICI MULTIGIOCATORE | Computer cars in a network or serial game | core: works in the network game; standalone: no effect, there is no network game yet | KEEP | The value is kept. As in the original only the network game uses it, where it fills the grid to four; two players on one PC race alone |
 | S2-14 | Settings | TIME ATTACK AUTO GHOST | Shows the ghost | works | KEEP | |
 | S2-15 | Settings | DANNI | Damage | works | KEEP | |
 | S2-16 | Settings | MUSICA | Music on or off | works | KEEP | |
@@ -95,8 +95,8 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-5 | Main | IMPOSTAZIONI | Opens the settings | works | KEEP | |
 | SR-6 | Main, Esc | Quit question, SÌ / NO | Back to DOS | works, back to the launcher | KEEP | |
 | SR-7 | Multiplayer | MOD. COMBATTIMENTO | Two players on one PC, split screen | works | KEEP | |
-| SR-8 | Multiplayer | GIOCO IN RETE | IPX network game, up to 6 players | failure text (INITIALIZZAZIONE RETE FALLITA) | DECIDED | Choice A |
-| SR-9 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | failure text (IMPOSSIBILE STABILIRE CONNESSIONE) | DECIDED | Choice B |
+| SR-8 | Multiplayer | GIOCO IN RETE | IPX network game, up to 6 players | core: works in a session of the frontend's netplay, else the failure text (INITIALIZZAZIONE RETE FALLITA); standalone: failure text | DECIDED | Choice A |
+| SR-9 | Multiplayer | COLLEG. SERIALE | Two PCs on a serial cable | taken out, on purpose | DECIDED | Choice B. The page has two rows, as in S2-8 |
 | SR-10 | Settings | TRASMISSIONE | Automatic or manual | works | KEEP | |
 | SR-11 | Settings | LIVELLO DETTAGLIO | Drawing distance | works | KEEP | |
 | SR-12 | Settings | NUMERO DI GIRI 1 / 3 / 5 / 10 | Laps | works | KEEP | |
@@ -162,24 +162,55 @@ What the DOS programs do, from their machine code. No two-PC session was run. Pl
 
 ### Modern equivalent
 
-One shared connection layer for the three DOS games, over UDP: automatic search on the local network, or a typed address for the Internet. It keeps the originals' lock-step, and both existing pages and texts.
+One shared connection layer for the three DOS games, which carries a packet to one player or to all: the frontend's netpacket interface in the core, sockets in the standalone. It keeps the originals' lock-step, and both existing pages and texts.
 
 - **It fits well.** Replays in Screamer and Screamer 2 already run the race again from the recorded controls, which is what lock-step needs.
 - **Needs care.** All players need the same edition, data and settings. Macs with different processors may calculate slightly different races: that must be measured first. Lock-step over the Internet also adds a small delay to the controls.
-- **Serial.** A cable game is the same exchange with two players. Over a network it would duplicate GIOCO IN RETE.
+- **Serial.** A cable game is the same exchange with two players. Over a network it would duplicate GIOCO IN RETE, so it is not made (choice B).
 - **Size.** Large for the shared layer and the first game, then medium for each further game. Rally is the best first candidate: its Battle already runs two human players.
+
+### The network game's faults
+
+The originals' network games have faults of their own, read in the programs. **Network Game Fixes** (core) or **NET FIX** (launcher) corrects them; it is on by default. Off, the original's rule is played. The choice of whoever starts the game goes with its start and all the players follow it. It is read when a network game starts and touches nothing else.
+
+| Fault of the original | Screamer | Screamer 2 | Rally | Corrected |
+| --- | --- | --- | --- | --- |
+| A game started again after the leader went back to the list goes on counting its exchanges, so that a player who came in meanwhile can never meet the others | no | yes | yes | all count from nought |
+| Everybody starts with the players his own list shows: one may wait for a player the others have not seen | yes | yes | yes | whoever starts names the players |
+| When several have left a race of a championship one too few is looked at, and the rest wait forever | no | yes | yes | all who left are taken out |
+| The places of a championship's race are taken on each PC when its own player leaves the board, while computer cars still change theirs: the standings may differ | no | yes | yes | taken once, as the first one leaves |
+| Whoever fills the place of a player who is gone may get a grid place that is taken: two cars start inside each other | no | yes | yes | a place of his own |
+| Who has won a championship is told by the team: two players of one team both win or both lose | no | yes | no | told by the player |
+| Whoever leaves a race with Esc, or because his time is over, tells nobody: all the others stand still until he counts as silent, more than three seconds | yes | no | no | he says so, and the others go on at once |
+| When the one who chooses the track is gone without a word, the others wait for him forever, and Esc is not taken | yes | no | no | back to the menu after three seconds, and Esc is taken |
+| While one has the CD player open over the race he tells the others where he stands only twice a second, and all of them have no more pictures than that | yes | no such page in a linked race | no such page in a linked race | he tells it at every picture, and the race's clock goes on without him |
+
+**Early sending** goes with the option too. The originals send a player's word in the middle of the picture that needs it and wait for the others'. With the option on it goes out as soon as it is known, a picture before it is needed. At 0 and 2 ms each way two players see no difference; at 5 ms, as a wireless network may have, or with four players, some runs lost a third of the pictures and more without it. In Screamer 2 and Rally a linked player's controls act one picture later for it, 20 ms; in Screamer the player's own car does not wait, the others are shown as they were a picture ago. Off, all three send as the original does.
+
+What is the original's own and stays with the option on: in Screamer 2 and Rally, where a line is slow, a frame stands for all the time that has gone by; in Screamer the leader of a network race is held back a little and the others' engines are not heard.
+
+**Corrected in either case**, whatever the option says:
+
+- *The session of the frontend is over* (the three games): the others are gone at once. IPX has no such end; here no packet can come any more, and the game would wait for nothing.
+- *The first two of four leave the same race of a championship* (Screamer 2): the original's program goes round forever in one loop, without a picture or a key. In the core the whole frontend would stop with it.
+- *The waits inside a loop* (Screamer): at the draw of who chooses, the start and each picture of a race the original waits in a loop of its own. The core goes back to the frontend at every picture.
+- *The first player* (Screamer) is the host of the session, where IPX took the lowest address.
+
+With the option off a game that waits forever can still be left with Esc (in Screamer not while another chooses the track, as in the original), and by closing the content.
 
 ## Choices
 
-All four were decided on 24 December 2026: the first option of each group.
+All four were decided on 24 December 2026: the first option of each group. B was changed on 28 December 2026.
 
 **A. Network games of the three DOS games** (S1-4, S2-7, SR-8)
+Under way since 28 December 2026, before the first release: the three games work in the core, the standalone is next ([roadmap](../ROADMAP.md)).
 1. Build them later on the shared layer, and keep the entries with their failure text meanwhile. *Recommended.* Rally first, after Screamer 2's split screen.
 2. Leave the entries and the failure text for good.
 3. Hide the entries.
 
 **B. Serial connection** (S2-8, SR-9)
-1. Hide it when network play exists, since that covers two players. Until then keep the failure text. *Recommended.*
+Decided on 28 December 2026: not made, and the entry taken out of the two games' pages, in every edition and language, core and standalone. It is a wanted difference from the originals, whose page has a third row: the network game links two players too, and there is no cable here. The options of 24 December were:
+1. Hide it when network play exists, since that covers two players. Until then keep the failure text.
 2. Keep it for good with the failure text, as DOS does without an opponent.
 3. Hide it now.
 

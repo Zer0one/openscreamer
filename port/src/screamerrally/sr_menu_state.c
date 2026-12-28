@@ -390,10 +390,11 @@ int sr_championship_start(sr_profile *p,int league,uint32_t seed)
  p->championship.choice.mode=SR_CHAMPIONSHIP;
  return 1;
 }
-int sr_championship_weather(const sr_championship *c,uint32_t *state)
+int sr_championship_weather(const sr_championship *c,uint32_t *state){return sr_championship_draw(c,(c->round+1)*c->seed,state);}
+int sr_championship_draw(const sr_championship *c,uint32_t seed,uint32_t *state)
 {
  static const int weather[7]={-1,-1,-1,-2,-1,-1,-2};
- *state=(c->round+1)*c->seed;
+ *state=seed;
  if(!c->weather_left)return 0;
  int draw=sr_random_next(state)&63;
  int available=sr_league[c->league][0]-c->round-sr_league[c->league][5];
