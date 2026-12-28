@@ -278,7 +278,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   the same way; by another name it is its own versions alone. A disc image is one version and
   nothing is looked for beside it. The log says what was found and what was taken. Without
   content the core starts the one game it finds, by those names, in the `openscreamer` folder
-  of the frontend's System directory. The program's launcher is not in the core yet.
+  of the frontend's System directory. The program's launcher is not in the core: the frontend is one.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
   all but the settings in a folder for the release there.
