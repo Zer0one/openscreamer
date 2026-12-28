@@ -63,7 +63,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_network_fixes",
       "System > Network Game Fixes",
       "Network Game Fixes",
-      "Fixes faults of the original network game and lowers its delay. The player who starts the game decides for all.",
+      "Fix faults of the original network game and lower its delay. The player who starts the game decides for all.",
       NULL,
       "system",
       {
@@ -77,7 +77,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_screamer",
       "System > Screamer: Version (Restart)",
       "Screamer: Version (Restart)",
-      "Version to play, among those found. Applies on Restart.",
+      "Select the version of the game, among those found.",
       NULL,
       "system",
       {
@@ -94,7 +94,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_screamer2",
       "System > Screamer 2: Version (Restart)",
       "Screamer 2: Version (Restart)",
-      "Version to play, among those found. Applies on Restart.",
+      "Select the version of the game, among those found.",
       NULL,
       "system",
       {
@@ -113,7 +113,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_version_rally",
       "System > Screamer Rally: Version (Restart)",
       "Screamer Rally: Version (Restart)",
-      "Version to play, among those found. Applies on Restart.",
+      "Select the version of the game, among those found.",
       NULL,
       "system",
       {
@@ -127,7 +127,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",
-      "Software rendering resolution. Auto: 640x400 in Screamer Rally, 320x200 in the others. Applies on Restart.",
+      "Select the software rendering resolution. 'Auto' uses 640x400 in Screamer Rally and 320x200 in the others.",
       NULL,
       "video",
       {
@@ -142,7 +142,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_frame_rate",
       "Video > Frame Rate",
       "Frame Rate",
-      "50: original speed. 60: same speed, smoother. 30: fewer pictures; Screamer Rally's top speed is about 10% higher.",
+      "Select the frame rate. '60Hz' is smoother at the same speed. '30Hz' raises Screamer Rally's top speed by about 10%.",
       NULL,
       "video",
       {
@@ -157,7 +157,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_mirrored",
       "Video > Screamer/Screamer 2: Mirrored Picture",
       "Screamer/Screamer 2: Mirrored Picture",
-      "Swaps left and right in races. Applies from the next race.",
+      "Swap left and right in races. Takes effect from the next race.",
       NULL,
       "video",
       {
@@ -171,7 +171,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_upside_down",
       "Video > Screamer/Screamer 2: Upside-Down Picture",
       "Screamer/Screamer 2: Upside-Down Picture",
-      "Turns the picture upside down in races. Applies from the next race.",
+      "Turn the picture upside down in races. Takes effect from the next race.",
       NULL,
       "video",
       {
@@ -185,7 +185,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_colors",
       "Video > Screamer 2/Rally: Colors (Restart)",
       "Screamer 2/Rally: Colors (Restart)",
-      "Colors in software rendering. Applies on Restart.",
+      "Select the number of colors in software rendering.",
       NULL,
       "video",
       {
@@ -199,7 +199,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_render_mode",
       "Video > Screamer 2/Rally: Render Mode",
       "Screamer 2/Rally: Render Mode",
-      "Software, or the games' 3Dfx graphics (640x480, 65K colors). Close and load the content again to apply.",
+      "Select software rendering or the games' 3Dfx graphics (640x480, 65K colors). Takes effect when the content is loaded again.",
       NULL,
       "video",
       {
@@ -213,7 +213,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_3dfx_backend",
       "Video > Screamer 2/Rally: 3Dfx Backend",
       "Screamer 2/Rally: 3Dfx Backend",
-      "Draws 3Dfx on the graphics card (OpenGL, Vulkan) or on the CPU. Close and load the content again to apply.",
+      "Draw 3Dfx on the graphics card (OpenGL, Vulkan) or on the CPU. Takes effect when the content is loaded again.",
       NULL,
       "video",
       {
@@ -230,7 +230,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_3dfx_logo",
       "Video > Screamer 2/Rally: 3Dfx Logo (Restart)",
       "Screamer 2/Rally: 3Dfx Logo (Restart)",
-      "3dfx logo at startup. Auto: shown if VOODOO.OVL is in the openscreamer folder of the system directory. The file can be taken, for example, from the Screamer Rally disc, HOTCGL folder. Disabled: never shown.",
+      "Show the 3dfx logo at startup, if 'openscreamer/VOODOO.OVL' is present in RetroArch's system directory.",
       NULL,
       "video",
       {
@@ -244,7 +244,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_music",
       "Audio > Screamer: Music",
       "Screamer: Music",
-      "CD audio tracks or FM music. Applies from the next song.",
+      "Select CD audio tracks or FM music. Takes effect from the next song.",
       NULL,
       "audio",
       {
@@ -258,7 +258,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_cd_volume",
       "Audio > CD Volume",
       "CD Volume",
-      "Volume of the CD music.",
+      "Change the volume of the CD music.",
       NULL,
       "audio",
       {
@@ -285,7 +285,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_effects_volume",
       "Audio > Effects Volume",
       "Effects Volume",
-      "Volume of effects and voices.",
+      "Change the volume of effects and voices.",
       NULL,
       "audio",
       {
@@ -312,7 +312,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_fm_volume",
       "Audio > FM Volume (Screamer Only)",
       "FM Volume (Screamer Only)",
-      "Volume of the FM music.",
+      "Change the volume of the FM music.",
       NULL,
       "audio",
       {
@@ -339,7 +339,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_rumble",
       "Input > Gamepad Rumble",
       "Gamepad Rumble",
-      "Vibrates the controller on knocks, grass and skids.",
+      "Vibrate the controller on knocks, grass and skids.",
       NULL,
       "input",
       {
