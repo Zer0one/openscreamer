@@ -367,6 +367,36 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       },
       "enabled"
    },
+   {
+      "openscreamer_rally_steering",
+      "Input > Screamer Rally: Steering Sensitivity",
+      "Screamer Rally: Steering Sensitivity",
+      "Set how far the analog stick turns the wheels. Takes effect from the next race.",
+      NULL,
+      "input",
+      {
+         { "low",    "Low" },
+         { "medium", "Medium" },
+         { "high",   "High" },
+         { NULL, NULL },
+      },
+      "medium"
+   },
+   {
+      "openscreamer_rally_steering_p2",
+      "Input > Screamer Rally: Steering Sensitivity (Player 2)",
+      "Screamer Rally: Steering Sensitivity (Player 2)",
+      "Set how far the analog stick turns the wheels. Takes effect from the next race.",
+      NULL,
+      "input",
+      {
+         { "low",    "Low" },
+         { "medium", "Medium" },
+         { "high",   "High" },
+         { NULL, NULL },
+      },
+      "medium"
+   },
    { NULL, NULL, NULL, NULL, NULL, NULL, {{0}}, NULL },
 };
 

@@ -249,6 +249,14 @@ static void view_way(const core_choice *as)
     else unsetenv("OS_DEFAULTVIEW");
 }
 
+/* Screamer Rally's steering sensitivity, asked as a race or its menus begin (host/settings.h) */
+static void steer_way(const core_choice *as)
+{
+    char both[24];
+    snprintf(both, sizeof both, "%d,%d", as->steer[0], as->steer[1]);
+    setenv("OS_RALLYSTEER", both, 1);
+}
+
 /* Screamer's music, the CD's tracks or the sound card's songs: asked by the next song that begins (the
    launcher's MUSIC line; host/settings.h) */
 static void music_way(const core_choice *as)
@@ -317,6 +325,7 @@ static int game_open(core *c)
     core_content_started(c);
     picture_turns(&c->running);
     view_way(&c->running);
+    steer_way(&c->running);
     music_way(&c->running);
     network_way(&c->running);
     logo_way(&c->running);
@@ -374,6 +383,7 @@ static void options_live(core *c)
         core_notice(RETRO_LOG_WARN, "Screamer Rally has no mirrored or upside-down picture.");
     if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
     if (now.view != c->running.view) view_way(&now);
+    if (memcmp(now.steer, c->running.steer, sizeof now.steer)) steer_way(&now);
     if (now.music_from != c->running.music_from) {
         music_way(&now);
         if (c->game == OS_GAME_SCREAMER)

@@ -418,6 +418,12 @@ void sr_ui_record_race(const sr_session *s,const int models[6])
  int ok=fread(bank,1,sizeof bank,bindings)==sizeof bank;
  fclose(bindings);
  if(!ok)return;
+ /* the bindings as the race has them: the chosen sensitivity in the two records of a steering axis */
+ if(controls_rally_steering(0))for(int i=2;i<4;i++){
+  unsigned char *binding=bank+28*i;
+  if(sr_dos_word(binding)==1 && sr_dos_word(binding+4)==1 && sr_dos_word(binding+8)==0)
+   sr_dos_store(binding+24,controls_rally_steering(0));
+ }
  if(attack){
   sr_dos_attack_header(sr_record_header,bank,&sr_ui->profile,race,models,
                           s->rules.race_record,s->rules.lap_record,s->rules.split_record,

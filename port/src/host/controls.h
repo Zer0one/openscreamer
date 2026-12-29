@@ -27,6 +27,8 @@ int  controls_rally_menu_key(player_input *me, int event, int allow_accelerator)
 /* A result page has moved its choice with this arrow: the key, and the ones beside it that
    the original clears with it, are not seen again until their next make. */
 void controls_rally_consume(int key);
+/* a player's steering sensitivity where one was chosen, in tenths; 0: what the game's file has (settings.h) */
+int  controls_rally_steering(int player);
 /* 1 = the controller's buttons work the menus (arrows, ENTER, ESC);
    0 = they are the car's (only START, BACK and Y are turned into keys) */
 void controls_menu_mode(int on);

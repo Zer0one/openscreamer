@@ -37,6 +37,11 @@ int  logo_3dfx(void);
    to F4, from the switch OS_DEFAULTVIEW (the core's Default View).  A race asks as it begins; one that
    starts in a view so named leaves the player's own, which each game keeps, as it was. */
 int  default_view(void);
+/* SCREAMER RALLY'S STEERING SENSITIVITY, a player's (0, 1): 0, as the game's CONTROLS.CFG has it, which
+   without a DOS joystick is the original's MEDIUM; 8, its LOW; 12, its HIGH -- tenths of the stick's way,
+   the numbers its SETUP writes (ST.EXE 0x11e70).  From the switch OS_RALLYSTEER="first,second" (the
+   core's two Steering Sensitivity options); taken where the controls are read anew, controls_init. */
+int  rally_steering(int player);
 /* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
    percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
    and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or

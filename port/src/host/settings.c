@@ -260,6 +260,15 @@ int default_view(void)
     return view >= 1 && view <= 4 ? view : 0;
 }
 
+/* SCREAMER RALLY'S STEERING SENSITIVITY (host/settings.h) */
+int rally_steering(int player)
+{
+    int of[2] = { 0, 0 };
+    const char *run = getenv("OS_RALLYSTEER");
+    if (run) sscanf(run, "%d,%d", &of[0], &of[1]);
+    return (unsigned)player < 2 && (of[player] == 8 || of[player] == 12) ? of[player] : 0;
+}
+
 /* THE PORT'S MIXER (host/settings.h) */
 void mixer_apply(void)
 {

@@ -55,6 +55,8 @@ static int g_ready, g_menu = 1;
 static rally_control_file g_rally_bindings;
 static int g_rally_custom[2], g_rally_menu_held, g_rally_menu_bindings, g_rally_menu_active;
 static int g_rally_have_bank, g_rally_menu_device;
+static int g_rally_steer[2];               /* each player's steering sensitivity where one was chosen: tenths (settings.h, rally_steering) */
+static int32_t g_rally_file_steer[2][2];   /* and what the file has for it, left and right */
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
 static control_choice g_choice;            /* the launcher's CONTROLS page, as its file has it */
 static int g_chosen[OS_PLAYERS];           /* that page has something for this player */
@@ -257,6 +259,10 @@ void controls_init(const char *const key[6])
         }
         fclose(f);
     }
+    for (int p = 0; p < 2; p++) {
+        g_rally_steer[p] = rally ? rally_steering(p) : 0;
+        for (int i = 0; i < 2; i++) g_rally_file_steer[p][i] = g_rally_bindings.bank[p][2 + i].value;
+    }
     original_keys(os_game(), rec, have, key, keys);
     for (int p = 0; p < 2; p++) memcpy(g_bind[p].key, keys[p], sizeof keys[p]);
     choice_apply();
@@ -439,6 +445,22 @@ static int rally_pad_buttons(int port)
         | (host_pad_button(second, g_pad[1] ? OS_PAD_B : OS_PAD_Y) << 3);
 }
 
+int controls_rally_steering(int player)
+{
+    return (unsigned)player < 2 ? g_rally_steer[player] : 0;
+}
+
+/* SETUP writes the sensitivity into the records of both sides (ST.EXE 0x150e2), where the game finds it
+   for an axis (0x29414) and for its menus' threshold (0x302e0) */
+static void rally_steer_records(int player)
+{
+    for (int i = 0; i < 2; i++) {
+        rally_binding *b = &g_rally_bindings.bank[player][2 + i];
+        if (b->enabled == 1 && b->axis_binding == 1 && b->kind == 0)
+            b->value = g_rally_steer[player] ? g_rally_steer[player] : g_rally_file_steer[player][i];
+    }
+}
+
 static float rally_pedal(int word, int polarity)
 {
     if ((word < 0 ? -1 : 1) != polarity) return 0;
@@ -452,6 +474,7 @@ static void rally_custom_input(int player, player_input *me, controls_state *out
     int32_t *words = me->words;
     int pressed[6];
     for (int i = 0; i < 6; ++i) pressed[i] = key_down(g_bind[player].key[i]);
+    rally_steer_records(player);
     rally_sample_bank(&g_rally_bindings, player, pressed, &device, words);
     int kind = bank[2].kind;
     float combined = fmaxf(-1, fminf(1, ((double)(kind == 1 ? words[3] : 0) - words[2])/1024.));
@@ -558,6 +581,11 @@ static void sample(int player, player_sample *now)
         int v[3] = { 0, 0, 0 };
         sscanf(getenv("OS_PADTEST"), "%d,%d,%d", &v[0], &v[1], &v[2]);
         now->stick = player_axis(v[0]); now->gas = player_axis(v[1]); now->stop = player_axis(v[2]);
+    }
+    /* Rally's sensitivity, as 0x29414 has it; over the whole lock counts as the lock (0x17fe0) */
+    if (player < 2 && g_rally_steer[player]) {
+        const int v = now->stick * g_rally_steer[player] / 10;
+        now->stick = v > 0x400 ? 0x400 : v < -0x400 ? -0x400 : v;
     }
 }
 
@@ -734,4 +762,5 @@ void controls_rules_state_list(os_state *io)
     os_state_var(io, g_player);
     os_state_var(io, g_rally_custom); os_state_var(io, g_rally_menu_held); os_state_var(io, g_rally_menu_bindings);
     os_state_var(io, g_rally_menu_active); os_state_var(io, g_rally_consumed); os_state_var(io, g_rally_consumed_at);
+    os_state_var(io, g_rally_steer);
 }

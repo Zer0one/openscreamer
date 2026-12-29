@@ -114,7 +114,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-24 | CD player | Eject | Opens the drive, and closes it on the first track | works, as S1-19 | KEEP | As S2-23 |
 | SR-25 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
 | SR-26 | SETUP † | MODALITÀ VIDEO, SCHEDE 3D | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
-| SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is not on the page: only such a file has it | DECIDED | Choice C |
+| SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is a core option for each player (*Steering Sensitivity*); in the program only such a file has it | DECIDED | Choice C |
 | SR-28 | SETUP † | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | SR-29 | SETUP † | SERIALE, MODEM, RETE (SOCKET) | COM port, speed, modem type and command, IPX socket | missing | RETIRE | As S2-28 |
 

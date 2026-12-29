@@ -317,7 +317,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
-  - *Input*: *Gamepad Rumble*.
+  - *Input*: *Gamepad Rumble*. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium
+    (the default) or High, from the next race: how far the analog stick turns the wheels, as in the original's SETUP.
 - **Disc Control**: [your own music CD](#your-own-music-cd). It stays in the drive after a restart, and a save
   state goes on with the disc that is in. If an image cannot be read RetroArch leaves the tray open: *Insert Disc* puts the one before back.
 - **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):

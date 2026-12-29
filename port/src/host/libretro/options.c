@@ -10,6 +10,8 @@
  *                                  game each (libretro.c, TIME; host/clock.h)
  *   Default View                   the option OS_DEFAULTVIEW, which a race asks for as it begins
  *                                  (host/settings.h, default_view)
+ *   Screamer Rally: Steering       the option OS_RALLYSTEER, asked where the game's controls are read
+ *   Sensitivity, and Player 2's    anew, as a race or the menus begin (host/settings.h, rally_steering)
  *   ...: Colors (Restart)          the program's -colors at the start
  *   ...: Render Mode               the program's -renderer at the start; 3Dfx has one size and its
  *                                  colours, so the two above are not asked then
@@ -22,6 +24,7 @@
  *   ...: Mirrored Picture          the options OS_MIRROR and OS_UPDOWN, which a race asks for
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
+ *   Screamer Rally: Steering ...   the option OS_RALLYSTEER, which a race asks for when it begins
  *   Screamer: Music                the option OS_MUSICFROM, which a song asks for when it begins
  *                                  (host/settings.h): the launcher's MUSIC line
  *   CD Volume, Effects Volume,     the option OS_MIXER, at once (host/settings.h, mixer_apply): the
@@ -128,6 +131,11 @@ static int is(core *c, const char *key, const char *value)
     return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp(var.value, value);
 }
 
+static int steering(core *c, const char *key)
+{
+    return is(c, key, "low") ? 8 : is(c, key, "high") ? 12 : 0;
+}
+
 static int percent(core *c, const char *key)
 {
     struct retro_variable var = { key, NULL };
@@ -149,6 +157,8 @@ void core_options_read(core *c)
     c->chosen.view     = is(c, "openscreamer_default_view", "road") ? 1 : is(c, "openscreamer_default_view", "cockpit") ? 2
                        : is(c, "openscreamer_default_view", "near") ? 3 : is(c, "openscreamer_default_view", "far") ? 4 : 0;
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
+    c->chosen.steer[0] = steering(c, "openscreamer_rally_steering");
+    c->chosen.steer[1] = steering(c, "openscreamer_rally_steering_p2");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM
                          : is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD : MUSIC_FROM_AUTO;
