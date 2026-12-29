@@ -9,6 +9,7 @@
 
 #include "engine/render_format.h"
 #include "host/clock.h"
+#include "host/settings.h"
 #include "common/art.h"
 #include "common/draw_frame.h"
 #include "common/needle.h"
@@ -37,7 +38,7 @@
  * (sprite 4) in the middle.  One pixel is 32768 / zoom units, zoom = 24, 48
  * or 72 from the game's options (0x1d2a0; 0 there = no radar).
  */
-int g_radar_zoom = 24;       /* 0x20810 starts at 1 = the widest of the three (0x23a85); M steps on */
+int s1_radar_zoom(void) { return g_cfg.radar * 24; }       /* 0x20810 starts at 1 = the widest of the three (0x23a85); M steps on */
 
 /* 0x102e4: a line cut to the window (left, right, top, bottom) in whole numbers, the row under the
    window still drawn, then the needles' own line. */
@@ -67,7 +68,7 @@ static int s1_radar_part(int64_t product) { const int v = (int)(product >> 14); 
 
 static void s1_hud_radar(void)
 {
-    if (!g_radar_zoom) return;
+    if (!s1_radar_zoom()) return;
     const s1_car_state *c = &g_pc;
     const int window[4] = { 4 * g_s, 0x4c * g_s, 0x7c * g_s, 0xc4 * g_s };
     g_clip[0] = window[0]; g_clip[1] = window[1]; g_clip[2] = 0x7c * SY + g_oy; g_clip[3] = 0xc4 * SY + g_oy;
@@ -77,7 +78,7 @@ static void s1_hud_radar(void)
     for (int y = g_clip[2]; y < g_clip[3]; y++)
         for (int x = g_clip[0]; x < g_clip[1]; x++) fb[y * FB_W + x] = os_pixel_darken(fb[y * FB_W + x], 0.75f, dark);
     /* the car's place in whole units and its heading in 2048ths of a turn; the table (0x30190) has 15 bits */
-    const int zoom = g_radar_zoom * g_s, cx = (int)c->x, cy = (int)c->y;
+    const int zoom = s1_radar_zoom() * g_s, cx = (int)c->x, cy = (int)c->y;
     const double turn = s1_heading(c->yaw) * (3.141592 / 1024.0);
     const int sine = (int)(sin(turn) * 32767.0), cosine = (int)(cos(turn) * 32767.0);
     for (int i = 0; g_scene && i < g_scene->nwall; i++) {
@@ -94,7 +95,7 @@ static void s1_hud_radar(void)
         }
         s1_radar_line(window, at[0][0], at[0][1], at[1][0], at[1][1]);
     }
-    const float s = (float)g_radar_zoom / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
+    const float s = (float)s1_radar_zoom() / 32768.0f, cs = cosf(c->yaw), sn = sinf(c->yaw);
     for (int k = 0; k < g_nopp; k++) {
         if (s1_race_linked() && !s1_race_link_other(k)) continue;       /* 0x23b53 */
         const float dx = (float)((int)g_opp[k].x - cx), dy = (float)((int)g_opp[k].y - cy);
@@ -193,8 +194,8 @@ void s1_hud_draw(int instruments)
     }
 }
 
-/* THE RACE SCREEN'S STATE (engine/state.h): the radar's zoom and the needles, which ease */
+/* THE RACE SCREEN'S STATE (engine/state.h): the needles, which ease (the radar's zoom is a setting) */
 void s1_hud_state_list(os_state *io)
 {
-    os_state_var(io, g_radar_zoom); os_state_var(io, g_needle_speed); os_state_var(io, g_needle_rpm);
+    os_state_var(io, g_needle_speed); os_state_var(io, g_needle_rpm);
 }

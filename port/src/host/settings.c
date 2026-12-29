@@ -19,7 +19,7 @@
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_AUTO, 100, 100, 100, 1, 1, 2 };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_AUTO, 100, 100, 100, 1, 1, 2, 1 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -83,6 +83,7 @@ static void cfg_load(void)
         if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
         if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
         if (sscanf(line, "view=%d", &n) == 1) g_cfg.view = n >= 1 && n <= 4 ? n - 1 : 2;
+        if (sscanf(line, "radar=%d", &n) == 1) g_cfg.radar = n >= 0 && n <= 3 ? n : 1;
         cfg_key_line(line, g_cfg_key);
     }
     fclose(f);
@@ -103,6 +104,7 @@ void cfg_save(void)
     if (g_cfg.mix_fm != 100) fprintf(f, "mixer_fm=%d\n", g_cfg.mix_fm);
     fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     if (g_cfg.view != 2) fprintf(f, "view=%d\n", g_cfg.view + 1);       /* (Screamer's, F1 to F4) */
+    if (g_cfg.radar != 1) fprintf(f, "radar=%d\n", g_cfg.radar);           /* (Screamer's too: 0 off, 1 to 3) */
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
     if (g_cfg.game >= 2 && g_cfg.game <= 7) fprintf(f, "game=%d\n", g_cfg.game);
@@ -306,5 +308,5 @@ void settings_state_list(os_state *io)
 {
     os_state_var(io, g_cfg.diff); os_state_var(io, g_cfg.laps); os_state_var(io, g_cfg.speech); os_state_var(io, g_cfg.music);
     os_state_var(io, g_cfg.vol_cd); os_state_var(io, g_cfg.vol_fx); os_state_var(io, g_cfg.vol_mu);
-    os_state_var(io, g_cfg.detail); os_state_var(io, g_cfg.track); os_state_var(io, g_cfg.car); os_state_var(io, g_cfg.view);
+    os_state_var(io, g_cfg.detail); os_state_var(io, g_cfg.track); os_state_var(io, g_cfg.car); os_state_var(io, g_cfg.view); os_state_var(io, g_cfg.radar);
 }

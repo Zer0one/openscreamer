@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_S1_HUD_H
 #define OPENSCREAMER_S1_HUD_H
 
-extern int g_radar_zoom;
+int s1_radar_zoom(void);                 /* 24, 48 or 72, 0 = no radar */
 
 void s1_hud_draw(int instruments);
 

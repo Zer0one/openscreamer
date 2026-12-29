@@ -223,7 +223,7 @@ static int s1_race_key(viewer *v, int k)
         else return 1;
         break;
     /* 0x211d0: the radar's key -- 24, 48, 72, off, and round again */
-    case 'm':   g_radar_zoom = g_radar_zoom >= 72 ? 0 : g_radar_zoom + 24; break;
+    case 'm':   g_cfg.radar = (g_cfg.radar + 1) & 3; break;
     case 'n':   if (v->mode == VIEWER_DRIVE) s1_player_car(r, g_spec_now + 1); break;
     case OS_KEY_BACKSPACE:
         if (v->mode == VIEWER_DRIVE && !g_replay) g_reset_key = 1;     /* done in the next step, so the replay has it */
@@ -586,7 +586,7 @@ static int s1_race_picture(float dt)
     picture_turn(g_cheat & 0x10, g_cheat & 0x20);
     if (getenv("OS_MENULOG"))                        /* a test: where the race stands as each picture shows it */
         printf("race %u over %d %d end %.1f replay %d at %d question %d %d radar %d view %d %d cd %d\n", (unsigned)host_ms(), g_finished, g_game_over,
-               g_end_clock, g_replay, g_rpl_at, g_dialog, g_dialog_sel, g_radar_zoom, g_view, g_rpl_view, g_cd.on);
+               g_end_clock, g_replay, g_rpl_at, g_dialog, g_dialog_sel, s1_radar_zoom(), g_view, g_rpl_view, g_cd.on);
     if (s1_race_screens(v, dt)) run.running = 0;
     if (s1_test_cycle()) run.running = 0;            /* (OS_CYCLETEST) */
     if (!g_intro && !g_cd.on) frame_fade_in(&g_fade_in, dt);
@@ -618,7 +618,7 @@ static void s1_race_close(void)
             result.over = g_game_over && !g_finished;
         }
         s1_race_order_done(&result);
-        if (!g_intro) cfg_save();                /* (the view: CHOICE.DAT is written as a race is left) */
+        if (!g_intro) cfg_save();                /* (the view, the radar: CHOICE.DAT is written as a race is left) */
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(1, NULL, NULL);                  /* the menu next */
     }

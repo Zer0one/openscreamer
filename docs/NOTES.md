@@ -2678,7 +2678,7 @@ picture. What differed, and what the original does (STARTL addresses):
   and car from one day to the next (CHOICE.DAT; the port: `track=` and `car=` in `openscreamer.cfg`).
 - **The view a race starts in** is the one the player used last (`0x1d2a4`, the near chase the first time: `0x1bbb8`). A key's
   goes there at once (`0x19d4e`), the crash's and the end's do not, and CHOICE.DAT (+0x430) has it once the race is left: 2
-  became 6 after F4 (DOSBox-X, 29 December 2026). The port: `view=1` to `4`, F1 to F4, in `openscreamer.cfg`.
+  became 6 after F4 (DOSBox-X, 29 December 2026). The port: `view=1` to `4`, F1 to F4, and `radar=0` to `3` (`0x20810`), in `openscreamer.cfg`.
 
 Looked at and the same: loading, options, records, the three special modes with their ends, results
 of places 1 and 3, all the championship's pages to the final one, "network not found", the intro's

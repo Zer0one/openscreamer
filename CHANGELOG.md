@@ -24,6 +24,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   replace the league in progress is gone.
 - Screamer Rally's page before a network game says WAITING FOR OPPONENTS while it waits.
 - Screamer and Screamer Rally begin with the view used last also after they were closed, as the originals and as Screamer 2.
+- Screamer keeps the radar's zoom (M) also after it was closed, as the original.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
