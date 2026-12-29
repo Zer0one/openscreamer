@@ -69,12 +69,12 @@ static void drive_ask(os_drive *d, int open)
     if (!open && d->doing == OS_DRIVE_OPEN) { d->doing = OS_DRIVE_CLOSING; d->left = OS_DRIVE_CLOSES; }
 }
 
-/* another disc in the tray, and the tray closes */
-static void drive_take(os_drive *d, const os_drive *disc)
+/* another disc in the tray, and the tray closes; or it stays open, until somebody closes it */
+static void drive_take(os_drive *d, const os_drive *disc, int close)
 {
     d->in = disc->in; d->first = disc->first; d->last = disc->last; d->id = disc->id;
     memcpy(d->path, disc->path, sizeof d->path);
-    drive_ask(d, 0);
+    if (close) drive_ask(d, 0); else d->asked++;
 }
 
 void os_drive_time(uint32_t us)
@@ -112,27 +112,28 @@ void os_drive_state_list(os_state *io)
     if (os_state_reading(io) && d && asked == d->asked && id == d->id) { d->doing = doing; d->left = left; }
 }
 
-int os_drive_put(const char *path)
+int os_drive_put(const char *path, int close)
 {
     os_drive *d = os_drive_now(), found;
     if (!d) return 0;
     const char *own = os_music_own(NULL, NULL);
-    if (own && os_same_place(own, path)) { os_drive_own(); return 1; }      /* (the disc the game was loaded from) */
+    if (own && os_same_place(own, path)) { os_drive_own(close); return 1; }      /* (the disc the game was loaded from) */
     if (!os_drive_look(path, &found)) { host_notice(OS_NOTICE_DISC_UNREADABLE); return 0; }
-    drive_take(d, &found);
-    if (d->first) printf("music disc: \"%s\", audio tracks %d to %d\n", d->path, d->first, d->last);
+    const int other = d->in != OS_DRIVE_OTHER || strcmp(d->path, found.path);
+    drive_take(d, &found, close);
+    if (other && d->first) printf("music disc: \"%s\", audio tracks %d to %d\n", d->path, d->first, d->last);
     return 1;
 }
 
-static void drive_set(int in)
+static void drive_set(int in, int close)
 {
     const os_drive disc = { .in = in };
-    if (os_drive_now()) drive_take(os_drive_now(), &disc);
+    if (os_drive_now()) drive_take(os_drive_now(), &disc, close);
 }
 
-void os_drive_own(void)   { drive_set(OS_DRIVE_OWN); }
+void os_drive_own(int close)   { drive_set(OS_DRIVE_OWN, close); }
 /* (from an image the disc is the thing itself; a folder's or an archive's music lies in no drive) */
-void os_drive_empty(void) { drive_set(os_content_image() ? OS_DRIVE_NOTHING : OS_DRIVE_OWN); }
+void os_drive_empty(int close) { drive_set(os_content_image() ? OS_DRIVE_NOTHING : OS_DRIVE_OWN, close); }
 
 void os_drive_tray(int open) { if (os_drive_now() && os_drive_now()->open != (open != 0)) drive_ask(os_drive_now(), open != 0); }
 int  os_drive_tray_open(void) { return os_drive_now() && os_drive_now()->open; }
@@ -144,7 +145,7 @@ void os_drive_eject(void)
 {
     os_drive *d = os_drive_now();
     if (!d) return;
-    if (d->open) { if (asks()) os_drive_own(); else os_drive_tray(0); return; }
+    if (d->open) { if (asks()) os_drive_own(1); else os_drive_tray(0); return; }
     if (d->doing != OS_DRIVE_READY) return;
     os_drive_tray(1);
     d->pick = asks();
@@ -159,5 +160,5 @@ void os_drive_pick(void)
     d->pick = 0;
     if (host_file_pick("An audio CD to play instead of the game's music: a .cue file with its .bin files, or a .chd",
                        endings, NULL, path, sizeof path) <= 0) return;
-    if (!os_drive_put(path)) os_drive_tray(0);          /* (not to be read: the disc before stays in) */
+    if (!os_drive_put(path, 1)) os_drive_tray(0);          /* (not to be read: the disc before stays in) */
 }

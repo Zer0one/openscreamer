@@ -77,8 +77,11 @@ void s2_music_changed(void)
 
 void s2_pause_open(void)
 {
+    const int chosen=g_s2_pz.track;
     memset(&g_s2_pz,0,sizeof g_s2_pz);
     s2_tracks_read();
+    /* (the track chosen last, brought within the disc that is there: 0x49b48.  With no song playing the buttons act on it) */
+    if (g_s2_pz.last) g_s2_pz.track=chosen<g_s2_pz.first ? g_s2_pz.first : chosen>g_s2_pz.last ? g_s2_pz.last : chosen;
     const int has[4]={1,!(s2_mode & 2),1,1};        /* (the CD player where there is a drive: always, a disc may be put in) */
     for (int i=0;i<4;i++) if(has[i]) g_s2_pz.item[g_s2_pz.n++]=i;
     g_s2_pz.on=1;

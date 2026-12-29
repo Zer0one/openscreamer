@@ -16,6 +16,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   track that is playing. The pause of Screamer 2 and Screamer Rally always has CD PLAYER, also without audio tracks.
 - The CD drive takes its time in the three games, as a PC's did: some seconds to open, to close and to read the disc.
   Screamer's CD player says PLEASE EJECT DISK, PLEASE INSERT DISK and NO DISK, as the original.
+- Screamer 2's CD player opened with no song playing has a track chosen again, as the original: its buttons did nothing.
+  In RetroArch a disc loaded while the game's eject button holds the tray open is the one that plays once it is closed.
 - Screamer's Bullet has its own engine sound, and another in tunnels, the opponents' too when they drive it, as the original.
 - Screamer's list of the players of a network game has its own background.
 - Screamer Rally begins a new league when one is chosen, as the original: the port's own page asking whether to

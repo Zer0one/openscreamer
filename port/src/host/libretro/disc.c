@@ -20,13 +20,13 @@
 #include "host/music_disc.h"
 #include "host/port.h"
 
-/* the disc the list stands at goes into the drive, and the tray closes; 0: it cannot be read now */
-static int insert(core *c)
+/* the disc the list stands at goes into the drive, and the tray closes or stays open; 0: it cannot be read now */
+static int insert(core *c, int close)
 {
     const core_discs *d = &c->discs;
-    if (d->index == 0) os_drive_own();
-    else if (d->index >= d->count || !d->path[d->index][0]) os_drive_empty();
-    else return os_drive_put(d->path[d->index]);
+    if (d->index == 0) os_drive_own(close);
+    else if (d->index >= d->count || !d->path[d->index][0]) os_drive_empty(close);
+    else return os_drive_put(d->path[d->index], close);
     return 1;
 }
 
@@ -35,7 +35,7 @@ static bool set_eject_state(bool ejected)
     core *c = core_get();
     if (!c->on) return false;
     if (ejected) { os_drive_tray(1); return true; }
-    return insert(c) != 0;
+    return insert(c, 1) != 0;
 }
 
 static bool get_eject_state(void) { return os_drive_tray_open() != 0; }
@@ -47,6 +47,7 @@ static bool set_image_index(unsigned index)
     core *c = core_get();
     if (!c->on || !os_drive_tray_open() || index > (unsigned)c->discs.count) return false;
     c->discs.index = (int)index;
+    insert(c, 0);               /* (in the open tray already: the eject button of the game's CD player may be what closes it) */
     return true;
 }
 
@@ -114,7 +115,7 @@ void core_disc_declare(retro_environment_t env)
 
 void core_disc_begin(core *c, int again)
 {
-    if (again && c->discs.count) { insert(c); os_drive_rest(); return; }
+    if (again && c->discs.count) { insert(c, 1); os_drive_rest(); return; }
     c->discs.count = 1;
     c->discs.index = 0;
     c->discs.path[0][0] = 0;

@@ -53,10 +53,11 @@ const char *os_drive_tracks(int *first, int *last); /* OTHER: the image and its 
 uint32_t    os_drive_id(void);                      /* another number for another disc; 0: the game's own */
 
 int  os_drive_look(const char *path, os_drive *found);      /* a .cue or a .chd that can be read? */
-int  os_drive_put(const char *path);    /* in it goes, and the tray closes; 0: it cannot be read, and nothing was changed.  The player is told of
+/* These three put a disc in the tray, which closes, or stays as it is (close 0) */
+int  os_drive_put(const char *path, int close);     /* 0: it cannot be read, and nothing was changed.  The player is told of
                                            that, and of a disc without audio tracks */
-void os_drive_own(void);                /* the game's own disc in it, the tray closed */
-void os_drive_empty(void);              /* no disc in it, the tray closed: for a game loaded from a folder or an archive that is its own music */
+void os_drive_own(int close);           /* the game's own disc */
+void os_drive_empty(int close);         /* no disc: for a game loaded from a folder or an archive that is its own music */
 void os_drive_tray(int open);           /* the tray alone: what lies in it stays */
 int  os_drive_tray_open(void);
 int  os_drive_doing(void);              /* OS_DRIVE_READY .. */
