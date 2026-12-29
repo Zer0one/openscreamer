@@ -1,5 +1,6 @@
 #include "engine/state.h"
 #include "common/maths.h"
+#include "common/own_texts.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -843,7 +844,7 @@ static int sr_race_turn(sr_race *r)
                         sr_ui_launch(sr_ui->order.choice,1);
                     }else if(r->championship){
                         sr_ui->champ_status=sr_championship_result(&sr_ui->profile,sr_ui->places);
-                        if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+                        if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_NOT_SAVED));
                         if(getenv("OS_RALLY_NAME_TRACE"))printf("Rally league: championship=%d round=%d\n",
                             sr_ui->champ_status,sr_ui->profile.championship.round);
                         sr_ui->result=1;sr_ui->order.from_menu=0;os_next(1,NULL,NULL);

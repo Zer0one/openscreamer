@@ -108,8 +108,7 @@ void session_music_tell(void)
     const int from = s->engine->game == OS_GAME_SCREAMER ? music_from() : MUSIC_FROM_CD;
     if (os_drive_doing() != OS_DRIVE_READY || s->music_told == 1 + from || from == MUSIC_FROM_FM || cd_audio_tracks(NULL, NULL)) return;
     s->music_told = 1 + from;
-    host_notice(from == MUSIC_FROM_AUTO ? "CD music not found: FM music plays instead."
-                      : "CD music not found: the game plays without music.");
+    host_notice(from == MUSIC_FROM_AUTO ? OS_NOTICE_FM_PLAYS : OS_NOTICE_NO_MUSIC);
 }
 
 static int start(int game)

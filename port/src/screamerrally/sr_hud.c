@@ -1,5 +1,6 @@
 #include "engine/state.h"
 #include "common/maths.h"
+#include "common/own_texts.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -241,8 +242,8 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
    s2_text(10,180,sr_game_text[label[view]],0,1,2);
   }
  }
- if(failed)snprintf(text,sizeof text,"R TO RESET");
- else if(paused)snprintf(text,sizeof text,"PAUSED");
+ if(failed)snprintf(text,sizeof text,"%s",os_own_text_of(OS_TEXT_RESET));
+ else if(paused)snprintf(text,sizeof text,"%s",os_own_text_of(OS_TEXT_PAUSED));
  else if(split && ((s->timing[0].flags|s->timing[1].flags)&1)){
   sr_battle_results(s,sr_battle_choice,((uint32_t)host_ms()-sr_battle_blink_origin)/10);
   text[0]=0;

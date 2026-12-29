@@ -470,7 +470,9 @@ the last two `atexit` are gone. What a player must be told goes through one serv
 has no terminal, in a box; until now only two of these messages had one. What a player should
 know while the game goes on (a game's audio tracks not found) goes through `host_notice`: some
 seconds over the picture, never in the picture itself nor in a state -- small letters of its own
-at the foot of the window's, the frontend's notice in the core. `exit` is left in one
+at the foot of the window's, the frontend's notice in the core. These, and the few words the port
+adds inside the games' own pictures, are one table, `common/own_texts.c`, in the language of the
+edition being played (the `language` of its release; the frontend's notices are in English). `exit` is left in one
 place: in `os_fail` itself, for a check that runs a piece of the program without the bridge.
 
 **The start answers, and has an end** (25 December 2026, B4). `os_init` returns whether there is a

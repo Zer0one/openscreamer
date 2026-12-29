@@ -18,6 +18,7 @@
 #include "engine/keys.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
+#include "common/own_texts.h"
 
 /* the place on the screen, in units of a window HOST_SCREEN_W x HOST_SCREEN_H, whatever size it
    really is and however fine the picture in it is */
@@ -97,8 +98,9 @@ int  host_file_pick(const char *title, const char *const *endings, const char *f
 void host_error(const char *text, const char *window);
 /* Something the player should know while the game goes on, one or two short lines: over the picture
    for some seconds, in the host's own letters and way, and where the program prints.  It is not in
-   the game's own picture (fb), nor in its state. */
-void host_notice(const char *text);
+   the game's own picture (fb), nor in its state.  The program says it in the game's language, a
+   frontend in English. */
+void host_notice(os_own_text which);
 
 /* on with another part of the game (argc, its arguments a1, a2); does not come back (engine/flow.c) */
 void os_go(int argc, const char *a1, const char *a2);

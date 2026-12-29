@@ -4,6 +4,7 @@
  */
 
 #include "common/maths.h"
+#include "common/own_texts.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -257,7 +258,10 @@ typedef struct {
 static s1_menu_state g_menu;
 
 /* the port's two answers to a record's replay that cannot be played */
-static const char *const menu_rpl_said[3] = { NULL, "REPLAY OF AN OLDER VERSION", "REPLAY NOT FOUND" };
+static const char *menu_rpl_said(int which)
+{
+    return which == 1 ? os_own_text_of(OS_TEXT_REPLAY_OLD) : which == 2 ? os_own_text_of(OS_TEXT_REPLAY_MISSING) : NULL;
+}
 
 /* a picture was handed over from one of the places that show one */
 enum { S1_MENU_AFTER_LEAVING = 1, S1_MENU_AFTER_NAME, S1_MENU_AFTER_CHAMP, S1_MENU_AFTER_PAGE, S1_MENU_AFTER_PICK, S1_MENU_AFTER_LINK };
@@ -323,7 +327,7 @@ int s1_menu_begin(s1_race_order *order)
     for (int i = 0; i < 12 && i * 4 < m->n; i++) snprintf(g_menu_track[i], sizeof g_menu_track[i], "%.23s", m->lines[i * 4]);
     text_lines("build/dec/LOCAL/MENU.TXT", g_menu_text, 60);
     for (int k = 0; k < 3; k++) strcpy(g_menu_text[62 + k], g_menu_text[5 + k]);     /* LOW / MID / HI DETAIL */
-    strcpy(g_menu_text[65], "ULTRA DETAIL");
+    snprintf(g_menu_text[65], sizeof g_menu_text[65], "%s", os_own_text_of(OS_TEXT_ULTRA_DETAIL));
     m->nspec = s1_cars_dtr_load(m->specs, S1_CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
     if (g_nmenu_car > m->nspec) g_nmenu_car = m->nspec;
 
@@ -807,7 +811,7 @@ static void s1_menu_keys_name(s1_menu_state *m)
                     m->pick[0] = m->rplhead.track - 1 + (m->rplhead.reverse ? 6 : 0); m->pick[1] = m->rplhead.car;
                     m->mode = 1; m->result = 1;
                 } else {
-                    m->rpl_msg = menu_rpl_said[kept_replay == S1_REPLAY_OLD ? 1 : 2];
+                    m->rpl_msg = menu_rpl_said(kept_replay == S1_REPLAY_OLD ? 1 : 2);
                     m->rplfile[0] = 0;
                 }
             }
@@ -1075,7 +1079,7 @@ void s1_menu_state_list(os_state *io)
 {
     s1_menu_state *m = &g_menu;
     static const s1_menu_item *const pages[5] = { g_page_main, g_page_options, g_page_special, g_page_records, g_page_attack };
-    int32_t said = m->rpl_msg == menu_rpl_said[1] ? 1 : m->rpl_msg == menu_rpl_said[2] ? 2 : 0;
+    int32_t said = !m->rpl_msg ? 0 : m->rpl_msg == menu_rpl_said(1) ? 1 : 2;
     int32_t lines = -1;                         /* which page's lines are in hand: none before the first page */
     for (int i = 0; i < 5; i++) if (m->items == pages[i]) lines = i;
     const int pic_was = m->champ_pic;
@@ -1094,7 +1098,7 @@ void s1_menu_state_list(os_state *io)
     os_state_var(io, g_page_options[OPT_DIFF].max);
     os_state_var(io, script_t); os_state_var(io, script_on); os_state_var(io, script_at); os_state_var(io, script_shots);
     if (os_state_reading(io)) {
-        m->rpl_msg = menu_rpl_said[said >= 0 && said < 3 ? said : 0];
+        m->rpl_msg = menu_rpl_said(said);
         m->items = lines >= 0 && lines < 5 ? pages[lines] : NULL;
         if (m->champ_pic >= 0 && m->champ_pic != pic_was && m->order) menu_champ_picture(m, m->champ_pic);
     }

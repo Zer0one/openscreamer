@@ -89,7 +89,7 @@ void os_drive_time(uint32_t us)
     case OS_DRIVE_CLOSING: d->doing = OS_DRIVE_READING; d->left = OS_DRIVE_READS; break;
     default:
         d->doing = OS_DRIVE_READY;
-        if (d->in == OS_DRIVE_OTHER && !d->first) host_notice("This disc has no audio tracks.");
+        if (d->in == OS_DRIVE_OTHER && !d->first) host_notice(OS_NOTICE_DISC_SILENT);
     }
 }
 
@@ -118,7 +118,7 @@ int os_drive_put(const char *path)
     if (!d) return 0;
     const char *own = os_music_own(NULL, NULL);
     if (own && os_same_place(own, path)) { os_drive_own(); return 1; }      /* (the disc the game was loaded from) */
-    if (!os_drive_look(path, &found)) { host_notice("This disc image cannot be read."); return 0; }
+    if (!os_drive_look(path, &found)) { host_notice(OS_NOTICE_DISC_UNREADABLE); return 0; }
     drive_take(d, &found);
     if (d->first) printf("music disc: \"%s\", audio tracks %d to %d\n", d->path, d->first, d->last);
     return 1;

@@ -47,7 +47,7 @@ void host_error(const char *text, const char *window)
 }
 
 /* the frontend's own way of telling the player something (its log has it too) */
-void host_notice(const char *text) { core_notice(RETRO_LOG_WARN, "%s", text); }
+void host_notice(os_own_text which) { core_notice(RETRO_LOG_WARN, "%s", os_own_text_english(which)); }
 
 /* What the program prints, into the frontend's log.  The program prints a line in pieces ("Checking
    ... " and then "OK"), the log takes whole ones: a line waits until its end has come. */

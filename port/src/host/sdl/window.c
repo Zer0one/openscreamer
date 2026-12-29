@@ -95,12 +95,12 @@ void host_error(const char *text, const char *window)
  */
 typedef struct { char text[200]; uint32_t since; /* 0: not shown yet */ } notice;
 
-void host_notice(const char *text)
+void host_notice(os_own_text which)
 {
-    (fprintf)(stderr, "%s\n", text);
+    (fprintf)(stderr, "%s\n", os_own_text_english(which));
     notice *n = os_slot_kept(13, sizeof *n);
     if (!n) return;
-    snprintf(n->text, sizeof n->text, "%s", text);
+    snprintf(n->text, sizeof n->text, "%s", os_own_text_of(which));
     n->since = 0;
 }
 

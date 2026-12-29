@@ -53,6 +53,7 @@ set(OS_SOURCES
   src/common/picture.c
   src/common/art.c
   src/common/text.c
+  src/common/own_texts.c
   src/common/needle.c
   src/common/view.c
   src/common/materials.c

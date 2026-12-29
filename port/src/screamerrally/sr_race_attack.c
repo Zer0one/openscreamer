@@ -8,6 +8,7 @@
 #include "engine/flow.h"
 #include "host/port.h"
 #include "common/draw.h"
+#include "common/own_texts.h"
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_attack.h"
@@ -147,7 +148,7 @@ int sr_attack_plan(int track,const os_rally_paths*paths)
   if(sr_ui->order.choice.hide_ghost)return 1;
   if(!sr_record_storage ||
      (dos->count<sr_storage_slots/2 && !sr_read_dos_records(dos,sr_record_storage,sr_storage_slots/2))){
-   snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY ASSENTE O NON COMPATIBILE");
+   snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_MISSING));
    return 0;
   }
   if(dos->count>=sr_storage_slots/2){sr_ui->order.choice.hide_ghost=1;return 1;}

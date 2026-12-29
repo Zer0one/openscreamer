@@ -21,6 +21,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer Rally begins a new league when one is chosen, as the original: the port's own page asking whether to
   replace the league in progress is gone.
 - Screamer Rally's page before a network game says WAITING FOR OPPONENTS while it waits.
+- What the port itself says inside a game or over its picture is in the language of the game's edition.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
   `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start

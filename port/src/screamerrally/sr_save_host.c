@@ -13,6 +13,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "common/sound.h"
+#include "common/own_texts.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_attack.h"
 #include "screamerrally/sr_race_host.h"
@@ -62,7 +63,7 @@ sr_ui_state*sr_ui_state_get(void)
    fclose(file);
    if(!ok){
     k->profile_error=1;
-    snprintf(k->message,sizeof k->message,"PROFILE NON VALIDO: ORIGINALE CONSERVATO");
+    snprintf(k->message,sizeof k->message,"%s",os_own_text_of(OS_TEXT_SAVES_DAMAGED));
    }
   }else{
    k->name_needed=1;
@@ -91,7 +92,7 @@ int sr_ui_save(void)
  sr_profile_sync_dos(&sr_ui->profile);
  if(!sr_profile_encode(&sr_ui->profile,bytes,sizeof bytes))return 0;
  char temporary[1200],destination[1200];snprintf(temporary,sizeof temporary,"%s.%ld",os_path("openscreamer.rally.profile.tmp"),(long)getpid());snprintf(destination,sizeof destination,"%s",os_path("openscreamer.rally.profile"));
- FILE*f=fopen(temporary,"wb");if(!f)return 0;int ok=fwrite(bytes,1,sizeof bytes,f)==sizeof bytes;if(fflush(f) || fsync(fileno(f)))ok=0;if(fclose(f))ok=0;if(ok && rename(temporary,destination)==0)return 1;snprintf(sr_ui->message,sizeof sr_ui->message,"SALVATAGGIO FALLITO: DATI PRECEDENTI CONSERVATI");return 0;
+ FILE*f=fopen(temporary,"wb");if(!f)return 0;int ok=fwrite(bytes,1,sizeof bytes,f)==sizeof bytes;if(fflush(f) || fsync(fileno(f)))ok=0;if(fclose(f))ok=0;if(ok && rename(temporary,destination)==0)return 1;snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_NOT_SAVED));return 0;
 }
 const sr_championship *sr_ui_championship(const sr_ui_state *k)
 {
@@ -221,7 +222,7 @@ static int sr_ui_open_ranked(void)
 {
  const sr_dos_playback *dos=&sr_ui->dos_replay;
  if(!sr_read_dos_records(dos,sr_record_storage,sr_storage_slots)){
-  snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY ASSENTE O NON COMPATIBILE");
+  snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_MISSING));
   return 0;
  }
  sr_ranked_cursor=(sr_dos_cursor){.records=sr_record_storage,.count=dos->count};
@@ -337,14 +338,14 @@ int sr_ui_replay_begin(const os_rally_paths*p,int track,sr_session *session)
  if(sr_ui->order.replay && os_flow_loading()){   /* a state's race begun again: the frames, their count and the cars' physics come with the state */
   sr_public_replay=sr_public_room();return sr_public_replay;
  }
- if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || info.frames>SR_PUBLIC_FRAMES || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY INCOMPATIBILE O DANNEGGIATO");return 0;}
+ if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || info.frames>SR_PUBLIC_FRAMES || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_MISSING));return 0;}
  for(int i=0;i<session->count;i++)session->car[i].physics=sr_private_physics(info.version);
  sr_public_frames=info.frames;sr_ui_replay_path(name,sizeof name,track,0);
  FILE *file=sr_public_room()?fopen(name,"rb"):NULL;
  sr_public_replay=file && fseek(file,80,SEEK_SET)==0 && fread(sr_public_bytes,24,info.frames,file)==info.frames;
  if(file)fclose(file);
  return sr_public_replay && sr_read_next_input();}
- sr_public_record=sr_public_room();if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"REGISTRAZIONE REPLAY NON DISPONIBILE");return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80))sr_public_error=1;return 1;
+ sr_public_record=sr_public_room();if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_NOT_SAVED));return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80))sr_public_error=1;return 1;
 }
 int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned frame,unsigned*ticks)
 {
@@ -488,7 +489,7 @@ void sr_ui_save_attack(const sr_session *session)
  char path[1200];
  int n=snprintf(path,sizeof path,"%s/ATTACK%d.RPL",directory,sr_ui->order.choice.track-1);
  if(n<0 || (size_t)n>=sizeof path || !sr_score_write(directory,path)){
-  snprintf(sr_ui->message,sizeof sr_ui->message,"SCRITTURA REPLAY FALLITA");
+  snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_NOT_SAVED));
   return;
  }
  if(getenv("OS_RALLY_NAME_TRACE"))
@@ -516,7 +517,7 @@ static void sr_link_scores(const sr_session *s)
   sr_score_insert(&sr_ui->profile.scores,sr_score_group(category,race->track-1,length,1),&score);
  }
  sr_ui->score_ready=1;
- if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+ if(!sr_ui_save())snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_NOT_SAVED));
 }
 
 void sr_ui_race_score(const sr_session *s)
@@ -545,7 +546,7 @@ void sr_ui_race_score(const sr_session *s)
   sr_score_insert(&sr_ui->profile.scores,sr_score_group(category,race->track-1,length,1),&score);
   sr_ui->score_ready=1;
   if(!sr_ui_save()){
-   snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+   snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_NOT_SAVED));
    return;
   }
   if(saved_id && getenv("OS_RALLY_NAME_TRACE"))
@@ -565,7 +566,7 @@ void sr_ui_finish(sr_session*s)
  int recorded=sr_public_record && !sr_public_error;
  int replay_ok=sr_ui_replay_complete(s);
  if(!sr_ui->order.replay)sr_ui->score_replay=recorded && replay_ok;
- if(!replay_ok)snprintf(sr_ui->message,sizeof sr_ui->message,"REPLAY NON VERIFICATO / SCRITTURA FALLITA");
+ if(!replay_ok)snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_NOT_SAVED));
  if(sr_ui->order.replay){sr_ui->order.replay=0;sr_ui->order.from_menu=0;return;}
  sr_attack_keep(s);
  for(int i=0;i<s->count;i++){sr_ui->places[i]=s->finish_place[i];sr_ui->times[i]=s->timing[i].race_time;}sr_attack_result();sr_ui->best_lap=s->timing[s->own].best_lap;sr_ui->frames=s->frames;sr_ui->result=1;sr_ui->reported=1;
@@ -579,7 +580,7 @@ void sr_ui_leave_championship(const sr_session *session)
  sr_ui->champ_status=status;
  sr_ui->result=1;
  if(!sr_ui_save())
-  snprintf(sr_ui->message,sizeof sr_ui->message,"PROGRESSI NON SALVATI: CONTROLLARE IL PROFILO");
+  snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_NOT_SAVED));
  if(getenv("OS_RALLY_NAME_TRACE"))
   printf("Rally Championship abandoned: track=%d round=%d weather_left=%d\n",
          sr_ui->order.choice.track,sr_ui->profile.championship.round,sr_ui->profile.championship.weather_left);
