@@ -253,6 +253,7 @@ typedef struct {
  /* the network game (sr_link.h) */
  int link_mode,link_ready;               /* ARCADE or CHAMPIONSHIP; the car is chosen */
  int link_key,link_next;                 /* the key of the exchange in hand; one pressed since, for the next */
+ char typed[6];int ntyped;                /* the letters of a code word so far (sr_menu_letter) */
  sr_menu_bkk background;
  unsigned geometry_banks;
  int resource_page,reenter_resources;
@@ -598,6 +599,23 @@ static int sr_menu_name_gone(sr_menu_state *m)
 
 /* the last league that may be chosen (the linked have the first three, whatever each has won: 0x38377), and
    the round a championship is at */
+/* THE CODE WORDS (0x2e0e4, called by the page of the five games alone, 0x30cee; table at 0x112d84, the
+ * same in every edition and program).  Letters that begin no word start again.  No sound and no message. */
+static void sr_menu_letter(sr_menu_state *m,int key)
+{
+ static const char word[3][6]={"TRAMO","CARBO","LEALL"};
+ sr_profile *p=&m->k->profile;
+ int fits=0;
+ m->typed[m->ntyped++]=(char)('A'+key-'a');
+ for(int i=0;i<3;i++)fits|=!strncmp(word[i],m->typed,(size_t)m->ntyped)?1<<i:0;
+ if(fits && m->ntyped<5)return;
+ m->ntyped=0;
+ if(fits==1)p->open_tracks=7;            /* 0x12a3ac = 4: every circuit */
+ if(fits==2)p->fifth[0]=1;               /* 0x12a450 = 1: the first team's fifth car */
+ if(fits==4)p->open_league=3;            /* 0x12a3b0 = 3: every league */
+ if(fits)sr_ui_save();                   /* (they are of the words CHOICE.DAT keeps) */
+}
+
 static int sr_menu_open_league(const sr_ui_state *k){return k->link.championship?2:k->profile.open_league;}
 static int sr_menu_round(const sr_ui_state *k)
 {
@@ -1145,6 +1163,7 @@ static int sr_menu_keys(sr_menu_state *m)
   else if(key==OS_KEY_RETURN || key==OS_KEY_KP_ENTER || key==OS_KEY_SPACE)
    sr_menu_audio_play(&m->cues,(sr_menu_cue){7,22050,1});
  }
+ if(m->page==0 && key>='a' && key<='z'){sr_menu_letter(m,key);continue;}
  if(m->page==0 && (key==OS_KEY_LEFT || key==OS_KEY_RIGHT)){
   m->sel=(m->sel+(key==OS_KEY_RIGHT?1:-1)+m->n)%m->n;continue;
  }

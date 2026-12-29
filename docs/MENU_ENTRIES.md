@@ -117,6 +117,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is a core option for each player (*Steering Sensitivity*); in the program only such a file has it | DECIDED | Choice C |
 | SR-28 | SETUP † | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | SR-29 | SETUP † | SERIALE, MODEM, RETE (SOCKET) | COM port, speed, modem type and command, IPX socket | missing | RETIRE | As S2-28 |
+| SR-30 | Main | Code words typed on the keyboard: TRAMO, CARBO, LEALL | Every circuit, the fifth car, every league | works | KEEP | |
 
 ## Common launcher
 
