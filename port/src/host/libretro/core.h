@@ -13,7 +13,7 @@
  *
  * ITS FILES: libretro.c the API and the loop, content.c what was loaded (the one place that
  * decides it), options.c the Core Options, window.c the picture, the events and the messages,
- * gl.c the frontend's OpenGL context, vk.c its Vulkan device, controls.c the RetroPads, link.c the
+ * disc.c the frontend's Disc Control, gl.c its OpenGL context, vk.c its Vulkan device, controls.c the RetroPads, link.c the
  * network session, clock.c sound.c thread.c the rest of the host.
  */
 #ifndef OPENSCREAMER_HOST_LIBRETRO_CORE_H
@@ -65,6 +65,13 @@ typedef struct {
     core_packet                     queue[CORE_PACKETS];
 } core_link;
 
+/* the frontend's Disc Control (disc.c): disc 0 is what the game was loaded with, the others the player's */
+enum { CORE_DISCS = 16 };
+typedef struct {
+    int      count, index;                      /* index = count: no disc */
+    char     path[CORE_DISCS][1024];            /* "": a place with no disc in it yet */
+} core_discs;
+
 typedef struct {
     /* the frontend */
     retro_environment_t         env;
@@ -81,6 +88,7 @@ typedef struct {
     int                         marked;         /* this core has told the process of its game (gl.c) */
     int                         second;         /* another copy of the core in this process has a game: CORE_FIRST_... */
     core_link                   link;           /* its network session: it outlives a game */
+    core_discs                  discs;          /* its discs: they outlive a restart */
     char                       *check;          /* a check's switches, as its file had them at the load (libretro.c) */
     /* the program: from here on all is a game's, and nothing at each load */
     char               data[768], home[768];
@@ -187,6 +195,10 @@ void core_content_started(core *c);         /* the program started: the version 
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
 void  core_options_fit(core *c, core_choice *want);
+
+/* disc.c -- THE DISCS THE PLAYER PUTS IN (host/music_disc.h) */
+void  core_disc_declare(retro_environment_t env);
+void  core_disc_begin(core *c, int again);        /* a game was started; again: by a restart, which leaves the disc in the drive */
 
 /* link.c -- THE OTHER PLAYERS' MACHINES (host/link.h) */
 void  core_link_declare(retro_environment_t env);     /* the frontend is told that the core talks over its network */

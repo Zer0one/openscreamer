@@ -600,6 +600,22 @@ int sr_cd_request(int track,int loop)
  if(track && (track<sr_ui->cd_toc.first || track>sr_ui->cd_toc.last))return 0;
  return snd_cd(track,0);
 }
+int sr_cd_song(int song,int loop)
+{
+ snd_cd_ask(song,loop);
+ int track=cd_audio_song(song);
+ return sr_cd_request(track,loop) && (track || !song);
+}
+void sr_cd_changed(void)
+{
+ if(!sr_ui)return;
+ rally_cd_toc disc=cd_audio_rally_toc(sr_ui->cd_toc);
+ sr_ui->cd_toc=disc;
+ sr_ui->cd_tray_open=disc.status==RALLY_CD_DATA_ONLY || disc.status==RALLY_CD_ABSENT;
+ /* (playing it already: a state of another disc was read, whose track is not the one to go on with) */
+ if(snd_cd_track())sr_ui->cd_repeat_track=snd_cd_track();
+ else if(snd_cd_asked())sr_cd_song(snd_cd_asked(),1);
+}
 /* STARTL 0x40970. The drive reports EOF; the game restarts the track only
  * when its next status poll is due. A paused drive keeps its previous tick. */
 void sr_cd_poll(uint32_t now)
@@ -614,9 +630,10 @@ void sr_cd_poll(uint32_t now)
 }
 int sr_ui_music_start(int track)
 {
- if(!sr_ui || !sr_ui->order.from_menu || !sr_ui->order.choice.music || sr_ui->cd_tray_open || track<1 || track>7)return 0;
+ if(!sr_ui || !sr_ui->order.from_menu || !sr_ui->order.choice.music || track<1 || track>7)return 0;
  int song=sr_tables.cd_tracks[track-1];
- int ok=sr_cd_request(song,1);
+ if(sr_ui->cd_tray_open){snd_cd_ask(song,1);return 0;}
+ int ok=sr_cd_song(song,1);
  printf("Rally CD: track=%d playing=%d\n",song,ok);
  return ok;
 }

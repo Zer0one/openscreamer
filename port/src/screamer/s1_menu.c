@@ -523,7 +523,7 @@ static int s1_menu_turn(s1_menu_state *m)
     /* 0x29e47: the menu plays "music%d" of 0x1f00 = s1_song_for(1), while MUSIC is on */
     if (!m->shotfile[0] && m->music_on != g_opt_music) {
         m->music_on = g_opt_music;
-        s1_music(m->music_on ? s1_song_for(1) : 0);
+        s1_music_menu(m->music_on ? s1_song_for(1) : 0);
         volumes_menu();                         /* (the disc's track has the CD volume for its own) */
     }
     m->tick++;

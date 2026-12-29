@@ -1678,8 +1678,8 @@ static int s2_song;
    stopped) -- by the first program only with the menu's MUSIC on (0x128a44 nought), by the second whatever it is */
 void s2_race_music(void)
 {
-    if (s2_song > 0 && !(s2_program_first() && I32(0x128a44) != 0)) { if (snd_cd_track() != s2_song) snd_cd(s2_song, 1); }
-    else snd_cd(0, 0);
+    if (s2_song > 0 && !(s2_program_first() && I32(0x128a44) != 0)) { if (!snd_cd_track() || snd_cd_track() != cd_audio_song(s2_song)) snd_cd_song(s2_song, 1); }
+    else snd_cd_song(0, 0);
 }
 /* the view a race is left in is the next one's (0x2b64e): not a replay's, nor the trackside cameras */
 void s2_view_keep(void)
@@ -1814,9 +1814,9 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
                                           : t >= 0 && t < 7 ? I32(0x11f0d8 + 4 * (uint32_t)t) : 0;
         const int music = from_menu ? I32(0x130d64) != 0 : 1;
         s2_song = music && !getenv("OS_NOMUSIC") ? song : 0;
-        if (U32(0x130d10) & 0x80) snd_cd(0, 0);          /* (the attract race: as its picture comes, 0x37ea9 -> 0x4d758) */
-        else if (s2_song > 0) { snd_cd(0, 0); snd_cd(s2_song, 1); }
-        else if (music || !s2_program_first()) snd_cd(0, 0);
+        if (U32(0x130d10) & 0x80) snd_cd_song(0, 0);          /* (the attract race: as its picture comes, 0x37ea9 -> 0x4d758) */
+        else if (s2_song > 0) { snd_cd(0, 0); snd_cd_song(s2_song, 1); }
+        else if (music || !s2_program_first()) snd_cd_song(0, 0);
     }
     if (U32(0x130d10) & 0x80) I32(0x130d48) = 0;         /* (the attract race's record has no laps: 0x3c9ac leaves them as they
                                                             are, nought in the original there -- no car ever finishes) */

@@ -2155,7 +2155,7 @@ fade to 0 at 16384/s and the music stops; leaving restores them and plays the ch
 track. Play leaves; eject runs the disc-change texts (GAME.TXT 16–18); ESC leaves.
 Port (with the sound card's songs; with the disc's tracks see section 35): the seven songs stand
 for the disc's tracks, CD and MU both act on the music,
-eject does nothing, one press of − / + = one stroke; the volumes are in
+eject opens the drive for a disc of the player's (ENGINE_ARCHITECTURE 3.12), one press of − / + = one stroke; the volumes are in
 `openscreamer.cfg` (`volume_cd` / `_fx` / `_mu`) and `snd_masters()` applies them.
 `OS_CDTEST=n` opens it with the cursor on button n in a robot run.
 
@@ -2559,7 +2559,7 @@ Not checked by ear by me, of course.
    in the game to send its music there.  ECWolf would gain: it runs DOSBox's DBOPL on the
    ARM today (`~/MiSTer-ecwolf/ecwolf/src/dosbox/dbopl.cpp`).  Dethrace: not checked.
 3. Not built: the network game, the attract mode that plays a replay file (mode bit
-   `0x80`), the CD player's eject.  STARTH.EXE (the real hi-res layout) is unread.
+   `0x80`).  STARTH.EXE (the real hi-res layout) is unread.
 
 ---
 

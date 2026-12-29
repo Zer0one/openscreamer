@@ -42,7 +42,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-16 | Options | VEDI RECORDS | Records of the six tracks | works | KEEP | |
 | S1-17 | Race, Esc | GIOCHI ANCORA? SÌ / NO | Race again or leave | works | KEEP | |
 | S1-18 | CD player (P) | Play, previous, next, volumes CD / FX / MU | Plays the disc's tracks | works, with the game's seven songs in place of disc tracks | KEEP | CD and MU act on the same music |
-| S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Opens the drive to change the disc | no effect | KEEP | Part of the original picture. Without a drive there is nothing to open; the disc messages never appear |
+| S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Opens the drive to change the disc | works: the program asks for a disc image, the core opens and closes the tray | KEEP | The disc messages do not appear: the track numbers go while the tray is open |
 | S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now SCREEN in the launcher |
 | S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | in the launcher (L-10); CONTROLS.CFG is read as before | DECIDED | Choice C |
 | S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | The system's audio device is used |
@@ -75,8 +75,8 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-19 | Set-up editor | STERZO, FRENI, TIPO GOMME, PRESSIONE GOMME, SOSPENSIONI ANT. / POST., SALVA, ESCI | Edits and saves a set-up | works | KEEP | Still to be compared with DOS |
 | S2-20 | Championship | USCENDO DAL LEAGUE, SEI SICURO? SÌ / NO | Confirms leaving | works | KEEP | |
 | S2-21 | Pause | RIPRENDI / RICOMINCIA / ESCI | Resume, restart (not in the championship), leave | works | KEEP | |
-| S2-22 | Pause | LETTORE CD | CD player with its volumes | works with music files; the line is absent without them | KEEP | The original also hides it without a drive |
-| S2-23 | CD player | Eject | Opens the drive | no effect | KEEP | As S1-19 |
+| S2-22 | Pause | LETTORE CD | CD player with its volumes | works; without audio tracks it has none to show | KEEP | The original hides it without a drive |
+| S2-23 | CD player | Eject | Opens the drive, and closes it on the first track | works, as S1-19 | KEEP | After a change PLAY starts the first track, as in the original |
 | S2-24 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
 | S2-25 | SETUP † | Video mode, 3D card | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
 | S2-26 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE | Assigns both players' controls | in the launcher, as S1-21 | DECIDED | Choice C |
@@ -110,8 +110,8 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-20 | Set-up editor | Six car settings, SALVA, ESCI | Edits and saves a set-up | works | KEEP | |
 | SR-21 | Championship | USCENDO DAL LEAGUE, SEI SICURO? SÌ / NO | Confirms leaving | works | KEEP | |
 | SR-22 | Pause | RIPRENDI / RICOMINCIA / ESCI | Resume, restart, leave | works | KEEP | |
-| SR-23 | Pause | LETTORE CD | CD player with its volumes | works with music files | KEEP | |
-| SR-24 | CD player | Eject | Opens the drive | no effect | KEEP | As S1-19 |
+| SR-23 | Pause | LETTORE CD | CD player with its volumes | works; without audio tracks it has none to show | KEEP | |
+| SR-24 | CD player | Eject | Opens the drive, and closes it on the first track | works, as S1-19 | KEEP | As S2-23 |
 | SR-25 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
 | SR-26 | SETUP † | MODALITÀ VIDEO, SCHEDE 3D | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
 | SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is not on the page: only such a file has it | DECIDED | Choice C |

@@ -9,6 +9,7 @@
 
 #include "host/clock.h"
 #include "host/port.h"
+#include "host/music_disc.h"
 #include "host/settings.h"
 #include "common/scene.h"
 #include "common/sound.h"
@@ -236,22 +237,60 @@ int s1_music_disc(void)
     return disc;
 }
 
+/* the song the game wants, and whether its menu does: for a disc put in while it plays */
+static struct { int number, menu; } g_music_wish;
+
+/* the number the CD player has for song `number`: the disc's track less one, or the card's song */
+int s1_music_shown(int number)
+{
+    const int track = g_music_disc ? cd_audio_song(number + 1) : 0;
+    return track ? track - 1 : number;
+}
+
+int s1_music_wished(void) { return g_music_wish.number; }
+
+void s1_music_menu(int number) { s1_music(number); g_music_wish.menu = 1; }
+
+/* a track of the disc in the drive, as the CD player chose it */
+void s1_music_track(int track)
+{
+    snd_music("build/dec/MUSIC", 0);
+    if (!snd_cd(track, 1)) snd_cd(0, 0);
+}
+
+/* Another disc in the drive, or none (os_engine.disc).  The CD player reads its tracks again, and
+   plays when it is left; else the song goes on: the new disc's from its start, or the card's
+   where the choice is AUTO and the disc has no sound. */
+void s1_music_changed(void)
+{
+    const int was = g_music_disc;
+    if (g_cd.on) { s1_cd_disc(); return; }
+    if (os_drive_tray_open()) return;           /* (silence, until there is a disc or none for certain) */
+    if (g_music_wish.number <= 0 || (!was && !s1_music_disc())) return;
+    if (was && s1_music_disc() && snd_cd_track() && snd_cd_track() == cd_audio_song(g_music_wish.number + 1)) return;
+    const int menu = g_music_wish.menu;
+    if (menu) s1_music_menu(g_music_wish.number); else s1_music(g_music_wish.number);
+    g_song_now = s1_music_shown(g_music_wish.number);
+    if (was != g_music_disc) { if (menu) volumes_menu(); else volumes_apply(1.0f); }
+}
+
 /* song `number` of the table (s1_song_for) from its start, round and round; 0: silence */
 void s1_music(int number)
 {
-    if (number <= 0) { snd_cd(0, 0); snd_music("build/dec/MUSIC", 0); return; }
+    g_music_wish.number = number; g_music_wish.menu = 0;
+    if (number <= 0) { snd_cd_song(0, 0); snd_music("build/dec/MUSIC", 0); return; }
     g_music_disc = s1_music_disc();
     if (g_music_disc) {
         int first = 0, last = 0;
         s1_music_tracks(&first, &last);
         snd_music("build/dec/MUSIC", 0);
         /* (0x2638e: no such track of sound on the disc, and nothing plays -- nor here, where a file may be missing) */
-        if (number + 1 < first || number + 1 > last || !snd_cd(number + 1, 1)) {
+        if (!snd_cd_song(number + 1, 1)) {
             snd_cd(0, 0);
             fprintf(stderr, "Screamer's music: track %d of the disc is not here (those found: %d to %d): this song is not played\n", number + 1, first, last);
         }
     } else {
-        snd_cd(0, 0);
+        snd_cd_song(0, 0);
         snd_music("build/dec/MUSIC", number);
     }
 }
@@ -273,9 +312,9 @@ void s1_sound_load(const char *data, int track)
            for the moment the rest of the loading takes (Danik) */
         volumes_apply(0.0f);
         if (s1_race_order_now()->music) s1_music(n);
-        g_song_now = n;
+        g_song_now = s1_music_shown(n);
         volumes_apply(0.0f);
-        if (getenv("OS_SNDLOG")) printf(g_music_disc ? "music: track %d plays the disc's track %d\n" : "music: track %d plays MUSIC%d.HMP\n", track, n + g_music_disc);
+        if (getenv("OS_SNDLOG")) printf(g_music_disc ? "music: track %d plays the disc's track %d\n" : "music: track %d plays MUSIC%d.HMP\n", track, g_song_now + g_music_disc);
     }
 }
 
@@ -507,5 +546,6 @@ void s1_sound_state_list(os_state *io)
     os_state_var(io, g_ear); os_state_var(io, g_ear_yaw); os_state_var(io, g_ear_cut); os_state_var(io, ear_ok);
     os_state_var(io, g_doppler);
     os_state_var(io, table); os_state_var(io, loaded);
+    os_state_var(io, g_music_wish);
     os_state_var(io, g_music_disc);                     /* (which of the two the music is: host/settings.h) */
 }

@@ -174,6 +174,7 @@ does; the exact types are designed in stage A4.
 | **Inputs** | For each player, what is held (`player_sample`, already there); for menus, keys as the host's neutral codes and typed letters. | `controls_read`, `SDLK_` names |
 | **Frame** | One picture's worth of the game. The host says how much time has passed, in whole units of one clock; the engine runs as many of its *own* fixed steps as its original would (Screamer 1/50 s, Rally 1/100 s, Screamer 2 its frame step) and draws into the picture the host supplies — or draws nothing when asked to run ahead. Returns where the game is (menu, loading, race, pause, replay, results) and whether it wants to end or hand over to another engine. | The body of the three loops |
 | **Sound** | Mixes exactly the samples that belong to the frame just run. | `snd_render`, today only for captures; otherwise an SDL thread pulls |
+| **Disc** | Another disc lies in the drive for the music, or none (3.12): the game reads its tracks again and asks for the song it wants. Called after a picture. | `s1_music_changed`, `s2_music_changed`, `sr_cd_changed` |
 | **Save and load** | Writes the instance to a block and reads it back; may answer "not here" (Screamer 2's own menu). Versioned; another version or content is refused. | Screamer: every part (3.9). Screamer 2 and Rally: absent; replays restart a race from its controls |
 | **Replay** | A recorded race read and written through the host's files, in each game's own format. | Three implementations |
 | **Stop** | Lets everything go. After it, Start can be called again, for this or another engine. | `exit`, `atexit`, `os_state_restore` |
@@ -797,6 +798,7 @@ the option the build is the program's, unchanged.
 | `link.c` | `host/link.h`, the packets to and from linked machines, by the frontend's netpacket interface (`host/sdl/link.c` answers that there is nobody) |
 | `content.c` | What was loaded, and which game it is: the one place that decides it |
 | `options.c`, `libretro_core_options.h` | The Core Options: from the frontend's values to what the program is told; the definitions and the standard template's registration |
+| `disc.c` | The frontend's Disc Control, over the drive of 3.12 |
 | `core.h` | The one block that holds everything of the adapter's that changes |
 | `openscreamer_libretro.info.in` | The core's info file, written beside the core with the source's version |
 | `libretro.h` | The API's header, copied from libretro-common (MIT, its own notice) |
@@ -1459,6 +1461,27 @@ is. It has no engine and no window in it and is tested by itself on discs made b
   before; an image without audio tracks has no music of its own.
 - **In the core** content may be the image (`content.c`); the program with a window takes one
   with `-data`.
+
+### 3.12 The drive, for the music
+
+`host/music_disc.c`, since 29 December 2026: the player may put an audio CD of their own in the drive,
+and the three games play its tracks for theirs. The game's files are read from what was loaded (3.11) and from
+nothing else, so that no game ever asks for its disc.
+
+- **What lies in it**: the game's own disc, at every load; a disc image put in, `.cue` or `.chd`; or
+  nothing. For an archive or a folder "its own disc" is the music that came with it. The program's
+  way in is the eject button of a game's CD player, the core's the frontend's Disc Control
+  (`host/libretro/disc.c`: disc 1 is the game's own, the others are added to the list, an index past the last is no
+  disc, a restart leaves the disc in; no initial image, so a game loaded always has its own).
+- **Which track a song is**: `cd_audio_song` in `common/cdaudio.c`, one rule for the three games. The game's own disc has a
+  song where the game says. On another the game's first song, track 2, is the first track of sound, and past the
+  last it begins again from the first. A game keeps the song it asked for beside the track that plays.
+- **A change** is told to the engine once, after a picture (its Disc entry), and not at the frontend's call:
+  RetroArch closes the tray on the old disc for a moment while it adds a new one.
+- **In a state** is the song asked for and which disc it played from, not the disc: a state goes on with the disc
+  that is in the drive now, and where that is another one the song starts from its beginning.
+- **Run-ahead's second copy** of the core offers no Disc Control: RetroArch would talk to that copy from then
+  on, and what is heard is the first one's. Its pictures of the CD player have the game's own disc.
 
 ## 4. The Libretro decision, looked at again
 

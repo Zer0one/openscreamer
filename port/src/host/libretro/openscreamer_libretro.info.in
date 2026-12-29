@@ -16,6 +16,7 @@ systemid = "openscreamer"
 supports_no_game = "true"
 single_purpose = "true"
 needs_fullpath = "true"
+disk_control = "true"
 savestate = "true"
 savestate_features = "deterministic"
 

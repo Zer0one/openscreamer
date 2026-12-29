@@ -148,6 +148,7 @@ int session_frame(uint32_t elapsed_us)
     os_frame_out out;
     s->engine->frame(s->game, &in, &out);
     if (s->music_told < 0) { s->music_told = 0; session_music_tell(); }     /* (the first picture's worth has read the settings file) */
+    if (snd_cd_changed() && s->engine->disc) s->engine->disc(s->game);
     if (out.picture) host_show();
     s->frames++;
     if (s->changes) os_image_changes();                 /* OS_IMAGE_CHANGES=<file>: a check */

@@ -14,6 +14,7 @@
 #include "common/picture.h"
 #include "common/sound.h"
 #include "common/text.h"
+#include "host/music_disc.h"
 #include "screamer2/s2_hud.h"
 #include "screamer2/s2_pause.h"
 #include "screamer2/s2_race.h"
@@ -35,21 +36,48 @@
  * disc's tracks "\3%d" 13 apart from (0x40, 0x4e), the tenth and on 7 lower from the start
  * again (font 5 colour 4, spaced 2), the one chosen blinking; seven buttons, the one under the
  * cursor drawn at (x, 0x61) -- for 0.2 s after ENTER its pressed sprite (0x113480: x, pressed,
- * plain); LEFT / RIGHT; ENTER: 0 play / pause, 1 eject (nothing here), 2 / 3 the track before /
+ * plain); LEFT / RIGHT; ENTER: 0 play / pause, 1 eject (below), 2 / 3 the track before /
  * after (playing on if it was playing, else only chosen), 4 / 5 the chosen volume down / up by
  * 480 a hundredth of the picture's time, 6 which volume, CD (0x130d5c) or FX (0x130d58); for 4..6 its
  * name at (0x40, 0x45) (font 5 colour 2) and a stroke of colour 66 / 33 / 12 every 1024, 3
  * apart from x 0x55, y 0x45..0x4a.  A key held acts again at the keyboard's pace.  ESC leaves it.
+ *
+ * EJECT (0x4d3c4, 0x4d444) opens the tray, which stops the song and takes the numbers away; pressed
+ * again it closes it: the disc's tracks are read, the first one is chosen, and PLAY plays it.  Here the
+ * tray is host/music_disc.h's: the player picks a disc image, and the tray closes on it.
  */
 struct s2_pz g_s2_pz;
 
+/* the tracks of the disc in the drive; none: no number is drawn */
+static void s2_tracks_read(void)
+{
+    g_s2_pz.first = g_s2_pz.last = 0;
+    if (!cd_audio_tracks(&g_s2_pz.first, &g_s2_pz.last)) { g_s2_pz.first = 1; g_s2_pz.last = 0; }
+}
+
+static void s2_eject(void)
+{
+    snd_cd(0, 0);
+    os_drive_eject();
+    snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
+    s2_tracks_read();
+    g_s2_pz.track = g_s2_pz.last ? g_s2_pz.first : 0;
+}
+
+/* the disc was changed by other means than this screen: the song the game wants, from its start */
+void s2_music_changed(void)
+{
+    if (!snd_cd_track() && snd_cd_asked()) snd_cd_song(snd_cd_asked(), 1);
+    if (!g_s2_pz.on) return;
+    s2_tracks_read();
+    g_s2_pz.track = snd_cd_track() ? snd_cd_track() : g_s2_pz.last ? g_s2_pz.first : 0;
+}
+
 void s2_pause_open(void)
 {
-    char file[600];
     memset(&g_s2_pz,0,sizeof g_s2_pz);
-    g_s2_pz.first=2;
-    for (int t=2;t<100 && cd_audio_find(t,file,sizeof file);t++) g_s2_pz.last=t;
-    const int has[4]={1,!(s2_mode & 2),g_s2_pz.last>=2,1};
+    s2_tracks_read();
+    const int has[4]={1,!(s2_mode & 2),1,1};        /* (the CD player where there is a drive: always, a disc may be put in) */
     for (int i=0;i<4;i++) if(has[i]) g_s2_pz.item[g_s2_pz.n++]=i;
     g_s2_pz.on=1;
 }
@@ -76,6 +104,7 @@ static void s2_cd_act(int k)
         else if (snd_cd_track() == g_s2_pz.track && snd_cd_paused()) snd_cd_pause(0);
         else if (g_s2_pz.track) snd_cd(g_s2_pz.track, 1);
         break;
+    case 1: s2_eject(); break;
     case 2: case 3: {
         const int t = g_s2_pz.track + (g_s2_pz.cd_sel == 2 ? -1 : 1);
         if (!g_s2_pz.track || t < g_s2_pz.first || t > g_s2_pz.last) break;

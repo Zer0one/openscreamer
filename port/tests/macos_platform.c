@@ -8,6 +8,10 @@
 #include "host/port.c"
 #include "engine/key_state.h"
 /* the host's, which this probe has not */
+/* the drive holds the game's own disc (host/music_disc.c) */
+int os_drive_disc(void) { return OS_DRIVE_OWN; }
+const char *os_drive_tracks(int *first, int *last) { *first = *last = 0; return NULL; }
+void os_drive_own(void) { }
 void host_error(const char *text, const char *window) { (void)window; fputs(text, stderr); }
 const char *host_switches(void) { return NULL; }                       /* (the environment's, as the program with a window) */
 const char *host_switch(const char *name) { return (getenv)(name); }

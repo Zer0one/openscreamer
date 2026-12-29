@@ -113,6 +113,10 @@ typedef struct os_engine {
        own order with host_sound_lock.  Before a game has opened its sound: silence. */
     void (*sound)(os_instance *game, int16_t *frames, int count);
 
+    /* Another disc lies in the drive for the music, or none (host/music_disc.h): the game reads its
+       tracks again and asks for the song it wants.  NULL: nothing to do. */
+    void (*disc)(os_instance *game);
+
     /* The game as it stands, in a block of the engine's own layout, and back.  save_size 0:
        there is nothing to take here (Screamer 2's own menu, a picture half shown).  load
        refuses (0) a block of another version, edition or game.  NULL: not written yet (A6). */

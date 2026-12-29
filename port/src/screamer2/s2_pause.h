@@ -11,6 +11,7 @@ extern struct s2_pz { int on, sel, n, item[4], cd, cd_sel, chan, first, last, tr
 void s2_pause_open(void);
 void s2_pause_draw(float dt);
 int s2_pause_key(int k);
+void s2_music_changed(void);    /* another disc in the drive, or none (engine/engine.h, disc) */
 
 struct os_state;
 void s2_pause_state_list(struct os_state *io);

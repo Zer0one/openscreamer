@@ -229,6 +229,13 @@ Screamer 2 and Screamer Rally have the disc's tracks only: there are no FM songs
 discs, and nothing to choose. Where a game's tracks are not found, a line at the foot of the
 picture says so for some seconds, once at its start, and what plays instead.
 
+<a id="your-own-music-cd"></a>**Your own music CD.** While a game runs, put a disc image with audio tracks (`.cue` or `.chd`) in
+its CD drive: in the program (macOS) with the eject button of the game's CD player, in RetroArch with
+*Quick Menu > Disc Control > Load New Disc*. Its tracks play in place of the game's and the CD player shows them, up to 20.
+A game that asks for more tracks than the disc has begins again from the first. A disc without audio plays no CD music. The game itself never needs
+its own disc again. The program's eject button opens the tray and asks for the image; with the tray open it closes it on the game's own disc.
+RetroArch's list has that as disc 1.
+
 **The mixer.** Beside the games' own volumes, as a sound card's mixer was: **CD VOL**, **FX VOL**
 and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`
 and `mixer_fm=` in `openscreamer.cfg`; `OS_MIXER=cd,fx,fm` for one run), *CD Volume*, *Effects
@@ -307,6 +314,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*.
+- **Disc Control**: [your own music CD](#your-own-music-cd). It stays in the drive after a restart, and a save
+  state goes on with the disc that is in. If an image cannot be read RetroArch leaves the tray open: *Insert Disc* puts the one before back.
 - **RetroPad**, for two players (Screamer 2 and Screamer Rally have a second):
 
   | RetroPad | In a race | In a menu |

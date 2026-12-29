@@ -92,6 +92,9 @@ void sr_ui_finish(sr_session*s);
 void sr_ui_leave_championship(const sr_session *session);
 void sr_cd_volume(int slider);
 int sr_cd_request(int track,int loop);
+/* the game's own request, by the number the track has on its own disc (common/cdaudio.c) */
+int sr_cd_song(int song,int loop);
+void sr_cd_changed(void);       /* another disc in the drive, or none (engine/engine.h, disc) */
 void sr_cd_poll(uint32_t now);
 int sr_ui_music_start(int track);
 

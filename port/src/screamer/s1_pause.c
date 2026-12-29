@@ -16,6 +16,7 @@
 #include "common/picture.h"
 #include "common/sound.h"
 #include "common/text.h"
+#include "host/music_disc.h"
 #include "screamer/s1_menu_records.h"
 #include "screamer/s1_pause.h"
 #include "screamer/s1_race_order.h"
@@ -55,7 +56,12 @@ int   g_dialog_sel, g_rpl_view = -1;
  * Port: with the disc's tracks for music (s1_music) the screen is the game's: the tracks that are
  * there, the CD volume theirs alone.  With the sound card's songs the seven songs (MUSIC1..7.HMP)
  * stand in for the tracks 2 to 8, the CD and MU volumes both act on that one stream, and leaving
- * plays the chosen song from its start.  Eject does nothing.
+ * plays the chosen song from its start.
+ *
+ * EJECT.  The original (0x216e3 .. 0x2182f) opens the tray, says so in the numbers' place, and reads
+ * the new disc's tracks when there is one; the track chosen stays, within the new disc's first and
+ * last, and is played from its start as the screen is left.  Here the tray is host/music_disc.h's:
+ * the player picks a disc image, and the numbers are gone while the tray is open.
  *
  * A HELD KEY goes on by the keyboard's own repeat (common/held_key.h).  So LEFT, RIGHT and ENTER do here,
  * from the keyboard and the controller alike, and each act of - / + is 48000 a second of the
@@ -65,16 +71,32 @@ static uint32_t born;           /* when the CD player was first shown: its curso
 struct cd g_cd;
 int     g_song_now;
 
-void s1_cd_open(void)
+/* the songs the screen lists */
+static void cd_list(void)
 {
-    memset(&g_cd, 0, sizeof g_cd);
-    g_cd.on = 1; g_cd.fade = 1.0f; g_cd.dt = 0.02f;
     g_cd.first = 1; g_cd.last = 7;
     if (g_music_disc) {
         int first = 0, last = 0;
         if (s1_music_tracks(&first, &last)) { g_cd.first = first - 1; g_cd.last = last - 1; }
         else { g_cd.first = g_song_now; g_cd.last = g_song_now - 1; }   /* (no track there: no number is drawn, and the song stays what it is) */
     }
+}
+
+/* another disc in the drive, or the tray open: which of the two ways the music goes now, and its songs */
+void s1_cd_disc(void)
+{
+    if (!os_drive_tray_open()) g_music_disc = s1_music_disc();
+    cd_list();
+    if (g_cd.track > g_cd.last) g_cd.track = g_cd.last;
+    if (g_cd.track < g_cd.first) g_cd.track = g_cd.first;
+    g_cd.changed = 1;
+}
+
+void s1_cd_open(void)
+{
+    memset(&g_cd, 0, sizeof g_cd);
+    g_cd.on = 1; g_cd.fade = 1.0f; g_cd.dt = 0.02f;
+    cd_list();
     g_cd.track = (g_song_now >= g_cd.first && g_song_now <= g_cd.last) ? g_song_now : g_cd.first;
     g_cd.changed = g_cd.track != g_song_now;
 }
@@ -87,6 +109,8 @@ static void s1_cd_close(void)
     g_song_now = g_cd.track;
     if (s1_race_order_now()->music) {
         if (g_music_disc && !g_cd.changed && snd_cd_track()) snd_cd_pause(0);   /* (0x26498: on from where it stopped) */
+        else if (g_music_disc && s1_music_disc()) s1_music_track(g_song_now + 1);
+        else if (g_music_disc) s1_music(s1_music_wished());     /* (no longer the disc: the card's, the song the game asked for) */
         else s1_music(g_song_now);
     }
     volumes_apply(1.0f);                        /* (the other way's volumes, where the choice was changed meanwhile) */
@@ -102,6 +126,12 @@ static void s1_cd_act(int key)
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
     case 0: s1_cd_close(); break;
+    case 1:
+        if (g_music_disc) snd_cd(0, 0);
+        os_drive_eject();
+        snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
+        s1_cd_disc();
+        break;
     case 2: if (g_cd.track > g_cd.first) { g_cd.track--; g_cd.changed = 1; } break;
     case 3: if (g_cd.track < g_cd.last) { g_cd.track++; g_cd.changed = 1; } break;
     case 4: *vol[g_cd.chan] -= stroke; if (*vol[g_cd.chan] < 0) *vol[g_cd.chan] = 0; break;
@@ -137,7 +167,7 @@ void s1_cd_draw(float dt)
         if (g_cd.fade <= 0.0f) {
             g_cd.fade = 0.0f;
             if (g_music_disc) snd_cd_pause(1);                  /* (the drive stopped where it is) */
-            else s1_music(0);
+            else snd_music("build/dec/MUSIC", 0);
         }
         volumes_apply(g_cd.fade);
     }

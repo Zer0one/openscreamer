@@ -169,6 +169,7 @@ void retro_set_environment(retro_environment_t env)
     if (env(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &logging)) c->logger = logging.log;
     core_options_declare(env);
     core_link_declare(env);
+    core_disc_declare(env);
 }
 
 void retro_set_video_refresh(retro_video_refresh_t cb)           { core_get()->video = cb; }
@@ -407,6 +408,7 @@ bool retro_load_game(const struct retro_game_info *info)
     const int opened = game_open(c);
     c->loading = 0;
     if (!opened) return false;
+    core_disc_begin(c, 0);
     core_pads_tell(c);
     if (!c->second) core_mark(c, 1);
     return true;
@@ -455,7 +457,8 @@ void retro_reset(void)
     memcpy(content, c->content, sizeof content);
     game_close(c);
     memcpy(c->content, content, sizeof content);
-    if (!game_open(c)) c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
+    if (!game_open(c)) { c->env(RETRO_ENVIRONMENT_SHUTDOWN, NULL); return; }
+    core_disc_begin(c, 1);
 }
 
 /* the frontend told of another number of pictures a second, when Frame Rate was changed or a restart took it */

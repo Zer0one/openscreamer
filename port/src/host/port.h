@@ -104,6 +104,12 @@ const char *os_music_disc(int *first, int *last);
 /* Where that is an archive: the version of it in hand, which the music's own reader takes too
    (os_source_version_take); NULL: an image. */
 const char *os_music_version(void);
+/* The drive, as far as the music goes: another disc may lie in it (host/music_disc.h).  Kept over the
+   games' parts; NULL before the program's start.  os_music_own: the disc the game was loaded with. */
+struct os_drive;
+struct os_drive *os_drive_now(void);
+const char *os_music_own(int *first, int *last);
+int  os_content_image(void);            /* the game is read from an image of its disc: not from a folder nor an archive */
 struct os_release;
 const struct os_release *os_release_now(int *known);
 /* the disc the game is read from, when it is an image whose tracks a row knows; else NULL */

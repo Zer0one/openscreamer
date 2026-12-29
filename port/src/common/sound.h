@@ -48,6 +48,13 @@ void snd_forget(void);                 /* every sample let go, the device left o
 
 /* Screamer 2's CD songs as files (cdaudio.c): track_NN.ogg / .mp3 / .wav */
 int  snd_cd(int track, int loop);      /* 0 = no file for it; track 0 stops */
+/* the song a game asks for by itself, by the number of its track on the game's own disc; 0: silence.  The
+   disc in the drive may be the player's: which track of it that is, cd_audio_song.  snd_cd is for a
+   track of the disc in the drive, as the CD players choose it */
+int  snd_cd_song(int song, int loop);
+void snd_cd_ask(int song, int loop);   /* it is wanted, but not to be played now: the tray is open */
+int  snd_cd_asked(void);               /* the last of them */
+int  snd_cd_changed(void);             /* another disc lies in the drive, or none: 1, once (host/session.c tells the game) */
 int  snd_cd_track(void);               /* what is playing, 0 none */
 void snd_cd_volume(float v);           /* the CD's volume, 0..1 (0x4d7c0's 0..255) */
 /* File-backed Rally disc. An empty music directory represents a data-only CD. */
@@ -58,6 +65,10 @@ typedef struct { int enabled, first, last; rally_cd_status status; } rally_cd_to
 rally_cd_toc cd_audio_rally_toc(rally_cd_toc previous);
 int  cd_audio_find(int track, char *out, size_t n);
 int  cd_audio_tracks(int *first, int *last);   /* the first and last track of sound that are here; 0: none */
+int  cd_audio_song(int asked);
+void cd_audio_ask(int song, int loop);
+int  cd_audio_asked(int *loop);
+int  cd_audio_changed(void);
 int  cd_audio_play(int track, int loop, int out_rate);
 void cd_audio_stop(void);
 int  cd_audio_track(void);

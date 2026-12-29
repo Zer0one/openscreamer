@@ -665,13 +665,13 @@ static uint64_t FUN_0004d5b4(int track, int again)
 {
     if (getenv("OS_NOMUSIC") || getenv("OS_NOSOUND")) return 1;
     s2_menu_sound_device();
-    if (snd_cd_track() == track) return 0;     /* (the drive told to play what it is playing goes on) */
-    return snd_cd(track, again != 0) ? 0 : 1;
+    if (snd_cd_track() && snd_cd_track() == cd_audio_song(track) && snd_cd_asked() == track) return 0;     /* (the drive told to play what it is playing goes on) */
+    return snd_cd_song(track, again != 0) ? 0 : 1;
 }
 #define HOOK_4d630
 #define FUN_0004d630(...) ((uint64_t)snd_cd_track())
 #define HOOK_4d738
-#define FUN_0004d738(...) (snd_cd(0, 0), 0)
+#define FUN_0004d738(...) (snd_cd_song(0, 0), 0)
 #define HOOK_4d7c0
 static uint64_t FUN_0004d7c0(int left, int right)
 {

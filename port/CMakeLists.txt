@@ -49,6 +49,7 @@ set(OS_SOURCES
   src/host/sdl/file_window.c
   src/host/session.c
   src/host/settings.c
+  src/host/music_disc.c
   src/common/picture.c
   src/common/art.c
   src/common/text.c
@@ -194,7 +195,8 @@ if(OS_LIBRETRO)
   add_library(openscreamer MODULE ${OS_SOURCES}
     src/host/libretro/libretro.c src/host/libretro/window.c src/host/libretro/clock.c
     src/host/libretro/sound.c src/host/libretro/controls.c src/host/libretro/thread.c
-    src/host/libretro/content.c src/host/libretro/options.c src/host/libretro/link.c)
+    src/host/libretro/content.c src/host/libretro/options.c src/host/libretro/link.c
+    src/host/libretro/disc.c)
   set_target_properties(openscreamer PROPERTIES OUTPUT_NAME openscreamer_libretro PREFIX "" C_VISIBILITY_PRESET hidden)
   if(APPLE)
     set_target_properties(openscreamer PROPERTIES SUFFIX ".dylib")

@@ -15,6 +15,12 @@
  * plays them where its SETUP has no music card: screamer/s1_sound.c).
  * The player makes them from the disc's own image once (they are the game's: never published).
  *
+ * ANOTHER DISC may lie in the drive for the music alone (host/music_disc.h), the player's own: then
+ * its tracks are played and no others.  The games ask for their songs by the number of the track on
+ * their own disc, 2 and on (track 1 is the game itself); cd_audio_song says which track of the disc
+ * in the drive that is: the first of the songs its first track of sound, and past its last one from
+ * the first again.
+ *
  * The song is read as it plays, in the mixer's thread (sound.c, under its lock): decoded a few
  * thousand frames at a time, each output frame the average of the song's frames it spans (the
  * mixer runs at 22050 a second, a CD at 44100), mono doubled to both sides.
@@ -23,10 +29,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include <sys/stat.h>
 #include <errno.h>
 #include "host/port.h"
 #include "host/source.h"
+#include "host/music_disc.h"
 #include "engine/state.h"
 #include "common/sound.h"
 
@@ -44,6 +50,7 @@ static struct {
     int paused;                     /* (the race's CD player: PLAY again goes on from here) */
     int out_rate;                   /* the frames a second it is played into */
     int64_t played;                 /* song frames taken since the song's start: where a state finds it again */
+    uint32_t from;                  /* the disc it is played from (os_drive_id) */
 } g_cd;
 /* the song's file, open, and its decoder; or the disc's image, open for the music alone (the
    game's own way into it is host/port.c's: the two never share one) */
@@ -57,6 +64,9 @@ static struct {
     int have, at;                   /* frames in buf, the next one */
     int64_t from;                   /* which of the song's frames buf begins with */
 } g_cd_ahead;
+/* what the game itself asked for last -- its own number for the song, 0 none -- whatever is played for it; and
+   the disc it did so with, as far as it knows (cd_audio_changed) */
+static struct { int song, loop; uint32_t disc; } g_cd_asked;
 static float g_cd_volume = 1.0f;    /* the CD's own volume (0x4d7c0: 0..255 of each side, here 0..1) */
 
 static int cd_open_file(const char *path)
@@ -104,6 +114,7 @@ static int cd_find_track(int track, char *out, size_t n, int *read_error)
 {
     static const char *const kinds[] = { "ogg", "mp3", "wav" };
     char dirs[3][512];
+    if (os_drive_disc() != OS_DRIVE_OWN) return 0;      /* (the files are the game's own disc: another one lies in the drive, or none) */
     cd_directories(dirs);
     for (int d = 0; d < 3; d++)
         for (int k = 0; k < 3; k++) {
@@ -149,18 +160,28 @@ int cd_audio_tracks(int *first, int *last)
     return from > 0;
 }
 
+/* Which track of the disc in the drive the game's song `asked` is, by the number the track has on
+   the game's own disc; 0: there is none to play.  The game's own disc has it where it says. */
+int cd_audio_song(int asked)
+{
+    int first = 0, last = 0;
+    if (asked < 2 || !cd_audio_tracks(&first, &last)) return 0;
+    if (os_drive_disc() == OS_DRIVE_OWN && asked >= first && asked <= last) return asked;
+    return first + (asked - 2) % (last - first + 1);
+}
+
 static rally_cd_toc cd_rally_scan(void)
 {
     rally_cd_toc toc={.status=RALLY_CD_ABSENT};
-    char dirs[3][512], path[600];
-    struct stat status;
+    char path[600];
     int not_ready=0;
     if (cd_disc(0)) {                           /* the disc itself: its own first and last track of sound */
         int first = 0, last = 0;
         os_music_disc(&first, &last);
         return (rally_cd_toc){.enabled=1,.first=first,.last=last>20?20:last,.status=RALLY_CD_READY};
     }
-    cd_directories(dirs);
+    /* (no disc, or one without a track of sound: a drive with its tray open, for Rally) */
+    if (os_drive_disc() != OS_DRIVE_OWN) return (rally_cd_toc){.enabled=1,.first=1,.last=1,.status=RALLY_CD_DATA_ONLY};
     /* 0x40824 caps the last track at twenty and skips leading data tracks. */
     for (int track=2;track<=20;track++) {
         int error=0;
@@ -175,8 +196,7 @@ static rally_cd_toc cd_rally_scan(void)
     } else if (toc.first) {
         toc.enabled=1;
         toc.status=RALLY_CD_READY;
-    } else if ((!stat(dirs[0],&status) && S_ISDIR(status.st_mode)) ||
-               (!stat(dirs[2],&status) && S_ISDIR(status.st_mode))) {
+    } else {                                    /* a drive all the same: a disc of the player's can go in */
         toc=(rally_cd_toc){.enabled=1,.first=1,.last=1,.status=RALLY_CD_DATA_ONLY};
     }
     return toc;
@@ -219,13 +239,26 @@ int cd_audio_play(int track, int loop, int out_rate)
         }
         g_cd.kind = CD_DISC; g_cd.channels = 2; g_cd.rate = 44100;
     } else if (!cd_open_file(path)) { fprintf(stderr, "cd: %s cannot be read\n", path); return 0; }
-    g_cd.loop = loop; g_cd.track = track; g_cd.out_rate = out_rate;
+    g_cd.loop = loop; g_cd.track = track; g_cd.out_rate = out_rate; g_cd.from = os_drive_id();
     g_cd.step = (float)g_cd.rate / (float)out_rate;
     if (getenv("OS_MUSICLOG")) printf("cd: track %d from %s (%d a second, %d side(s))%s\n", track, path, g_cd.rate, g_cd.channels, loop ? ", round and round" : "");
     return 1;
 }
 
 int cd_audio_track(void) { return g_cd.kind ? g_cd.track : 0; }
+
+void cd_audio_ask(int song, int loop) { g_cd_asked.song = song; g_cd_asked.loop = loop; }
+int  cd_audio_asked(int *loop) { if (loop) *loop = g_cd_asked.loop; return g_cd_asked.song; }
+
+/* The disc in the drive is not the one the game knows: 1, once.  What played from another disc stops. */
+int cd_audio_changed(void)
+{
+    const uint32_t now = os_drive_id();
+    if (g_cd_asked.disc == now) return 0;
+    g_cd_asked.disc = now;
+    if (g_cd.kind && g_cd.from != now) cd_audio_stop();
+    return 1;
+}
 void cd_audio_pause(int on) { g_cd.paused = on != 0; }
 int cd_audio_paused(void) { return g_cd.kind && g_cd.paused; }
 void cd_audio_volume(float v) { g_cd_volume = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
@@ -303,6 +336,11 @@ void cd_audio_frame(float *left, float *right, float gain)
  * whether it goes round, how many of its frames have been played, and the volume -- and reading
  * one opens the track's file again and goes to that frame.  A track whose file is no longer
  * there is silence, as it is at any start.
+ *
+ * The disc in the drive is no part of it (host/music_disc.h).  A state made with another one than lies
+ * there now does not go on with that one's track: the game is told of the change at its next picture
+ * (cd_audio_changed), and asks for its song again -- unless the drive is playing it already, as when
+ * a rewind goes back over the change picture by picture.
  */
 void cd_audio_state_list(os_state *io)
 {
@@ -312,7 +350,12 @@ void cd_audio_state_list(os_state *io)
     os_state_var(io, track); os_state_var(io, loop); os_state_var(io, paused); os_state_var(io, rate);
     os_state_var(io, played); os_state_var(io, frac);
     os_state_var(io, g_cd_volume);
+    os_state_var(io, g_cd_asked);
     if (!os_state_reading(io)) return;
+    if (g_cd_asked.disc != os_drive_id()) {
+        if (g_cd.kind && (g_cd.from != os_drive_id() || g_cd.track != cd_audio_song(g_cd_asked.song))) cd_audio_stop();
+        return;
+    }
     if (track <= 0 || rate <= 0) { cd_audio_stop(); return; }
     /* (the same song open already -- rewind, running ahead: only its place is set, and a place
        within what is decoded needs nothing of the file.  Any other place: the file from a little

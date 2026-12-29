@@ -164,6 +164,8 @@ static size_t save_size(os_instance *game) { return os_flow_save_size((os_flow *
 static int save(os_instance *game, void *block, size_t size) { return os_flow_save((os_flow *)game, block, size); }
 static int load(os_instance *game, const void *block, size_t size) { return os_flow_load((os_flow *)game, block, size); }
 
+static void disc(os_instance *game) { (void)game; s1_music_changed(); }
+
 static void stop(os_instance *game)
 {
     os_flow_stop((os_flow *)game);
@@ -174,7 +176,7 @@ static void stop(os_instance *game)
 const os_engine s1_engine = {
     OS_GAME_SCREAMER, "Screamer",
     &s1_content,
-    start, frame, sound,
+    start, frame, sound, disc,
     save_size, save, load,
     stop
 };

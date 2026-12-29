@@ -2173,7 +2173,7 @@ materials, objects, what the engine's list holds).
   `0x498d8`); ENTER: play / pause, eject, the track before / after (played on only if one was
   playing), the volume down / up (480 a hundredth while held), CD (`0x130d5c`) or FX
   (`0x130d58`); what is set goes back to the menu with the race's record. In the port:
-  `s2_pause_*` (main.c), the song's pause (`snd_cd_pause`), `s2_volume*`, `s2_sound_pause`;
+  `s2_pause_*` (main.c), eject (ENGINE_ARCHITECTURE 3.12), the song's pause (`snd_cd_pause`), `s2_volume*`, `s2_sound_pause`;
   the disc's tracks are the song files found (2..); a race not from the game's menu has both
   volumes full. Checked: the four items, the CD player, the volume bar, ESC back to a moving
   race, EXIT; in a league race no RESTART, EXIT -> the report.

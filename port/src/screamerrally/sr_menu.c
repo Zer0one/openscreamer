@@ -1195,7 +1195,7 @@ static int sr_menu_keys(sr_menu_state *m)
  else if(m->page==16){if(step || (enter && m->sel<6)){int d=step?step:1;if(m->sel==0){m->c->team=(m->c->team+d+4)%4;if(m->c->car==4 && !k->profile.fifth[m->c->team])m->c->car=0;}if(m->sel==1)m->c->car=(m->c->car+d+5)%5;if(m->sel==2){if(m->c->mode==SR_CHAMPIONSHIP)m->league=(m->league+d+4)%4;else{int at=0;while(at<7 && sr_track_order[at]+1!=m->c->track)at++;at=(at+d+k->profile.open_tracks)%k->profile.open_tracks;m->c->track=sr_track_order[at]+1;}}if(m->sel==3 && m->c->mode!=SR_CHAMPIONSHIP)m->c->condition=(m->c->condition+d+3)%3;if(m->sel==4 && m->c->mode!=SR_CHAMPIONSHIP){int at=0;while(at<4 && m->lap_values[at]!=m->c->laps)at++;m->c->laps=m->lap_values[(at+d+4)%4];}if(m->sel==5)m->c->automatic=!m->c->automatic;sr_ui_save();}
   else if(enter && m->sel==6){m->garage=(sr_garage){SR_GARAGE_ACTION,m->c->car,1,1};sr_profile_setup_store(&k->profile,1);sr_setup_editor_init(&m->setup_editor,&m->c->setup);m->page=2;m->sel=0;}else if(enter && m->sel==8){m->page=0;m->sel=0;}else if(enter && m->sel==7){if((m->c->car==4 && !k->profile.fifth[m->c->team]) || (m->c->mode==SR_CHAMPIONSHIP && m->league>k->profile.open_league)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;if(k->profile.championship.active){m->page=7;m->sel=0;}else if(sr_championship_start(&k->profile,m->league,host_chance()|1)){sr_choice next;sr_championship_next(&k->profile,&next);sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}else{sr_ui_save();if(!sr_ui_launch(*m->c,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}}
 
- else if(m->page==3){if((step||enter) && m->sel==0){m->c->music=!m->c->music;if(m->menu_audio)sr_cd_request(m->c->music && !k->cd_tray_open?3:0,1);}if((step||enter) && m->sel==1)m->c->difficulty=(m->c->difficulty+(step?step:1)+3)%3;if(enter && m->sel==2 && k->profile.championship.active){sr_choice next;if(sr_championship_next(&k->profile,&next)){k->result=0;k->continuing=1;*m->c=next;m->league=k->profile.championship.league;m->page=11;m->sel=0;}}if(enter && m->sel==3){m->page=5;m->sel=0;}if(enter && m->sel==4){m->page=17;m->sel=27;m->name_return=3;sr_name_init(&m->name_entry,k->profile.name);}if(enter && m->sel==5){m->page=16;m->sel=0;}if(enter && m->sel==6){sr_ui_save();m->page=0;m->sel=3;}if(enter && m->sel==7){sr_menu_launcher();return 0;}}
+ else if(m->page==3){if((step||enter) && m->sel==0){m->c->music=!m->c->music;if(m->menu_audio)sr_cd_song(m->c->music?3:0,1);}if((step||enter) && m->sel==1)m->c->difficulty=(m->c->difficulty+(step?step:1)+3)%3;if(enter && m->sel==2 && k->profile.championship.active){sr_choice next;if(sr_championship_next(&k->profile,&next)){k->result=0;k->continuing=1;*m->c=next;m->league=k->profile.championship.league;m->page=11;m->sel=0;}}if(enter && m->sel==3){m->page=5;m->sel=0;}if(enter && m->sel==4){m->page=17;m->sel=27;m->name_return=3;sr_name_init(&m->name_entry,k->profile.name);}if(enter && m->sel==5){m->page=16;m->sel=0;}if(enter && m->sel==6){sr_ui_save();m->page=0;m->sel=3;}if(enter && m->sel==7){sr_menu_launcher();return 0;}}
  else if(m->page==20 && enter){
   sr_menu_audio_play(&m->cues,(sr_menu_cue){.sample=m->sel==8?13:12});
   if(m->sel==8){if(enter){m->page=4;m->sel=0;}continue;}
@@ -1208,7 +1208,7 @@ static int sr_menu_keys(sr_menu_state *m)
    case 4:k->profile.battle_opponents=!k->profile.battle_opponents;break;
    case 5:m->c->hide_ghost=!m->c->hide_ghost;break;
    case 6:m->c->disable_damage=!m->c->disable_damage;break;
-   case 7:m->c->music=!m->c->music;if(m->menu_audio)sr_cd_request(m->c->music && !k->cd_tray_open?3:0,1);break;
+   case 7:m->c->music=!m->c->music;if(m->menu_audio)sr_cd_song(m->c->music?3:0,1);break;
   }
   sr_ui_save();
  }
@@ -1365,7 +1365,7 @@ int sr_menu(void)
   sr_audio_table("build/dec/SOUND/MENU.DTR");
   snd_masters(k->volume[1]/32767.f,1);
   sr_cd_volume(k->volume[0]);
-  sr_cd_request(k->profile.choice.music && !k->cd_tray_open?k->menu_cd_track:0,1);
+  sr_cd_song(k->profile.choice.music?k->menu_cd_track:0,1);
  }
  if(getenv("OS_RALLY_ATTRACT_TRACE"))printf("Rally frontend: page=%d next_demo=%u\n",m->page,sr_ui_attract_index(k));
  m->menu_height=FB_H;

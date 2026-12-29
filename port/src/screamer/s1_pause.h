@@ -11,6 +11,7 @@ extern struct cd { int on, sel, chan, track; float press, fade; int first, last,
 extern int g_song_now;
 
 void s1_cd_open(void);
+void s1_cd_disc(void);      /* another disc in the drive, or none: its tracks are read again */
 void s1_cd_key(int key);
 void s1_cd_draw(float dt);
 void s1_dialog_draw(int tick);

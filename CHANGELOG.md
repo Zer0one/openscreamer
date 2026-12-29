@@ -10,6 +10,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - COLLEG. SERIALE, two PCs on a serial cable, is no longer in the MULTIPLAYER pages of Screamer 2
   and Screamer Rally, in every edition and language: it only ever said that no connection could be made. The
   pages have two rows, the game on one screen and GIOCO IN RETE.
+- **Your own music CD**: the eject button of the three games' CD player, which did nothing, asks for a disc
+  image (`.cue` or `.chd`) whose audio tracks then play in place of the game's ([README](README.md#your-own-music-cd)).
+  Where the disc has fewer tracks than a game asks for, it begins again from the first; the CD player shows the
+  track that is playing. The pause of Screamer 2 and Screamer Rally always has CD PLAYER, also without audio tracks.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
   `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start
@@ -172,6 +176,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   own screen and car: Screamer's race with its table of times, Arcade and Championship of the other two, with
   computer cars or without. The rules are each original's
   ([README](README.md#linked-machines)). Without a session the entry says what it said before.
+- **Disc Control**: a music CD of your own can be put in while a game runs, taken out and changed, for the music
+  alone ([README](README.md#your-own-music-cd)). States of earlier builds are not read.
 - ***Network Game Fixes*** (System; the launcher's NET FIX): faults of the originals' own network game are
   corrected, such as a game that waits forever when players leave, and each player's word is sent as early as
   it is known. On; off plays them as they were

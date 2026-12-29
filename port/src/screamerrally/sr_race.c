@@ -513,7 +513,7 @@ static int sr_race_ready(sr_race *r)
                 sr_ui->cd_repeat_track=0;
                 sr_ui->menu_cd_track=r->demo?3:6;
             }
-            if(r->demo){if(sr_ui->order.choice.music && !sr_ui->cd_tray_open)sr_cd_request(2,1);}
+            if(r->demo){if(sr_ui->order.choice.music)sr_cd_song(2,1);}
             else sr_ui_music_start(r->track);
             sr_load_local_text("build/dec/LOCAL/GAME.TXT",sr_game_text,64);
             if(sr_ui && sr_ui->order.from_menu){

@@ -454,6 +454,14 @@ int snd_cd(int track, int loop)
     unlock();
     return ok;
 }
+void snd_cd_ask(int song, int loop) { lock(); cd_audio_ask(song, loop); unlock(); }
+int snd_cd_song(int song, int loop)
+{
+    snd_cd_ask(song, loop);
+    return snd_cd(cd_audio_song(song), loop) || song <= 0;
+}
+int snd_cd_asked(void) { return cd_audio_asked(NULL); }
+int snd_cd_changed(void) { lock(); const int c = cd_audio_changed(); unlock(); return c; }
 int snd_cd_track(void) { lock(); const int t = cd_audio_track(); unlock(); return t; }
 void snd_cd_volume(float v) { lock(); cd_audio_volume(v); unlock(); }
 void snd_cd_pause(int on) { lock(); cd_audio_pause(on); unlock(); }

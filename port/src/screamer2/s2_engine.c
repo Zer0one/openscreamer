@@ -150,6 +150,8 @@ static void sound(os_instance *game, int16_t *frames, int count)
     snd_frames(frames, count);
 }
 
+static void disc(os_instance *game) { (void)game; s2_music_changed(); }
+
 static void stop(os_instance *game)
 {
     os_flow_stop((os_flow *)game);
@@ -160,7 +162,7 @@ static void stop(os_instance *game)
 const os_engine s2_engine = {
     OS_GAME_SCREAMER2, "Screamer 2",
     &s2_content,
-    start, frame, sound,
+    start, frame, sound, disc,
     save_size, save, load,
     stop
 };

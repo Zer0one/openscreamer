@@ -50,6 +50,9 @@
  *                               headers among the includes
  *   --ahead N                   as a frontend that runs ahead: after every picture the state is
  *                               kept, N more calls are made, and the state is loaded again
+ *   --disc "F:DO,..."           Disc Control before picture F, as RetroArch 1.22 calls it: DO is eject, close, a
+ *                               number (the disc of that place chosen: the tray opens and closes 100 pictures later),
+ *                               or a file ("Load New Disc")
  *   --every                     the state is kept after every picture, as rewind keeps it; the time
  *                               and how many bytes differ from the one before are printed at the end
  * A line of --sums: the picture's number, its size and sum (or "again"), the sum of the call's
@@ -92,6 +95,8 @@ static struct {
     const char *content;
     struct { int frame; char key[64], value[64]; } opts[64]; int nopts;
     int resets[32]; int nresets;
+    struct { int frame; const char *what; } discs[32]; int ndiscs, tray_due;
+    struct retro_disk_control_ext_callback disk; int has_disk;
     int contexts[32]; int ncontexts, no_gl, no_vk; const char *gl_lacks;
     struct retro_hw_render_callback hw;
     int old_messages, updated, language;
@@ -257,6 +262,40 @@ static void check_switches(void)
     fclose(f);
 }
 
+static void disc_tell(const char *what)
+{
+    char label[200] = "";
+    const unsigned n = F.disk.get_num_images(), at = F.disk.get_image_index();
+    if (F.disk.get_image_label && at < n) F.disk.get_image_label(at, label, sizeof label);
+    printf("picture %d: disc: %s: %u of %u \"%s\", the tray %s\n", F.frame, what, at + 1, n, at < n ? label : "no disc", F.disk.get_eject_state() ? "open" : "closed");
+}
+
+/* the frontend's own steps (its disk_control_interface.c) */
+static void disc_choose(unsigned index)
+{
+    if (!F.disk.get_eject_state()) { F.disk.set_eject_state(true); F.tray_due = F.frame + 100; }
+    if (!F.disk.set_image_index(index)) printf("picture %d: disc: place %u refused\n", F.frame, index);
+}
+static void disc_do(const char *what)
+{
+    if (!strcmp(what, "eject")) { if (!F.disk.set_eject_state(true)) printf("refused\n"); }
+    else if (!strcmp(what, "close")) { if (!F.disk.set_eject_state(false)) printf("refused\n"); }
+    else if (what[0] >= '0' && what[0] <= '9') disc_choose((unsigned)atoi(what) - 1);
+    else {
+        const unsigned was = F.disk.get_image_index();
+        const int closed = !F.disk.get_eject_state();
+        struct retro_game_info info = { what, NULL, 0, NULL };
+        if (closed) F.disk.set_eject_state(true);
+        int ok = F.disk.add_image_index();
+        const unsigned at = F.disk.get_num_images() - 1;
+        if (ok) ok = F.disk.replace_image_index(at, &info);
+        if (ok && closed) F.disk.set_eject_state(false);       /* (a file refused: it leaves the tray open) */
+        if (!ok) printf("picture %d: disc: failed to append\n", F.frame);
+        disc_choose(ok ? at : was);
+    }
+    disc_tell(what);
+}
+
 static bool environment(unsigned cmd, void *data)
 {
     switch (cmd) {
@@ -309,6 +348,8 @@ static bool environment(unsigned cmd, void *data)
         printf("buttons described: %d\n", n);
         return true;
     }
+    case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION: *(unsigned *)data = 1; return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE: F.disk = *(const struct retro_disk_control_ext_callback *)data; F.has_disk = 1; return true;
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME: return true;
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE: ((struct retro_log_callback *)data)->log = say; return true;
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: return *(enum retro_pixel_format *)data == RETRO_PIXEL_FORMAT_XRGB8888;
@@ -642,6 +683,8 @@ static int session(int opening)
                 if (F.keys[i].frame + F.keys[i].hold == F.frame) F.keyboard(false, (unsigned)F.keys[i].key, 0, 0);
             }
             for (int i = 0; i < F.nopts; i++) if (F.opts[i].frame == F.frame && F.frame > 0) F.updated = 1;
+            if (F.tray_due && F.frame >= F.tray_due) { F.tray_due = 0; F.disk.set_eject_state(false); disc_tell("the tray closes"); }
+            for (int i = 0; i < F.ndiscs; i++) if (F.discs[i].frame == F.frame) { if (F.has_disk) disc_do(F.discs[i].what); else printf("picture %d: no Disc Control\n", F.frame); }
             for (int i = 0; i < F.nresets; i++) if (F.resets[i] == F.frame) { const double r0 = now(); p_retro_reset(); printf("picture %d: reset, %.0f ms\n", F.frame, (now() - r0) * 1000); }
             for (int i = 0; i < F.ncontexts; i++) if (F.contexts[i] == F.frame) { context_take(); context_give(); }
             if (F.second && F.frame == F.second_at && second()) return 1;
@@ -835,6 +878,16 @@ int main(int argc, char **argv)
         if (!strcmp(a, "--gl-lacks")) { F.gl_lacks = v; i++; continue; }
         if (!strcmp(a, "--context")) { for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) F.contexts[F.ncontexts++] = atoi(p); i++; continue; }
         if (!strcmp(a, "--reset")) { for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) F.resets[F.nresets++] = atoi(p); i++; continue; }
+        if (!strcmp(a, "--disc")) {
+            for (char *p = argv[++i]; p && *p && F.ndiscs < 32; ) {
+                char *colon = strchr(p, ':'), *next = strchr(p, ',');
+                if (!colon) break;
+                F.discs[F.ndiscs].frame = atoi(p); F.discs[F.ndiscs++].what = colon + 1;
+                if (next) *next++ = 0;
+                p = next;
+            }
+            continue;
+        }
         if (!strcmp(a, "--opt") || !strcmp(a, "--opt-at")) {
             for (const char *p = v; p && *p; p = strchr(p, ','), p = p ? p + 1 : NULL) {
                 int frame = 0;

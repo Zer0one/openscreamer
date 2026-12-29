@@ -4,6 +4,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "host/source.h"
+#include "host/music_disc.h"
 #include "host/content_look.h"
 #include "engine/engine.h"
 #include "engine/releases.h"
@@ -103,6 +104,7 @@ typedef struct {
     char   other[800];                  /* (then the other game's folder: os_select_game) */
     /* where the game's files are (host/source.h): the source of `data`, whether it has an ANIMS
        folder, and the sources open (source_get) */
+    os_drive drive;                     /* the disc the music comes from, when another was put in (host/music_disc.h) */
     os_source *src;
     int    src_mine, has_anims;
     struct { char path[800]; os_source *source; unsigned stamp; } source[SOURCES];
@@ -1093,6 +1095,7 @@ int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
 int os_select_game(int g)
 {
     if(!os_game_available(g))return 1;                    /* (nothing to go to: the game in hand stays) */
+    os_drive_own();                                       /* (a game loaded has its own disc in the drive) */
     /* the version of it that is chosen (os_game_version_choose): where it is, and which of an archive's */
     const os_version_found *c = K->nchoice[g] ? &K->choice[g][K->chosen[g]] : NULL;
     if (c) snprintf(K->found[g], sizeof K->found[g], "%s", c->path);
@@ -1282,6 +1285,15 @@ uint64_t os_content_identity(void) { return K ? K->content : 0; }
    then looks for the tracks as files). */
 const char *os_music_disc(int *first, int *last)
 {
+    return os_drive_disc() == OS_DRIVE_OWN ? os_music_own(first, last) : os_drive_tracks(first, last);
+}
+
+int os_content_image(void) { return K && K->src && os_source_kind(K->src) == OS_SOURCE_DISC; }
+
+struct os_drive *os_drive_now(void) { return K ? &K->drive : NULL; }
+
+const char *os_music_own(int *first, int *last)
+{
     if (!K || !K->src || os_source_kind(K->src) == OS_SOURCE_FOLDER) return NULL;
     return os_source_tracks(K->src, first, last) ? K->data : NULL;
 }
@@ -1290,7 +1302,7 @@ const char *os_music_disc(int *first, int *last)
    takes the same (os_source_version_take).  NULL: an image, which is one disc. */
 const char *os_music_version(void)
 {
-    if (!K || !K->src || os_source_kind(K->src) != OS_SOURCE_ARCHIVE) return NULL;
+    if (!K || !K->src || os_drive_disc() != OS_DRIVE_OWN || os_source_kind(K->src) != OS_SOURCE_ARCHIVE) return NULL;
     return os_source_version_id(K->src, os_source_version(K->src));
 }
 

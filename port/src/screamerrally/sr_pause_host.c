@@ -4,6 +4,7 @@
 #include "engine/keys.h"
 #include "engine/render_format.h"
 #include "host/port.h"
+#include "host/music_disc.h"
 #include "common/picture.h"
 #include "common/sound.h"
 #include "common/text.h"
@@ -49,20 +50,21 @@ static void sr_player_key(sr_pause_screen *s, int key, uint32_t ticks, int volum
             else sr_cd_request(s->track,1);
         }
         break;
-    case 1:
-        if (s->tray_open) {
-            rally_cd_toc disc=cd_audio_rally_toc(sr_ui->cd_toc);
-            sr_ui->cd_toc=disc;
-            s->first_track=disc.first;
-            s->last_track=disc.last;
-            s->tray_open=disc.status==RALLY_CD_DATA_ONLY || disc.status==RALLY_CD_ABSENT;
-            if (!s->tray_open) s->track=s->first_track;
-        } else {
-            s->tray_open=1;
-            sr_cd_request(0,0);
-        }
+    case 1: {
+        /* The tray opens, and the player picks the disc to put in (host/music_disc.h); pressed
+         * again it closes. A disc without audio leaves it open, as in the original. */
+        sr_cd_request(0,0);
+        os_drive_eject();
+        snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
+        rally_cd_toc disc=cd_audio_rally_toc(sr_ui->cd_toc);
+        sr_ui->cd_toc=disc;
+        s->first_track=disc.first;
+        s->last_track=disc.last;
+        s->tray_open=disc.status==RALLY_CD_DATA_ONLY || disc.status==RALLY_CD_ABSENT;
+        if (!s->tray_open) s->track=s->first_track;
         sr_ui->cd_tray_open=s->tray_open;
         break;
+    }
     case 2: case 3: {
         int track = s->track + (s->button==2 ? -1 : 1);
         if (!s->tray_open && track>=s->first_track && track<=s->last_track) {
@@ -116,6 +118,14 @@ int sr_pause_input(sr_pause_screen *s, int key, uint32_t ticks, int volumes[2])
 
 void sr_pause_held(sr_pause_screen *s, uint32_t ticks, int volumes[2])
 {
+    /* (the disc was changed by other means than the player's own button: sr_cd_changed) */
+    const rally_cd_toc *disc = &sr_ui->cd_toc;
+    if (s->tray_open != sr_ui->cd_tray_open || s->first_track != disc->first || s->last_track != disc->last) {
+        s->tray_open = sr_ui->cd_tray_open;
+        s->first_track = disc->first;
+        s->last_track = disc->last;
+        s->track = snd_cd_track() ? snd_cd_track() : disc->first;
+    } else if (snd_cd_track()) s->track = snd_cd_track();
     const int again = s->player ? held_key_due(&s->held, (float)(ticks - s->last_tick) * .01f) : 0;
     if (again) sr_player_key(s, again, ticks, volumes);
 }
