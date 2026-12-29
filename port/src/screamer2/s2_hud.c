@@ -41,8 +41,7 @@ static void s2_clock(char *out, size_t n, float t)
  * SCREAMER 2'S RACE SCREEN (0x45882, with 0x46b76 the instrument, 0x456fb the bar of who is
  * where, 0x333c1 a sprite in the middle).  The texts are GAME.TXT's, the font and sprites
  * GAMEL / GAMEH of GAME1; places are the game's, in 320 x 200.  What it shows is read from
- * the game's memory (s2_hud).  Not here yet: the bend arrows (0x454fc), the other modes'
- * tables, the replay's and the end's screens.
+ * the game's memory (s2_hud).
  */
 char g_s2_gt[64][40];        /* GAME.TXT's lines, the notes (*) left out: 0 1ST .. 3 4TH, 4 POSITION,
                                        5 CONGRATULATIONS !, 11 REPLAY, 12 RACE AGAIN, 13 EXIT, 20 THIS LAP ... */

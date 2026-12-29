@@ -171,8 +171,7 @@ void s1_hud_draw(int instruments)
      * "<n>TH POSITION" at y 90 and the total time at y 120, all centred in
      * font 0 colour 2.  Out of time, once the car has rolled to a stop:
      * "TIME OVER" at y 90.  The game holds that for five seconds (and the
-     * voice), on its trackside camera, and leaves the race; the port keeps it
-     * on screen until ENTER starts the race again.
+     * voice), on its trackside camera, and leaves the race.
      */
     if (g_finished && g_mode == S1_MODE_ATTACK) {
         hud_text_centred(0x5a, g_text[g_attack_won ? 14 : 13], 0, 2);

@@ -981,7 +981,7 @@ lock limit SPIN the car instead of locking (`0x16259`) and (b) tugs the steering
 `sqrt(1 − speed/maxspd) × ((x + z) & 63) × 0.0008` either way (`0x16458`).
 `OS_GROUNDDUMP=1` prints the wheels; `OS_OLDGROUND=1` is the old stand-in.
 **The surface search is the game's own since 2026-10-11** (`track_under()`, section 30):
-first answer wins, in the game's cell, piece and face order. Not ported at all then: suspension bob (`0x168a4`), crash/roll-over states
+first answer wins, in the game's cell, piece and face order. Not ported at all then, and all in since: suspension bob (`0x168a4`), crash/roll-over states
 (`0x18518`), smoke, turning wheels, opponents (`0x1cd34`..). The old doubt about the
 sideways slide's sign is settled -- the game is lop-sided there, see section 30.
 
@@ -1103,7 +1103,7 @@ put it back. Rows 3–5 are presumably for replays. Rows are
 | 0 | 0 | 200 | 2 | bumper cam |
 | 1 | 0 | **132** | **1** | **cockpit**: same camera, short view, dashboard picture over the rest |
 | 2 | 1 | 200 | 2 | near chase |
-| 3 | 3 | 200 | 0 | trackside (nearest `MAPnCAM.SPL` node, turned to the car) — NOT ported |
+| 3 | 3 | 200 | 0 | trackside (nearest `MAPnCAM.SPL` node, turned to the car): replays (section 22) |
 | 4 | 8 | 200 | 0 | not read |
 | 5 | 6 | 200 | 2 | low chase |
 | 6 | 9 | 200 | 2 | far chase |
@@ -1115,7 +1115,7 @@ camera's heading, **lean** and pitch each ease towards the car's (`0x21ff8`, sti
 behind·sin(pitch)` up. So the picture leans with the car on a banked road. Routine 0
 (`0x1a2ac`): `camera_hi` (TRACK_DATA in `MAPnA.DTR`, 300 on track 1) above the car's
 origin, turning rigidly with it, and the car is taken off the draw list. The game's
-eased pitch/lean sources are the car's `+0x4d4` / `+0x4dc` (not ported; the port uses
+eased pitch/lean sources are the car's `+0x4d4` / `+0x4dc` (as first written; the port used
 the car's own pitch and roll).
 
 **Changing view is a fly-across, not a cut** (`0x19ad8`, `0x19ef0`, `0x1a134`): the
@@ -1241,7 +1241,7 @@ still leave uncovered: 25–130 units at the nose and tail, ~40 at the flanks. P
 - *Overtaking* (`0x1e404`): an opponent looks three radii ahead of itself; if the player
   is within `2·r + r_player` of that point and going slower, it shifts its line by just
   enough to clear. That is all the steering an opponent has.
-- Not ported from this group: `0x124c0`, the player hitting the knock-over props (cones
+- Written later (`s1_sim_props.c`): `0x124c0`, the player hitting the knock-over props (cones
   and such: they are sent flying at a multiple of the car's speed).
 `OS_NOOPP=1` removes them; `OS_OPPDUMP=1` with `OS_DRIVE_DEMO` prints their laps and speeds.
 
@@ -1314,8 +1314,8 @@ from `0x18f90` (0 POSITION, 1–10 1ST..10TH, 11 GREAT!, 13 TRY AGAIN, 14 YOU MA
 **Reading Ghidra's labels:** `_LAB_00018fe4_4` means address `0x18fe4 + 4`.
 
 **Port stand-ins:** three laps (the game's option, `0x1d2ac`, is not read; `OS_LAPS=n`
-overrides, `OS_TIMER=s` sets the countdown's start); the end screen stays up until
-ENTER instead of leaving after 5 s; no voices.
+overrides, `OS_TIMER=s` sets the countdown's start). The end screen has the game's five
+seconds and the voices since.
 
 **The trackside camera (view-table row 3, `0x1a620`; `trackside_camera()`).** Its
 positions are the nodes of **`MAPnRPL.SPL`** (the loader `0x14fb4` puts `CAM` at
@@ -1443,8 +1443,7 @@ and +0x50.
   +0x48) turns.** The tyre block (flags 0x1) is just the lower half of the tread plus
   the inner wall, what shows under the body; spin it and the wheel becomes a flat disc
   with nothing behind it (the port did, for a day); the two front wheels steer `steer / (limit × 1.5)` rad — always 38° at full lock;
-- the four body blocks lean by `+0x4e0 × 2` and `+0x4e8 × 4` (the suspension, `0x168a4`)
-  — NOT ported;
+- the four body blocks lean by `+0x4e0 × 2` and `+0x4e8 × 4` (the suspension, `0x168a4`; `s1_sim_player.c`);
 - the shadow is `SHADOW.3DX`, a separate object (handle `+0x468`): the car's place,
   heading and tilt, ground height − 2, nudged 20 units away from the camera (`0x18cbc`);
   its material is routine 224, i.e. it darkens through `MAPn.SMG` (rows 32–41);
@@ -1846,7 +1845,7 @@ two runs of the program, the result comes back in `OS_CHAMP_RESULT=pos,time,time
 (since 24 December 2026 in kept memory, `s1_race_result` of `s1_race_order.h`);
 a finished championship race leaves by itself after the end screen's 5 s (ENTER cannot
 skip the end screen anywhere: Danik, from the original).
-Not done: what winning unlocks (the Bullet, `0x20814` level), records / VIEW RECORDS.
+What winning unlocks, records and VIEW RECORDS came later (section 23).
 
 ### 22. THE REPLAY AND "PLAY AGAIN?" (2026-10-08; `build/decomp/replay.c`)
 
@@ -1899,7 +1898,7 @@ AGAIN → YES the clock shows the last race's best lap.
 track's `LOADnL.PCX`, box (0x30, 0x24, 0xe2, 0xa0) darkened twice, track name y 2 font 3,
 BEST TOTAL TIME y 0x28, BEST LAP TIME y 0x78 (font 0), rows `"\x01%d. %3s %02d.%02d.%02d"`
 from y 0x3c and 0x8c, 10 apart, font 1, colour 0, the chosen total colour 1. UP / DOWN
-choose a total (sample 4); ENTER on one with an "R" plays its replay (`0x291f7`, not ported).
+choose a total (sample 4); ENTER on one with an "R" plays its replay (`0x291f7`; `s1_menu.c`).
 **ENTER YOUR NAME is screen 4 and comes before EVERY game** (`0x28b80`…`0x28cba` set the
 screen to go on to in `0x1d234`: 3 tracks, 5 championship, 2 cars for network; ENTER on
 the tracks goes to the cars, ESC on the tracks back to the name). Drawn by `0x2e4f8` over
@@ -1921,7 +1920,7 @@ the port now does this (ESC again, or NO, leaves).
 **Port:** its own `openscreamer.records` (never CHOICE.DAT); `OS_UNLOCK=1` opens
 everything (twelve tracks, thirteen cars) without saving; `OS_RECORDTEST=1` lets the robot's race be entered (delete the
 file afterwards); `OS_MENU_PAGE=-2` name, `7` list, `8` + `OS_REC_TRACK=n` a track's
-records, for `OS_MENU_SHOT`. Not done: replays kept with records.
+records, for `OS_MENU_SHOT`. Replays are kept with records since.
 
 ### 24. THE REVERSED TRACKS (2026-10-09; `build/png/port_reversed_track.png`)
 
@@ -2560,8 +2559,8 @@ Not checked by ear by me, of course.
    A port gets the chip only with a new FPGA build against the new framework AND a change
    in the game to send its music there.  ECWolf would gain: it runs DOSBox's DBOPL on the
    ARM today (`~/MiSTer-ecwolf/ecwolf/src/dosbox/dbopl.cpp`).  Dethrace: not checked.
-3. Not built: the network game, the attract mode that plays a replay file (mode bit
-   `0x80`).  STARTH.EXE (the real hi-res layout) is unread.
+3. The network game is built since 28 December 2026 ([ENGINE_ARCHITECTURE](ENGINE_ARCHITECTURE.md)). The mode bit `0x80` (a replay file
+   played by name) has no case in the program's set-up (`0x12964`): nothing a player does reaches it.
 
 ---
 

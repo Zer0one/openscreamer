@@ -105,9 +105,9 @@ LAN and serial play are retained for possible future implementation. Only requir
 
 | ID | Finding | Original | Observable requirement and acceptance condition | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| F2.17 | SR21 | 0x314f8 | Selecting Network reports a failed installation for five game seconds or advances to the LAN lobby on success. | missing | rally_f0_multiplayer.py |
+| F2.17 | SR21 | 0x314f8 | Selecting Network reports a failed installation for five game seconds or advances to the LAN lobby on success. | built 28 December 2026, IPX only | rally_f0_multiplayer.py |
 | F2.18 | SR21 | 0x314f8 | Selecting Serial distinguishes port setup failure, waiting, cancellation and a successful peer connection. | missing | rally_f0_multiplayer.py |
-| F3.14 | SR21 | 0x2f2cc | Maintain the LAN roster and relay menu choices to connected peers, including loss of connection. | missing | rally_f0_multiplayer.py |
+| F3.14 | SR21 | 0x2f2cc | Maintain the LAN roster and relay menu choices to connected peers, including loss of connection. | built 28 December 2026, IPX only | rally_f0_multiplayer.py |
 | F3.15 | SR21 | 0x2e5b0 | Exchange choices with the serial peer, handle a lost connection and return to Multiplayer. | missing | rally_f0_multiplayer.py |
 
 The two transport rows in F2 cover selecting a service and the local response. F3 owns the peer session. The DOS probe uses INT 2Fh with AX=7A00h for IPX and configures one of four UART I/O bases for serial play. Both native menu choices currently end at the same message. The S2 reference has the same two service branches and opposite success conventions between LAN and serial, as does Rally. Neither a successful local Battle nor a matching driver probe accepts a peer session.

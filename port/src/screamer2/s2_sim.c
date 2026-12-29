@@ -2394,7 +2394,7 @@ void s2_frame(float step)
     s2_hundredths += (double)F32(0x133354) * 100.0;
     U32(0x4ce0a) = (uint32_t)s2_hundredths;
     /* the frame of the game's main loop (0x2b9b1): the race, the obstacles that are flying,
-       the sparks, [the track's animations 0x2cee4: not yet], and every car near the
+       the sparks, the track's animations (0x2cee4), and every car near the
        player's against the obstacles */
     if (!(U8(0x11f0a8) & 8)) {                            /* (8: a replay ended by ESC, 0x2d7c0 -- the race no longer run) */
         if (U32(0x130d10) & 4) FUN_0002c132(); else FUN_0002baa4();

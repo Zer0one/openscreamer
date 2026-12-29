@@ -10,7 +10,7 @@ Addresses are flat addresses in `build/screamer2_flat.bin` unless said otherwise
 - One program for both games. A command-line option selects the game; with no option and
   both games' data found, a menu offers Screamer 1 / Screamer 2.
 - PC first. The MiSTer port is not to be touched until Danik says so.
-- Multiplayer left out for now. Music is CD audio; Danik provides it later.
+- Multiplayer left out then (two players and the network game are in since). Music is CD audio; Danik provides it later.
 
 ## S2-1. The files (`screamer2/`, 197 MB, never published)
 
@@ -1157,8 +1157,8 @@ dial. From `0x46b76` (the race screen), `0x46589` (the drawing), `0x2e1f3` (the 
   any moment. Picture: `build/png/s2_first_marker.png`.
 - **`AZTRI.3DX` / `AZ1TRI.3DX`** are not markers (two triangles 28 wide and 24 tall, back to back, of `MISC.MLB`'s plain materials 1 and 0; that file's materials 2, 3 are the birds, 4-6 the cones): `0x30db4` makes 30 objects of each, the 60
   records of 0x3c bytes from `0x125dd8` that `0x2aeb9` sets off at the place of a collision
-  (`0x245a3` calls it with the point, the direction and the speed): the sparks. Not drawn
-  in the port yet.
+  (`0x245a3` calls it with the point, the direction and the speed): the sparks. Drawn
+  since.
 
 ## S2-7. THE GAME'S ROUTINES RUN FROM THE PLAYER'S OWN PROGRAM — 2026-10-14
 
@@ -1366,7 +1366,7 @@ Three of the game's routines, none of which the port ran; all three are now run 
 - The engine's list holds 200 objects (`0x4bd1b`); a four-car race uses 132 (4 cars, 4
   shadows, 64 puffs, 60 sparks) + the obstacles: 185 on track 4. The port's pool of drawn
   objects is 256 now (`MAX_OBJS`).
-- Still not run of the main loop's frame: `0x2cee4`, the track's animations and their sounds.
+- Not run of the main loop's frame then: `0x2cee4`, the track's animations and their sounds (in since, `s2_sim.c`).
 
 ## S2-5zf. Sound in the race — 2026-10-14
 
@@ -3085,7 +3085,7 @@ What they are, and what the port does with each (`s2_program_first()`, `s2_sim.c
 | `0x2e1f3` | the race's load | stops the CD (`0x4d698`) as it begins | a rule: see below |
 | `0x2f4cc` | a car put on the grid | the five split times are given after both branches, not only in the one that clears the record whole | a rule |
 | `0x3183c` | the controls read | a stick's reading is not divided by the calibration's step, and an axis is × the record's `+0x18` / 10 | not there: the port's controller is its own and writes the six values itself |
-| `0x37973`, `0x37b06` | the network game's table of players | two fields more cleared a player, two results not reset | the network game is not built |
+| `0x37973`, `0x37b06` | the network game's table of players | two fields more cleared a player, two results not reset | the network game was not built then |
 | `0x37e4c` | the attract race's screen | the CD goes on without asking the menu's MUSIC | a rule |
 | `0x38ad8` | the controller as the menu's keys | "held" is over `0x300` × the record's `+0x18` / 10, not over `0x300` | not there (the same field is a button's bit in the port's records) |
 | `0x38cf4` | a menu frame's input | the CD is not asked how it does when MUSIC is off | nothing to do: the port's player repeats a track by itself |
