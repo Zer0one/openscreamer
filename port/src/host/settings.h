@@ -33,6 +33,10 @@ int  network_fixes(void);
 /* THE 3DFX LOGO (common/glide/logo.c): 1, shown as a game starts in 3Dfx, where its file is there; 0,
    never.  Kept in the settings file (logo_3dfx=0) and taken for one run from the switch OS_3DFXLOGO. */
 int  logo_3dfx(void);
+/* THE VIEW A RACE STARTS IN: 0, the one the player used last, as in the originals; 1 to 4, that of F1
+   to F4, from the switch OS_DEFAULTVIEW (the core's Default View).  A race asks as it begins; one that
+   starts in a view so named leaves the player's own, which each game keeps, as it was. */
+int  default_view(void);
 /* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
    percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
    and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or

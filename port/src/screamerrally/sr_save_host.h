@@ -46,7 +46,9 @@ typedef struct {
   * 0xffff in the program image, then whatever the last circuit left. */
  int glide_clear_set;uint16_t glide_clear;
  float race_mesh_phase;
- int view_unsaved;                       /* the profile has a view its file has not */
+ /* the view of the race in hand; whether Default View named it, and the profile's stays as it was;
+  * whether the profile has one its file has not */
+ int view,view_named,view_unsaved;
  size_t script_at;char message[128];
 } sr_ui_state;
 

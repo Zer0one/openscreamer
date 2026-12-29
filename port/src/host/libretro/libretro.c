@@ -242,6 +242,13 @@ static void picture_turns(const core_choice *as)
     if (as->updown) setenv("OS_UPDOWN", "1", 1); else unsetenv("OS_UPDOWN");
 }
 
+/* the view a race starts in, asked as it begins (host/settings.h) */
+static void view_way(const core_choice *as)
+{
+    if (as->view) { char number[2] = { (char)('0' + as->view), 0 }; setenv("OS_DEFAULTVIEW", number, 1); }
+    else unsetenv("OS_DEFAULTVIEW");
+}
+
 /* Screamer's music, the CD's tracks or the sound card's songs: asked by the next song that begins (the
    launcher's MUSIC line; host/settings.h) */
 static void music_way(const core_choice *as)
@@ -309,6 +316,7 @@ static int game_open(core *c)
     if (!opened) { core_content_refused(c); return 0; }
     core_content_started(c);
     picture_turns(&c->running);
+    view_way(&c->running);
     music_way(&c->running);
     network_way(&c->running);
     logo_way(&c->running);
@@ -365,6 +373,7 @@ static void options_live(core *c)
     if (c->game == OS_GAME_RALLY && ((c->chosen.mirror && !before.mirror) || (c->chosen.updown && !before.updown)))
         core_notice(RETRO_LOG_WARN, "Screamer Rally has no mirrored or upside-down picture.");
     if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
+    if (now.view != c->running.view) view_way(&now);
     if (now.music_from != c->running.music_from) {
         music_way(&now);
         if (c->game == OS_GAME_SCREAMER)

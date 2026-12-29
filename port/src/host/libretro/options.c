@@ -8,6 +8,8 @@
  *                                  starts a game in when nothing is chosen
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
  *                                  game each (libretro.c, TIME; host/clock.h)
+ *   Default View                   the option OS_DEFAULTVIEW, which a race asks for as it begins
+ *                                  (host/settings.h, default_view)
  *   ...: Colors (Restart)          the program's -colors at the start
  *   ...: Render Mode               the program's -renderer at the start; 3Dfx has one size and its
  *                                  colours, so the two above are not asked then
@@ -144,6 +146,8 @@ void core_options_read(core *c)
     c->chosen.backend  = is(c, "openscreamer_3dfx_backend", "cpu") ? OS_BACKEND_CPU
                        : is(c, "openscreamer_3dfx_backend", "vulkan") ? OS_BACKEND_VULKAN : OS_BACKEND_OPENGL;
     c->chosen.mirror   = is(c, "openscreamer_mirrored", "enabled");
+    c->chosen.view     = is(c, "openscreamer_default_view", "road") ? 1 : is(c, "openscreamer_default_view", "cockpit") ? 2
+                       : is(c, "openscreamer_default_view", "near") ? 3 : is(c, "openscreamer_default_view", "far") ? 4 : 0;
     c->chosen.updown   = is(c, "openscreamer_upside_down", "enabled");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM

@@ -182,6 +182,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### Libretro core (in development, not in a release yet; the first will be for macOS on ARM64)
 
+- *Default View*: the view every race starts in, for the three games: the one used last, as the originals, or Road, Cockpit, Near or Far.
 - **The network game of the three games**: GIOCO IN RETE works between copies of RetroArch in one netplay session
   on a local network, two to eight in Screamer, two to four in Screamer 2 and two to six in Rally, each with its
   own screen and car: Screamer's race with its table of times, Arcade and Championship of the other two, with

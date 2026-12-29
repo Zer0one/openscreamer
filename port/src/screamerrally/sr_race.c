@@ -531,12 +531,19 @@ static int sr_race_ready(sr_race *r)
         if(sr_session_on && !sr_host_load_cameras(&r->chase,r->track))return 1;
         if(sr_session_on && sr_ui && sr_ui->order.from_menu && !getenv("OS_RALLY_VIEW")){
             unsigned mode=sr_race_session.mode | (sr_ui->order.replay?0x100u:0);
+            const int own=!r->demo && !sr_ui->order.replay,named=own?default_view():0;
+            /* (a Time Attack's playback goes on in its race's view, which the profile has unless one was named) */
             int saved=r->ranked_playback?sr_dos_word(sr_ui->dos_replay.header+344+0x178):
+                      named?sr_camera_key_view(1u<<(named-1),0,0,0):
+                      sr_ui->order.replay && sr_ui->view_named?sr_ui->view:
                                               sr_dos_word(sr_ui->profile.scores.data+0x78);
             r->chase.view=sr_camera_initial_view(mode,saved);
             r->chase.far_view=r->chase.view==3;
             r->chase.trackside.followed=sr_rear_camera.trackside.followed=sr_race_session.own;
-            if(!r->demo && !sr_ui->order.replay)sr_dos_store(sr_ui->profile.scores.data+0x78,r->chase.view);
+            if(own){
+                sr_ui->view=r->chase.view;sr_ui->view_named=named!=0;
+                if(!named)sr_dos_store(sr_ui->profile.scores.data+0x78,r->chase.view);
+            }
             if(r->condition==1 && r->chase.view==1){g_fade_near=0;g_fade_far=27000;}
         }
         sr_easing_coefficients(sr_easing_row(.04f),r->chase.easing);
@@ -971,7 +978,8 @@ static int sr_race_turn(sr_race *r)
                 camera_state->view=view;
                 camera_state->far_view=view==3;
                 if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1){
-                    sr_dos_store(sr_ui->profile.scores.data+0x78,view);sr_ui->view_unsaved=1;
+                    sr_ui->view=view;
+                    if(!sr_ui->view_named){sr_dos_store(sr_ui->profile.scores.data+0x78,view);sr_ui->view_unsaved=1;}
                 }
                 camera_state->trackside.index=-1;
                 if(r->condition==1){g_fade_near=view==1?0:6000;g_fade_far=view==1?27000:35000;}

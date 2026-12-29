@@ -154,6 +154,23 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "50"
    },
    {
+      "openscreamer_default_view",
+      "Video > Default View",
+      "Default View",
+      "Select the view each race starts in. In Screamer Rally 'Cockpit' is the bonnet view; in Screamer 2 'Near' is.",
+      NULL,
+      "video",
+      {
+         { "last",    "Last Used (Original Game)" },
+         { "road",    "Road" },
+         { "cockpit", "Cockpit" },
+         { "near",    "Near" },
+         { "far",     "Far" },
+         { NULL, NULL },
+      },
+      "last"
+   },
+   {
       "openscreamer_mirrored",
       "Video > Screamer/Screamer 2: Mirrored Picture",
       "Screamer/Screamer 2: Mirrored Picture",

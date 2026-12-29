@@ -299,7 +299,11 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
-    starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Screamer/Screamer 2:
+    starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
+    every race starts in, from the next one: Last Used (Original Game), or Road, Cockpit, Near or Far, the games' F1 to F4.
+    In Screamer Rally Cockpit is the bonnet view, and in Screamer 2 Near is; with two players on one screen a view
+    the game does not have there is Road. The view can still be changed in the race, and with a view chosen here
+    the one used last stays as it was. *Screamer/Screamer 2:
     Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
     picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode*,
     Software or 3Dfx, when the content is closed and loaded again: the picture of the games' 3Dfx versions, menus and races, 640x480 in

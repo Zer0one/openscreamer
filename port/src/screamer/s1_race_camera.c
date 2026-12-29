@@ -44,6 +44,7 @@ const s1_cam_view g_views[] = {
 };
 #define NVIEWS ((int)(sizeof g_views / sizeof g_views[0]))
 int   g_view = 2;               /* (table row 2, the near chase, is where the first race starts: 0x1bbb8) */
+static int view_named;          /* this race started in the view Default View names: the player's own stays as it was */
 float g_camera_hi = 300.0f;
 
 /*
@@ -147,11 +148,13 @@ void s1_view_change(int to)
     fflush(stdout);
 }
 
-/* A race starts in the view the player used last (0x12b31: 0x1d2a4, from one day to the next);
-   upside down the cockpit is the bumper cam (0x19b9e). */
+/* A race starts in the view the player used last (0x12b31: 0x1d2a4, from one day to the next), or in
+   the one Default View names; upside down the cockpit is the bumper cam (0x19b9e). */
 void s1_view_start(void)
 {
-    g_view = g_cfg.view;
+    const int named = default_view();
+    view_named = named != 0;
+    g_view = named ? named - 1 : g_cfg.view;
     if (g_view == 1 && (g_cheat & 0x20)) g_view = 0;
     g_crash.view = g_view;                       /* (the race left in the middle of a crash: it lands in this one) */
 }
@@ -167,7 +170,7 @@ void s1_view_choose(int to)
     const struct swoop left = g_swoop;
     if (left.on && g_crash.on) return;
     s1_view_change(to);
-    g_cfg.view = to;                             /* (0x19d4e) */
+    if (!view_named) g_cfg.view = to;            /* (0x19d4e) */
     if (!left.on) return;
     g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
     g_swoop.yaw = wrap_pi(g_swoop.yaw + left.yaw);
@@ -266,5 +269,5 @@ int s1_trackside_camera(camera *cam, int *post)
 /* THE CAMERAS' STATE (engine/state.h): the view chosen and what is left of a flight to it */
 void s1_camera_state_list(os_state *io)
 {
-    os_state_var(io, g_view); os_state_var(io, g_camera_hi); os_state_var(io, g_swoop);
+    os_state_var(io, g_view); os_state_var(io, view_named); os_state_var(io, g_camera_hi); os_state_var(io, g_swoop);
 }

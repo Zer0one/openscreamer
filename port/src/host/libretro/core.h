@@ -42,6 +42,7 @@ typedef struct {
     int glide;              /* their 3Dfx programs' picture: 640 x 480, 65K colours ... */
     int backend;            /* ... and what draws it: OS_BACKEND_OPENGL, _VULKAN, _CPU (common/glide/gpu_backend.h) */
     int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
+    int view;               /* the view a race starts in: 0 the one used last, 1 to 4 those of F1 to F4 */
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_ (host/settings.h) */

@@ -250,6 +250,14 @@ int logo_3dfx(void)
     return run ? atoi(run) != 0 : g_cfg.logo;
 }
 
+/* THE VIEW A RACE STARTS IN (host/settings.h) */
+int default_view(void)
+{
+    const char *run = getenv("OS_DEFAULTVIEW");
+    const int view = run ? atoi(run) : 0;
+    return view >= 1 && view <= 4 ? view : 0;
+}
+
 /* THE PORT'S MIXER (host/settings.h) */
 void mixer_apply(void)
 {

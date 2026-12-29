@@ -1672,6 +1672,7 @@ void s2_cd_volume(void) { snd_cd_volume((float)(I32(0x130d5c) >> 7) / 255.0f); }
 int s2_volume(int which) { return I32(which ? 0x130d58 : 0x130d5c); }
 void s2_volume_set(int which, int v) { I32(which ? 0x130d58 : 0x130d5c) = v < 0 ? 0 : v > 0x7fff ? 0x7fff : v; }
 
+static const int s2_view_keys[4] = { 2, 6, 4, 3 };              /* the views of F1..F4 (0x132b4) */
 /* the race's CD song, as the race's set-up chose it (0 none) */
 static int s2_song;
 /* ... the attract race's, as its first picture comes (0x37ea9: the drive goes on with the track the load began and
@@ -1682,9 +1683,11 @@ void s2_race_music(void)
     else snd_cd_song(0, 0);
 }
 /* the view a race is left in is the next one's (0x2b64e): not a replay's, nor the trackside cameras */
+static int s2_view_named, s2_view_own;           /* this race started in the view Default View names, and the player's own */
 void s2_view_keep(void)
 {
-    if (!(U32(0x130d10) & 0x100) && I32(CAMERA + 0xae4) != 1) I32(0x130d68) = I32(CAMERA + 0xae4);
+    if (s2_view_named) I32(0x130d68) = s2_view_own;             /* (0x201ee has put the race's there at the finish) */
+    else if (!(U32(0x130d10) & 0x100) && I32(CAMERA + 0xae4) != 1) I32(0x130d68) = I32(CAMERA + 0xae4);
 }
 /* RACE AGAIN or a replay was taken: the race that is made ready next is the game's load with 0 */
 void s2_race_again_mark(void)
@@ -2023,8 +2026,10 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
        4 or 6 and makes anything else 2), and the options start with 2 (0x32d53); a replay
        starts with the trackside cameras (0x2e1f3: view 1) */
     {
-        const int v = I32(0x130d68);
-        s2_view((U32(0x130d10) & 0x180) ? 1 : v == 3 || v == 4 || v == 6 ? v : 2);   /* (and the attract race's: view 1) */
+        const int named = (U32(0x130d10) & 0x180) ? 0 : default_view();
+        s2_view_named = named != 0; s2_view_own = I32(0x130d68);
+        const int v = named ? s2_view_keys[named - 1] : s2_view_own;
+        s2_view((U32(0x130d10) & 0x180) ? 1 : v == 3 || v == 4 || (v == 6 && !S2_TWO) ? v : 2);   /* (and the attract race's: view 1) */
         if (S2_TWO) s2_view_of(1, v == 3 || v == 4 ? v : 2);   /* (the second player's starts in the same) */
     }
     return 1;
@@ -2046,10 +2051,9 @@ void s2_view(int view)
 
 void s2_view_next(void)
 {
-    static const int order[4] = { 2, 6, 4, 3 };                    /* F1..F4 (0x132b4) */
     int at = 3;
-    for (int i = 0; i < 4; i++) if (I32(CAMERA + 0xae4) == order[i]) at = i;
-    s2_view(order[(at + 1) & 3]);
+    for (int i = 0; i < 4; i++) if (I32(CAMERA + 0xae4) == s2_view_keys[i]) at = i;
+    s2_view(s2_view_keys[(at + 1) & 3]);
 }
 
 /* TWO PLAYERS: a player's view key (0x132b4 -- the first player's F1, F3, F4 and the second's
@@ -2779,7 +2783,7 @@ void s2_sim_state_list(os_state *io)
     os_state_var(io, s2_hundredths); os_state_var(io, s2_raw_step);
     os_state_var(io, s2_found); os_state_var(io, s2_knock_most);
     os_state_var(io, s2_nobject); os_state_var(io, s2_object);
-    os_state_var(io, s2_nanim); os_state_var(io, s2_song); os_state_var(io, s2_me);
+    os_state_var(io, s2_nanim); os_state_var(io, s2_view_named); os_state_var(io, s2_view_own); os_state_var(io, s2_song); os_state_var(io, s2_me);
     os_state_var(io, s2_mode); os_state_var(io, s2_ghost_on); os_state_var(io, s2_level); os_state_var(io, s2_laps);
     os_state_var(io, s2_name);
     os_state_bytes(io, &s2_ghost, offsetof(__typeof__(s2_ghost), rec));      /* (its frames are in the block once the race is made ready) */
