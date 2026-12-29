@@ -47,13 +47,13 @@ static void sr_player_key(sr_pause_screen *s, int key, uint32_t ticks, int volum
         if (!s->tray_open) {
             if (playing) snd_cd_pause(1);
             else if (snd_cd_track()==s->track && snd_cd_paused()) snd_cd_pause(0);
-            else sr_cd_request(s->track,1);
+            else if (sr_cd_request(s->track,1) && !snd_cd_asked()) snd_cd_ask(2,1);
         }
         break;
     case 1: {
-        /* The tray opens, and the player picks the disc to put in (host/music_disc.h); pressed
+        /* The tray opens, and once it is open the player picks the disc to put in (host/music_disc.h); pressed
          * again it closes. A disc without audio leaves it open, as in the original. */
-        sr_cd_request(0,0);
+        sr_cd_song(0,0);                        /* (0x404f7: no song is asked for any more, until PLAY or the next race's) */
         os_drive_eject();
         snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
         rally_cd_toc disc=cd_audio_rally_toc(sr_ui->cd_toc);
@@ -126,6 +126,7 @@ void sr_pause_held(sr_pause_screen *s, uint32_t ticks, int volumes[2])
         s->last_track = disc->last;
         s->track = snd_cd_track() ? snd_cd_track() : disc->first;
     } else if (snd_cd_track()) s->track = snd_cd_track();
+    if (s->player) os_drive_pick();
     const int again = s->player ? held_key_due(&s->held, (float)(ticks - s->last_tick) * .01f) : 0;
     if (again) sr_player_key(s, again, ticks, volumes);
 }

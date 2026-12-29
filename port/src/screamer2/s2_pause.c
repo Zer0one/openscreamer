@@ -43,8 +43,10 @@
  * apart from x 0x55, y 0x45..0x4a.  A key held acts again at the keyboard's pace.  ESC leaves it.
  *
  * EJECT (0x4d3c4, 0x4d444) opens the tray, which stops the song and takes the numbers away; pressed
- * again it closes it: the disc's tracks are read, the first one is chosen, and PLAY plays it.  Here the
- * tray is host/music_disc.h's: the player picks a disc image, and the tray closes on it.
+ * again it closes it.  The drive is asked at every picture, and when it can read the disc its tracks are
+ * listed, the first one is chosen, and PLAY plays it; until then PLAY and the track buttons do nothing.  The
+ * game has no words for any of it.  Here the drive is host/music_disc.h's: once the tray is open the player
+ * picks a disc image, and the tray closes on it.
  */
 struct s2_pz g_s2_pz;
 
@@ -57,7 +59,7 @@ static void s2_tracks_read(void)
 
 static void s2_eject(void)
 {
-    snd_cd(0, 0);
+    snd_cd_song(0, 0);                      /* (0x4d98e: no song is asked for any more, until PLAY or the next race's) */
     os_drive_eject();
     snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
     s2_tracks_read();
@@ -102,7 +104,7 @@ static void s2_cd_act(int k)
     case 0:
         if (playing) snd_cd_pause(1);
         else if (snd_cd_track() == g_s2_pz.track && snd_cd_paused()) snd_cd_pause(0);
-        else if (g_s2_pz.track) snd_cd(g_s2_pz.track, 1);
+        else if (g_s2_pz.track && snd_cd(g_s2_pz.track, 1) && !snd_cd_asked()) snd_cd_ask(2, 1);
         break;
     case 1: s2_eject(); break;
     case 2: case 3: {
@@ -143,6 +145,7 @@ void s2_pause_draw(float dt)
     g_s2_pz.dt = dt;
     const int again = held_key_due(&g_s2_pz.held, dt);
     if (again) s2_cd_act(again);
+    os_drive_pick();
     hud_sprite_draw(0x1c, 0x28, 10);
     const int now = snd_cd_track() ? snd_cd_track() : g_s2_pz.track;
     if (now) g_s2_pz.track = now;

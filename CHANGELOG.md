@@ -14,6 +14,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   image (`.cue` or `.chd`) whose audio tracks then play in place of the game's ([README](README.md#your-own-music-cd)).
   Where the disc has fewer tracks than a game asks for, it begins again from the first; the CD player shows the
   track that is playing. The pause of Screamer 2 and Screamer Rally always has CD PLAYER, also without audio tracks.
+- The CD drive takes its time in the three games, as a PC's did: some seconds to open, to close and to read the disc.
+  Screamer's CD player says PLEASE EJECT DISK, PLEASE INSERT DISK and NO DISK, as the original.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
   `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start

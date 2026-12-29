@@ -1095,7 +1095,7 @@ int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
 int os_select_game(int g)
 {
     if(!os_game_available(g))return 1;                    /* (nothing to go to: the game in hand stays) */
-    os_drive_own();                                       /* (a game loaded has its own disc in the drive) */
+    os_drive_own(); os_drive_rest();                      /* (a game loaded has its own disc in the drive) */
     /* the version of it that is chosen (os_game_version_choose): where it is, and which of an archive's */
     const os_version_found *c = K->nchoice[g] ? &K->choice[g][K->chosen[g]] : NULL;
     if (c) snprintf(K->found[g], sizeof K->found[g], "%s", c->path);

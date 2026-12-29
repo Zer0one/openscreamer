@@ -14,6 +14,7 @@
 #include "host/log.h"
 #include "host/port.h"
 #include "host/session.h"
+#include "host/music_disc.h"
 #include "host/settings.h"
 #include "host/sound.h"
 #include "launcher/launcher_engine.h"
@@ -40,6 +41,7 @@ typedef struct {
     int              code;
     int              every, times, shown;       /* OS_RESTART */
     int              frames;                    /* calls of session_frame so far */
+    uint64_t         ms;                        /* the clock at the picture before, where the caller tells no time */
     int              music_told;                /* session_music_tell, in this start of the game: 1 + the choice it was told for; -1, due */
     const char      *image;                     /* OS_IMAGE */
     const char      *changes;                   /* OS_IMAGE_CHANGES */
@@ -104,7 +106,7 @@ void session_music_tell(void)
     if (!s || !s->game || s->engine == &launcher_engine) return;
     /* (the one game with songs for a sound card; to the others the choice is nothing) */
     const int from = s->engine->game == OS_GAME_SCREAMER ? music_from() : MUSIC_FROM_CD;
-    if (s->music_told == 1 + from || from == MUSIC_FROM_FM || cd_audio_tracks(NULL, NULL)) return;
+    if (os_drive_doing() != OS_DRIVE_READY || s->music_told == 1 + from || from == MUSIC_FROM_FM || cd_audio_tracks(NULL, NULL)) return;
     s->music_told = 1 + from;
     host_notice(from == MUSIC_FROM_AUTO ? "CD music not found: FM music plays instead."
                       : "CD music not found: the game plays without music.");
@@ -148,6 +150,12 @@ int session_frame(uint32_t elapsed_us)
     os_frame_out out;
     s->engine->frame(s->game, &in, &out);
     if (s->music_told < 0) { s->music_told = 0; session_music_tell(); }     /* (the first picture's worth has read the settings file) */
+    if (!elapsed_us) {
+        const uint64_t now = host_ms();
+        elapsed_us = s->ms && now - s->ms < 1000 ? (uint32_t)(now - s->ms) * 1000 : 0;
+        s->ms = now;
+    }
+    os_drive_time(elapsed_us);
     if (snd_cd_changed() && s->engine->disc) s->engine->disc(s->game);
     if (out.picture) host_show();
     s->frames++;

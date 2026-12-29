@@ -2152,10 +2152,11 @@ name `CD` / `FX` / `MU` at (64, 69) and value/1024 strokes 3 apart from x 85, co
 214, 208 by tens (`0x1fa0`). The three are the master volumes `0x1d2bc` (CD audio),
 `0x1d2b8` (digital), `0x1d2c0` (MIDI), start `0x6000`, saved. While the screen is up they
 fade to 0 at 16384/s and the music stops; leaving restores them and plays the chosen
-track. Play leaves; eject runs the disc-change texts (GAME.TXT 16–18); ESC leaves.
+track. Play leaves, with a track to play; without one GAME.TXT 16 stands there. Eject unlocks the drive's door and
+asks for the disc to be taken out (17) and, once out, for one to be put in (18; only ESC is read then); ESC leaves.
 Port (with the sound card's songs; with the disc's tracks see section 35): the seven songs stand
 for the disc's tracks, CD and MU both act on the music,
-eject opens the drive for a disc of the player's (ENGINE_ARCHITECTURE 3.12), one press of − / + = one stroke; the volumes are in
+eject opens the drive for a disc of the player's, and 17 stands there while it opens (ENGINE_ARCHITECTURE 3.12), one press of − / + = one stroke; the volumes are in
 `openscreamer.cfg` (`volume_cd` / `_fx` / `_mu`) and `snd_masters()` applies them.
 `OS_CDTEST=n` opens it with the cursor on button n in a robot run.
 

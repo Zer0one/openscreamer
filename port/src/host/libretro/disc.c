@@ -8,8 +8,9 @@
  * machine's button did.  Unlike them the core has no initial image (set_initial_image): the frontend would
  * put the last disc in by itself at the next load, and a game loaded always has its own.
  *
- * The frontend closes the tray on the old disc for a moment before it changes to a new one: nothing
- * is played for it, since the game is told at its next picture and not from here.
+ * The frontend is told that the tray is open or closed as soon as it asked for that, and the drive takes
+ * its time for the game alone.  It closes the tray on the old disc for a moment before it changes to a new one:
+ * no time passes between the two.
  */
 #include <stdio.h>
 #include <string.h>
@@ -113,7 +114,7 @@ void core_disc_declare(retro_environment_t env)
 
 void core_disc_begin(core *c, int again)
 {
-    if (again && c->discs.count) { insert(c); return; }
+    if (again && c->discs.count) { insert(c); os_drive_rest(); return; }
     c->discs.count = 1;
     c->discs.index = 0;
     c->discs.path[0][0] = 0;

@@ -226,6 +226,7 @@ int s1_music_tracks(int *first, int *last) { return cd_audio_tracks(first, last)
 /* which of the two plays, as the settings and the game's files have it; told once a run */
 int s1_music_disc(void)
 {
+    if (os_drive_doing() != OS_DRIVE_READY) return g_music_disc;        /* (nobody knows yet: as it was) */
     int first = 0, last = 0;
     const int from = music_from(), have = s1_music_tracks(&first, &last), disc = from == MUSIC_FROM_CD || (from == MUSIC_FROM_AUTO && have);
     if (os_once(6)) {
@@ -265,7 +266,7 @@ void s1_music_changed(void)
 {
     const int was = g_music_disc;
     if (g_cd.on) { s1_cd_disc(); return; }
-    if (os_drive_tray_open()) return;           /* (silence, until there is a disc or none for certain) */
+    if (os_drive_doing() != OS_DRIVE_READY) return;     /* (silence, until there is a disc or none for certain) */
     if (g_music_wish.number <= 0 || (!was && !s1_music_disc())) return;
     if (was && s1_music_disc() && snd_cd_track() && snd_cd_track() == cd_audio_song(g_music_wish.number + 1)) return;
     const int menu = g_music_wish.menu;
@@ -287,7 +288,7 @@ void s1_music(int number)
         /* (0x2638e: no such track of sound on the disc, and nothing plays -- nor here, where a file may be missing) */
         if (!snd_cd_song(number + 1, 1)) {
             snd_cd(0, 0);
-            fprintf(stderr, "Screamer's music: track %d of the disc is not here (those found: %d to %d): this song is not played\n", number + 1, first, last);
+            if (os_drive_doing() == OS_DRIVE_READY) fprintf(stderr, "Screamer's music: track %d of the disc is not here (those found: %d to %d): this song is not played\n", number + 1, first, last);
         }
     } else {
         snd_cd_song(0, 0);

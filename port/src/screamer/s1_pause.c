@@ -58,10 +58,17 @@ int   g_dialog_sel, g_rpl_view = -1;
  * stand in for the tracks 2 to 8, the CD and MU volumes both act on that one stream, and leaving
  * plays the chosen song from its start.
  *
- * EJECT.  The original (0x216e3 .. 0x2182f) opens the tray, says so in the numbers' place, and reads
- * the new disc's tracks when there is one; the track chosen stays, within the new disc's first and
- * last, and is played from its start as the screen is left.  Here the tray is host/music_disc.h's:
- * the player picks a disc image, and the numbers are gone while the tray is open.
+ * NO DISC, AND EJECT (0x2162b .. 0x21832; the drive is asked at every picture, 0x25e90).  Without a track
+ * to list, GAME.TXT's NO DISK stands in the numbers' place (font 5 colour 3 at (64, 70)) while the cursor
+ * is on one of the first four buttons -- the volume's bar is there on the others -- and PLAY does nothing.
+ * Eject lets the drive's door go and asks for the disc to be taken out by hand (PLEASE EJECT DISK, above
+ * the numbers and over the volume's bar if the cursor goes there: no call of the program opens a tray);
+ * with the disc out it asks for one (PLEASE INSERT DISK), and until one can be read only ESC is.  Then the
+ * new disc's tracks are listed, the first is chosen, and is played from its start as the screen is left.
+ *
+ * Port: the drive is host/music_disc.h's, and the button opens it: PLEASE EJECT DISK stands there for as
+ * long as the drawer takes to open.  While the game asks for a disc, ENTER on eject is read too: it closes
+ * the drawer, on the game's own disc.
  *
  * A HELD KEY goes on by the keyboard's own repeat (common/held_key.h).  So LEFT, RIGHT and ENTER do here,
  * from the keyboard and the controller alike, and each act of - / + is 48000 a second of the
@@ -75,17 +82,26 @@ int     g_song_now;
 static void cd_list(void)
 {
     g_cd.first = 1; g_cd.last = 7;
-    if (g_music_disc) {
+    if (os_drive_doing() != OS_DRIVE_READY) { g_cd.first = 0; g_cd.last = -1; }     /* (0x2142b: no number; the next disc's first is chosen) */
+    else if (g_music_disc) {
         int first = 0, last = 0;
         if (s1_music_tracks(&first, &last)) { g_cd.first = first - 1; g_cd.last = last - 1; }
-        else { g_cd.first = g_song_now; g_cd.last = g_song_now - 1; }   /* (no track there: no number is drawn, and the song stays what it is) */
+        else { g_cd.first = 0; g_cd.last = -1; }
     }
+}
+
+/* eject was pressed here.  1: the disc is still in; 2: it is out, and no other can be read yet (EBP+0x3e) */
+static int cd_waits(void)
+{
+    const int doing = os_drive_doing();
+    return !g_cd.waiting || doing == OS_DRIVE_READY ? 0 : doing == OS_DRIVE_OPENING ? 1 : 2;
 }
 
 /* another disc in the drive, or the tray open: which of the two ways the music goes now, and its songs */
 void s1_cd_disc(void)
 {
-    if (!os_drive_tray_open()) g_music_disc = s1_music_disc();
+    if (cd_waits() == 1) return;
+    if (os_drive_doing() == OS_DRIVE_READY) { g_music_disc = s1_music_disc(); g_cd.waiting = 0; }
     cd_list();
     if (g_cd.track > g_cd.last) g_cd.track = g_cd.last;
     if (g_cd.track < g_cd.first) g_cd.track = g_cd.first;
@@ -106,7 +122,7 @@ static void s1_cd_close(void)
     g_cd.on = 0;
     cfg_save();
     volumes_apply(1.0f);
-    g_song_now = g_cd.track;
+    if (g_cd.last >= g_cd.first) g_song_now = g_cd.track;       /* (no track to choose: the song stays what it is) */
     if (s1_race_order_now()->music) {
         if (g_music_disc && !g_cd.changed && snd_cd_track()) snd_cd_pause(0);   /* (0x26498: on from where it stopped) */
         else if (g_music_disc && s1_music_disc()) s1_music_track(g_song_now + 1);
@@ -119,16 +135,19 @@ static void s1_cd_close(void)
 static void s1_cd_act(int key)
 {
     static int *const vol[3] = { &g_cfg.vol_cd, &g_cfg.vol_fx, &g_cfg.vol_mu };
+    if (cd_waits() == 2 && !((key == OS_KEY_RETURN || key == OS_KEY_KP_ENTER) && g_cd.sel == 1)) return;       /* (0x21450, 0x2147b, 0x214be) */
     if (key == OS_KEY_LEFT && g_cd.sel > 0)  { g_cd.sel--; g_cd.press = 0.0f; }
     if (key == OS_KEY_RIGHT && g_cd.sel < 6) { g_cd.sel++; g_cd.press = 0.0f; }
     if (key != OS_KEY_RETURN && key != OS_KEY_KP_ENTER) return;
     const int stroke = (int)(48000.0f * (g_cd.dt < 0.01f ? 0.01f : g_cd.dt));
     g_cd.press = 0.01f;
     switch (g_cd.sel) {
-    case 0: s1_cd_close(); break;
+    case 0: if (g_cd.last >= g_cd.first) s1_cd_close(); break;           /* (0x21514) */
     case 1:
+        if (cd_waits() == 1) break;
         if (g_music_disc) snd_cd(0, 0);
         os_drive_eject();
+        g_cd.waiting = 1;
         snd_cd_changed();                       /* (the change is this screen's own: nobody else is told) */
         s1_cd_disc();
         break;
@@ -171,6 +190,8 @@ void s1_cd_draw(float dt)
         }
         volumes_apply(g_cd.fade);
     }
+    const int waits = cd_waits();
+    if (waits == 2 && g_cd.last >= g_cd.first) s1_cd_disc();    /* (the disc is out now) */
     g_oy = 0;
     s1_champ_darken(0, 0, 320, FB_H / SY);
     s1_champ_darken(0, 0, 320, FB_H / SY);
@@ -183,6 +204,9 @@ void s1_cd_draw(float dt)
         snprintf(buf, sizeof buf, "%d", g_cd.first + i + 1);     /* (the disc's track 1 is the game itself) */
         hud_text(0x40 + 13 * (i % 10), 0x4e + 7 * (i / 10), buf, 5, 9, 1);       /* (0x21715: the eleventh begins a second row) */
     }
+    os_drive_pick();
+    if (waits == 1) hud_text(0x40, 0x46, g_text[17], 5, 3, 1);
+    else if (g_cd.last < g_cd.first && g_cd.sel < 4) hud_text(0x40, 0x46, g_text[waits ? 18 : 16], 5, 3, 1);
     if (g_cd.press != 0.0f) { g_cd.press += dt; if (g_cd.press > 0.5f) g_cd.press = 0.0f; }
     hud_sprite_draw(button[g_cd.sel][0], 0x61, button[g_cd.sel][g_cd.press != 0.0f ? 2 : 1]);
     if (g_cd.sel >= 4) {                                         /* 0x23dac */

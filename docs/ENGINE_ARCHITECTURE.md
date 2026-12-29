@@ -1473,13 +1473,22 @@ nothing else, so that no game ever asks for its disc.
   way in is the eject button of a game's CD player, the core's the frontend's Disc Control
   (`host/libretro/disc.c`: disc 1 is the game's own, the others are added to the list, an index past the last is no
   disc, a restart leaves the disc in; no initial image, so a game loaded always has its own).
+- **It takes its time**, as a PC's drive did, so that a game shows what it has for it: 2 seconds for the drawer to
+  open, with the disc still in; 2 to close; 3 to come up to speed and be read (`OS_DRIVE_OPENS`, `_CLOSES`, `_READS`).
+  The numbers are ours: the programs wait for no time, they ask the drive at every picture (MSCDEX: has the disc
+  changed, is there one, Screamer `0x25e90`, Screamer 2 `0x4d0d4`, Rally `0x40a78`) and take "not ready" and "changed"
+  for no disc. Screamer then says PLEASE EJECT DISK, PLEASE INSERT DISK or NO DISK in its CD player; the other two have
+  no words for it, only no track numbers and dead buttons. The race or the menu goes on, without music. The time is the
+  game's own, told by `session_frame`; a game loaded or restarted finds its disc ready. A frontend's Disc Control
+  is answered at once, and the program's file window opens when the drawer is open.
 - **Which track a song is**: `cd_audio_song` in `common/cdaudio.c`, one rule for the three games. The game's own disc has a
   song where the game says. On another the game's first song, track 2, is the first track of sound, and past the
   last it begins again from the first. A game keeps the song it asked for beside the track that plays.
 - **A change** is told to the engine once, after a picture (its Disc entry), and not at the frontend's call:
   RetroArch closes the tray on the old disc for a moment while it adds a new one.
 - **In a state** is the song asked for and which disc it played from, not the disc: a state goes on with the disc
-  that is in the drive now, and where that is another one the song starts from its beginning.
+  that is in the drive now, and where that is another one the song starts from its beginning. The drive's time is in
+  it too, for a state of the same disc with nothing asked of the drive since (rewind, running ahead).
 - **Run-ahead's second copy** of the core offers no Disc Control: RetroArch would talk to that copy from then
   on, and what is heard is the first one's. Its pictures of the CD player have the game's own disc.
 

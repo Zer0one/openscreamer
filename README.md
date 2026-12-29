@@ -234,7 +234,7 @@ its CD drive: in the program (macOS) with the eject button of the game's CD play
 *Quick Menu > Disc Control > Load New Disc*. Its tracks play in place of the game's and the CD player shows them, up to 20.
 A game that asks for more tracks than the disc has begins again from the first. A disc without audio plays no CD music. The game itself never needs
 its own disc again. The program's eject button opens the tray and asks for the image; with the tray open it closes it on the game's own disc.
-RetroArch's list has that as disc 1.
+RetroArch's list has that as disc 1. As on a PC, the drive takes some seconds to open, to close and to read the disc; the game goes on meanwhile.
 
 **The mixer.** Beside the games' own volumes, as a sound card's mixer was: **CD VOL**, **FX VOL**
 and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`

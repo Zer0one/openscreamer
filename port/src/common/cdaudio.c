@@ -351,6 +351,7 @@ void cd_audio_state_list(os_state *io)
     os_state_var(io, played); os_state_var(io, frac);
     os_state_var(io, g_cd_volume);
     os_state_var(io, g_cd_asked);
+    os_drive_state_list(io);
     if (!os_state_reading(io)) return;
     if (g_cd_asked.disc != os_drive_id()) {
         if (g_cd.kind && (g_cd.from != os_drive_id() || g_cd.track != cd_audio_song(g_cd_asked.song))) cd_audio_stop();

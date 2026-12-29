@@ -7,7 +7,7 @@ extern int g_dialog_sel, g_rpl_view;
    changed: another was chosen, and leaving plays it from its start) */
 #include "common/held_key.h"
 
-extern struct cd { int on, sel, chan, track; float press, fade; int first, last, changed; held_key held; float dt; } g_cd;
+extern struct cd { int on, sel, chan, track; float press, fade; int first, last, changed, waiting; held_key held; float dt; } g_cd;
 extern int g_song_now;
 
 void s1_cd_open(void);

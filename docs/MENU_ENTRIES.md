@@ -42,7 +42,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-16 | Options | VEDI RECORDS | Records of the six tracks | works | KEEP | |
 | S1-17 | Race, Esc | GIOCHI ANCORA? SÌ / NO | Race again or leave | works | KEEP | |
 | S1-18 | CD player (P) | Play, previous, next, volumes CD / FX / MU | Plays the disc's tracks | works, with the game's seven songs in place of disc tracks | KEEP | CD and MU act on the same music |
-| S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Opens the drive to change the disc | works: the program asks for a disc image, the core opens and closes the tray | KEEP | The disc messages do not appear: the track numbers go while the tray is open |
+| S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Lets the drive's door go, to change the disc by hand | works: the program asks for a disc image, the core opens and closes the tray | KEEP | NESSUN DISCO without tracks, ESTRAI IL DISCO while the drive opens (here by itself, there by hand), INSERISCI IL DISCO until a disc can be read |
 | S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now SCREEN in the launcher |
 | S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | in the launcher (L-10); CONTROLS.CFG is read as before | DECIDED | Choice C |
 | S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | The system's audio device is used |
