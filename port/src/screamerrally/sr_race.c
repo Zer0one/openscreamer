@@ -879,6 +879,7 @@ static int sr_race_turn(sr_race *r)
                     if(r->pause_screen.player){
                         sr_dos_store(sr_ui->profile.scores.data+0x6c,sr_ui->volume[0]);
                         sr_dos_store(sr_ui->profile.scores.data+0x74,sr_ui->volume[1]);
+                        sr_ui->unsaved=1;
                     }
                     controls_menu_mode(0);controls_start_back(OS_KEY_SPACE,OS_KEY_ESCAPE);
                     int target=sr_ui->volume[1];
@@ -979,7 +980,7 @@ static int sr_race_turn(sr_race *r)
                 camera_state->far_view=view==3;
                 if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1){
                     sr_ui->view=view;
-                    if(!sr_ui->view_named){sr_dos_store(sr_ui->profile.scores.data+0x78,view);sr_ui->view_unsaved=1;}
+                    if(!sr_ui->view_named){sr_dos_store(sr_ui->profile.scores.data+0x78,view);sr_ui->unsaved=1;}
                 }
                 camera_state->trackside.index=-1;
                 if(r->condition==1){g_fade_near=view==1?0:6000;g_fade_far=view==1?27000:35000;}
@@ -1211,7 +1212,7 @@ static int sr_race_round(sr_race *r)
 {
     if(r->demo_done){
         sr_ui->attract=0;
-        sr_dos_store(sr_ui->profile.scores.data+0x68,(sr_ui_attract_index(sr_ui)+1)%3);
+        sr_dos_store(sr_ui->profile.scores.data+0x68,(sr_ui_attract_index(sr_ui)+1)%3);sr_ui->unsaved=1;
         sr_ui->order.from_menu=0;
         sr_ui->name_needed=1;
         os_next(1,NULL,NULL);

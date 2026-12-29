@@ -47,8 +47,8 @@ typedef struct {
  int glide_clear_set;uint16_t glide_clear;
  float race_mesh_phase;
  /* the view of the race in hand; whether Default View named it, and the profile's stays as it was;
-  * whether the profile has one its file has not */
- int view,view_named,view_unsaved;
+  * whether the profile has a view, volumes or a next attract circuit its file has not */
+ int view,view_named,unsaved;
  size_t script_at;char message[128];
 } sr_ui_state;
 
