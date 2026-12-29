@@ -9,6 +9,7 @@
 #include <stdlib.h>
 
 #include "host/port.h"
+#include "host/settings.h"
 #include "common/draw.h"
 #include "common/picture.h"
 #include "common/scene.h"
@@ -42,7 +43,7 @@ const s1_cam_view g_views[] = {
     { "crash",         1400.0f, 100.0f, 0.1257f, 0, 200, 0 },   /* row 5 */
 };
 #define NVIEWS ((int)(sizeof g_views / sizeof g_views[0]))
-int   g_view = 2;               /* 0x1d2a4, default 2: a race starts in the near chase */
+int   g_view = 2;               /* (table row 2, the near chase, is where the first race starts: 0x1bbb8) */
 float g_camera_hi = 300.0f;
 
 /*
@@ -146,6 +147,15 @@ void s1_view_change(int to)
     fflush(stdout);
 }
 
+/* A race starts in the view the player used last (0x12b31: 0x1d2a4, from one day to the next);
+   upside down the cockpit is the bumper cam (0x19b9e). */
+void s1_view_start(void)
+{
+    g_view = g_cfg.view;
+    if (g_view == 1 && (g_cheat & 0x20)) g_view = 0;
+    g_crash.view = g_view;                       /* (the race left in the middle of a crash: it lands in this one) */
+}
+
 /*
  * The player's choice of a view.  The game takes no other until this one is
  * reached (0x19b5f); here a new press goes on at once to the next one (the
@@ -157,6 +167,7 @@ void s1_view_choose(int to)
     const struct swoop left = g_swoop;
     if (left.on && g_crash.on) return;
     s1_view_change(to);
+    g_cfg.view = to;                             /* (0x19d4e) */
     if (!left.on) return;
     g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
     g_swoop.yaw = wrap_pi(g_swoop.yaw + left.yaw);

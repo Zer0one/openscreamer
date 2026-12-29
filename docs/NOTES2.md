@@ -2177,6 +2177,8 @@ materials, objects, what the engine's list holds).
   the disc's tracks are the song files found (2..); a race not from the game's menu has both
   volumes full. Checked: the four items, the CD player, the volume bar, ESC back to a moving
   race, EXIT; in a league race no RESTART, EXIT -> the report.
+  Wanted difference (the maintainer, 29 December 2026), here and in Rally: PLAY after another track is chosen with the
+  music paused plays it at once; the originals want PLAY twice, the first only resumes a drive already stopped (DOSBox-X).
 - **The cars' reflections (2026-10-15).** Danik's "blue squares" in the black car's windows (the
   arcade page) and every race car's glass. A car's routine-160 material (its glass) is 8 x 8 and
   its picture a placeholder of blue squares (team 2's fifth car: its own 128 x 128); the picture

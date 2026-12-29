@@ -2,7 +2,7 @@
 #ifndef OPENSCREAMER_SETTINGS_H
 #define OPENSCREAMER_SETTINGS_H
 
-extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm, network_fixes, logo; } g_cfg;
+extern struct cfg { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, backend, track, car, music_from, mix_cd, mix_fx, mix_fm, network_fixes, logo, view; } g_cfg;
 extern char **g_argv;
 extern int g_argc;
 extern int g_dev;

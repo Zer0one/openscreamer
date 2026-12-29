@@ -1310,6 +1310,7 @@ int sr_menu(void)
 {
  sr_ui_state*k=sr_ui_state_get();if(!k)return 1;int after_ranked=k->dos_replay.count!=0;
  k->dos_replay=(sr_dos_playback){0};k->order.from_menu=0;k->order.replay=0;
+ if(k->view_unsaved){k->view_unsaved=0;sr_ui_save();}      /* (the view: CHOICE.DAT is written as a race is left) */
  if(!k->variant_set){k->renderer=os_renderer();k->highcolor=os_highcolor();k->variant_set=1;}
  /* Existing page fixtures start at their named page. Interactive entry and
   * the full-route script both pass through the original demo callback. */

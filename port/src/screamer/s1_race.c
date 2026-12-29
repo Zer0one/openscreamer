@@ -233,7 +233,7 @@ static int s1_race_key(viewer *v, int k)
         if (g_dialog) {                  /* YES: the race again.  NO: leave */
             if (g_dialog_sel == 0) {
                 if (run.records_ok) s1_records_enter(run.track);        /* 0x1febf */
-                g_replay = 0; g_replay_seen = 0; s1_race_restart(r);
+                g_replay = 0; g_replay_seen = 0; s1_view_start(); s1_race_restart(r);
             }
             else return 1;
         }
@@ -618,6 +618,7 @@ static void s1_race_close(void)
             result.over = g_game_over && !g_finished;
         }
         s1_race_order_done(&result);
+        if (!g_intro) cfg_save();                /* (the view: CHOICE.DAT is written as a race is left) */
         res_started();           /* handing over is not dying: the mark must not outlive this part */
         os_next(1, NULL, NULL);                  /* the menu next */
     }
@@ -686,7 +687,7 @@ int s1_race(int argc, char **argv)
         g_spr_file = "build/dec/GRAF/LOGOL.SPR";
         g_fnt_file = "build/dec/GRAF/ATTRL.FNT";      /* the credits have their own font file */
     }
-    if (!g_intro) g_cheat = order->cheat;
+    if (!g_intro) { g_cheat = order->cheat; s1_view_start(); }
     run.records_ok = (!getenv("OS_DRIVE_DEMO") || getenv("OS_RECORDTEST")) && !order->replay && !order->network && !g_intro;   /* the robot's laps are not records */
     g_record_lap = g_record_shown = (g_mode == 1 && track >= 1 && track <= 6) ? g_save.t[track - 1].lap[0] : 0.0f;
     const char *shot  = (argc > 4 && strcmp(argv[3], "--shot") == 0)

@@ -970,8 +970,9 @@ static int sr_race_turn(sr_race *r)
                 if(!view || view==camera_state->view)continue;
                 camera_state->view=view;
                 camera_state->far_view=view==3;
-                if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1)
-                    sr_dos_store(sr_ui->profile.scores.data+0x78,view);
+                if(!player && sr_ui && sr_ui->order.from_menu && !sr_ui->order.replay && view!=1){
+                    sr_dos_store(sr_ui->profile.scores.data+0x78,view);sr_ui->view_unsaved=1;
+                }
                 camera_state->trackside.index=-1;
                 if(r->condition==1){g_fade_near=view==1?0:6000;g_fade_far=view==1?27000:35000;}
                 if(r->timed)camera_state->snap_pending=1;
