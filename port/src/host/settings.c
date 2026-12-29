@@ -260,6 +260,13 @@ int default_view(void)
     return view >= 1 && view <= 4 ? view : 0;
 }
 
+/* THE CHIP OF SCREAMER'S FM MUSIC (host/settings.h) */
+int music_card(void)
+{
+    const char *run = getenv("OS_MUSICCARD");
+    return run && !strcmp(run, "opl3") ? MUSIC_CARD_OPL3 : MUSIC_CARD_OPL2;
+}
+
 /* SCREAMER RALLY'S STEERING SENSITIVITY (host/settings.h) */
 int rally_steering(int player)
 {

@@ -315,6 +315,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     songs), from the next song that begins (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
     notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
+    *Screamer: Music Card*, the sound chip of the FM songs, from the next song: OPL2 (the default), mono, or OPL3, stereo,
+    each with the original's own driver for it.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium

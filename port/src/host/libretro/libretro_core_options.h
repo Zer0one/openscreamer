@@ -273,6 +273,20 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "auto"
    },
    {
+      "openscreamer_screamer_music_card",
+      "Audio > Screamer: Music Card",
+      "Screamer: Music Card",
+      "Select the sound chip for the FM music: OPL2 is mono, OPL3 is stereo. Takes effect from the next song.",
+      NULL,
+      "audio",
+      {
+         { "opl2", "OPL2" },
+         { "opl3", "OPL3" },
+         { NULL, NULL },
+      },
+      "opl2"
+   },
+   {
       "openscreamer_cd_volume",
       "Audio > CD Volume",
       "CD Volume",

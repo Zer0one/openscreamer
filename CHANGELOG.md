@@ -27,6 +27,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer keeps the radar's zoom (M) also after it was closed, as the original.
 - Screamer Rally keeps the volumes changed in a race's CD player, and the circuit of its next demonstration, also after
   it was closed, as the original.
+- Screamer's FM songs can be played as on a Sound Blaster 16, in stereo: *Screamer: Music Card* in the core, OPL2 (as
+  before, the default) or OPL3.
+- In some of Screamer's FM songs a part began 1/120 of a second late, which could also give a note another voice.
 - Screamer Rally's *Steering Sensitivity*, a choice of the original's SETUP, is in the core for each player: Low, Medium
   (as before) or High, for the analog stick.
 - Screamer Rally's three code words work in its main menu, typed on the keyboard, as in the original.

@@ -2518,9 +2518,19 @@ round a song).
 
 **The chip** is behind `fmchip.h` (reset, write, one frame): on Linux Nuked OPL3
 (`port/src/nuked/`, LGPL 2.1+, chip-exact, an OPL2 until told otherwise), writes 40
-microseconds apart as the driver's own write routine spaced them.  The driver chosen is
-the OPL2 one; `fmmidi3.com` (OPL3, what a Sound Blaster 16 set-up would use, possibly in
-stereo) is not read.
+microseconds apart as the driver's own write routine spaced them.  The driver is
+the OPL2 one unless the core's *Screamer: Music Card* says OPL3 (`OS_MUSICCARD=opl3`).
+**The OPL3 driver** (`fmmidi3.com`, `HMIMDRV.386` + 0x3218, the choice of a Sound Blaster 16; read
+29 December 2026) has the OPL2 one's routines but for these: it begins with `0x105` = 1 and `0x104`
+= 0; every register is written in both banks, so a voice is two equal channels, the first heard on
+the left (`0xC0` with `0x20`) and the second on the right (`0x10`); controller 10 (`0x276d`) lowers
+one side's levels by the distance from the middle.  The words of both drivers are in `music.c`.
+**A track's first delay** counts from the tick before the song's first: the player adds one to the
+count before it looks (`0xe4024`).  The port began such tracks a tick late until 29 December 2026.
+**Beside DOS** (DOSBox-X, menu 14 s, its second song 16 s, race 36 s, each card): 22,034 writes of the
+second song and 51,038 of the race the same in the same order, levels too once the game's fades are
+over; twenty bytes of the second song are the releases an earlier note left.  In the fade out of the
+menu DOS loses the ends of notes that fall while the game itself is in the driver; not copied.
 **The port's own:** the chip's loudness against the effects (the card's analog mixer):
 2.6 x `OS_MUSICVOL`, which makes the music as loud as the old synthesiser made it
 (measured on songs 1 and 5: within 3 %).

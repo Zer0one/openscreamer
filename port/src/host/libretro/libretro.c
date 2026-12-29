@@ -262,6 +262,7 @@ static void steer_way(const core_choice *as)
 static void music_way(const core_choice *as)
 {
     setenv("OS_MUSICFROM", music_from_word(as->music_from), 1);
+    setenv("OS_MUSICCARD", as->music_card == MUSIC_CARD_OPL3 ? "opl3" : "opl2", 1);
 }
 
 /* the network game's fixes: asked when a player starts one (the launcher's NET FIX line; host/settings.h) */
@@ -391,6 +392,7 @@ static void options_live(core *c)
                      now.music_from == MUSIC_FROM_FM ? "FM" : now.music_from == MUSIC_FROM_CD ? "CD" : "Auto");
         session_music_tell();
     }
+    if (now.music_card != c->running.music_card) music_way(&now);
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;

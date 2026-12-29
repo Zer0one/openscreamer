@@ -26,6 +26,11 @@ void volumes_menu(void);
 enum { MUSIC_FROM_AUTO, MUSIC_FROM_CD, MUSIC_FROM_FM, MUSIC_FROMS };
 int  music_from(void);                  /* MUSIC_FROM_: the run's switch, else the settings file's */
 const char *music_from_word(int from);  /* "auto", "cd", "fm" */
+/* The chip of the sound card that SCREAMER's FM music is for, as SETUP's list of cards had it: the OPL2 of
+   a Sound Blaster, or the OPL3 of a Sound Blaster 16, in stereo.  From the switch OS_MUSICCARD=opl2|opl3 (the
+   core's Screamer: Music Card), asked as a song begins; OPL2 without it. */
+enum { MUSIC_CARD_OPL2, MUSIC_CARD_OPL3 };
+int  music_card(void);
 /* THE NETWORK GAME'S FIXES: 1, the faults of the originals' own network game are corrected; 0, it is
    as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
    OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */

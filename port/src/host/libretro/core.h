@@ -46,6 +46,7 @@ typedef struct {
     int steer[2];           /* Screamer Rally's steering sensitivity, each player's: 0, 8, 12 (host/settings.h, rally_steering) */
     int rumble;             /* the controllers' motors are told */
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
+    int music_card;            /* the chip of its FM music: MUSIC_CARD_ (host/settings.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_ (host/settings.h) */
     int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
     int logo;               /* the 3dfx logo as a game starts, where its file is there (host/settings.h, logo_3dfx) */

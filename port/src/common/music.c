@@ -65,13 +65,25 @@
  *     0x1a7d: between the note's own frequency number and that of the note
  *     `range` away, by straight line).  Modulation, pan, reverb and channel
  *     pressure, which the songs are full of, are ignored: the chip is mono.
- *   Three slips of the driver's are kept: whether the FIRST operator gets a
+ *   Four slips of the driver's are kept: the releases of operators 0x10 to 0x15 share their bytes with
+ *   the frequencies of voices 0 to 5 (0x2e94, 0x2ea4), heard in the fastest release alone; whether the FIRST operator gets a
  *   level is asked of the melodic instrument of the channel's program, also
  *   for a drum; controller 0x79 resets the velocity of the voice with the
  *   channel's NUMBER; and a note under 12 reads its frequency out of the
  *   level table.  One is not: with no voice to take, the driver uses the
  *   note's number as a voice and writes all over itself.  No song gets there
  *   (checked: none of the seven), and here the note is dropped.
+ *
+ * THE OPL3 DRIVER (fmmidi3.com, "HMI MIDI Driver For OPL3": what SETUP takes for the Sound Blaster 16,
+ * the Pro Audio Spectrum 16 and the Microsoft Sound System; addresses in that file).  The same driver, the
+ * same nine voices of two operators, instruments and tables, compared routine by routine; but
+ *   - the chip is told to be an OPL3 (0x1cec: 0x105 = 1, 0x104 = 0) and every voice is played twice, by
+ *     the same registers of both banks, the first heard on one side (0xC0 | 0x20), the second on the
+ *     other (0xC0 | 0x10);
+ *   - pan (controller 10, 0x276d) sets one bank's levels again: the first's from 0x40 up and the second's
+ *     below, by (volume x velocity >> 7) x p >> 7, p twice the distance from the nearer end.  A note begins with the
+ *     whole level in both and pan after it; channel volume (0x24cb) sets the other bank's, then pan;
+ *   - one more slip, kept: the pitch bend's range is that of the channel with the VOICE's number (0x1b5f).
  *
  * The port's own: how loud the chip is against the effects (the card's analog
  * mixer; g_volume) -- set so that the music is as loud as the port's first
@@ -83,6 +95,7 @@
 #include <string.h>
 #include "host/port.h"
 #include "common/fmchip.h"
+#include "host/settings.h"
 #include "engine/state.h"
 
 #define RATE      22050.0f
@@ -92,11 +105,14 @@
 
 static uint8_t d_melodic[128][30], d_drum[128][30];     /* packed */
 static uint8_t d_drum_pitch[128];
-static int     d_program[16], d_bend[16], d_bent[16], d_range[16], d_volume[16];
+static int     d_opl3;                                  /* the driver is fmmidi3.com */
+static int     d_program[16], d_bend[16], d_bent[16], d_range[16], d_volume[16], d_pan[16];
 static int     d_voice_chan[9], d_voice_vel[9];
 static uint8_t d_voice_note[9];                         /* 0 = free */
-static uint8_t d_level[0x16], d_release[0x16];          /* an operator's 0x40 and 0x80 as the instrument has them */
-static uint8_t d_a0[9], d_b0[9];
+static uint8_t d_level[0x16];                           /* an operator's 0x40 as the instrument has it */
+static uint8_t d_release[0x10 + 9];                     /* and its 0x80: sixteen bytes for operators up to 0x15, ... */
+static uint8_t *const d_a0 = d_release + 0x10;          /* ... so the last six are the first voices' 0xA0 too, as in the drivers */
+static uint8_t d_b0[9];
 static long    d_dropped;
 
 static const uint8_t d_ops[9][2] = { {0, 3}, {1, 4}, {2, 5}, {8, 11}, {9, 12}, {10, 13}, {16, 19}, {17, 20}, {18, 21} };
@@ -168,6 +184,13 @@ static int d_load_bank(const char *file, uint8_t out[128][30], uint8_t *pitch)
     return 1;
 }
 
+/* a register of a voice: the OPL3 driver writes each in the first bank, then in the second */
+static void d_write(int reg, int value)
+{
+    fmchip_write(reg, value);
+    if (d_opl3) fmchip_write(0x100 | reg, value);
+}
+
 /* 0x1c35, 0x1cb4, and the values the driver's own memory starts with */
 static void d_init(void)
 {
@@ -175,14 +198,14 @@ static void d_init(void)
     memset(d_voice_note, 0, sizeof d_voice_note);
     memset(d_level, 0, sizeof d_level);
     memset(d_release, 0, sizeof d_release);
-    memset(d_a0, 0, sizeof d_a0);
     memset(d_b0, 0, sizeof d_b0);
     for (int v = 0; v < 9; v++) { d_voice_chan[v] = 0; d_voice_vel[v] = 0x7f; }
     for (int c = 0; c < 16; c++) {
-        d_program[c] = 0; d_bend[c] = 0x40; d_bent[c] = 0; d_range[c] = 2; d_volume[c] = 0x7f;
+        d_program[c] = 0; d_bend[c] = 0x40; d_bent[c] = 0; d_range[c] = 2; d_volume[c] = 0x7f; d_pan[c] = 0x40;
     }
-    fmchip_write(0x01, 0x20);
-    for (int v = 0; v < 9; v++) fmchip_write(0xb0 + v, 0);
+    if (d_opl3) { fmchip_write(0x105, 1); fmchip_write(0x104, 0); }
+    else fmchip_write(0x01, 0x20);
+    for (int v = 0; v < 9; v++) d_write(0xb0 + v, 0);
     fmchip_write(0xbd, 0xc0);
 }
 
@@ -191,23 +214,41 @@ static void d_key_off(int v)
 {
     if (!d_voice_note[v]) return;
     d_b0[v] &= 0xdf;
-    fmchip_write(0xb0 + v, d_b0[v]);
+    d_write(0xb0 + v, d_b0[v]);
     d_voice_note[v] = 0;
 }
 
-/* the level register of operator `op` for a voice's loudness (0xf6b, 0x237f) */
-static void d_write_level(int op, unsigned loud)
+/* the level register of operator `op` for a voice's loudness (0xf6b, 0x237f), in the banks named: 1 the
+   first, 2 the second, 3 both, the second before the first (fmmidi3.com 0x1152) */
+static void d_write_level(int op, unsigned loud, int banks)
 {
     unsigned t = d_soft[(loud & 0xff) >> 1];
     unsigned level = (0x2000 - (0x40 - t) * 2 * (0x40 - (d_level[op] & 0x3fu))) >> 7;
-    fmchip_write(0x40 + op, (int)((level & 0xff) | (d_level[op] & 0xc0u)));
+    const int value = (int)((level & 0xff) | (d_level[op] & 0xc0u));
+    if (banks & 2) fmchip_write(0x140 + op, value);
+    if (banks & 1) fmchip_write(0x40 + op, value);
 }
 
-static void d_voice_levels(int v, int chan_volume)
+static int d_two_levels(int v) { return d_melodic[d_program[d_voice_chan[v]] & 127][0x0e] & 1; }
+
+static void d_voice_levels(int v, int chan_volume, int banks)
 {
     unsigned loud = (unsigned)((chan_volume << 7) / 0x7f) * (unsigned)d_voice_vel[v] >> 7;
-    if (d_melodic[d_program[d_voice_chan[v]] & 127][0x0e] & 1) d_write_level(d_ops[v][0], loud);
-    d_write_level(d_ops[v][1], loud);
+    if (d_two_levels(v)) d_write_level(d_ops[v][0], loud, banks);
+    d_write_level(d_ops[v][1], loud, banks);
+}
+
+/* fmmidi3.com 0x276d: a channel's place between the two sides */
+static void d_pan_set(int chan, int pan)
+{
+    const int bank = pan < 0x40 ? 2 : 1, part = (pan < 0x40 ? pan : 0x7f - pan) * 2;
+    d_pan[chan] = pan;
+    for (int v = 0; v < 9; v++) {
+        if (!d_voice_note[v] || d_voice_chan[v] != chan) continue;
+        const unsigned loud = ((unsigned)(d_volume[chan] * d_voice_vel[v]) >> 7 & 0xff) * (unsigned)part >> 7;
+        d_write_level(d_ops[v][1], loud, bank);
+        if (d_two_levels(v)) d_write_level(d_ops[v][0], loud, bank);
+    }
 }
 
 /* 0x201e */
@@ -216,24 +257,25 @@ static void d_instrument(const uint8_t *r, int v)
     int m = d_ops[v][0], c = d_ops[v][1];
     d_release[c] = r[0x13];
     d_release[m] = r[0x06];
-    fmchip_write(0x20 + m, r[0x0b]);
-    fmchip_write(0x40 + m, r[0x02]);
+    d_write(0x20 + m, r[0x0b]);
+    d_write(0x40 + m, r[0x02]);
     d_level[m] = r[0x02];
-    fmchip_write(0x60 + m, r[0x05]);
-    fmchip_write(0x80 + m, r[0x06]);
-    fmchip_write(0xc0 + v, r[0x0e]);
-    fmchip_write(0xe0 + m, r[0x1c]);
-    fmchip_write(0x20 + c, r[0x18]);
+    d_write(0x60 + m, r[0x05]);
+    d_write(0x80 + m, r[0x06]);
+    if (!d_opl3) fmchip_write(0xc0 + v, r[0x0e]);
+    else { fmchip_write(0xc0 + v, (r[0x0e] & 0x1f) | 0x20); fmchip_write(0x1c0 + v, (r[0x0e] & 0x1f) | 0x10); }
+    d_write(0xe0 + m, r[0x1c]);
+    d_write(0x20 + c, r[0x18]);
     d_level[c] = r[0x0f];
-    fmchip_write(0x60 + c, r[0x12]);
-    fmchip_write(0x80 + c, r[0x13]);
-    fmchip_write(0xe0 + c, r[0x1d]);
+    d_write(0x60 + c, r[0x12]);
+    d_write(0x80 + c, r[0x13]);
+    d_write(0xe0 + c, r[0x1d]);
 }
 
 /* 0x1a7d: the frequency word of a voice's note under a pitch bend */
 static unsigned d_bend_word(unsigned bend, int note, int v)
 {
-    int range = d_range[d_voice_chan[v]];
+    int range = d_range[d_opl3 ? v : d_voice_chan[v]];
     if (note < 12 || note - range < 0 || note + range - 12 >= D_FREQS || range < 0 || range > 12)
         return d_note_word(note);
     unsigned f = d_note_word(note), d;
@@ -257,8 +299,8 @@ static void d_frequency(int v, unsigned word)
 {
     d_a0[v] = (uint8_t)word;
     d_b0[v] = (uint8_t)(word >> 8) | 0x20;
-    fmchip_write(0xa0 + v, d_a0[v]);
-    fmchip_write(0xb0 + v, d_b0[v]);
+    d_write(0xa0 + v, d_a0[v]);
+    d_write(0xb0 + v, d_b0[v]);
 }
 
 /* 0xf6b */
@@ -276,21 +318,22 @@ static void d_note_on(int chan, int note, int velocity)
     d_key_off(v);
     d_voice_chan[v] = chan;
     for (int i = 0; i < 5; i++) {
-        fmchip_write(0x80 + d_ops[v][1], d_release[d_ops[v][1]] | 0x0f);
-        fmchip_write(0x80 + d_ops[v][0], d_release[d_ops[v][0]] | 0x0f);
+        d_write(0x80 + d_ops[v][1], d_release[d_ops[v][1]] | 0x0f);
+        d_write(0x80 + d_ops[v][0], d_release[d_ops[v][0]] | 0x0f);
     }
     d_instrument(chan == 9 ? d_drum[note] : d_melodic[d_program[chan] & 127], v);
     d_voice_vel[v] = velocity;
-    d_voice_levels(v, d_volume[chan]);
+    d_voice_levels(v, d_volume[chan], d_opl3 ? 3 : 1);
+    d_voice_note[v] = (uint8_t)note;
+    if (d_opl3) d_pan_set(chan, d_pan[chan]);
 
     /* 0x2227 */
     unsigned word = d_note_word(chan == 9 ? d_drum_pitch[note] : note);
     d_a0[v] = (uint8_t)word;
     d_b0[v] = (uint8_t)(word >> 8) | 0x20;
-    fmchip_write(0xa0 + v, d_a0[v]);
-    fmchip_write(0xb0 + v, d_b0[v] & 0xdf);
-    fmchip_write(0xb0 + v, d_b0[v]);
-    d_voice_note[v] = (uint8_t)note;
+    d_write(0xa0 + v, d_a0[v]);
+    d_write(0xb0 + v, d_b0[v] & 0xdf);
+    d_write(0xb0 + v, d_b0[v]);
 
     if (chan != 9 && d_bent[chan]) d_frequency(v, d_bend_word((unsigned)d_bend[chan], note, v));
 }
@@ -312,7 +355,10 @@ static void d_message(int status, int a, int b)
         if (a == 7) {                                       /* 0x237f */
             d_volume[chan] = b;
             for (int v = 0; v < 9; v++)
-                if (d_voice_note[v] && d_voice_chan[v] == chan) d_voice_levels(v, b);
+                if (d_voice_note[v] && d_voice_chan[v] == chan) d_voice_levels(v, b, !d_opl3 || d_pan[chan] < 0x40 ? 1 : 2);
+            if (d_opl3) d_pan_set(chan, d_pan[chan]);       /* fmmidi3.com 0x24cb */
+        } else if (a == 10 && d_opl3) {
+            d_pan_set(chan, b);
         } else if (a == 0x66) {
             d_range[chan] = b;
         } else if (a == 0x79) {                             /* 0x174f */
@@ -401,6 +447,7 @@ static void song_rewind(void)
         t->p = t->start;
         t->done = 0;
         t->wait = read_delay(t);
+        if (t->wait > 0) t->wait--;              /* 0xe4024: the count goes up before it is first looked at */
     }
 }
 
@@ -482,7 +529,9 @@ static int driver_ready(const char *dir)
         if (!a || !b) { fprintf(stderr, "music: no instrument banks in %s\n", dir); return 0; }
         g_banks = 1;
     }
-    if (!g_driver) {
+    const int opl3 = music_card() == MUSIC_CARD_OPL3;
+    if (!g_driver || opl3 != d_opl3) {
+        d_opl3 = opl3;
         d_init();
         memset(g_chan_volume, 0x7f, sizeof g_chan_volume);
         g_driver = 1;
@@ -550,7 +599,8 @@ void music_frame(float *left, float *right)
         while (g_tick_acc >= 1.0f) { g_tick_acc -= 1.0f; song_tick(); }
     }
     /* the chip rings on after a song is stopped, as it did */
-    *left = *right = fmchip_frame() * 2.6f * g_volume;
+    fmchip_frame(left, right);
+    *left *= 2.6f * g_volume; *right *= 2.6f * g_volume;
 }
 
 /*
@@ -573,9 +623,10 @@ void music_state_list(os_state *io)
         if (number && (!g_song || number != g_song_number || strcmp(dir, g_song_dir))) song_load(dir, number);
         if (!number) g_ntrack = 0;
     }
+    os_state_var(io, d_opl3); os_state_var(io, d_pan);
     os_state_var(io, d_program); os_state_var(io, d_bend); os_state_var(io, d_bent); os_state_var(io, d_range); os_state_var(io, d_volume);
     os_state_var(io, d_voice_chan); os_state_var(io, d_voice_vel); os_state_var(io, d_voice_note);
-    os_state_var(io, d_level); os_state_var(io, d_release); os_state_var(io, d_a0); os_state_var(io, d_b0);
+    os_state_var(io, d_level); os_state_var(io, d_release); os_state_var(io, d_b0);
     os_state_var(io, d_dropped);
     for (int i = 0; i < MAXTRACK; i++) {
         track *t = &g_track[i];

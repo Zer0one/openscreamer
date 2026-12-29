@@ -1,7 +1,7 @@
 /*
  * fmchip.c - the FM chip in software: Nuked OPL3 (nuked/, by Nuke.YKT,
  * LGPL 2.1 or later), a chip-exact OPL3 that is an OPL2 until it is told
- * otherwise, which music.c never does.
+ * otherwise (register 0x105), which music.c does for the OPL3 driver.
  *
  * The chip makes 49716 samples a second.  They are taken at 44100 and two
  * are averaged for one frame of the mixer's 22050.  A register write is
@@ -28,16 +28,18 @@ void fmchip_reset(void)
 void fmchip_write(int reg, int value)
 {
     if (!g_ready) fmchip_reset();
-    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(reg & 0xff), (uint8_t)value);
+    OPL3_WriteRegBuffered(&g_chip, (uint16_t)(reg & 0x1ff), (uint8_t)value);
 }
 
-float fmchip_frame(void)
+void fmchip_frame(float *left, float *right)
 {
     int16_t a[2], b[2];
-    if (!g_ready) return 0.0f;
+    *left = *right = 0.0f;
+    if (!g_ready) return;
     OPL3_GenerateResampled(&g_chip, a);
     OPL3_GenerateResampled(&g_chip, b);
-    return (float)(a[0] + b[0]) * 0.5f;
+    *left  = (float)(a[0] + b[0]) * 0.5f;
+    *right = g_chip.newm ? (float)(a[1] + b[1]) * 0.5f : *left;      /* an OPL2 has the one output */
 }
 
 /*

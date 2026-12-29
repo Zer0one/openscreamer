@@ -27,6 +27,7 @@
  *   Screamer Rally: Steering ...   the option OS_RALLYSTEER, which a race asks for when it begins
  *   Screamer: Music                the option OS_MUSICFROM, which a song asks for when it begins
  *                                  (host/settings.h): the launcher's MUSIC line
+ *   Screamer: Music Card           the option OS_MUSICCARD, likewise
  *   CD Volume, Effects Volume,     the option OS_MIXER, at once (host/settings.h, mixer_apply): the
  *   FM Volume (Screamer Only)      launcher's CD VOL, FX VOL and FM VOL lines
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
@@ -160,6 +161,7 @@ void core_options_read(core *c)
     c->chosen.steer[0] = steering(c, "openscreamer_rally_steering");
     c->chosen.steer[1] = steering(c, "openscreamer_rally_steering_p2");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
+    c->chosen.music_card  = is(c, "openscreamer_screamer_music_card", "opl3") ? MUSIC_CARD_OPL3 : MUSIC_CARD_OPL2;
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM
                          : is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
