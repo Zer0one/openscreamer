@@ -58,8 +58,8 @@ Physical gamepad operation has not been verified. Physics runs at 25 Hz with int
 A rejected physical step pauses safely; R restarts.
 
 In menus use arrows and Enter; select Arcade/Championship/Time Attack, configure
-the race and choose GIOCA. Championship resume is saved after each completed
-race. The first three circuits are initially open, with later circuits and the
+the race and choose GIOCA. Choosing a league begins it from its first race, as the
+original does: a league left half way is not taken up again. The first three circuits are initially open, with later circuits and the
 fifth team car unlocked through championship wins. Records, progress and tuning
 use `openscreamer.rally.profile` in the configured home. A latest completed replay
 per circuit is available from results or REPLAY. These files are native formats;

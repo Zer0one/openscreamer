@@ -18,6 +18,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   Screamer's CD player says PLEASE EJECT DISK, PLEASE INSERT DISK and NO DISK, as the original.
 - Screamer's Bullet has its own engine sound, and another in tunnels, the opponents' too when they drive it, as the original.
 - Screamer's list of the players of a network game has its own background.
+- Screamer Rally begins a new league when one is chosen, as the original: the port's own page asking whether to
+  replace the league in progress is gone.
+- Screamer Rally's page before a network game says WAITING FOR OPPONENTS while it waits.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
   `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start

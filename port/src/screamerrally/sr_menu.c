@@ -446,7 +446,7 @@ static int sr_menu_meeting(sr_menu_state *m)
    const int glide=g_rally_glide_hud;
    g_rally_glide_hud=os_renderer() && FB_W==640;
    g_oy=0;g_clip[0]=g_clip[2]=0;g_clip[1]=FB_W;g_clip[3]=FB_H;
-   s2_text_centred(100,sr_strings[102],1,1,2);
+   s2_text_centred(100,sr_strings[103],1,1,2);
    g_rally_glide_hud=glide;
   }
   show_pixels(fb,FB_H);
@@ -662,7 +662,6 @@ static int sr_menu_draw(sr_menu_state *m)
  }else if(m->page==6 && k->order.choice.mode==SR_CHAMPIONSHIP){m->n=1;
  }else if(m->page==6){snprintf(title,sizeof title,"RISULTATI");m->n=3;strcpy(lines[0],"CONTINUA");strcpy(lines[1],"VEDI REPLAY");strcpy(lines[2],"MENU PRINCIPALE");
  }else if(m->page==18 || m->page==19){m->n=1;}
- else if(m->page==7){strcpy(title,"NUOVO CAMPIONATO?");m->n=2;strcpy(lines[0],"NO - CONSERVA QUELLO IN CORSO");strcpy(lines[1],"SI - INIZIA NUOVA LEGA");}
  if(m->sel>=m->n)m->sel=m->n-1;if(m->sel<0)m->sel=0;
  int owner=sr_menu_scene_id(m->page);
  if(m->resource_page!=owner || m->reenter_resources){
@@ -1042,8 +1041,11 @@ static int sr_menu_keys(sr_menu_state *m)
    else if(action==SR_GARAGE_CONFIGURE){sr_profile_setup_select(&k->profile,m->garage.slot);sr_setup_editor_init(&m->setup_editor,&m->c->setup);m->page=2;m->sel=0;}
    else if(action==SR_GARAGE_RACE){sr_profile_setup_select(&k->profile,m->garage.slot);
     if(k->link.championship){sr_ui_save();m->page=SR_MENU_DISPATCH;continue;}      /* (when all are ready: sr_menu_meeting) */
-    if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;if(k->profile.championship.active && !k->continuing){m->page=7;m->sel=0;}
-     else {if(!k->continuing && !sr_championship_start(&k->profile,m->league,host_chance()|1))continue;k->profile.championship.choice=*m->c;k->profile.championship.car=m->c->car;sr_choice next;if(!sr_championship_next(&k->profile,&next))continue;k->continuing=0;sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}
+    if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;
+     /* A league chosen begins, whatever was left of another: the page of the leagues itself takes
+      * the round and the points back to nothing (0x383f3, 0x38400), and asks nothing.  Leaving a
+      * league that goes on was asked where it is left (LEAVING LEAGUE). */
+     if(!k->continuing && !sr_championship_start(&k->profile,m->league,host_chance()|1))continue;k->profile.championship.choice=*m->c;k->profile.championship.car=m->c->car;sr_choice next;if(!sr_championship_next(&k->profile,&next))continue;k->continuing=0;sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}
     else {sr_choice next=*m->c;if(m->c->mode==SR_TIME_ATTACK && m->garage.stage==SR_GARAGE_ACTION && m->garage.action==1)next.mode=SR_FREE_DRIVING;sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}
    else {m->page=m->garage.stage==SR_GARAGE_CAR?1:m->garage.stage==SR_GARAGE_SLOT?14:15;m->sel=m->garage.stage==SR_GARAGE_CAR?m->garage.car:m->garage.stage==SR_GARAGE_SLOT?m->garage.slot:m->garage.action;}
   }continue;
@@ -1193,7 +1195,7 @@ static int sr_menu_keys(sr_menu_state *m)
   sr_choice race=*m->c;race.automatic=m->sel==0;if(!sr_ui_launch(race,0))return 1;m->page=SR_MENU_DISPATCH;continue;
  }
  else if(m->page==16){if(step || (enter && m->sel<6)){int d=step?step:1;if(m->sel==0){m->c->team=(m->c->team+d+4)%4;if(m->c->car==4 && !k->profile.fifth[m->c->team])m->c->car=0;}if(m->sel==1)m->c->car=(m->c->car+d+5)%5;if(m->sel==2){if(m->c->mode==SR_CHAMPIONSHIP)m->league=(m->league+d+4)%4;else{int at=0;while(at<7 && sr_track_order[at]+1!=m->c->track)at++;at=(at+d+k->profile.open_tracks)%k->profile.open_tracks;m->c->track=sr_track_order[at]+1;}}if(m->sel==3 && m->c->mode!=SR_CHAMPIONSHIP)m->c->condition=(m->c->condition+d+3)%3;if(m->sel==4 && m->c->mode!=SR_CHAMPIONSHIP){int at=0;while(at<4 && m->lap_values[at]!=m->c->laps)at++;m->c->laps=m->lap_values[(at+d+4)%4];}if(m->sel==5)m->c->automatic=!m->c->automatic;sr_ui_save();}
-  else if(enter && m->sel==6){m->garage=(sr_garage){SR_GARAGE_ACTION,m->c->car,1,1};sr_profile_setup_store(&k->profile,1);sr_setup_editor_init(&m->setup_editor,&m->c->setup);m->page=2;m->sel=0;}else if(enter && m->sel==8){m->page=0;m->sel=0;}else if(enter && m->sel==7){if((m->c->car==4 && !k->profile.fifth[m->c->team]) || (m->c->mode==SR_CHAMPIONSHIP && m->league>k->profile.open_league)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;if(k->profile.championship.active){m->page=7;m->sel=0;}else if(sr_championship_start(&k->profile,m->league,host_chance()|1)){sr_choice next;sr_championship_next(&k->profile,&next);sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}else{sr_ui_save();if(!sr_ui_launch(*m->c,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}}
+  else if(enter && m->sel==6){m->garage=(sr_garage){SR_GARAGE_ACTION,m->c->car,1,1};sr_profile_setup_store(&k->profile,1);sr_setup_editor_init(&m->setup_editor,&m->c->setup);m->page=2;m->sel=0;}else if(enter && m->sel==8){m->page=0;m->sel=0;}else if(enter && m->sel==7){if((m->c->car==4 && !k->profile.fifth[m->c->team]) || (m->c->mode==SR_CHAMPIONSHIP && m->league>k->profile.open_league)){snprintf(k->message,sizeof k->message,"NON DISPONIBILE: VINCI IL CAMPIONATO");continue;}if(m->c->mode==SR_CHAMPIONSHIP){k->league=m->league;if(sr_championship_start(&k->profile,m->league,host_chance()|1)){sr_choice next;sr_championship_next(&k->profile,&next);sr_ui_save();if(!sr_ui_launch(next,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}else{sr_ui_save();if(!sr_ui_launch(*m->c,0))return 1;m->page=SR_MENU_DISPATCH;continue;}}}
 
  else if(m->page==3){if((step||enter) && m->sel==0){m->c->music=!m->c->music;if(m->menu_audio)sr_cd_song(m->c->music?3:0,1);}if((step||enter) && m->sel==1)m->c->difficulty=(m->c->difficulty+(step?step:1)+3)%3;if(enter && m->sel==2 && k->profile.championship.active){sr_choice next;if(sr_championship_next(&k->profile,&next)){k->result=0;k->continuing=1;*m->c=next;m->league=k->profile.championship.league;m->page=11;m->sel=0;}}if(enter && m->sel==3){m->page=5;m->sel=0;}if(enter && m->sel==4){m->page=17;m->sel=27;m->name_return=3;sr_name_init(&m->name_entry,k->profile.name);}if(enter && m->sel==5){m->page=16;m->sel=0;}if(enter && m->sel==6){sr_ui_save();m->page=0;m->sel=3;}if(enter && m->sel==7){sr_menu_launcher();return 0;}}
  else if(m->page==20 && enter){

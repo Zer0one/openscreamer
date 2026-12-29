@@ -32,12 +32,14 @@ reader referencing `0x112dcc`, and `0x38a44`. Original tables establish:
   completing that with all four teams opens Stadium.
 
 The weather draw uses the original league/weather tables and Watcom-style
-LCG, with repeatable previews/resume. Arcade and Championship use six entrants; Time Attack advances the player and an input-driven ghost in isolated caller-owned sessions, with no shared collision solver. The ghost retains its recorded car/setup and alternates starting side when beaten. It is validated before use and replaces the prior ghost only on a win. The full original race-frame and
+LCG, with repeatable previews. Arcade and Championship use six entrants; Time Attack advances the player and an input-driven ghost in isolated caller-owned sessions, with no shared collision solver. The ghost retains its recorded car/setup and alternates starting side when beaten. It is validated before use and replaces the prior ghost only on a win. The full original race-frame and
 presentation fidelity limits in the closure checklist still apply.
 The damage option selects the original DAMAGES row. It does not claim to port
-Rally's full dynamic opponent-handicap subsystem. In Championship, Abandon opens the league report after awarding the round to the ranked entrants and placing the player last. The next circuit is available after restart. See the [DOS and native abandonment comparison](SCREAMER_RALLY_F0.md#championship-entries-and-abandonment-27-november).
+Rally's full dynamic opponent-handicap subsystem. In Championship, Abandon opens the league report after awarding the round to the ranked entrants and placing the player last. The next circuit follows from the report's preview. See the [DOS and native abandonment comparison](SCREAMER_RALLY_F0.md#championship-entries-and-abandonment-27-november).
 Restarting a championship race starts that same round with a clean recording.
-Starting another championship asks before replacing an active one.
+Choosing a league always begins it anew, as the original's page does when it is entered (`0x383f3`,
+`0x38400`): the round goes on only from the race's report (`0x301bd`, `0x301e7`), and no page takes a
+league up again. The port's own question before replacing one is gone (29 December 2026).
 
 ## Caller-owned state and file contracts
 

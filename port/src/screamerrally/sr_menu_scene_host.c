@@ -124,7 +124,7 @@ float sr_room_look[2],sr_room_orbit,sr_garage_height,sr_garage_banner;
 static int sr_room_eye_row;
 static int sr_room_group(int page)
 {
- return page==0?0:page==2?2:page==1 || page==7 || page==14 || page==15?1:-1;
+ return page==0?0:page==2?2:page==1 || page==14 || page==15?1:-1;
 }
 static int sr_room_turn_int(float angle){return (int)((double)angle*1024.*.318309873f)&2047;}
 static float sr_room_turn_float(int angle){return (float)((double)angle*(1./1024)*3.14159274f);}
