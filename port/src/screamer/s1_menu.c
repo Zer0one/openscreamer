@@ -199,8 +199,10 @@ typedef struct {
     scene empty;                  /* draw_object looks at the scene's count */
     uint8_t bg_main[FB_MAXW * FB_MAXH];
     uint8_t bg_cars[FB_MAXW * FB_MAXH];
+    uint8_t bg_list[FB_MAXW * FB_MAXH];         /* the network game's PLAYERS LIST */
     uint32_t pal_main[256];
     uint32_t pal_cars[256];
+    uint32_t pal_list[256];
     os_pixel frozen[FB_MAXW * (FB_MAXH + 40)];
     uint8_t bg_champ[FB_MAXW * FB_MAXH];
     uint32_t pal_champ[256];
@@ -343,6 +345,7 @@ int s1_menu_begin(s1_race_order *order)
 
     pcx_load("build/dec/GRAF/MENU1L.PCX", m->bg_main, m->pal_main);
     pcx_load("build/dec/GRAF/MENU4L.PCX", m->bg_cars, m->pal_cars);     /* 0x1110: the cars' picture */
+    pcx_load("build/dec/GRAF/NETL.PCX", m->bg_list, m->pal_list);       /* 0x2c8a7 */
     s1_ms_load();
     m->scr_shown = -1; m->leaving_set = 0;
     m->fade = 0.0f; m->fade_in = 0.6f;
@@ -595,8 +598,8 @@ static int s1_menu_turn(s1_menu_state *m)
     if (m->fade < 1.0f) { m->fade += m->dt * m->fade_in; if (m->fade > 1.0f) m->fade = 1.0f; }
     if (m->page <= S1_PAGE_LIST) {
         if (m->page == S1_PAGE_TABLE && m->champ_pic != 5) menu_champ_picture(m, 5);
-        memcpy(g_pal, m->page == S1_PAGE_LIST ? m->pal_cars : m->page == S1_PAGE_WAITING ? m->bgpal[0] : m->pal_champ, sizeof g_pal);
-        pic_put(m->page == S1_PAGE_LIST ? m->bg_cars : m->page == S1_PAGE_WAITING ? m->bg[0] : m->bg_champ, 0);
+        memcpy(g_pal, m->page == S1_PAGE_LIST ? m->pal_list : m->page == S1_PAGE_WAITING ? m->bgpal[0] : m->pal_champ, sizeof g_pal);
+        pic_put(m->page == S1_PAGE_LIST ? m->bg_list : m->page == S1_PAGE_WAITING ? m->bg[0] : m->bg_champ, 0);
         if (m->page == S1_PAGE_LIST) menu_link_list(&m->kept->link);
         else if (m->page == S1_PAGE_WAITING) menu_link_waiting(&m->kept->link);
         else menu_link_table(&m->kept->result);

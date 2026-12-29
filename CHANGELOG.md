@@ -17,6 +17,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The CD drive takes its time in the three games, as a PC's did: some seconds to open, to close and to read the disc.
   Screamer's CD player says PLEASE EJECT DISK, PLEASE INSERT DISK and NO DISK, as the original.
 - Screamer's Bullet has its own engine sound, and another in tunnels, the opponents' too when they drive it, as the original.
+- Screamer's list of the players of a network game has its own background.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to
   `openscreamer` in RetroArch's System directory ([README](README.md#3dfx-logo)). Without it the games start
