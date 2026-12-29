@@ -262,7 +262,7 @@ static void steer_way(const core_choice *as)
 static void music_way(const core_choice *as)
 {
     setenv("OS_MUSICFROM", music_from_word(as->music_from), 1);
-    setenv("OS_MUSICCARD", as->music_card == MUSIC_CARD_OPL3 ? "opl3" : "opl2", 1);
+    setenv("OS_MUSICCARD", as->music_card == MUSIC_CARD_AWE32 ? "awe32" : as->music_card == MUSIC_CARD_OPL3 ? "opl3" : "opl2", 1);
 }
 
 /* the network game's fixes: asked when a player starts one (the launcher's NET FIX line; host/settings.h) */

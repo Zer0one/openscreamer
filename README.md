@@ -315,8 +315,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     songs), from the next song that begins (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
     notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
-    *Screamer: Music Card*, the sound chip of the FM songs, from the next song: OPL2 (the default), mono, or OPL3, stereo,
-    each with the original's own driver for it.
+    *Screamer: Music Card*, the sound card of the FM songs, from the next song: OPL2 (the default), mono, OPL3, stereo,
+    or AWE32, stereo, with a file of yours ([below](#awe32)); each with the original's own driver for it.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium
@@ -364,7 +364,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   one, and what stays corrected without it: [MENU_ENTRIES](docs/MENU_ENTRIES.md#the-network-games-faults).
 - **Save states, rewind, run-ahead** in the three games. A state can be made anywhere: intro,
   menus, a race, the pause, the results, a replay. It holds the whole game as it stands, with
-  the keys that are held; it is 8.2 MB in Screamer, 6.9 MB in Screamer 2 and 9.3 MB in
+  the keys that are held; it is 8.4 MB in Screamer, 6.9 MB in Screamer 2 and 9.3 MB in
   Screamer Rally. How far rewind goes back depends on RetroArch's Rewind Buffer Size (Settings,
   Frame Throttle, Rewind) and on where its buffer stands, so it rises and falls during a race.
   With the default 20 MB it is from a few seconds to half a minute in Screamer Rally, whose
@@ -383,6 +383,17 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   state is loaded, and going back with rewind does not take a save back. A championship in hand
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
+- <a id="awe32"></a>**The AWE32's music.** Screamer could play its songs on a Sound Blaster AWE32, with the sampled
+  instruments in the card's memory, and the core plays them so with *Screamer: Music Card* on AWE32. It needs two files:
+  - `awe32.raw`, the card's 1 MB sound ROM (md5 `30b76c45ca0712418239d2b15c65881a`), in `openscreamer` of RetroArch's
+    System directory. It is not part of this project; 86Box and DOSBox-X use the same file;
+  - `HMIMDRV.386`, the game's own music driver, whose tables of instruments are read. It is on every Screamer disc,
+    and beside the `DATA` folder of an installed game. An archive made before this
+    choice was there lacks it: make it again with `openscreamer-pack`.
+
+  Without either a notice says so and the OPL3 plays; the choice stays as it is. With the AWE32 rewind goes back less far, as
+  the card's reverb changes some 78 KB of the state a picture, against 2 or 3 KB with the other two: about 5 seconds with a
+  Rewind Buffer Size of 20 MB, 15 with 60.
 - <a id="3dfx-logo"></a>**The 3dfx logo.** On a PC with a 3dfx card, Screamer 2 and Screamer Rally begin with the turning
   3dfx logo. It is not the games': the card's library draws it, and its shapes are in that library's file. The
   file, `VOODOO.OVL`, is not part of this project. It can be taken from the Screamer Rally disc, `HOTCGL` folder, in
@@ -534,7 +545,8 @@ with `openscreamer-pack` in it.
   fork, by Zer0one, adds the macOS program, Screamer Rally, the 3Dfx editions and the Libretro
   core.
 - The music's FM chip is [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT
-  (`port/src/common/nuked/`, LGPL 2.1 or later).
+  (`port/src/common/nuked/`, LGPL 2.1 or later). The AWE32's chip (`port/src/common/emu8000.c`) is made from that of
+  [86Box](https://github.com/86Box/86Box) (GPL 2 or later), with the AWE32Emu project's measurements of a card.
 - The sine, cosine and power functions (`port/src/common/maths.h`) are those of FreeBSD's
   [msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun), once Sun's fdlibm, under
   Sun's permissive licence: the same numbers on every system.

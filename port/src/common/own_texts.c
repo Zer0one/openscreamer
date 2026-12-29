@@ -32,6 +32,7 @@ static const char *const words[OS_OWN_TEXTS][LANGUAGES] = {
     [OS_NOTICE_FM_PLAYS]        = { "CD music not found: FM music plays instead.", "Musica CD non trovata: suona la musica FM." },
     [OS_NOTICE_NO_MUSIC]        = { "CD music not found: the game plays without music.", "Musica CD non trovata: si gioca senza musica.",
                                     "Brak muzyki CD: gra bez muzyki." },
+    [OS_NOTICE_NO_AWE32]        = { "AWE32 files not found: OPL3 plays instead.", "File AWE32 non trovati: suona l'OPL3." },
     [OS_NOTICE_DISC_SILENT]     = { "This disc has no audio tracks.", "Questo disco non ha tracce audio.", "Ta plyta nie ma sciezek audio." },
     [OS_NOTICE_DISC_UNREADABLE] = { "This disc image cannot be read.", "Questa immagine di disco non si legge.", "Nie mozna odczytac obrazu plyty." },
 };

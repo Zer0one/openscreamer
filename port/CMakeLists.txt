@@ -129,6 +129,8 @@ set(OS_SOURCES
   src/common/third_party/decoders.c
   src/common/music.c
   src/common/fmchip.c
+  src/common/emu8000.c
+  src/common/music_awe32.c
   src/common/nuked/opl3.c
   src/host/port.c
   src/host/content_look.c

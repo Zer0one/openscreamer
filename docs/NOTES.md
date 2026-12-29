@@ -2519,7 +2519,7 @@ round a song).
 **The chip** is behind `fmchip.h` (reset, write, one frame): on Linux Nuked OPL3
 (`port/src/nuked/`, LGPL 2.1+, chip-exact, an OPL2 until told otherwise), writes 40
 microseconds apart as the driver's own write routine spaced them.  The driver is
-the OPL2 one unless the core's *Screamer: Music Card* says OPL3 (`OS_MUSICCARD=opl3`).
+the OPL2 one unless the core's *Screamer: Music Card* says OPL3 or AWE32 (`OS_MUSICCARD=opl3|awe32`).
 **The OPL3 driver** (`fmmidi3.com`, `HMIMDRV.386` + 0x3218, the choice of a Sound Blaster 16; read
 29 December 2026) has the OPL2 one's routines but for these: it begins with `0x105` = 1 and `0x104`
 = 0; every register is written in both banks, so a voice is two equal channels, the first heard on
@@ -2531,6 +2531,18 @@ count before it looks (`0xe4024`).  The port began such tracks a tick late until
 second song and 51,038 of the race the same in the same order, levels too once the game's fades are
 over; twenty bytes of the second song are the releases an earlier note left.  In the fade out of the
 menu DOS loses the ends of notes that fall while the game itself is in the driver; not copied.
+**The AWE32 driver** (`awemidi.com`, `HMIMDRV.386` + 0x6a68, code from + 0x6a98; read 29 December 2026;
+`port/src/common/music_awe32.c`, whose head has the rules): the songs on the EMU8000 with the 1 MB of samples in the
+card's ROM.  The driver carries its presets as a SoundFont's lists (`0x8608`..`0xd2b4`) and is optimised code:
+`0x2810` a message, `0x3a6c` note on, `0x33c4` the zones of a note, `0x31c0` which voice, `0x3308` a voice let go,
+`0x4124` volume, `0x4b8c` pitch bend, `0x55c4` the chip set up.  Those tables are the game's: read from the
+player's file, never in the source.  All ten discs of Screamer looked at have the same file (117,852 bytes), at the top of the disc.
+**The chip** (`emu8000.c`) is 86Box's, cut down to what this driver asks: one reverb and one equalizer setting.
+**Beside DOS** (DOSBox-X, menu, its second song, race): 2,509 notes of 2,509 the same, in order, within 2 ms, every
+register but `PTRX`'s upper half, which the driver only writes back as it read it, and the volume during the game's fades.  The voice
+a note takes differs, since the driver asks the chip which is quietest and DOSBox-X's chip is an older model.
+**Beside 86Box's own file**, fed the same writes, 73 s: 99.5 % of the samples the same, the rest at most 5 apart.  It takes about 1 % of a core's
+time on an Apple M-series.
 **The port's own:** the chip's loudness against the effects (the card's analog mixer):
 2.6 x `OS_MUSICVOL`, which makes the music as loud as the old synthesiser made it
 (measured on songs 1 and 5: within 3 %).

@@ -95,6 +95,8 @@
 #include <string.h>
 #include "host/port.h"
 #include "common/fmchip.h"
+#include "common/music_awe32.h"
+#include "host/host.h"
 #include "host/settings.h"
 #include "engine/state.h"
 
@@ -106,6 +108,7 @@
 static uint8_t d_melodic[128][30], d_drum[128][30];     /* packed */
 static uint8_t d_drum_pitch[128];
 static int     d_opl3;                                  /* the driver is fmmidi3.com */
+static int     d_awe32;                                 /* the driver is awemidi.com (music_awe32.c), and none of the below plays */
 static int     d_program[16], d_bend[16], d_bent[16], d_range[16], d_volume[16], d_pan[16];
 static int     d_voice_chan[9], d_voice_vel[9];
 static uint8_t d_voice_note[9];                         /* 0 = free */
@@ -342,6 +345,7 @@ static void d_note_on(int chan, int note, int velocity)
 static void d_message(int status, int a, int b)
 {
     int chan = status & 15;
+    if (d_awe32) { awe32_message(status, a, b); return; }
     a &= 127; b &= 127;
     switch (status & 0xf0) {
     case 0x90:
@@ -393,6 +397,7 @@ typedef struct {
 } track;
 
 static int      g_banks, g_driver;
+static int      g_awe32_told;                             /* that the AWE32 has not its files */
 static uint8_t *g_song;
 static long     g_song_len;
 static char     g_song_dir[64];                     /* where the song in hand came from, and its number: */
@@ -529,10 +534,15 @@ static int driver_ready(const char *dir)
         if (!a || !b) { fprintf(stderr, "music: no instrument banks in %s\n", dir); return 0; }
         g_banks = 1;
     }
-    const int opl3 = music_card() == MUSIC_CARD_OPL3;
-    if (!g_driver || opl3 != d_opl3) {
+    /* an AWE32 whose files are not there is played by the card's other chip, an OPL3, and the player is told */
+    const int card = music_card(), awe32 = card == MUSIC_CARD_AWE32 && awe32_ready(), opl3 = card != MUSIC_CARD_OPL2 && !awe32;
+    if (card == MUSIC_CARD_AWE32 && !awe32 && !g_awe32_told) host_notice(OS_NOTICE_NO_AWE32);
+    g_awe32_told = card == MUSIC_CARD_AWE32 && !awe32;
+    if (!g_driver || opl3 != d_opl3 || awe32 != d_awe32) {
         d_opl3 = opl3;
-        d_init();
+        d_awe32 = awe32;
+        if (d_awe32) awe32_init();
+        else d_init();
         memset(g_chan_volume, 0x7f, sizeof g_chan_volume);
         g_driver = 1;
     }
@@ -599,7 +609,8 @@ void music_frame(float *left, float *right)
         while (g_tick_acc >= 1.0f) { g_tick_acc -= 1.0f; song_tick(); }
     }
     /* the chip rings on after a song is stopped, as it did */
-    fmchip_frame(left, right);
+    if (d_awe32) awe32_frame(left, right);
+    else fmchip_frame(left, right);
     *left *= 2.6f * g_volume; *right *= 2.6f * g_volume;
 }
 
@@ -623,6 +634,8 @@ void music_state_list(os_state *io)
         if (number && (!g_song || number != g_song_number || strcmp(dir, g_song_dir))) song_load(dir, number);
         if (!number) g_ntrack = 0;
     }
+    os_state_var(io, d_awe32);
+    if (os_state_reading(io) && d_awe32) awe32_ready();                     /* (without its files the song is silent, the next one is not) */
     os_state_var(io, d_opl3); os_state_var(io, d_pan);
     os_state_var(io, d_program); os_state_var(io, d_bend); os_state_var(io, d_bent); os_state_var(io, d_range); os_state_var(io, d_volume);
     os_state_var(io, d_voice_chan); os_state_var(io, d_voice_vel); os_state_var(io, d_voice_note);
@@ -641,4 +654,5 @@ void music_state_list(os_state *io)
     os_state_var(io, g_rounds);
     if (os_state_reading(io) && !g_song) g_playing = 0;
     fmchip_state_list(io);
+    awe32_state_list(io);
 }

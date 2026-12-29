@@ -264,7 +264,7 @@ int default_view(void)
 int music_card(void)
 {
     const char *run = getenv("OS_MUSICCARD");
-    return run && !strcmp(run, "opl3") ? MUSIC_CARD_OPL3 : MUSIC_CARD_OPL2;
+    return run && !strcmp(run, "awe32") ? MUSIC_CARD_AWE32 : run && !strcmp(run, "opl3") ? MUSIC_CARD_OPL3 : MUSIC_CARD_OPL2;
 }
 
 /* SCREAMER RALLY'S STEERING SENSITIVITY (host/settings.h) */

@@ -29,6 +29,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   it was closed, as the original.
 - Screamer's FM songs can be played as on a Sound Blaster 16, in stereo: *Screamer: Music Card* in the core, OPL2 (as
   before, the default) or OPL3.
+- Screamer's songs can be played as on a Sound Blaster AWE32: *Screamer: Music Card*, AWE32, in the core. It needs the
+  card's sound ROM, `awe32.raw`, in `openscreamer` of RetroArch's System directory ([README](README.md#awe32)); without
+  it a notice says so and the OPL3 plays. `openscreamer-pack` now keeps the file of Screamer's disc this
+  needs: for the AWE32 an archive made before has to be made again.
 - In some of Screamer's FM songs a part began 1/120 of a second late, which could also give a note another voice.
 - Screamer Rally's *Steering Sensitivity*, a choice of the original's SETUP, is in the core for each player: Low, Medium
   (as before) or High, for the analog stick.

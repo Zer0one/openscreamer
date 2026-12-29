@@ -15,6 +15,7 @@ package, beside `LICENSE`.
 | Part | Where | Licence | In the Libretro core | In the program with a window |
 | --- | --- | --- | --- | --- |
 | Nuked OPL3, by Nuke.YKT | `port/src/common/nuked/` | LGPL 2.1 or later | yes | yes |
+| The EMU8000 of an AWE32, cut down from 86Box's `snd_emu8k.c`, by Miran Grca, Sarah Walker and the authors of the 86Box project, with measurements by the AWE32Emu project | `port/src/common/emu8000.c` | GPL 2 or later (here under version 3, `LICENSE`) | yes | yes |
 | Sine, cosine and power sums of FreeBSD's msun, once Sun's fdlibm | `port/src/common/maths.h` | Sun's notice, below | yes | yes |
 | stb_vorbis, by Sean Barrett | `port/src/common/third_party/stb_vorbis.c` | public domain, or MIT | yes | yes |
 | dr_mp3 and dr_wav, by David Reid | `port/src/common/third_party/` | public domain, or MIT No Attribution | yes | yes |

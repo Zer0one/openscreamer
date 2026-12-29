@@ -13,7 +13,8 @@
  * game's versions, each distinct file and each piece of music once
  * (host/source_archive.h has its form), and the program and the core start any of them from it.
  *
- * WHAT IS PACKED.  Of a disc the game's folders CONFIG, DATA, GFX and ANIMS, file for file, and
+ * WHAT IS PACKED.  Of a disc the game's folders CONFIG, DATA, GFX and ANIMS, file for file, of
+ * Screamer's its music driver HMIMDRV.386 too (common/music_awe32.c), and
  * its audio tracks as FLAC: the sound from the first sample that is not silence to the last.
  * The files come out of the archive as the disc had them, to the byte; every version is read
  * back and set against its disc before the archive takes its name.
@@ -264,6 +265,14 @@ static void name_add(void *ctx, const char *name, long size)
     l->name[l->n++] = strdup(name);
 }
 
+/* the names of what is packed of a disc: the game's folders, and Screamer's music driver beside them (common/music_awe32.c) */
+static void names_of(os_source *s, int game, names *l)
+{
+    static const char *const folders[] = { "CONFIG", "DATA", "GFX", "ANIMS" };
+    for (int f = 0; f < 4; f++) os_source_list(s, folders[f], name_add, l);
+    if (game == OS_GAME_SCREAMER && os_source_is(s, "HMIMDRV.386")) name_add(l, "HMIMDRV.386", 0);
+}
+
 /* The sound of a track: its longest stretch with no half second of digital silence in it. */
 static void sound_of(const int16_t *pcm, long frames, long *from, long *length)
 {
@@ -340,7 +349,6 @@ static int16_t *track_whole(os_source *s, int track, long frames)
 /* One disc into the archive: its files and its music as members, and its lines of the list. */
 static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e, text *list)
 {
-    static const char *const folders[] = { "CONFIG", "DATA", "GFX", "ANIMS" };
     char why[500] = "";
     os_source *s = os_source_open(e->path, why, sizeof why);
     if (!s) { fail("\"%s\" cannot be read again: %s", e->path, why); return 0; }
@@ -349,7 +357,7 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
     os_version_name(e->release, e->disc->version, name, sizeof name);          /* (as it is chosen: by all its discs' names) */
     text_add(list, "version %s\nname %s\nrelease %s\ntoc %016llx\n", e->disc->version, name, e->release->id, (unsigned long long)e->toc);
     names files = { 0 };
-    for (int f = 0; f < 4; f++) os_source_list(s, folders[f], name_add, &files);
+    names_of(s, e->game, &files);
     qsort(files.name, (size_t)files.n, sizeof *files.name, by_name);
     uint64_t bytes_in = 0;
     for (int i = 0; ok && i < files.n; i++) {
@@ -425,12 +433,11 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
    another version's. */
 static int version_check(const char *archive, const entry *e)
 {
-    static const char *const folders[] = { "CONFIG", "DATA", "GFX", "ANIMS" };
     char why[500] = "";
     os_source *a = os_source_open(archive, why, sizeof why), *d = os_source_open(e->path, NULL, 0);
     int ok = a && d && os_source_version_take(a, e->disc->version) && os_source_toc(a) == os_source_toc(d);
     names files = { 0 }, packed = { 0 };
-    if (ok) for (int f = 0; f < 4; f++) { os_source_list(d, folders[f], name_add, &files); os_source_list(a, folders[f], name_add, &packed); }
+    if (ok) { names_of(d, e->game, &files); names_of(a, e->game, &packed); }
     ok = ok && files.n == packed.n;
     for (int i = 0; ok && i < files.n; i++) {
         long n1 = 0, n2 = 0;

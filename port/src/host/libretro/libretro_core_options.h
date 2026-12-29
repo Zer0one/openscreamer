@@ -276,12 +276,13 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_music_card",
       "Audio > Screamer: Music Card",
       "Screamer: Music Card",
-      "Select the sound chip for the FM music: OPL2 is mono, OPL3 is stereo. Takes effect from the next song.",
+      "Select the sound card for the FM music. AWE32 requires awe32.raw in the system folder. Takes effect from the next song.",
       NULL,
       "audio",
       {
          { "opl2", "OPL2" },
          { "opl3", "OPL3" },
+         { "awe32", "AWE32" },
          { NULL, NULL },
       },
       "opl2"

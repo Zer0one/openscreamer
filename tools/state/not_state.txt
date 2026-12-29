@@ -131,6 +131,14 @@ drawn   cd_decode.raw           # the CD's song as its file gives it, before it 
 host    g_glide                 # the card, opened by the first picture that asks it for something ...
 host    g_glide_w               # ... for a picture of this size
 host    g_glide_h
+host    g_emu_rom               # the AWE32's two files, read once: the chip's sound memory (emu8000.c) ...
+host    a_module                # ... and the driver's tables (music_awe32.c) ...
+host    a_rom                   # ... that the first is there ...
+host    g_awe32_told            # ... and that the player was told they are not (music.c)
+cache   g_emu_tables            # the chip's tables, the same numbers in every run: that they were made, once, by the first run or state that asks for the chip (emu8000.c)
+cache   g_emu_step
+cache   g_emu_mantissa
+cache   g_emu_lfo_speed
 host    g_logo                  # the 3dfx logo's (logo.c): its file, its card and its picture, drawn again after a load
 drawn   g_logo_draw             # ... the triangles on their way to that card
 drawn   object.at

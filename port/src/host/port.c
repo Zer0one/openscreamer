@@ -1360,7 +1360,7 @@ static FILE *open_subfile_of(const char *data,const char *folder,const char *nam
     int mine;
     FILE *f = NULL;
     os_source *s = source_get(data, &mine);
-    if (!s || snprintf(rel, sizeof rel, "%s/%s", folder, name) >= (int)sizeof rel) { source_done(s, mine); return NULL; }
+    if (!s || snprintf(rel, sizeof rel, "%s%s%s", folder, *folder ? "/" : "", name) >= (int)sizeof rel) { source_done(s, mine); return NULL; }
     if (os_source_real(s, rel, real, sizeof real)) f = fopen(real, "rb");
     else if (os_source_kind(s) != OS_SOURCE_FOLDER) {           /* (on a disc or in an archive: its bytes, as a stream) */
         long len = 0;
@@ -1374,6 +1374,7 @@ static FILE *open_subfile_of(const char *data,const char *folder,const char *nam
 static FILE *open_game_subfile(const char *folder,const char *name) { return K ? open_subfile_of(K->data,folder,name) : NULL; }
 
 FILE *os_game_config_open(int game,const char *name) { return os_game_available(game) ? open_subfile_of(K->found[game],"CONFIG",name) : NULL; }
+FILE *os_game_file_open(const char *name) { return open_game_subfile("",name); }
 FILE *os_config_open(const char *name) { return open_game_subfile("CONFIG",name); }
 FILE *os_visibility_table_open(void) { return open_game_subfile("TABS","VIS.TAB"); }
 FILE *os_replay_open(const char *name) { return open_game_subfile("REPLAYS",name); }

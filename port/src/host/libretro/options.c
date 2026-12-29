@@ -161,7 +161,8 @@ void core_options_read(core *c)
     c->chosen.steer[0] = steering(c, "openscreamer_rally_steering");
     c->chosen.steer[1] = steering(c, "openscreamer_rally_steering_p2");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
-    c->chosen.music_card  = is(c, "openscreamer_screamer_music_card", "opl3") ? MUSIC_CARD_OPL3 : MUSIC_CARD_OPL2;
+    c->chosen.music_card  = is(c, "openscreamer_screamer_music_card", "opl3") ? MUSIC_CARD_OPL3
+                         : is(c, "openscreamer_screamer_music_card", "awe32") ? MUSIC_CARD_AWE32 : MUSIC_CARD_OPL2;
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM
                          : is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
