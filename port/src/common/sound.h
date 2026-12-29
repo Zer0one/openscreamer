@@ -9,7 +9,8 @@
 /* the game's own numbers for the effects of SFXSBASE.DTR */
 enum {
     SND_SKID = 0, SND_CRASH = 1, SND_OPP_ENGINE = 2, SND_ENGINE = 3, SND_WALL = 4,
-    SND_HIT = 5, SND_CLICK = 6, SND_ENGINE_TUNNEL = 7, SND_DENT = 8, SND_DOOR = 9
+    SND_HIT = 5, SND_CLICK = 6, SND_ENGINE_TUNNEL = 7, SND_DENT = 8, SND_DOOR = 9,
+    SND_BULLET = 10, SND_BULLET_TUNNEL = 11      /* the car of the row S1_BULLET (screamer/s1_sound.c) */
 };
 
 /* `sound_dir` holds the .RAW samples, `list_file` is SFXSBASE.DTR.  Returns

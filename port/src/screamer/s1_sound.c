@@ -38,7 +38,8 @@ int g_snd_engine = -1, g_snd_skid = -1, g_snd_wall = -1;
  *            rpm x 14 + 32768 in 16.16 (0x19408), so idling it plays at half
  *            speed and at 8000 rpm at 2.2 times.  The sample is AUTOMOTO, or
  *            AUTOGALL while the lap marker the car is in has kind 1 -- a
- *            tunnel (0x1813c, table at 0x1d78);
+ *            tunnel (0x1813c, table at 0x1d78).  The Bullet, row 12 of the cars, has two of
+ *            its own, TAZ3 and TAZ4 in a tunnel (0x12abc, 0x18134);
  *   skid     SKIDFX loops while the car is skidding -- the same test that
  *            makes the tyre smoke (0x17d04) -- and stops with it;
  *   wall     WALLH1 on a wall hit unless it is still sounding; DENTONE when
@@ -326,7 +327,7 @@ void s1_sound_restart(void)
     g_voice_handle = snd_stop(g_voice_handle);
     for (int k = 0; k < S1_ANIMS_MAX; k++) { g_anim_snd[k] = snd_stop(g_anim_snd[k]); g_anim_dist[k] = 0.0f; }
     for (int k = 0; k < S1_OPP_MAX; k++) { g_opp_snd[k] = snd_stop(g_opp_snd[k]); g_opp_dist[k] = 0.0f; }
-    g_snd_engine = snd_play(SND_ENGINE);
+    g_snd_engine = snd_play(g_spec_now == S1_BULLET ? SND_BULLET : SND_ENGINE);
     g_snd_stage = -1;
     g_snd_over = 0;
     g_nqueue = 0; g_voice_clock = 0.7f;
@@ -423,7 +424,8 @@ void s1_sound_step(void)
     }
     if (!over) {
         int kind = g_nmark ? g_mark[g_mark_at].kind : 0;
-        snd_swap(g_snd_engine, kind == 1 ? SND_ENGINE_TUNNEL : SND_ENGINE);
+        if (g_spec_now == S1_BULLET) snd_swap(g_snd_engine, kind == 1 ? SND_BULLET_TUNNEL : SND_BULLET);
+        else snd_swap(g_snd_engine, kind == 1 ? SND_ENGINE_TUNNEL : SND_ENGINE);
         snd_pitch(g_snd_engine, (int)(c->rpm * 14.0f + 32768.0f));
         if (g_skidding && !g_crash.on) {
             if (!snd_playing(g_snd_skid)) g_snd_skid = snd_play(SND_SKID);
@@ -507,7 +509,10 @@ void s1_sound_world(float lx, float ly, int over)
             g_opp_dist[k] = dist[k];
             continue;
         }
-        if (!snd_playing(g_opp_snd[k])) { g_opp_snd[k] = snd_play(SND_OPP_ENGINE); g_opp_dist[k] = dist[k]; }
+        if (!snd_playing(g_opp_snd[k])) {
+            g_opp_snd[k] = snd_play(g_opp_car[k] == S1_BULLET ? SND_BULLET : SND_OPP_ENGINE);     /* 0x1e077, table 0x1e2c: in a tunnel too */
+            g_opp_dist[k] = dist[k];
+        }
         if (g_ear_cut) g_opp_dist[k] = dist[k];
         if (getenv("OS_DOPPLERLOG") && k == near[0]) {
             static int n;

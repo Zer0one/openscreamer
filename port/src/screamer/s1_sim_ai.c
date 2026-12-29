@@ -52,6 +52,7 @@ int s1_difficulty(void)
 }
 
 static int g_opp_livery[S1_OPP_MAX];
+int        g_opp_car[S1_OPP_MAX];      /* the row of CARS.DTR each drives */
 car_pose g_opp_pose[S1_OPP_MAX];
 scene_object *g_opp_shadow[S1_OPP_MAX];
 int      g_nopp;
@@ -382,6 +383,7 @@ void s1_opp_assign_cars(void)
         if (row >= g_nspec) row = 0;
         if (s1_difficulty() > 2 && g_nspec > 12) row = 12;
         if (s1_race_linked()) row = s1_race_link_car(k) < g_nspec ? s1_race_link_car(k) : 0;    /* (each player his own) */
+        g_opp_car[k] = row;
         int model = atoi(g_spec[row].name + 4);
         if (model < 0 || model > 6 || !s1_car_mesh_ok[model]) model = 0;
         if (g_opp[k].obj) {
@@ -548,7 +550,7 @@ void s1_opponents_state_list(os_state *io)
         os_state_bytes(io, &g_opp[k], offsetof(s1_opponent, obj));
         car_pose_state_list(io, &g_opp_pose[k]);
     }
-    os_state_var(io, g_opp_livery);
+    os_state_var(io, g_opp_livery); os_state_var(io, g_opp_car);
     os_state_var(io, g_nopp); os_state_var(io, g_player_rank); os_state_var(io, g_player_spl); os_state_var(io, g_attack_slot);
     os_state_var(io, g_car_contact); os_state_var(io, g_lapped_one); os_state_var(io, g_hitcar);
     os_state_var(io, g_opp_crashed);

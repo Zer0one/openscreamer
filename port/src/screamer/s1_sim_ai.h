@@ -99,6 +99,7 @@ int s1_difficulty(void);
 void s1_opp_piece(const gspline *sp, int node, int half, float A[2], float B[2], float C[2]);
 void s1_opponent_start(s1_opponent *o, int k);
 void s1_opp_assign_cars(void);
+extern int g_opp_car[S1_OPP_MAX];
 void s1_opponents_init(const path *r, const char *data, int track);
 void s1_opponents_step(void);
 void s1_opponents_contact(void);

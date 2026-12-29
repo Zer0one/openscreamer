@@ -1573,7 +1573,8 @@ HMI is replaced by a 32-voice STEREO SDL mixer. From the game:
 - **engine**: one looping voice (player `+0x7cc`), started when the race is set up
   (`0x128dc`), pitch `rpm × 14 + 32768` every frame (`0x19408`); sample from the table
   at `0x1d78` = automoto, or autogall when the lap marker's kind is 1 (tunnel), or taz3 /
-  taz4 for car 12; **skid**: sample 0 while the skid flag of `0x17d04` is up (handle
+  taz4 for car 12, the Bullet (built 29 December 2026; heard in the running original's voice table:
+  the opponents in car 12 have the same two in place of `oppmotor`); **skid**: sample 0 while the skid flag of `0x17d04` is up (handle
   `+0x7d0`); **wall** 4, **crash start** 8, **prop hit** 5,
   **car against car** 1 (`crash`): `0x17818` starts it afresh on EVERY frame of contact
   (the port: at most 30 times a second).
