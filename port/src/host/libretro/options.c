@@ -25,9 +25,9 @@
  *   ...: Upside-Down Picture       when it is made ready -- what the launcher's two lines set
  *   Gamepad Rumble                 the adapter's own: the motors are told, or are not (controls.c)
  *   Screamer Rally: Steering ...   the option OS_RALLYSTEER, which a race asks for when it begins
- *   Screamer: Music                the option OS_MUSICFROM, which a song asks for when it begins
- *                                  (host/settings.h): the launcher's MUSIC line
- *   Screamer: Music Card           the option OS_MUSICCARD, likewise
+ *   Screamer: Music                the options OS_MUSICFROM and OS_MUSICCARD, which a song asks for
+ *                                  when it begins (host/settings.h): the launcher's MUSIC line, and
+ *                                  for the FM songs the sound card
  *   CD Volume, Effects Volume,     the option OS_MIXER, at once (host/settings.h, mixer_apply): the
  *   FM Volume (Screamer Only)      launcher's CD VOL, FX VOL and FM VOL lines
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
@@ -161,11 +161,11 @@ void core_options_read(core *c)
     c->chosen.steer[0] = steering(c, "openscreamer_rally_steering");
     c->chosen.steer[1] = steering(c, "openscreamer_rally_steering_p2");
     c->chosen.rumble   = !is(c, "openscreamer_rumble", "disabled");
-    c->chosen.music_card  = is(c, "openscreamer_screamer_music_card", "opl3") ? MUSIC_CARD_OPL3
-                         : is(c, "openscreamer_screamer_music_card", "awe32") ? MUSIC_CARD_AWE32
-                         : is(c, "openscreamer_screamer_music_card", "gravis") ? MUSIC_CARD_GRAVIS : MUSIC_CARD_OPL2;
-    c->chosen.music_from = is(c, "openscreamer_screamer_music", "fm") ? MUSIC_FROM_FM
-                         : is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD : MUSIC_FROM_AUTO;
+    c->chosen.music_card = is(c, "openscreamer_screamer_music", "opl2") ? MUSIC_CARD_OPL2
+                         : is(c, "openscreamer_screamer_music", "awe32") ? MUSIC_CARD_AWE32
+                         : is(c, "openscreamer_screamer_music", "gravis") ? MUSIC_CARD_GRAVIS : MUSIC_CARD_OPL3;     /* (Auto's too, where no track is found) */
+    c->chosen.music_from = is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD
+                         : c->chosen.music_card != MUSIC_CARD_OPL3 || is(c, "openscreamer_screamer_music", "opl3") ? MUSIC_FROM_FM : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
     c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");

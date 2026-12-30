@@ -45,7 +45,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Lets the drive's door go, to change the disc by hand | works: the program asks for a disc image, the core opens and closes the tray | KEEP | NESSUN DISCO without tracks, ESTRAI IL DISCO while the drive opens (here by itself, there by hand), INSERISCI IL DISCO until a disc can be read |
 | S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now SCREEN in the launcher |
 | S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | in the launcher (L-10); CONTROLS.CFG is read as before | DECIDED | Choice C |
-| S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | the music's card as MUSIC in the launcher and *Screamer: Music*, *Screamer: Music Card* in the core; the rest missing | RETIRE | The system's audio device is used |
+| S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | the music's card as MUSIC in the launcher and *Screamer: Music* in the core; the rest missing | RETIRE | The system's audio device is used |
 | S1-23 | SETUP | INFO SISTEMA | Processor, memory, video, sound, network found | missing | RETIRE | Information about the DOS PC only |
 | S1-24 **Added** | Options | LOW / HIGH RESOLUTION | Not in the original page | removed; the launcher's SCREEN sets it | DECIDED | Choice D |
 | S1-25 **Added** | Options | DETAIL ULTRA (fourth value) | The original stops at ALTO | works, from the original port project | KEEP | An extra, not the default; it takes nothing from the original values |

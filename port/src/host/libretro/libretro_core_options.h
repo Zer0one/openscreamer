@@ -261,32 +261,19 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_screamer_music",
       "Audio > Screamer: Music",
       "Screamer: Music",
-      "Select CD audio tracks or FM music. 'Auto' uses FM when the CD tracks are missing. Takes effect from the next song.",
+      "Select CD audio tracks or FM music. 'Auto' uses OPL3 when the CD tracks are missing. AWE32 requires awe32.raw and Gravis UltraSound ultrasnd.zip in the system folder. Takes effect from the next song.",
       NULL,
       "audio",
       {
          { "auto", "Auto" },
          { "cd",   "CD" },
-         { "fm",   "FM" },
+         { "opl2", "OPL2 (FM)" },
+         { "opl3", "OPL3 (FM)" },
+         { "awe32", "AWE32 (FM)" },
+         { "gravis", "Gravis UltraSound (FM)" },
          { NULL, NULL },
       },
       "auto"
-   },
-   {
-      "openscreamer_screamer_music_card",
-      "Audio > Screamer: Music Card",
-      "Screamer: Music Card",
-      "Select the sound card for the FM music. AWE32 requires awe32.raw and Gravis UltraSound ultrasnd.zip in the system folder. Takes effect from the next song.",
-      NULL,
-      "audio",
-      {
-         { "opl2", "OPL2" },
-         { "opl3", "OPL3" },
-         { "awe32", "AWE32" },
-         { "gravis", "Gravis UltraSound" },
-         { NULL, NULL },
-      },
-      "opl2"
    },
    {
       "openscreamer_cd_volume",

@@ -2519,7 +2519,7 @@ round a song).
 **The chip** is behind `fmchip.h` (reset, write, one frame): on Linux Nuked OPL3
 (`port/src/nuked/`, LGPL 2.1+, chip-exact, an OPL2 until told otherwise), writes 40
 microseconds apart as the driver's own write routine spaced them.  The driver is
-the OPL2 one unless the core's *Screamer: Music Card* says another (`OS_MUSICCARD=opl3|awe32|gravis`).
+the OPL2 one unless the core's *Screamer: Music* says another (`OS_MUSICCARD=opl3|awe32|gravis`).
 **The OPL3 driver** (`fmmidi3.com`, `HMIMDRV.386` + 0x3218, the choice of a Sound Blaster 16; read
 29 December 2026) has the OPL2 one's routines but for these: it begins with `0x105` = 1 and `0x104`
 = 0; every register is written in both banks, so a voice is two equal channels, the first heard on

@@ -27,13 +27,13 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer keeps the radar's zoom (M) also after it was closed, as the original.
 - Screamer Rally keeps the volumes changed in a race's CD player, and the circuit of its next demonstration, also after
   it was closed, as the original.
-- Screamer's FM songs can be played as on a Sound Blaster 16, in stereo: *Screamer: Music Card* in the core, OPL2 (as
-  before, the default) or OPL3.
-- Screamer's songs can be played as on a Sound Blaster AWE32: *Screamer: Music Card*, AWE32, in the core. It needs the
+- Screamer's FM songs can be played as on a Sound Blaster 16, in stereo: *Screamer: Music* in the core, OPL2 (FM), as
+  before, or OPL3 (FM).
+- Screamer's songs can be played as on a Sound Blaster AWE32: *Screamer: Music*, AWE32 (FM), in the core. It needs the
   card's sound ROM, `awe32.raw`, in `openscreamer` of RetroArch's System directory ([README](README.md#awe32)); without
   it a notice says so and the OPL3 plays. `openscreamer-pack` now keeps the file of Screamer's disc this
   needs: for the AWE32 an archive made before has to be made again.
-- Screamer's songs can be played as on a Gravis UltraSound: *Screamer: Music Card*, Gravis UltraSound, in the core. It needs
+- Screamer's songs can be played as on a Gravis UltraSound: *Screamer: Music*, Gravis UltraSound (FM), in the core. It needs
   the card's instruments, as `ultrasnd.zip`, the `ULTRASND` folder or MAME's images, in `openscreamer` of RetroArch's System
   directory ([README](README.md#gravis)); without them a notice says so and the OPL3 plays.
 - In some of Screamer's FM songs a part began 1/120 of a second late, which could also give a note another voice.
@@ -68,8 +68,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   7, 8 and 2 for the six tracks, each round and round. They are there from a disc image, from an
   archive, or as files `track_02` to `track_08` in the game's `music` folder. The choice the
   original's SETUP had is **MUSIC** on the launcher's OPTIONS page and *Screamer: Music* in
-  the core: CD or the sound card's FM songs, each alone, or Auto, as it starts, the port's own: the
-  CD's tracks, or the FM songs where the tracks are not found. With
+  the core, there with the sound card by name: CD or the FM songs, each alone, or Auto, as it starts, the port's own: the
+  CD's tracks, or the FM songs (in the core on the OPL3) where the tracks are not found. With
   the disc's tracks the race's CD player lists the tracks that are there, goes on from where the track stopped unless another
   was chosen, and its CD and MU volumes are each one music's alone.
 - A game whose audio tracks are not found says so on the screen, once at its start, and what

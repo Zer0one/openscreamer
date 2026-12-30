@@ -28,8 +28,8 @@ int  music_from(void);                  /* MUSIC_FROM_: the run's switch, else t
 const char *music_from_word(int from);  /* "auto", "cd", "fm" */
 /* The chip of the sound card that SCREAMER's songs are for, as SETUP's list of cards had it: the OPL2 of
    a Sound Blaster, the OPL3 of a Sound Blaster 16, in stereo, or the wavetable chip of an AWE32 or of a Gravis
-   UltraSound, which need files of the player's (common/music_awe32.h, music_gravis.h).  From the switch OS_MUSICCARD=opl2|opl3|awe32|gravis (the core's Screamer: Music
-   Card), asked as a song begins; OPL2 without it. */
+   UltraSound, which need files of the player's (common/music_awe32.h, music_gravis.h).  From the switch OS_MUSICCARD=opl2|opl3|awe32|gravis (the core's Screamer:
+   Music), asked as a song begins; OPL2 without it. */
 enum { MUSIC_CARD_OPL2, MUSIC_CARD_OPL3, MUSIC_CARD_AWE32, MUSIC_CARD_GRAVIS };
 int  music_card(void);
 /* THE NETWORK GAME'S FIXES: 1, the faults of the originals' own network game are corrected; 0, it is

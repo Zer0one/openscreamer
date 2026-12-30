@@ -311,12 +311,12 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     3Dfx Backend*, OpenGL, Vulkan or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
     (Restart)*, Auto or Disabled ([below](#3dfx-logo)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
-  - *Audio*: *Screamer: Music*, Auto (the default), CD (the disc's audio tracks) or FM (the sound card's
-    songs), from the next song that begins (**Screamer's music**, under [Choosing a version, opening an
+  - *Audio*: *Screamer: Music*, Auto (the default), CD (the disc's audio tracks) or the sound card's songs, by
+    the card: OPL2 (FM), mono, OPL3 (FM), stereo, or AWE32 (FM) and Gravis UltraSound (FM), stereo, with files of yours
+    ([AWE32](#awe32), [Gravis](#gravis)); each with the original's own driver for it. From the next song that begins
+    (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
-    notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
-    *Screamer: Music Card*, the sound card of the FM songs, from the next song: OPL2 (the default), mono, OPL3, stereo,
-    or AWE32 and Gravis UltraSound, stereo, with files of yours ([AWE32](#awe32), [Gravis](#gravis)); each with the original's own driver for it.
+    notice says so once at the start: Screamer in Auto plays its FM songs on the OPL3, in CD no music, as the other two.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium
@@ -384,7 +384,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   is the exception: it goes on from the state's stage, and its next save replaces a later one.
   Keep a copy of the Save directory's `openscreamer` folder if in doubt.
 - <a id="awe32"></a>**The AWE32's music.** Screamer could play its songs on a Sound Blaster AWE32, with the sampled
-  instruments in the card's memory, and the core plays them so with *Screamer: Music Card* on AWE32. It needs two files:
+  instruments in the card's memory, and the core plays them so with *Screamer: Music* on AWE32 (FM). It needs two files:
   - `awe32.raw`, the card's 1 MB sound ROM (md5 `30b76c45ca0712418239d2b15c65881a`), in `openscreamer` of RetroArch's
     System directory. It is not part of this project; 86Box and DOSBox-X use the same file;
   - `HMIMDRV.386`, the game's own music driver, whose tables of instruments are read. It is on every Screamer disc,
@@ -394,7 +394,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Without either a notice says so and the OPL3 plays; the choice stays as it is. With the AWE32 rewind goes back less far, as
   the card's reverb changes some 78 KB of the state a picture, against 2 or 3 KB with the other two: about 5 seconds with a
   Rewind Buffer Size of 20 MB, 15 with 60.
-- <a id="gravis"></a>**The Gravis UltraSound's music.** With *Screamer: Music Card* on Gravis UltraSound the songs are played with the
+- <a id="gravis"></a>**The Gravis UltraSound's music.** With *Screamer: Music* on Gravis UltraSound (FM) the songs are played with the
   instruments that came with the card, the `.PAT` files of its `ULTRASND` folder. They are not part of this
   project and can be taken from the card's install disks or CDs. In `openscreamer` of RetroArch's System directory put one of:
   - the `ULTRASND` folder of an installed card;

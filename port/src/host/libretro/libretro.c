@@ -386,14 +386,13 @@ static void options_live(core *c)
     if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
     if (now.view != c->running.view) view_way(&now);
     if (memcmp(now.steer, c->running.steer, sizeof now.steer)) steer_way(&now);
-    if (now.music_from != c->running.music_from) {
+    if (now.music_from != c->running.music_from || now.music_card != c->running.music_card) {
         music_way(&now);
         if (c->game == OS_GAME_SCREAMER)
             core_log(RETRO_LOG_INFO, "Screamer: Music is now %s: the song that plays goes on, the next one that begins is the choice's\n",
                      now.music_from == MUSIC_FROM_FM ? "FM" : now.music_from == MUSIC_FROM_CD ? "CD" : "Auto");
         session_music_tell();
     }
-    if (now.music_card != c->running.music_card) music_way(&now);
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;
