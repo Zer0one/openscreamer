@@ -1453,7 +1453,8 @@ and +0x50.
   rate) — **only the hub disc (block flags 0x800; the block the wheel record names at
   +0x48) turns.** The tyre block (flags 0x1) is just the lower half of the tread plus
   the inner wall, what shows under the body; spin it and the wheel becomes a flat disc
-  with nothing behind it (the port did, for a day); the two front wheels steer `steer / (limit × 1.5)` rad — always 38° at full lock;
+  with nothing behind it (the port did, for a day); the two front wheels steer `steer / (limit × 1.5)` rad — always 38° at full lock,
+  to the side the car turns to (from 25 to 30 December 2026 the software races drew them turned the other way);
 - the four body blocks lean by `+0x4e0 × 2` and `+0x4e8 × 4` (the suspension, `0x168a4`; `s1_sim_player.c`);
 - the shadow is `SHADOW.3DX`, a separate object (handle `+0x468`): the car's place,
   heading and tilt, ground height − 2, nudged 20 units away from the camera (`0x18cbc`);

@@ -74,7 +74,7 @@ static s1_pose s1_block_pose(const scene_object *so, const struct mesh_block *b)
     const car_pose *car = so->pose;
     if (!car) return p;
     if (b->ox != 0.0f) {
-        if (b->oz < 0.0f) p.turn[1] = s1_angle(-car->steer);
+        if (b->oz < 0.0f) p.turn[1] = s1_angle(car->steer);
         if (b->flags & 0x800) p.turn[0] = s1_angle(car->spin) & 0x7fe;
     } else {
         p.turn[0] = s1_angle(car->body_pitch); p.turn[2] = s1_angle(car->body_roll);

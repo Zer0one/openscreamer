@@ -513,7 +513,7 @@ void s1_player_env(const path *r)
     s1_player_collide();
     s1_attack_step();
     s1_player_sync();
-    if (g_pshadow && g_contact.ready && !g_crash.on) g_pshadow->z = g_contact.ground + 4.0f;
+    if (g_pshadow && g_contact.ready) g_pshadow->z = g_contact.ground + 4.0f;           /* 0x1603a: in a crash too */
 }
 
 /* THE PLAYER'S CAR'S STATE (engine/state.h): the car's record, its wheels and suspension, the
