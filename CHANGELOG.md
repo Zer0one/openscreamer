@@ -49,6 +49,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The mirrored and the upside-down picture are in Screamer Rally too, as in the other two games: MIRROR and UPDOWN in
   the launcher, *Mirrored Picture* and *Upside-Down Picture* in the core, whose names no longer begin with the games.
 - Screamer 2 with two players and the upside-down picture: each player's view stays in its own half of the screen.
+- Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to

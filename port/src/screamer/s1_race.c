@@ -610,11 +610,9 @@ static void s1_race_close(void)
     if (run.order->from_menu && !g_window_closed && !getenv("OS_DRIVE_DEMO") && !getenv("OS_DEMO")) {
         s1_race_result result = run.result;
         if (run.order->championship && (g_finished || g_game_over)) {      /* 0x29acc: nothing is recorded for a race that was left */
-            char hundredths[32];                 /* (the time went to the menu as text with two decimals, and is still cut so) */
-            snprintf(hundredths, sizeof hundredths, "%.2f", g_total_time);
             result.there = 1;
             result.rank = g_final_rank ? g_final_rank : g_player_rank;
-            result.time = strtof(hundredths, NULL);
+            result.time = g_total_time;
             result.over = g_game_over && !g_finished;
         }
         s1_race_order_done(&result);
