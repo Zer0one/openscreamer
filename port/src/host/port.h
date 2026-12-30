@@ -39,6 +39,7 @@ FILE *os_game_file_open(const char *name);      /* a file beside the game's fold
 FILE *os_config_open(const char *name);  /* a file of the game's CONFIG folder, or NULL */
 int   os_exists(const char *path);      /* can it be read?  (also inside the game's containers) */
 const char *os_data_dir(void);
+int os_data_zipped(const char *path, unsigned char **bytes, long *size);     /* a file of a data directory that is a zip */
 const char *os_home_dir(void);
 
 /* memory that os_state_restore() frees: everything the port allocates */

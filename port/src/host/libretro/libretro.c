@@ -3,8 +3,8 @@
  *
  * The three games in software, Screamer 2 and Rally in 3Dfx too: the program's own drawing
  * (common/glide/glide_gpu.h), by OpenGL in the frontend's context (gl.c) or by the CPU.  Every picture is
- * finished here, in memory, and handed over.  A game is loaded by the placeholder
- * in its folder (content.c), the launcher's choices are Core Options (options.c), two RetroPads
+ * finished here, in memory, and handed over.  A game is loaded from one file,
+ * a zip, an image of its disc or its folder's placeholder (content.c), the launcher's choices are Core Options (options.c), two RetroPads
  * and the keyboard play (controls.c, window.c), what the program writes goes to the frontend's
  * Save directory.
  *
@@ -132,7 +132,7 @@ void retro_get_system_info(struct retro_system_info *info)
     memset(info, 0, sizeof *info);
     info->library_name = "OpenScreamer";
     info->library_version = OS_VERSION;
-    info->valid_extensions = CORE_CONTENT_EXTENSIONS;   /* the game's placeholder, or an image of its disc: content.c */
+    info->valid_extensions = CORE_CONTENT_EXTENSIONS;   /* content.c */
     info->need_fullpath = true;
     info->block_extract = true;
 }

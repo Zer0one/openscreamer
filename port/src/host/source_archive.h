@@ -47,6 +47,11 @@ typedef struct os_archive os_archive;
    -- a zip with the list in it; NULL with *is_archive 1: it is one and cannot be read, and `why`
    says what is wrong. */
 os_archive *os_archive_open(const char *path, int *is_archive, char *why, size_t why_size);
+/* A GAME'S FOLDER IN A ZIP, by any program that makes zips: no list, and as one version without a
+   name.  The folder is the one nearest the zip's top with DATA and GFX in it, whatever the letters'
+   case; what else the zip holds is not looked at.  NULL: the zip has no such folder, or (`why` then
+   says so) more than one as near. */
+os_archive *os_archive_open_folder(const char *path, char *why, size_t why_size);
 void os_archive_close(os_archive *a);
 
 const char *os_archive_game(const os_archive *a);       /* the game's short name: "screamer2" */

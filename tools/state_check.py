@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,17 +74,18 @@ def fill_file(path, core, names):
 
 
 def game_folder(work, data, game):
-    """a folder of links to the game's own, with the file a frontend loads in it; a game that
-    is an image of its disc is loaded as it is"""
+    """the game's folder in a zip, nothing packed; a game that is a file -- an image of its disc, a
+    zip -- is loaded as it is"""
     if (data / SLUG[game]).is_file():
         return (data / SLUG[game]).resolve()
-    folder = work / 'games' / SLUG[game]
-    if not folder.exists():
-        folder.mkdir(parents=True)
-        for entry in (data / SLUG[game]).iterdir():
-            (folder / entry.name).symlink_to(entry.resolve())
-        (folder / 'Game.openscreamer').write_bytes(b'')
-    return folder / 'Game.openscreamer'
+    packed = work / 'games' / (SLUG[game] + '.zip')
+    if not packed.exists():
+        packed.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(packed, 'w') as z:
+            for at, _, files in os.walk(data / SLUG[game], followlinks=True):
+                for name in files:
+                    z.write(os.path.realpath(Path(at) / name), Path(at, name).relative_to(data / SLUG[game]))
+    return packed
 
 
 def run(front, core, work, name, case, content, frames, extra, env_more=None):

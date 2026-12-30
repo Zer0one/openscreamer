@@ -67,10 +67,9 @@ static const char *const version_key[] = { "", "openscreamer_version_screamer", 
  * the frontend allows; the other two games' stay as the table has them.  None is ever hidden.
  *
  *   more versions than one were found   those, by their names; the first is the default
- *   one was found, or a disc image      that one, and nothing else
+ *   a disc image, or the game's folder  that one, and nothing else
  *
- * The versions found are content.c's list: of an archive, zipped or unpacked, of a folder of the
- * game's files, which is one version, or of the two together, English first (the table's order).
+ * The versions found are content.c's list, an archive's, English first (the table's order).
  * A value the frontend keeps that is not among several found is replaced by the default, as
  * frontends do with a value an option has not.  Where there is one version nothing is chosen:
  * its one value is whatever is kept, called by that version's name, and so a choice made where

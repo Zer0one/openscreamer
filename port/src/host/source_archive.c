@@ -253,6 +253,75 @@ os_archive *os_archive_open(const char *path, int *is_archive, char *why, size_t
     return a;
 }
 
+/* where in `name` the folder's own names begin: 0 at the top, -1 not below `top` (`len` letters of it) */
+static int below(const char *name, const char *top, size_t len)
+{
+    if (!len) return 0;
+    return !strncasecmp(name, top, len) && name[len] == '/' ? (int)len + 1 : -1;
+}
+
+static char *member_name(os_archive *a, mz_uint i, long *size)
+{
+    mz_zip_archive_file_stat st;
+    if (mz_zip_reader_is_file_a_directory(&a->zip, i) || !mz_zip_reader_file_stat(&a->zip, i, &st) || st.m_uncomp_size > 0x7fffffff) return NULL;
+    for (char *c = st.m_filename; *c; c++) if (*c == '\\') *c = '/';           /* (some old programs of Windows) */
+    *size = (long)st.m_uncomp_size;
+    return copy_of(st.m_filename);
+}
+
+os_archive *os_archive_open_folder(const char *path, char *why, size_t n)
+{
+    os_archive *a = calloc(1, sizeof *a);
+    if (!a) return NULL;
+    a->flac_member = -1;
+    a_version *v = a->version = calloc(1, sizeof *v);
+    if (!v || !mz_zip_reader_init_file(&a->zip, path, 0)) { os_archive_close(a); return NULL; }
+    a->zip_open = 1;
+    a->nversions = 1;
+    v->id = copy_of(""); v->name = copy_of(""); v->release = copy_of("");
+    const mz_uint members = mz_zip_reader_get_num_files(&a->zip);
+    v->file = calloc(members ? members : 1, sizeof *v->file);
+    if (!v->file || !v->id || !v->name || !v->release) { os_archive_close(a); return NULL; }
+    for (mz_uint i = 0; i < members; i++) {
+        a_file f = { NULL, NULL, 0, (int)i };
+        if ((f.name = member_name(a, i, &f.size)) != NULL) v->file[v->nfiles++] = f;
+    }
+    /* the folder: every DATA with a file in it is asked for a GFX beside it */
+    char top[512] = "";
+    int depth = 99, same = 0;
+    for (int i = 0; i < v->nfiles; i++) {
+        const char *name = v->file[i].name;
+        int d = 0;
+        for (const char *p = name; p; p = strchr(p, '/') ? strchr(p, '/') + 1 : NULL, d++) {
+            if (strncasecmp(p, "DATA/", 5)) continue;
+            const size_t len = p == name ? 0 : (size_t)(p - name) - 1;
+            if (d > depth || len >= sizeof top || (d == depth && strlen(top) == len && !strncasecmp(top, name, len))) continue;
+            int gfx = 0;
+            for (int k = 0; k < v->nfiles && !gfx; k++) {
+                const int at = below(v->file[k].name, name, len);
+                gfx = at >= 0 && !strncasecmp(v->file[k].name + at, "GFX/", 4);
+            }
+            if (!gfx) continue;
+            same = d == depth ? same + 1 : 1;
+            if (d == depth) continue;
+            depth = d;
+            snprintf(top, sizeof top, "%.*s", (int)len, name);
+        }
+    }
+    if (same > 1) say(why, n, "\"%s\" holds more than one game's folder.", path);
+    if (same != 1) { os_archive_close(a); return NULL; }
+    int kept = 0;
+    for (int i = 0; i < v->nfiles; i++) {
+        a_file f = v->file[i];
+        const int at = below(f.name, top, strlen(top));
+        if (at < 0) { free(f.name); continue; }
+        memmove(f.name, f.name + at, strlen(f.name + at) + 1);
+        v->file[kept++] = f;
+    }
+    v->nfiles = kept;
+    return a;
+}
+
 static void flac_end(os_archive *a)
 {
     if (a->flac) drflac_close(a->flac);

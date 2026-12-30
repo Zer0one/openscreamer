@@ -7,6 +7,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- The Libretro core loads a **zip of the game's folder**, made with any program: the game and its version are known by the
+  files, wherever the folder is in the zip. The launcher and `-data` take one too. With disc images (`.cue`, `.chd`) and
+  `openscreamer-pack`'s archives it is what the core loads; the empty `.openscreamer` file now stands only for a folder of the
+  game's files, no longer for an archive beside it: load the archive ([README](README.md#libretro-core)).
 - COLLEG. SERIALE, two PCs on a serial cable, is no longer in the MULTIPLAYER pages of Screamer 2
   and Screamer Rally, in every edition and language: it only ever said that no connection could be made. The
   pages have two rows, the game on one screen and GIOCO IN RETE.

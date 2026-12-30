@@ -654,7 +654,7 @@ static void os_help(const char *me)
 "OPTIONS\n"
 "  -h, --help     this text\n"
 "  --version      the version\n"
-"  -data DIR      the game: its folder (with DATA and GFX), a disc image (.cue or .chd)\n"
+"  -data DIR      the game: its folder (with DATA and GFX) or a zip of it, a disc image (.cue or .chd)\n"
 "                 or an archive made by openscreamer-pack (.zip)\n"
 "                 default: $OPENSCREAMER_DATA, ./screamer, <program>/screamer\n"
 "  -version ID    the version to play from an archive\n"
@@ -1111,7 +1111,7 @@ int os_select_game(int g)
  * THE VERSIONS OF A GAME THAT WERE FOUND (port.h): for the launcher's choice (os_init fills them
  * when no -data says where the game is) and for a frontend's, by the same code and in the same
  * order.  A folder of the game's files is one version and an archive is as many as it holds,
- * zipped or unpacked into a folder; they are listed alike, by the version's name.  A folder of
+ * zipped or unpacked into a folder; they are listed alike, by the version's name.  A folder (or a zip) of
  * files is called by what its files are -- "Italy"; "Unknown version" when no row knows them --
  * which means reading it through: once, when its name is first asked, or as soon as the game is
  * found in another place too, since a version that is in two places counts once.
@@ -1362,13 +1362,23 @@ static FILE *open_subfile_of(const char *data,const char *folder,const char *nam
     os_source *s = source_get(data, &mine);
     if (!s || snprintf(rel, sizeof rel, "%s%s%s", folder, *folder ? "/" : "", name) >= (int)sizeof rel) { source_done(s, mine); return NULL; }
     if (os_source_real(s, rel, real, sizeof real)) f = fopen(real, "rb");
-    else if (os_source_kind(s) != OS_SOURCE_FOLDER) {           /* (on a disc or in an archive: its bytes, as a stream) */
+    else {                              /* (on a disc, in an archive or a zip: its bytes, as a stream) */
         long len = 0;
         unsigned char *b = os_source_read(s, rel, &len);
         if (b) f = bytes_stream(b, len);
     }
     source_done(s, mine);
     return f;
+}
+
+/* a file below the data directory by its whole path, where that directory is a zip of the game's
+   folder: 1 if it is there, and its bytes too if they are asked for (the caller frees them) */
+int os_data_zipped(const char *path, unsigned char **bytes, long *size)
+{
+    const size_t len = K ? strlen(K->data) : 0;
+    if (!len || !K->src || strcmp(os_source_form(K->src), "zip") || os_source_kind(K->src) != OS_SOURCE_FOLDER ||
+        strncmp(path, K->data, len) || path[len] != '/' || os_source_is(K->src, path + len + 1) != OS_SOURCE_FILE) return 0;
+    return !bytes || (*bytes = os_source_read(K->src, path + len + 1, size)) != NULL;
 }
 
 static FILE *open_game_subfile(const char *folder,const char *name) { return K ? open_subfile_of(K->data,folder,name) : NULL; }

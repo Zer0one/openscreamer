@@ -843,19 +843,17 @@ the option the build is the program's, unchanged.
   is therefore in one block from the C library, whose pointer is set before the state is saved. A
   counter kept on purpose as a plain static shows the restore reaching the adapter: put back six
   times in a run from the menu through two races.
-- **Content** (`content.c`). An empty file with the extension `.openscreamer`, made in the installed
-  game's folder and named as its owner likes (`Screamer 2.openscreamer`), is what is loaded: the way
-  of other cores whose games are folders, such as Cannonball with `.game` and EasyRPG with
-  `.easyrpg`, with an extension no other core has. A frontend names a playlist's line, the saves,
-  the save states and a game's own options after the content's file, and no file of the three games
-  has a name that tells them apart (`DATA/GEN.DAT` is in all three), so no file of a game is
-  content. The core reads neither the placeholder's name nor what is in it: the folder it is in is
-  looked at for what it holds: the containers that tell a game apart are the engines' own lists (`os_content`, through
-  `session_look`), so a folder's name says nothing and an unusual one works. Nothing loaded: the one
-  game found in `openscreamer/screamer`, `screamer2` or `screamerrally` of the System directory; none
-  or more than one is said, since the program's launcher is not in the core. An image of the
-  game's disc is content too (3.11): the game is read from it as it is. What the choice is lives in that one file: another rule
-  (a text file, the launcher) replaces `core_content` and nothing else.
+- **Content** (`content.c`). One file: a zip of the game's folder, an image of its disc, an archive
+  of its versions (3.11), or, for a folder the program with a window plays from, an empty `.openscreamer` file in it.
+  A frontend names a playlist's line, the saves, the save states and a game's
+  own options after it. The game is known by what is in it: the containers that tell a game apart are
+  the engines' own lists (`os_content`, through `session_look`), so a name says nothing. A plain
+  zip is what other cores for games that are folders take (DOSBox Pure, EasyRPG). The placeholder stands for
+  a folder and no more (the maintainer, 30 December 2026: before, also for an archive), and
+  from there on a folder and a zip of it go the same way. Nothing
+  loaded: the one game in `openscreamer` of the System directory, a file or a folder by the game's name; none or
+  more than one is said, since the program's launcher is not in the core. What the choice is lives in
+  that one file: another rule replaces `core_content` and nothing else.
 - **The program's start in the core's words.** The start's messages are the program's ("-data
   DIR"); while it starts the adapter keeps them from the notices (`host_error`), and a refusal is
   told again as the core's: which files are missing or damaged goes to the log, one line to the
@@ -1415,6 +1413,11 @@ is. It has no engine and no window in it and is tested by itself on discs made b
   not hold the file. A packed file of a zip cannot be entered in the middle, so what is unpacked
   of it stays in memory, which a tool that reads a disc once through can afford and a game that
   plays from it could not well.
+- **A game's folder in a zip** is that folder (`OS_SOURCE_FOLDER`, form "zip"): `os_archive_open_folder` reads the zip's
+  directory, takes the folder nearest the top with `DATA` and `GFX` in it, and answers for its files as an archive of one
+  version without a name does; two such folders as near are refused, not chosen between. What is read at the start is
+  what is read of a folder: the containers of `DATA` and `GFX`, whose sums tell the release; `ANIMS` is only looked for, and
+  the rest is not touched. A track of its `music` folder is unpacked whole when it begins to play.
 - **An archive** (`source_archive.c`, its form in `source_archive.h`) holds the versions of one
   game: an ordinary zip, every member stored as it is -- or the folder it was unpacked into,
   which is the same archive read by the same code, a member being a file of the folder in place

@@ -2,7 +2,7 @@
  * disc.c - the frontend's Disc Control: the player's own audio CD in the drive, for the music alone
  * (host/music_disc.h; the rules are there and in common/cdaudio.c).
  *
- * Every content offers it, a folder and an archive too: disc 0 is what the game was loaded with, and
+ * Every content offers it, a zip and a folder too: disc 0 is what the game was loaded with, and
  * "Load New Disc" adds one.  As in PCSX ReARMed and Genesis Plus GX the list has room for some
  * discs, an index past the last is no disc, and a restart leaves the disc in the drive, as the
  * machine's button did.  Unlike them the core has no initial image (set_initial_image): the frontend would

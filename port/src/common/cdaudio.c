@@ -54,7 +54,8 @@ static struct {
 } g_cd;
 /* the song's file, open, and its decoder; or the disc's image, open for the music alone (the
    game's own way into it is host/port.c's: the two never share one) */
-static struct { stb_vorbis *ogg; drmp3 mp3; drwav wav; os_source *disc; } g_cd_file;
+static struct { stb_vorbis *ogg; drmp3 mp3; drwav wav; os_source *disc;
+                unsigned char *bytes; } g_cd_file;      /* (a file of a zipped folder, whole) */
 /* The song decoded round the place played, as two sides.  What was played in the last second
    and a half is kept, so that a state from a moment ago (running ahead, rewind) finds its place
    without the file: going back in an MP3 file is decoding it from its start. */
@@ -73,19 +74,22 @@ static int cd_open_file(const char *path)
 {
     const char *dot = strrchr(path, '.');
     if (!dot) return 0;
+    long size = 0;
+    const int zipped = os_data_zipped(path, &g_cd_file.bytes, &size);
+    const unsigned char *b = g_cd_file.bytes;
     if (!strcmp(dot, ".ogg")) {
         int err = 0;
-        g_cd_file.ogg = stb_vorbis_open_filename(path, &err, NULL);
-        if (!g_cd_file.ogg) return 0;
+        g_cd_file.ogg = zipped ? stb_vorbis_open_memory(b, (int)size, &err, NULL) : stb_vorbis_open_filename(path, &err, NULL);
+        if (!g_cd_file.ogg) { cd_audio_stop(); return 0; }
         const stb_vorbis_info in = stb_vorbis_get_info(g_cd_file.ogg);
         g_cd.kind = CD_OGG; g_cd.channels = in.channels; g_cd.rate = (int)in.sample_rate;
     } else if (!strcmp(dot, ".mp3")) {
-        if (!drmp3_init_file(&g_cd_file.mp3, path, NULL)) return 0;
+        if (!(zipped ? drmp3_init_memory(&g_cd_file.mp3, b, (size_t)size, NULL) : drmp3_init_file(&g_cd_file.mp3, path, NULL))) { cd_audio_stop(); return 0; }
         g_cd.kind = CD_MP3; g_cd.channels = (int)g_cd_file.mp3.channels; g_cd.rate = (int)g_cd_file.mp3.sampleRate;
     } else if (!strcmp(dot, ".wav")) {
-        if (!drwav_init_file(&g_cd_file.wav, path, NULL)) return 0;
+        if (!(zipped ? drwav_init_memory(&g_cd_file.wav, b, (size_t)size, NULL) : drwav_init_file(&g_cd_file.wav, path, NULL))) { cd_audio_stop(); return 0; }
         g_cd.kind = CD_WAV; g_cd.channels = (int)g_cd_file.wav.channels; g_cd.rate = (int)g_cd_file.wav.sampleRate;
-    } else return 0;
+    } else { cd_audio_stop(); return 0; }
     if (g_cd.channels < 1 || g_cd.channels > 8 || g_cd.rate < 1000) { cd_audio_stop(); return 0; }
     return 1;
 }
@@ -96,6 +100,7 @@ void cd_audio_stop(void)
     if (g_cd.kind == CD_MP3) drmp3_uninit(&g_cd_file.mp3);
     if (g_cd.kind == CD_WAV) drwav_uninit(&g_cd_file.wav);
     if (g_cd_file.disc) os_source_close(g_cd_file.disc);
+    (free)(g_cd_file.bytes);            /* (host/port.c's, not a part's of the game) */
     memset(&g_cd, 0, sizeof g_cd);
     memset(&g_cd_file, 0, sizeof g_cd_file);
     g_cd_ahead.have = g_cd_ahead.at = 0; g_cd_ahead.from = 0;
@@ -121,6 +126,7 @@ static int cd_find_track(int track, char *out, size_t n, int *read_error)
             snprintf(out, n, "%s/track_%02d.%s", dirs[d], track, kinds[k]);
             FILE *f = fopen(os_path(out), "rb");
             if (f) { char real[600]; fclose(f); snprintf(real, sizeof real, "%s", os_path(out)); snprintf(out, n, "%s", real); return 1; }
+            if (os_data_zipped(out, NULL, NULL)) return 1;
             if (read_error && errno!=ENOENT && errno!=ENOTDIR) *read_error=1;
         }
     return 0;

@@ -48,6 +48,7 @@ The image is known by what is in it, not by its name; nothing is unpacked or wri
 and the disc's audio tracks are the game's music as they are. The same disc gives the same game
 and the same sound to the sample in either form. One track by itself (an `.iso`, a lone `.bin`)
 and a disc packed in a zip are not opened: unpack the zip and open its `.cue`, or make a `.chd`.
+(A zip of an installed game's folder is another thing, and is read as that folder.)
 
 ### An archive of a game's versions
 
@@ -94,8 +95,8 @@ music as they are.
 **A zip or a folder, the same thing.** An archive unpacked into a folder -- with any unzip -- is
 the same archive and is read by the same code: `-data "Screamer 2"` for the folder plays as
 `-data "Screamer 2.zip"` does, picture for picture and sample for sample. And a folder of an
-installed game's files (`DATA`, `GFX`) is an archive of one version. Wherever a game is looked
-for, the program, the launcher and the core take either form alike.
+installed game's files (`DATA`, `GFX`), zipped or not, is an archive of one version. Wherever a game
+is looked for, the program and its launcher take either form alike, and so does the core (a folder by a [placeholder](#libretro-core)).
 
 ### The releases of a game
 
@@ -262,31 +263,22 @@ writes `openscreamer_libretro.dylib` (`.so` on Linux) and `openscreamer_libretro
 into its cores and info folders yourself. *3Dfx Backend: Vulkan* is in it where Khronos' Vulkan headers
 are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library is needed.
 
-- **Content.** In the installed game's folder, beside `DATA` and `GFX`, make an empty file with the
-  extension `.openscreamer` and the name the game should have in RetroArch -- `Screamer.openscreamer`,
-  `Screamer 2.openscreamer`, `Screamer Rally.openscreamer` -- and load it. It is the way of other
-  cores whose games are folders (Cannonball's `.game`). RetroArch names a playlist's line, the saves,
-  the save states and a game's own options after that file; the core reads neither its name nor
-  what is in it. Two copies of a game are kept apart there by two names; the game's own settings
-  are one set a game, its records one set a [release](#the-releases-of-a-game). No other file of
-  an installed game loads.
-  The game is known by what the folder holds, not by its name, and the folder is only read.
-  Or load an [image of the game's disc](#from-an-image-of-the-disc) -- a `.cue` file with its `.bin`
-  files, or a `.chd`: the game is read from it as it is. Or load an
-  [archive of the game's versions](#an-archive-of-a-games-versions) (`Screamer 2.zip`); a zip that
-  is none is refused with a notice that says what to load.
-  **The versions of a game are found as the launcher finds them**, by the same code and in the
-  same order. The `.openscreamer` file leads to a place, the folder it is in: that folder may
-  be the game -- its files, or an archive unpacked -- and may hold the game as `screamer2`,
-  `Screamer 2` or `Screamer 2.zip`; where the folder is itself `screamer2` or `Screamer 2`,
-  what lies beside it by those names counts too. All of it is one list, English
-  first, a version that is in two places once. With more games than one in the place the
-  file's name picks the game (`Screamer 2.openscreamer`); the core does not guess, and says so.
-  An archive loaded itself by the game's name (`Screamer 2.zip`) is the game of its folder in
-  the same way; by another name it is its own versions alone. A disc image is one version and
-  nothing is looked for beside it. The log says what was found and what was taken. Without
-  content the core starts the one game it finds, by those names, in the `openscreamer` folder
-  of the frontend's System directory. The program's launcher is not in the core: the frontend is one.
+- **Content.** One file, of four kinds:
+  - a **zip of the game's folder**, made with any program: `DATA` and `GFX` may be at its top or inside
+    a folder, and other files in it do no harm. Music, where the folder has it, is as in a folder
+    (`music/track_02.ogg` ...; a `.wav` in a zip holds the picture for a moment when it begins). One game a file;
+  - an [image of the game's disc](#from-an-image-of-the-disc), a `.cue` file with its `.bin` files or a `.chd`;
+  - an [archive of the game's versions](#an-archive-of-a-games-versions) (`Screamer 2.zip`), made by `openscreamer-pack`;
+  - for a **folder** the program plays from, an empty file with the extension `.openscreamer` made in it, beside
+    `DATA` and `GFX`, and named as the game should be in RetroArch (`Screamer 2.openscreamer`). The folder is then
+    read as a zip of it is. Or beside the games' folders: `Screamer 2.openscreamer` next to `screamer2` or
+    `Screamer 2` is that game.
+
+  The game and its version are known by the files, not by the name; the content is only read, and nothing else
+  is looked for beside it. RetroArch names a playlist's line, the saves, the save states and a game's own options
+  after it. A game that lacks a file it needs is not started, and a notice names the file.
+  Without content the core starts the one game it finds in the `openscreamer` folder of the frontend's System directory, as `Screamer.zip`, `Screamer 2.zip` or `Screamer Rally.zip` (or
+  `.cue`, `.chd`), or as a folder (`screamer`, `screamer2`, `screamerrally`). The program's launcher is not in the core: the frontend is one.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
   all but the settings in a folder for the release there.
@@ -294,8 +286,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   its games, and none is ever hidden.
   - *System*: *Network Game Fixes*, read when a network game starts ([below](#linked-machines)). *Screamer: Version (Restart)*, *Screamer 2: Version (Restart)* and *Screamer Rally:
     Version (Restart)*, which version is played. The loaded game's lists the versions found
-    where the content is, the English ones first; the first is the default, also when the version chosen before is
-    not among them. A disc image has its own version alone. The options of the two games that are not loaded list every
+    in the content, the English ones first; the first is the default, also when the version chosen before is
+    not among them. A disc image and a game's folder, zipped or not, have their own version alone. The options of the two games that are not loaded list every
     known version.
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it

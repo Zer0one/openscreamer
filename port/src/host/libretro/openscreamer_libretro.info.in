@@ -1,7 +1,7 @@
 # Software Information
 display_name = "Screamer Series (OpenScreamer)"
 authors = "ItsDanik|Zer0one"
-supported_extensions = "openscreamer|cue|chd|zip"
+supported_extensions = "zip|cue|chd|openscreamer"
 corename = "OpenScreamer"
 categories = "Game"
 license = "GPLv3"
@@ -32,6 +32,6 @@ firmware2_desc = "ultrasnd.zip (Gravis UltraSound music in Screamer)"
 firmware2_path = "openscreamer/ultrasnd.zip"
 firmware2_opt = "true"
 
-notes = "(!) VOODOO.OVL (md5): 341b8f5d82daa46fd1ce236300317c3c|(!) VOODOO.OVL is optional: it shows the 3dfx logo. It can be taken, for example, from the Screamer Rally disc, HOTCGL folder.|(!) awe32.raw (md5): 30b76c45ca0712418239d2b15c65881a|(!) awe32.raw is optional: it is the sound ROM for Screamer: Music, AWE32 (FM).|(!) ultrasnd.zip is optional: it has the instruments for Screamer: Music, Gravis UltraSound (FM). They can be taken from the card's install disks (folder ULTRASND).|(!) The original game files are required: Screamer, Screamer 2 or Screamer Rally.|(!) Content: a disc image (.cue or .chd), an archive made by openscreamer-pack (.zip), or an empty file in the game's folder, such as 'Screamer 2.openscreamer'.|(!) Records, settings and replays are saved in the 'openscreamer' folder of the save directory.|(!) Rewind in Screamer Rally, or with AWE32 music: set Rewind Buffer Size to 60 MB.|(!) 3Dfx is available on macOS only."
+notes = "(!) VOODOO.OVL (md5): 341b8f5d82daa46fd1ce236300317c3c|(!) VOODOO.OVL is optional: it shows the 3dfx logo. It can be taken, for example, from the Screamer Rally disc, HOTCGL folder.|(!) awe32.raw (md5): 30b76c45ca0712418239d2b15c65881a|(!) awe32.raw is optional: it is the sound ROM for Screamer: Music, AWE32 (FM).|(!) ultrasnd.zip is optional: it has the instruments for Screamer: Music, Gravis UltraSound (FM). They can be taken from the card's install disks (folder ULTRASND).|(!) The original game files are required: Screamer, Screamer 2 or Screamer Rally.|(!) Content: a .zip of the game's folder, or a disc image (.cue or .chd). To play from the folder itself, load an empty file made in it, such as 'Screamer 2.openscreamer'.|(!) Records, settings and replays are saved in the 'openscreamer' folder of the save directory.|(!) Rewind in Screamer Rally, or with AWE32 music: set Rewind Buffer Size to 60 MB.|(!) 3Dfx is available on macOS only."
 
 description = "Screamer, Screamer 2 and Screamer Rally for MS-DOS, rewritten from the originals. The original game files are required."

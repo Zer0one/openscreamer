@@ -36,6 +36,7 @@
 
 typedef struct os_source os_source;
 
+/* (a zip of a game's folder, as any program makes one, is a folder: only no file of it is one of the disk's own) */
 enum { OS_SOURCE_FOLDER = 1, OS_SOURCE_DISC = 2, OS_SOURCE_ARCHIVE = 3 };
 
 /* how an archive's name ends, wherever that is said or looked for */
@@ -52,7 +53,7 @@ void os_source_close(os_source *s);
 
 int os_source_kind(const os_source *s);                 /* OS_SOURCE_FOLDER, OS_SOURCE_DISC, OS_SOURCE_ARCHIVE */
 const char *os_source_path(const os_source *s);         /* as it was opened */
-/* in a word what it was opened from: "folder", "cue/bin", "chd", "archive" */
+/* in a word what it was opened from: "folder", "zip" (a folder's), "cue/bin", "chd", "archive" */
 const char *os_source_form(const os_source *s);
 
 /* OS_SOURCE_FILE, OS_SOURCE_DIR, or 0: not there */

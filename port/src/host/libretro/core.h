@@ -150,8 +150,8 @@ void  core_notice(enum retro_log_level level, const char *format, ...);
 /* content.c -- WHAT WAS LOADED: `path` is the frontend's content (NULL or "": none).  1: c->game,
    c->data (the game's folder), c->home (where the program writes) and c->has are set.  0: there is
    no game to play there, and the player was told why. */
-#define CORE_CONTENT_EXTENSION "openscreamer"      /* the placeholder a game is loaded by (content.c) */
-#define CORE_CONTENT_EXTENSIONS CORE_CONTENT_EXTENSION "|cue|chd|zip"   /* the images of a game's disc, and an archive of its versions (host/source.h) */
+#define CORE_CONTENT_EXTENSION  "openscreamer"      /* the placeholder of a game's folder (content.c) */
+#define CORE_CONTENT_EXTENSIONS "zip|cue|chd|" CORE_CONTENT_EXTENSION      /* a game zipped, an image of its disc, a folder of its files */
 int   core_content(core *c, const char *path);
 void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
 
@@ -194,7 +194,7 @@ const char *core_options_version(core *c, int game);
 /* the game's Version option declared for what was found: `found` versions by `ids` and `names`; `kept`: the choice
    the frontend has, which stays where one version was found.  found 0: nothing yet */
 void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept);
-void core_content_started(core *c);         /* the program started: the version of a folder of files or of a disc image, to the options */
+void core_content_started(core *c);         /* the program started: the version of a folder, zipped or not, or of a disc image, to the options */
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
 void  core_options_fit(core *c, core_choice *want);

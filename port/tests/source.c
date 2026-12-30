@@ -164,7 +164,7 @@ static void same(const char *path, int music, const unsigned char *disc, const l
         for (long k = 0; k < size; k++) assert(b[k] == byte_of(g_files[i].seed, k));
         free(b);
         char real[900];
-        assert(os_source_real(s, name, real, sizeof real) == (kind == OS_SOURCE_FOLDER));
+        assert(os_source_real(s, name, real, sizeof real) == !strcmp(form, "folder"));
     }
     int first = -1, last = -1;
     assert(os_source_tracks(s, &first, &last) == (music ? 2 : 0) && first == (music ? 2 : 0) && last == (music ? 3 : 0));
@@ -356,6 +356,34 @@ int main(void)
     }
     same(folder, 0, NULL, NULL, "folder", OS_SOURCE_FOLDER);
 
+    /* that folder in a zip: at its top, or below other folders beside what is no game's; two of them are not chosen between */
+    {
+        static const char *const top[3][2] = { { "", NULL }, { "Games/Screamer (1995)/", NULL }, { "One/", "Two/" } };
+        for (int k = 0; k < 3; k++) {
+            char zip[40];
+            mz_zip_archive z;
+            memset(&z, 0, sizeof z);
+            snprintf(zip, sizeof zip, "folder %d.zip", k);
+            assert(mz_zip_writer_init_file(&z, KEEP(in(zip)), 0));
+            assert(mz_zip_writer_add_mem(&z, "readme.txt", "hello", 5, MZ_BEST_SPEED));
+            assert(mz_zip_writer_add_mem(&z, "__MACOSX/Games/Screamer (1995)/DATA/._GEN.DAT", "x", 1, MZ_BEST_SPEED));
+            assert(mz_zip_writer_add_mem(&z, "__MACOSX/Games/Screamer (1995)/GFX/._GAME.DAT", "x", 1, MZ_BEST_SPEED));
+            for (int t = 0; t < 2 && top[k][t]; t++)
+                for (int i = 0; i < NFILES; i++) {
+                    char name[200];
+                    unsigned char *b = malloc((size_t)g_files[i].size + 1);
+                    for (long at = 0; at < g_files[i].size; at++) b[at] = byte_of(g_files[i].seed, at);
+                    snprintf(name, sizeof name, "%s%s%s%s", top[k][t], g_files[i].dir, g_files[i].dir[0] ? "/" : "", g_files[i].name);
+                    if (i & 1) for (char *c = name + strlen(top[k][t]); *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 32;
+                    assert(mz_zip_writer_add_mem(&z, name, b, (size_t)g_files[i].size, i & 2 ? MZ_BEST_SPEED : MZ_NO_COMPRESSION));
+                    free(b);
+                }
+            assert(mz_zip_writer_finalize_archive(&z) && mz_zip_writer_end(&z));
+            if (k < 2) same(in(zip), 0, NULL, NULL, "zip", OS_SOURCE_FOLDER);
+            else refused(in(zip), "more than one game's folder");
+        }
+    }
+
     /* what is not read says why */
     refused(in("nothing.cue"), "not there");
     put(KEEP(in("empty.cue")), "REM nothing\n", 12);
@@ -402,6 +430,6 @@ int main(void)
 
     for (int i = 0; i < made_files; i++) { assert(!unlink(names[i])); free((char *)names[i]); }
     assert(!rmdir(in("folder/data")) && !rmdir(in("folder/Gfx")) && !rmdir(in("folder/CONFIG")) && !rmdir(folder) && !rmdir(g_dir));
-    printf("source: a folder, cue sheets and a CHD give the same files and the same sound; so does a zip, for the packing tool alone\n");
+    printf("source: a folder, cue sheets and a CHD give the same files and the same sound; so does the folder in a zip, and a disc in a zip for the packing tool alone\n");
     return 0;
 }
