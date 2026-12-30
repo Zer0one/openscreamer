@@ -1196,6 +1196,7 @@ static int sr_race_overlay(sr_race *r)
         sr_pause_held(&r->pause_screen,(uint32_t)r->race_ticks,sr_ui->volume);
         sr_pause_paint(&r->pause_screen,sr_ui->volume,(uint32_t)r->race_ticks);
     }
+    sr_rumble_show(!r->demo && !r->paused && !r->pause_screen.active && !r->physics_error && !(sr_ui && sr_ui->order.replay));
     if(r->shot){write_ppm(r->shot);if(r->trace)fclose(r->trace);if(sr_world_log){fclose(sr_world_log);sr_world_log=NULL;}sr_host_close();glide_close();return 0;}
     if(r->window){show_picture();return SR_PICTURE;}
     g_show_to_k=0;g_show_fade=1;

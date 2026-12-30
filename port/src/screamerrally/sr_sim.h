@@ -31,6 +31,7 @@ typedef struct sr_session {
  sr_collision_event impact;int wall_sample[18],wall_sample_count,wall_samples_before_pair,wall_samples_before_car_retry;
  sr_surface_audio surface_audio[SR_ENTRANTS],retry_audio[SR_ENTRANTS];
  unsigned audio_retry_mask;
+ float knock[SR_ENTRANTS]; /* The hardest knock of the tick, by the force the damage is counted from. */
  sr_spark spark[SR_SPARKS];
  int competition_on,difficulty;unsigned mode;
  int attack_place; /* Shared rank of two independently clocked Time Attack drivers. */

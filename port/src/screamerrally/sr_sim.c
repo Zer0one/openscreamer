@@ -164,11 +164,13 @@ static int sr_advance_players(sr_session *state,const sr_world *w,const sr_local
  s.audio_retry_mask=frame.retried;
  for(int i=0;i<s.count;i++)if(frame.retried&(1u<<i))s.retry_audio[i]=frame.car[i].audio;
  if(attract)for(int i=0;i<s.count;i++)s.car[i].damage_factor=state->car[i].damage_factor;
+ memset(s.knock,0,sizeof s.knock);
  s.wall_sample_count=0;
  s.wall_samples_before_pair=0;
  s.wall_samples_before_car_retry=0;
  for(int i=0;i<frame.wall_count;i++){
   const sr_wall_state *wall=&frame.wall[i];
+  s.knock[frame.wall_car[i]]=fmaxf(s.knock[frame.wall_car[i]],wall->impact);
   if(!sr_sparks_emit_state(s.spark,wall->effect.point,wall->effect.velocity,wall->effect.impulse,0,effect_ticks,&s.seed))return sr_reject(__LINE__);
   if(!attract && frame.wall_car[i]==s.own && wall->impact>500){
    s.wall_sample[s.wall_sample_count++]=wall->impact>10000?0xe:wall->impact>4000?0xd:0xc;
@@ -178,6 +180,7 @@ static int sr_advance_players(sr_session *state,const sr_world *w,const sr_local
  }
  s.impact=frame.impact;s.collisions+=frame.separations;
  if(s.impact.fraction<2) {
+  for(int i=0;i<s.count;i++)if(s.impact.affected&(1u<<i))s.knock[i]=fmaxf(s.knock[i],s.impact.impulse);
   if(!sr_sparks_emit_state(s.spark,s.impact.point,s.impact.velocity,s.impact.impulse,1,effect_ticks,&s.seed))return sr_reject(__LINE__);
   s.collisions++;
  }

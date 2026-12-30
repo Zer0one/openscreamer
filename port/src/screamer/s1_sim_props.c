@@ -187,7 +187,7 @@ void s1_props_step(void)
                 q->flying = 1;
                 if (!q->counted) { q->counted = 1; g_props_hit++; }   /* 0x124c0: once a prop */
                 snd_play(SND_HIT);                      /* 0x124c0 */
-                rumble_kick(0.25f, 0.5f, 0.06f);
+                rumble_kick(0, 0.25f, 0.5f, 0.06f);
             }
         /* OS_PROPKICK=prop,speed: throw one as if hit at that speed, and print its flight */
         if (getenv("OS_PROPKICK") && g_race_clock > 0.2f) {

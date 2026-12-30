@@ -181,7 +181,7 @@ void s1_rumble_step(float dt)
 {
     const s1_car_state *c = &g_pc;
     float low = 0.0f, high = 0.0f;
-    rumble_fade(dt);
+    rumble_fade(0, dt);
     if (!g_crash.on) {
         float v = c->speed / 8000.0f;
         if (v > 1.0f) v = 1.0f;
@@ -199,7 +199,7 @@ void s1_rumble_step(float dt)
         if (c->launch) { high += 0.4f; low += 0.15f; }
         if (c->spin) low += 0.3f;
     }
-    rumble_give(low, high);
+    rumble_give(0, low, high);
 }
 
 /*
@@ -221,7 +221,7 @@ static void s1_crash_begin(void)
     g_crash.view = g_view;
     g_crash.vy = 3000.0f;
     g_crash.pitch_rate = g_crash.roll_rate = 12.0f;
-    rumble_kick(1.0f, 1.0f, 0.4f);
+    rumble_kick(0, 1.0f, 1.0f, 0.4f);
     g_pc.speed = (float)(g_pc.speed * 0.6);
     const scene_dir *d = nearest_dir(g_pc.x, g_pc.y);
     if (d) g_pc.yaw = d->angle;
@@ -245,7 +245,7 @@ void s1_crash_step(float dt)
     g_crash.roll = (float)((double)g_crash.roll_rate * dt + g_crash.roll);
     if (g_crash.height > 0.0f) return;
     g_crash.bounces++;
-    rumble_kick(1.0f / (float)g_crash.bounces, 0.6f / (float)g_crash.bounces, 0.15f);
+    rumble_kick(0, 1.0f / (float)g_crash.bounces, 0.6f / (float)g_crash.bounces, 0.15f);
     g_crash.height = 0.0f;
     g_crash.vy = (float)-(g_crash.vy * 0.4);
     g_crash.pitch = g_crash.roll = 0.0f;
@@ -493,7 +493,7 @@ static void s1_player_wall_hit(void)
         float lost = (before - c->speed) / 4000.0f;      /* a scrape costs next to nothing, a square hit most of the speed */
         if (lost < 0.0f) lost = 0.0f;
         if (lost > 1.0f) lost = 1.0f;
-        rumble_kick(0.2f + 0.8f * lost, 0.2f + 0.5f * lost, 0.05f + 0.15f * lost);
+        rumble_kick(0, 0.2f + 0.8f * lost, 0.2f + 0.5f * lost, 0.05f + 0.15f * lost);
     }
 }
 

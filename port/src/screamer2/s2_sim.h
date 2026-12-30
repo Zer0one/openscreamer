@@ -5,6 +5,7 @@
 #define OS_S2_PORT_H
 
 #include "engine/flow.h"
+#include "common/rumble.h"
 #include <stddef.h>
 #include <stdint.h>
 void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
@@ -100,6 +101,7 @@ typedef struct {
 } s2_hud_state;
 void s2_hud(s2_hud_state *h);
 /* TWO PLAYERS ON ONE MACHINE (the mode's 0x40: the first two cars, no others) */
+int  s2_feel_read(int player, rumble_feel *f);   /* what a player's car goes through (0, 1: two players), for the rumble; 1 once it has finished */
 int  s2_two_players(void);                   /* this race is one */
 void s2_hud_of(int player, s2_hud_state *h); /* what the race screen shows in a player's half (0x457d6's loop, 0x46aca, 0x4707c) */
 void s2_view_of(int player, int view);       /* a player's view key (0x132b4) */
@@ -146,8 +148,6 @@ int  s2_attack_plan(int track, int *team, int *model);   /* before the cars are 
 void s2_race_leave(void);                                /* as the race is left: the ghost kept, if it is to be */
 int  s2_replay_offered(void);                             /* the end's screen has REPLAY (an arcade or league race, written down) */
 void s2_replay_take(int on);                             /* REPLAY taken (1): the next start of this race is its replay */
-typedef struct { float knock, slip, speed; int x, y, down, grass, finished; } s2_feel;
-void s2_feel_read(s2_feel *f);                           /* the player's car, for the controller's rumble (main.c) */
 int  s2_replaying(void);                                 /* this race is a replay (the mode's 0x100) */
 void s2_replay_stop(void);                               /* ESC in a replay: its end */
 void s2_replay_next_car(void);                           /* F11 in a replay: the cameras follow the next car */

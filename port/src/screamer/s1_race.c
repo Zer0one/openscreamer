@@ -588,7 +588,7 @@ static int s1_race_picture(float dt)
     if (s1_race_screens(v, dt)) run.running = 0;
     if (s1_test_cycle()) run.running = 0;            /* (OS_CYCLETEST) */
     if (!g_intro && !g_cd.on) frame_fade_in(&g_fade_in, dt);
-    rumble_show(!g_replay && !g_intro && !g_finished && !g_game_over && !g_dialog && !g_cd.on);
+    rumble_show(!g_replay && !g_intro && !g_finished && !g_game_over && !g_dialog && !g_cd.on, 0);
     fps_draw();
     if (ddemo && s1_test_log(ddemo)) return 0;
     if (viewer_walk_test_done(v)) return 0;

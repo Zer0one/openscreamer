@@ -409,12 +409,12 @@ int controls_pad(int player, int sw[6])
     return 1;
 }
 
-/* the game controller's two motors, 0..1 each (the heavy one, the light one); called every picture */
-void controls_rumble(float low, float high)
+/* a player's game controller's two motors, 0..1 each (the heavy one, the light one); called every picture */
+void controls_rumble(int player, float low, float high)
 {
     const int l = low <= 0.0f ? 0 : low >= 1.0f ? 65535 : (int)(low * 65535.0f);
     const int h = high <= 0.0f ? 0 : high >= 1.0f ? 65535 : (int)(high * 65535.0f);
-    host_pad_rumble(g_pad[0], l & ~0x7ff, h & ~0x7ff);          /* (32 steps: no need to tell it of less) */
+    host_pad_rumble(g_pad[player], l & ~0x7ff, h & ~0x7ff);          /* (32 steps: no need to tell it of less) */
 }
 
 static int key_down(const int key[2])

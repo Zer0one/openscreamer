@@ -72,16 +72,22 @@ void host_pads_update(void)             { SDL_GameControllerUpdate(); }
 int  host_pad_button(int pad, int input) { return SDL_GameControllerGetButton(opened(pad), (SDL_GameControllerButton)(input - 1)); }
 int  host_pad_axis(int pad, int axis)   { return SDL_GameControllerGetAxis(opened(pad), (SDL_GameControllerAxis)axis); }
 
-/* the controller is only told when the strength has changed, or to keep it going */
+/* a controller is only told when its strength has changed, or to keep it going */
 void host_pad_rumble(int pad, int heavy, int light)
 {
-    static int was_heavy = -1, was_light = -1;
-    static Uint32 told;
-    if (!pad) { was_heavy = was_light = -1; return; }
+    static struct { int pad, heavy, light; Uint32 told; } was[OS_PLAYERS];
     const Uint32 now = SDL_GetTicks();
-    if (heavy == was_heavy && light == was_light && (!(heavy | light) || now - told < 300)) return;
+    int i = 0;
+    if (!pad) return;
+    while (i < OS_PLAYERS && was[i].pad != pad) i++;
+    if (i == OS_PLAYERS) {                       /* (a new one takes the place of the one told longest ago) */
+        i = 0;
+        for (int k = 1; k < OS_PLAYERS; k++) if (now - was[k].told > now - was[i].told) i = k;
+        was[i].heavy = was[i].light = -1;
+    }
+    if (heavy == was[i].heavy && light == was[i].light && (!(heavy | light) || now - was[i].told < 300)) return;
     SDL_GameControllerRumble(opened(pad), (Uint16)heavy, (Uint16)light, 1000);
-    was_heavy = heavy; was_light = light; told = now;
+    was[i].pad = pad; was[i].heavy = heavy; was[i].light = light; was[i].told = now;
 }
 
 unsigned host_event_time(void) { return SDL_GetTicks(); }

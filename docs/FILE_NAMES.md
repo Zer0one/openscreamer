@@ -190,7 +190,7 @@ the two flows have in common is the port's own and is in `host/frame.c`, `common
 | `common/path.c`, `.h` | The road's centre line, for the cameras and the robot driver. |
 | `common/picture.c`, `.h` | The picture: its size, its memory, its palette. Where flat things are put, the fades as it is shown, and writing it to a file. |
 | `common/raster.c`, `.h` | The triangle filler. The list of a scene's triangles, the two threads that fill it, the depth rules, the see-through table, and the hand-over to the 3Dfx interface. |
-| `common/rumble.c`, `.h` | The controller's two motors. The port's own; the strengths are each game's. |
+| `common/rumble.c`, `.h` | Each player's controller's two motors. The port's own; the strengths are Screamer's own, and one rule for the other two games. |
 | `common/shadows.c`, `.h` | A car's shadow as an object of the scene. |
 | `common/splines.c`, `.h` | The tables of the .DTR files and the .SPL splines. |
 | `common/text.c`, `.h` | Fonts and sprites. Loading them, in 256 colours and in 65K, and drawing text and sprites with them. |

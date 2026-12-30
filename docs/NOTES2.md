@@ -2700,7 +2700,17 @@ second) fed by `s2_rumble_step` after every frame of the race, from the player's
 Nothing in a replay, the attract race, the pause screen, or once the player has finished. Measured
 with the game's driver at the wheel: slip under 0.93 in 9 % of the frames (the start, real slides),
 grass where it cuts across. Switches as Screamer's: `OS_NORUMBLE`, `OS_RUMBLE_GAIN`, `OS_RUMBLELOG`;
-`OS_S2FEELLOG` prints what is read each frame. Not felt here (no controller on this machine): Danik's.
+`OS_FEELLOG` prints what is read each frame. Not felt here (no controller on this machine): Danik's.
+
+**Two players, and Screamer Rally (30 December 2026).** The motors are each player's (`common/rumble.c`): with two
+players on one screen each car's knocks, ground and slip go to that player's controller, and one who has finished
+feels nothing more while the other drives on. Screamer Rally, which had no rumble, has the same rule (`rumble_car`): its
+damage is counted from the same force by the same sum (`force / 20000`, 2000 a hard one), its tyres smoke under the
+same 0.93, its speeds have the same unit (x 1.513 = km/h) and its circuits the same table of the kinds of ground.
+**Grass** is now a kind whose smoke's first two bits are 2 AND whose rolling sound is 3: in both games' `TRACK_DATA`
+these are the kinds of grass and no others. By the smoke alone Screamer 2's sand (kind 17, 88 % of the wheels'
+places on circuit 3) and snow (kinds 0 and 1, 54 % on circuit 5) were grass too, and the motor never stopped there.
+Rally's gravel, earth and snow are its road and do not rumble by themselves.
 
 ## S2-6. Plan
 
@@ -2868,7 +2878,7 @@ original's to the unit, S2-5w; the two-car comparison needs the DOS recorder ext
 controls' records); the collisions between the two; listening.
 
 **The port's own:** a second game controller is the second player's (the host's model: the first
-controller the first player's); the rumble is the first player's only; START on the first
+controller the first player's); each controller rumbles for its player's car (S2-11); START on the first
 controller pauses, and after the finish and in the pause its buttons are the menus' -- the
 second controller's START, BACK, X and Y do nothing (the host's rule, Rally's Battle too: the
 first player's works the menus).

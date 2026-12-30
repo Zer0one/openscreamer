@@ -643,12 +643,14 @@ static int s2_load_again;
 
 #ifdef S2_CONVERTED
 #include "screamer2/s2_menu.h"
-/* THE CONTROLLER'S RUMBLE (the port's own, as Screamer's: main.c s2_rumble_step): the hardest knock
-   the player's car has taken since it was last asked, from the game's one knock routine (0x19aaa) */
-static float s2_knock_most;
+/* THE CONTROLLERS' RUMBLE (the port's own, common/rumble.c): the hardest knock each player's car has
+   taken since it was last asked, from the game's one knock routine (0x19aaa) */
+static float s2_knock_most[OS_PLAYERS];
+static int s2_player_car(int player) { return player && s2_two_players() ? player : s2_player(); }
 static void s2_knock_note(int car, float force)
 {
-    if ((uint32_t)car == 0x119300u + (uint32_t)I32(0x11f0d0) * 0xcc0u && force > s2_knock_most) s2_knock_most = force;
+    for (int p = 0; p < 1 + s2_two_players(); p++)
+        if ((uint32_t)car == 0x119300u + (uint32_t)s2_player_car(p) * 0xcc0u && force > s2_knock_most[p]) s2_knock_most[p] = force;
 }
 #include "screamer2/routines/s2_routines.h"                   /* (the game's routines, written by hand: docs/NOTES2.md S2-8) */
 #ifdef S2_REFERENCE
@@ -2553,25 +2555,26 @@ void s2_link_robot(float gas, float *throttle, float *brake, float *steer)
 }
 
 int s2_player(void) { return I32(0x11f0d0); }
-/* what the player's car goes through, for the controller's rumble (main.c s2_rumble_step): the hardest
+/* what a player's car goes through, for the controller's rumble (rumble_car): the hardest
    knock since the last asking (0x19aaa's force: 2000 is a hard one), the game's slip (car +0xc34: under
-   0.93 it smokes, 0x204af), the wheels on the ground on grass (their road kind's flags & 3 == 2, the
-   green blades -- 0x11ce00 + 0x24 a kind), the speed (+0x500), the place, whether it has finished */
-void s2_feel_read(s2_feel *f)
+   0.93 it smokes, 0x204af), the wheels on the ground and on grass (their road kind's record, 0x11ce00
+   + 0x24 a kind: its smoke, and at +8 its rolling sound), the speed (+0x500), the place; whether it has finished */
+int s2_feel_read(int player, rumble_feel *f)
 {
-    const uint32_t car = CAR(s2_player());
+    const uint32_t car = CAR(s2_player_car(player));
     memset(f, 0, sizeof *f);
-    f->knock = s2_knock_most; s2_knock_most = 0.0f;
+    f->knock = s2_knock_most[player]; s2_knock_most[player] = 0.0f;
     f->slip = F32(car + 0xc34);
     f->speed = F32(car + 0x500);
     f->x = I32(car + 0x4d8); f->y = I32(car + 0x4e0);
-    f->finished = (U8(car + 0x4c) & 3) != 0;
     for (int w = 0; w < 4; w++) {
         if (!I32(car + 0x57c + (uint32_t)w * 0x70)) continue;
         f->down++;
         const int kind = I32(car + 0x5d0 + (uint32_t)w * 0x70);
-        if (kind >= 0 && kind < 64 && (U32(0x11ce00u + (uint32_t)kind * 0x24u) & 3) == 2) f->grass++;
+        const uint32_t ground = 0x11ce00u + (uint32_t)kind * 0x24u;
+        if (kind >= 0 && kind < 64 && rumble_off_road(I32(ground), I32(ground + 8))) f->off++;
     }
+    return (U8(car + 0x4c) & 3) != 0;
 }
 /* the engine's constant in its code (0xb04a8; 0.008 in the program): 0x1f1ef writes 0.002, or 0.03
    in a tunnel, for the car the camera follows */

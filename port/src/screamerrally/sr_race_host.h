@@ -53,6 +53,7 @@ int sr_host_load_cameras(sr_host_camera *camera,int track);
 void sr_host_camera_update(sr_host_camera *chase,const sr_drive *drive,int snap,float step);
 void sr_host_link_controls(sr_link_controls *,unsigned ticks);
 int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks);
+void sr_rumble_show(int driving);
 int sr_host_report(void);
 void sr_host_close(void);
 

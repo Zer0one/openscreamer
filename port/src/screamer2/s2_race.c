@@ -305,41 +305,15 @@ void s2_race_step(void)
         printf("\n");
     }
 }
-int g_s2_feel_finished;                   /* (Screamer 2: the player's car has finished -- s2_rumble_step) */
-/*
- * RUMBLE IN SCREAMER 2 (the port's own, as Screamer's above: rumble_kick, rumble_show): the game had
- * none.  After every frame of the race, from the player's car (s2_feel_read):
- *   a knock  (walls, other cars: the game's one knock routine 0x19aaa, its force -- 2000 is what the
- *            game counts as a hard one) a thump by its force, as Screamer's wall
- *   grass    the heavy motor, by the wheels on it and the speed, shuddering with the place
- *   a skid   the light motor, while the game's slip is under 0.93 (when its tyres smoke): more the
- *            further under -- wheelspin off the line is one too
- * Nothing in a replay, the attract race, the pause, or once the car has finished.
- */
+static int g_s2_feel_finished[OS_PLAYERS];   /* (Screamer 2: each player's car has finished -- s2_rumble_step) */
+/* THE RUMBLE (the port's own: common/rumble.c), after every frame of the race, of each player's car */
 static void s2_rumble_step(float dt)
 {
-    s2_feel f;
-    s2_feel_read(&f);
-    float low = 0.0f, high = 0.0f;
-    rumble_fade(dt);
-    if (f.knock > 50.0f) {
-        const float k = f.knock / 3000.0f > 1.0f ? 1.0f : f.knock / 3000.0f;
-        rumble_kick(0.2f + 0.8f * k, 0.2f + 0.5f * k, 0.05f + 0.15f * k);
+    for (int p = 0; p < 1 + s2_two_players(); p++) {
+        rumble_feel f;
+        g_s2_feel_finished[p] = s2_feel_read(p, &f);
+        rumble_car(p, &f, dt);
     }
-    float v = f.speed / 120.0f;
-    if (v > 1.0f) v = 1.0f;
-    if (f.grass && v > 0.02f) {
-        const float jolt = (float)(((f.x + f.y) >> 6) & 15) / 15.0f;
-        low += (float)f.grass * 0.25f * v * (0.3f + 0.5f * jolt);
-        high += (float)f.grass * 0.25f * v * 0.15f;
-    }
-    if (f.down && f.slip < 0.93f) {
-        const float s = (0.93f - f.slip) * 4.0f;
-        high += 0.25f + 0.3f * (s > 1.0f ? 1.0f : s);
-    }
-    rumble_give(low, high);
-    g_s2_feel_finished = f.finished;
-    if (getenv("OS_S2FEELLOG")) printf("feel knock %.0f slip %.3f speed %.1f down %d grass %d\n", (double)f.knock, (double)f.slip, (double)f.speed, f.down, f.grass);   /* a test */
 }
 
 float g_s2_end_t;            /* seconds since the player's car finished (0x133050) */
@@ -656,8 +630,8 @@ static int s2_race_turn(void)
     else if (v->mode == VIEWER_RIDE && g_s2_on && !v->overhead && !getenv("OS_NOHUD"))
         s2_flat_rows(s2_hud_draw, v->paused || g_s2_pz.on ? 0.0f : dt);
     if (g_s2_pz.on) s2_flat_rows(s2_pause_draw, dt);
-    if (g_s2_on) rumble_show(!s2_replaying() && !(s2_mode & 0x80) && !g_s2_feel_finished && !g_s2_pz.on);   /* (s2_rumble_step) */
-    else rumble_show(1);
+    const int feeling = g_s2_on && !s2_replaying() && !(s2_mode & 0x80) && !g_s2_pz.on;
+    rumble_show(feeling && !g_s2_feel_finished[0], feeling && s2_two_players() && !g_s2_feel_finished[1]);
     fps_draw();
     if (viewer_walk_test_done(v)) return 0;
     if (frame_shots()) run.running = 0;

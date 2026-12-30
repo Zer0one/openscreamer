@@ -35,8 +35,8 @@ void controls_menu_mode(int on);
 /* the keys START and BACK are (0: none) -- ENTER and ESC unless the program says otherwise:
    in a race START is PAUSE (the game's pause screen, and out of it again) */
 void controls_start_back(int start, int back);
-/* the controller's heavy and light motor, 0..1 each; call it every picture */
-void controls_rumble(float low, float high);
+/* a player's controller's heavy and light motor, 0..1 each; call it every picture */
+void controls_rumble(int player, float low, float high);
 const char *controls_key_name(int i);
 /* a player's game controller as the six controls held (accelerate, brake, left, right, gear up, gear
    down -- as controls_read takes them); 0 if there is none */

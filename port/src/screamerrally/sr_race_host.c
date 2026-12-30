@@ -15,6 +15,7 @@
 #include "host/host.h"
 #include "host/port.h"
 #include "common/raster.h"
+#include "common/rumble.h"
 #include "common/sound.h"
 #include "common/view.h"
 #include "screamerrally/sr_hud_instruments.h"
@@ -448,6 +449,32 @@ void sr_host_link_controls(sr_link_controls *out,unsigned ticks)
  sr_host_link_robot(out);
 }
 
+/* THE RUMBLE (the port's own: common/rumble.c), after every step of the race, of each player's car. */
+static int sr_player_car(int player){return player?player:sr_race_session.own;}
+static void sr_rumble_step(void)
+{
+ const int split=(sr_race_session.mode&SR_RACE_SPLIT_SCREEN)!=0;
+ for(int p=0;p<1+split;p++){
+  const int n=sr_player_car(p);
+  const sr_drive *car=&sr_race_session.car[n];
+  rumble_feel f={.knock=sr_race_session.knock[n],.slip=car->grip,.speed=car->body.speed,
+                 .x=car->body.position[0],.y=car->body.position[2]};
+  for(int w=0;w<4;w++)if(car->contact[w].touching){
+   f.down++;
+   const sr_surface *ground=&car->track.surface[car->contact[w].kind];
+   f.off+=rumble_off_road(ground->smoke,ground->rolling_sound);
+  }
+  rumble_car(p,&f,sr_race_session.time.elapsed);
+ }
+}
+/* ... and once a picture: `driving` is 0 in a replay, the attract race and the pause */
+void sr_rumble_show(int driving)
+{
+ const int split=sr_session_on && (sr_race_session.mode&SR_RACE_SPLIT_SCREEN);
+ driving=driving && sr_session_on;
+ rumble_show(driving && !(sr_race_session.timing[sr_player_car(0)].flags&3),
+             driving && split && !(sr_race_session.timing[1].flags&3));
+}
 int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks)
 {
  const int linked=sr_session_on && sr_race_session.players;
@@ -519,6 +546,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
   if(sr_ui && sr_ui->order.replay && sr_ui->dos_replay.count)
    ok=sr_session_replay_tick(&sr_race_session,&sr_world_service,players,sr_ranked_cursor.sample.clock,sr_ui->dos_replay.steering_kind);
   else ok=sr_session_tick_players(&sr_race_session,&sr_world_service,players,count,pilot,ticks);
+  if(ok)sr_rumble_step();
   if(ok)sr_ui_record_controls(&c,&input,pilot,sr_race_session.time,recorded);
   if(ok && sr_attack.ready && sr_attack.active){
    sr_attack.session.seed=sr_race_session.seed;

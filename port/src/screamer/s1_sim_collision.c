@@ -95,7 +95,7 @@ static void s1_knock(void)
 {
     if (g_race_clock < g_crash_last || g_race_clock - g_crash_last >= 1.0f / 30.0f) {
         snd_play(SND_CRASH);
-        rumble_kick(0.55f, 0.35f, 0.1f);
+        rumble_kick(0, 0.55f, 0.35f, 0.1f);
         g_crash_last = g_race_clock;
     }
 }

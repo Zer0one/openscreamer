@@ -49,6 +49,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The mirrored and the upside-down picture are in Screamer Rally too, as in the other two games: MIRROR and UPDOWN in
   the launcher, *Mirrored Picture* and *Upside-Down Picture* in the core, whose names no longer begin with the games.
 - Screamer 2 with two players and the upside-down picture: each player's view stays in its own half of the screen.
+- The controller vibrates in Screamer Rally too, as in the other two games: knocks, grass and skids. With two players on
+  one screen, in Screamer 2 and Screamer Rally, each one's controller vibrates for his own car.
+- Screamer 2: the controller no longer vibrates all along the circuits whose road is sand or snow, which were taken for grass.
 - Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - Screamer with the picture upside down has no cockpit view on F2 either, as the original: the view from the bumper comes instead.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.
