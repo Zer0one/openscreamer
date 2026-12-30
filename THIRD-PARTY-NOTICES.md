@@ -19,6 +19,8 @@ package, beside `LICENSE`.
 | Sine, cosine and power sums of FreeBSD's msun, once Sun's fdlibm | `port/src/common/maths.h` | Sun's notice, below | yes | yes |
 | stb_vorbis, by Sean Barrett | `port/src/common/third_party/stb_vorbis.c` | public domain, or MIT | yes | yes |
 | dr_mp3 and dr_wav, by David Reid | `port/src/common/third_party/` | public domain, or MIT No Attribution | yes | yes |
+| The GF1 of a Gravis UltraSound, cut down from 86Box's `snd_gus.c`, by Miran Grca, Sarah Walker and the authors of the 86Box project | `port/src/common/gf1.c` | GPL 2 or later (here under version 3, `LICENSE`) | yes | yes |
+| blast, by Mark Adler, from zlib's `contrib` | `port/src/common/third_party/blast/` | zlib, in its files | yes | yes |
 | libchdr, by Romain Tisserand and others, from MAME's code by Aaron Giles | `port/src/common/third_party/libchdr/` | BSD 3-Clause, below | yes | yes |
 | LZMA SDK (the decoder), by Igor Pavlov | `.../libchdr/deps/lzma-25.01/` | public domain | yes | yes |
 | miniz, by Rich Geldreich and others | `.../libchdr/deps/miniz-3.1.1/` | MIT, below | yes | yes |

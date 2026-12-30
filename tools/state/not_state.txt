@@ -134,7 +134,18 @@ host    g_glide_h
 host    g_emu_rom               # the AWE32's two files, read once: the chip's sound memory (emu8000.c) ...
 host    a_module                # ... and the driver's tables (music_awe32.c) ...
 host    a_rom                   # ... that the first is there ...
-host    g_awe32_told            # ... and that the player was told they are not (music.c)
+host    g_card_told             # ... and that the player was told a card's files are not there (music.c)
+host    g_gravis_bank           # the Gravis UltraSound's instruments (gravis_patches.c), read once ...
+host    gf1_memory              # ... and its memory with their sounds, inside them
+cache   g_gf1_volume            # the GF1's volumes, the same numbers in every run (gf1.c)
+cache   g_gravis_filter         # the filter that makes 22050 of its 25725 a second, likewise (music_gravis.c)
+cache   decomp.virgin           # the install disks' unpacker: that its tables were made, once, the same in every run (blast.c) ...
+cache   decomp.litcnt           # ... and the tables
+cache   decomp.litsym
+cache   decomp.lencnt
+cache   decomp.lensym
+cache   decomp.distcnt
+cache   decomp.distsym
 cache   g_emu_tables            # the chip's tables, the same numbers in every run: that they were made, once, by the first run or state that asks for the chip (emu8000.c)
 cache   g_emu_step
 cache   g_emu_mantissa

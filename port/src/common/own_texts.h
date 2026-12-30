@@ -16,6 +16,7 @@ typedef enum os_own_text {
     OS_NOTICE_FM_PLAYS,         /* Screamer without its CD songs: the sound card's are played */
     OS_NOTICE_NO_MUSIC,
     OS_NOTICE_NO_AWE32,         /* Screamer's AWE32 without its files: the OPL3 plays */
+    OS_NOTICE_NO_GRAVIS,        /* ... and its Gravis UltraSound */
     OS_NOTICE_DISC_SILENT,      /* a disc put in that has data alone */
     OS_NOTICE_DISC_UNREADABLE,
     OS_OWN_TEXTS

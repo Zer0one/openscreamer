@@ -2519,7 +2519,7 @@ round a song).
 **The chip** is behind `fmchip.h` (reset, write, one frame): on Linux Nuked OPL3
 (`port/src/nuked/`, LGPL 2.1+, chip-exact, an OPL2 until told otherwise), writes 40
 microseconds apart as the driver's own write routine spaced them.  The driver is
-the OPL2 one unless the core's *Screamer: Music Card* says OPL3 or AWE32 (`OS_MUSICCARD=opl3|awe32`).
+the OPL2 one unless the core's *Screamer: Music Card* says another (`OS_MUSICCARD=opl3|awe32|gravis`).
 **The OPL3 driver** (`fmmidi3.com`, `HMIMDRV.386` + 0x3218, the choice of a Sound Blaster 16; read
 29 December 2026) has the OPL2 one's routines but for these: it begins with `0x105` = 1 and `0x104`
 = 0; every register is written in both banks, so a voice is two equal channels, the first heard on
@@ -2543,7 +2543,26 @@ register but `PTRX`'s upper half, which the driver only writes back as it read i
 a note takes differs, since the driver asks the chip which is quietest and DOSBox-X's chip is an older model.
 **Beside 86Box's own file**, fed the same writes, 73 s: 99.5 % of the samples the same, the rest at most 5 apart.  It takes about 1 % of a core's
 time on an Apple M-series.
-**The port's own:** the chip's loudness against the effects (the card's analog mixer):
+**The Gravis UltraSound driver** (`gusmidi.com`, in `HMIMDRV.386`; read 29 December 2026; `port/src/common/music_gravis.c`,
+whose head has the rules): the songs on the GF1, 24 voices at 25,725 Hz.  It loads no instrument: it finds in the card's memory
+those that Gravis's own LOADPATS.EXE put there before the game (`0x3f39`: `JLML` at address 0, a table of 257 instruments of 26
+bytes, one of samples of 73), and without them the game ends with "Cannot initialize sound driver".  Neither the ten discs of Screamer
+that were looked at nor the card's install disks (3.53, installed in DOS) bring that program; games of the time did (version 1.9 of 1994 is the one read and
+run), and Gravis gave it out with updates.  `gravis_patches.c` does its work: 145 of 145 samples as it makes them.
+**Which instruments:** LOADPATS loads what a list says, `PATCHES.INI`, and Gravis made one for each game it did so for (IndyCar's `ICR.INI`,
+Ultima 8's `U8GUS.INI`): "Listing only the patches used in your sequences will result in optimum performance".  Screamer has no list that is
+known.  Ours is the 13 instruments and 17 drums of its seven songs, each with its own file by the card's numbering (`ULTRASND.INI`): 46
+samples, 452 KB of the card's 1 MB, and LOADPATS with this list loads the same in DOS.  The songs were read to their ends (44 to 124 s; `MUSIC.DAT` is the same on ten discs) and all their notes sound, but for one to five that stand at a song's first tick before their channel has an instrument.  A general list
+of another game is no reference: it has 145 samples and the driver copies 100 (`0x40f1`, 0x1c84 bytes), so a bass, a snare and other
+instruments of these songs were silent, and it gave strings for cymbals.
+**The chip** (`gf1.c`) is 86Box's voice and volume loop.  **Beside DOS** (DOSBox-X, both with the same general list; song 1 for 24 s, song 2 for 16 s, 36 s of song 5): the
+same notes in the same order, each with the same pitch, place, pan and envelope, volume too but in the game's fades.  Not the same: which voice
+a note takes and some releases' ends, that hang on when in its 120 looks a second the driver finds a volume ramp done (the two emulated chips
+differ there).  The driver's clock is the song's here; in DOS it runs a few thousandths beside it.
+**The files** (`host/gravis_files.c`): a folder, a zip, MAME's zip of floppy images or CHDs.  The install disks' `*.001`..`.006` are one archive: at the end of the
+first a list of 59-byte entries (name, packed size 14 bytes on), then the files one after another, each PKWARE's DCL (`blast`).
+**The port's own:** the Gravis's songs six times as loud as 86Box's chip gives them, which is as loud as the FM ones; and
+the chip's loudness against the effects (the card's analog mixer):
 2.6 x `OS_MUSICVOL`, which makes the music as loud as the old synthesiser made it
 (measured on songs 1 and 5: within 3 %).
 Checked: all seven songs play round with no note lost and no clipping; old and new play

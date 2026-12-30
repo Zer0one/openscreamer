@@ -131,12 +131,17 @@ set(OS_SOURCES
   src/common/fmchip.c
   src/common/emu8000.c
   src/common/music_awe32.c
+  src/common/gf1.c
+  src/common/gravis_patches.c
+  src/common/music_gravis.c
+  src/common/third_party/blast/blast.c
   src/common/nuked/opl3.c
   src/host/port.c
   src/host/content_look.c
   src/host/source.c
   src/host/source_chd.c
   src/host/source_archive.c
+  src/host/gravis_files.c
   src/engine/options.c
   src/engine/flow.c
   src/engine/releases.c

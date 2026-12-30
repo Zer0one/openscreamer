@@ -88,7 +88,7 @@ typedef struct {
     int writes_held;            /* a saved state is being loaded: no file is opened for writing */
     unsigned parts;                     /* how often the program's data was put back: which part of the run this is */
     struct { unsigned char *was[3], *mark[3]; unsigned part; int on; } changes;     /* os_image_changes */
-    void  *slot[16];
+    void  *slot[32];
     /* the game's own containers, read as they are (see packed_open) */
     int    packed;                      /* the data directory is a copy of the GAME, with its DATA and GFX folders */
     int    game;                        /* 1 = Screamer, 2 = Screamer 2 */
@@ -1269,8 +1269,8 @@ const char *os_data_dir(void) { return K ? K->data : "build/dec"; }
 const char *os_home_dir(void) { return K ? K->home : "."; }
 int   os_has_next(void) { return K->has_next; }
 void  os_next_done(void) { K->has_next = 0; }
-void *os_slot(int id) { return K->slot[id & 15]; }
-void  os_slot_set(int id, void *p) { K->slot[id & 15] = p; }
+void *os_slot(int id) { return K->slot[id & 31]; }
+void  os_slot_set(int id, void *p) { K->slot[id & 31] = p; }
 void *os_slot_kept(int id, size_t bytes)
 {
     void *k = os_slot(id);

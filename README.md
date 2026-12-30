@@ -316,7 +316,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
     notice says so once at the start: Screamer in Auto plays its FM songs, in CD no music, as the other two.
     *Screamer: Music Card*, the sound card of the FM songs, from the next song: OPL2 (the default), mono, OPL3, stereo,
-    or AWE32, stereo, with a file of yours ([below](#awe32)); each with the original's own driver for it.
+    or AWE32 and Gravis UltraSound, stereo, with files of yours ([AWE32](#awe32), [Gravis](#gravis)); each with the original's own driver for it.
     *CD Volume*, *Effects Volume* and *FM Volume (Screamer Only)*, 0% to 200%, at once: the mixer, over
     the game's own volumes (**The mixer**, in the same section).
   - *Input*: *Gamepad Rumble*. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium
@@ -394,6 +394,15 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Without either a notice says so and the OPL3 plays; the choice stays as it is. With the AWE32 rewind goes back less far, as
   the card's reverb changes some 78 KB of the state a picture, against 2 or 3 KB with the other two: about 5 seconds with a
   Rewind Buffer Size of 20 MB, 15 with 60.
+- <a id="gravis"></a>**The Gravis UltraSound's music.** With *Screamer: Music Card* on Gravis UltraSound the songs are played with the
+  instruments that came with the card, the `.PAT` files of its `ULTRASND` folder. They are not part of this
+  project and can be taken from the card's install disks or CDs. In `openscreamer` of RetroArch's System directory put one of:
+  - the `ULTRASND` folder of an installed card;
+  - `ultrasnd.zip`, that folder in a zip, or MAME's `ultrasnd.zip` with the images of the install disks (version 3.53);
+  - MAME's `ultrasnd_cd.chd` or `ultraexp.chd`, the card's CDs.
+
+  The first of them that has all the instruments of the songs is used. Without any a notice says so and the OPL3
+  plays; the choice stays as it is.
 - <a id="3dfx-logo"></a>**The 3dfx logo.** On a PC with a 3dfx card, Screamer 2 and Screamer Rally begin with the turning
   3dfx logo. It is not the games': the card's library draws it, and its shapes are in that library's file. The
   file, `VOODOO.OVL`, is not part of this project. It can be taken from the Screamer Rally disc, `HOTCGL` folder, in
@@ -545,8 +554,8 @@ with `openscreamer-pack` in it.
   fork, by Zer0one, adds the macOS program, Screamer Rally, the 3Dfx editions and the Libretro
   core.
 - The music's FM chip is [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT
-  (`port/src/common/nuked/`, LGPL 2.1 or later). The AWE32's chip (`port/src/common/emu8000.c`) is made from that of
-  [86Box](https://github.com/86Box/86Box) (GPL 2 or later), with the AWE32Emu project's measurements of a card.
+  (`port/src/common/nuked/`, LGPL 2.1 or later). The AWE32's chip (`port/src/common/emu8000.c`) and the Gravis
+  UltraSound's (`port/src/common/gf1.c`) are made from those of [86Box](https://github.com/86Box/86Box) (GPL 2 or later), with the AWE32Emu project's measurements of a card.
 - The sine, cosine and power functions (`port/src/common/maths.h`) are those of FreeBSD's
   [msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun), once Sun's fdlibm, under
   Sun's permissive licence: the same numbers on every system.

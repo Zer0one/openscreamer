@@ -33,6 +33,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   card's sound ROM, `awe32.raw`, in `openscreamer` of RetroArch's System directory ([README](README.md#awe32)); without
   it a notice says so and the OPL3 plays. `openscreamer-pack` now keeps the file of Screamer's disc this
   needs: for the AWE32 an archive made before has to be made again.
+- Screamer's songs can be played as on a Gravis UltraSound: *Screamer: Music Card*, Gravis UltraSound, in the core. It needs
+  the card's instruments, as `ultrasnd.zip`, the `ULTRASND` folder or MAME's images, in `openscreamer` of RetroArch's System
+  directory ([README](README.md#gravis)); without them a notice says so and the OPL3 plays.
 - In some of Screamer's FM songs a part began 1/120 of a second late, which could also give a note another voice.
 - Screamer Rally's *Steering Sensitivity*, a choice of the original's SETUP, is in the core for each player: Low, Medium
   (as before) or High, for the analog stick.
