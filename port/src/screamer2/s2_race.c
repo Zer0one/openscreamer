@@ -646,7 +646,7 @@ static int s2_race_turn(void)
     /* (the picture's turns, s2_race.h: the bends' arrow is drawn between the two, so that it
        is mirrored with the scene and stays at the top and upright) */
     if (g_s2_turns) {
-        picture_turn(0, g_s2_turns & 0x20);
+        if (!s2_two_players()) picture_turn(0, g_s2_turns & 0x20);      /* (two views: s2_render_two has done it) */
         if ((g_s2_turns & 0x10) && v->mode == VIEWER_RIDE && g_s2_on && !v->overhead && !getenv("OS_NOHUD"))
             s2_flat_rows(s2_hud_bend_draw, 0.0f);
         picture_turn(g_s2_turns & 0x10, 0);

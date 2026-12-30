@@ -46,6 +46,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer Rally's *Steering Sensitivity*, a choice of the original's SETUP, is in the core for each player: Low, Medium
   (as before) or High, for the analog stick.
 - Screamer Rally's three code words work in its main menu, typed on the keyboard, as in the original.
+- Screamer 2 with two players and the upside-down picture: each player's view stays in its own half of the screen.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
   library: `HOTCGL/VOODOO.OVL` of the Screamer Rally disc, copied to the program's home directory or to

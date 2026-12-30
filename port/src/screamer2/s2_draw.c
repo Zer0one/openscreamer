@@ -451,6 +451,9 @@ static void s2_render_two(const camera *cam, const sky *sk)
         fb = surface + (size_t)p * (size_t)half * (size_t)FB_W;
         g_hide = (view == 2 || view == 6) && car >= 0 && car < S2_CARS ? g_s2_obj[car] : NULL;
         s2_render_view(p ? &second : cam, sk, extent);
+        FB_H = g_vh;                                          /* (upside down: each view by itself, the rows it has) */
+        picture_turn(0, s2_race_turns() & 0x20);
+        FB_H = half;
     }
     fb = surface; FB_H = height; g_vh = rows_was; g_cy = eye_was; g_hide = hid;
     for (int y = 0; y < height; y++) {
