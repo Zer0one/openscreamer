@@ -253,6 +253,11 @@ static void sr_battle_render_views(const camera views[2],const sky *backdrop,
         fb=surface+(size_t)player*half*FB_W;
         g_hide=(modes[player]==2 || modes[player]==5)?g_car+player:NULL;
         render_frame(&views[player],backdrop);
+        if(sr_turns){                       /* (each view by itself, the rows it has) */
+            FB_H=g_vh;
+            picture_turn(sr_turns&0x10,sr_turns&0x20);
+            FB_H=half;
+        }
     }
     g_rally_backdrop_rows=400;
     fb=surface;FB_H=height;g_vh=previous_rows;g_cy=previous_centre;
@@ -339,6 +344,8 @@ static int sr_race_begin(sr_race *r)
     r->ranked_playback=sr_ui && sr_ui->order.from_menu && sr_ui->order.replay && sr_ui->dos_replay.count;
     r->mesh_phase=sr_ui?&sr_ui->race_mesh_phase:&r->preview_phase;
     sr_mirror_on=0;
+    const char *mirrored=getenv("OS_MIRROR"),*upside_down=getenv("OS_UPDOWN");
+    sr_turns=sr_ui && sr_ui->attract?0:(mirrored && atoi(mirrored)?0x10:0)|(upside_down && atoi(upside_down)?0x20:0);
     sr_rear_camera=(sr_host_camera){.view=5};
     r->demo=sr_ui && sr_ui->attract;
     r->battle=sr_ui && sr_ui->order.from_menu && sr_ui->battle_active;
@@ -1128,6 +1135,7 @@ static int sr_race_turn(sr_race *r)
         camera rear=sr_scene_camera(&sr_rear_camera,sr_race_way(r));
         sr_render_mirror(&rear,&r->backdrop);
     }
+    if(!r->battle)picture_turn(sr_turns&0x10,sr_turns&0x20);
     between_back();
     g_hide=NULL;
     g_rally_race_projection = RALLY_PROJECT_OFF;

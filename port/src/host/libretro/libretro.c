@@ -373,7 +373,6 @@ static void game_close(core *c)
    menu keeps its whole memory, made for one size, over a race, and comes back broken to another. */
 static void options_live(core *c)
 {
-    const core_choice before = c->chosen;
     core_options_read(c);
     core_choice now = c->chosen;
     now.high = c->running.high;                 /* the four of a start: as the game runs */
@@ -381,8 +380,6 @@ static void options_live(core *c)
     now.backend = c->running.backend;
     now.colors65 = c->running.colors65;
     core_options_fit(c, &now);
-    if (c->game == OS_GAME_RALLY && ((c->chosen.mirror && !before.mirror) || (c->chosen.updown && !before.updown)))
-        core_notice(RETRO_LOG_WARN, "Screamer Rally has no mirrored or upside-down picture.");
     if (now.mirror != c->running.mirror || now.updown != c->running.updown) picture_turns(&now);
     if (now.view != c->running.view) view_way(&now);
     if (memcmp(now.steer, c->running.steer, sizeof now.steer)) steer_way(&now);

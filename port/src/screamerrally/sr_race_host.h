@@ -36,6 +36,12 @@ extern sr_path sr_signs;
 extern sr_direction sr_direction_state[2];
 extern sr_host_camera sr_second_camera,sr_rear_camera;
 extern int sr_mirror_on;
+/* THE PICTURE'S TWO TURNS in this race, the launcher's options (OS_MIRROR, OS_UPDOWN; off: not given): 0x10
+   mirrored, 0x20 upside down, as Screamer's option word has them.  The port's own in Rally, on the model of
+   Screamer's MIRRO and UPDOW: the scene as it was drawn is turned, the race screen goes on upright, the
+   wheel of whoever drives here is reversed when it is mirrored, and what the race screen draws by the scene
+   -- "1ST" and the linked drivers' names, the bends' arrows -- turns with it.  Never in the attract race. */
+extern int sr_turns;
 
 int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths*graphics);
 unsigned char *sr_read_content(const char *name,size_t *size);

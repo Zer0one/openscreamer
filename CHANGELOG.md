@@ -46,6 +46,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer Rally's *Steering Sensitivity*, a choice of the original's SETUP, is in the core for each player: Low, Medium
   (as before) or High, for the analog stick.
 - Screamer Rally's three code words work in its main menu, typed on the keyboard, as in the original.
+- The mirrored and the upside-down picture are in Screamer Rally too, as in the other two games: MIRROR and UPDOWN in
+  the launcher, *Mirrored Picture* and *Upside-Down Picture* in the core, whose names no longer begin with the games.
 - Screamer 2 with two players and the upside-down picture: each player's view stays in its own half of the screen.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.
 - **The 3dfx logo** before Screamer 2 and Screamer Rally in 3Dfx, as on a PC with the card, for who has the card's
@@ -262,8 +264,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Settings, records, ghosts and replays are kept per game in `openscreamer/` of the Save directory;
   the game's folder is only read.
 - Core Options: Resolution (Restart), whose default Auto is each game's own size (320x200, and
-  640x400 in Screamer Rally); Screamer 2/Rally: Colors (Restart); Screamer/Screamer 2:
-  Mirrored Picture and Upside-Down Picture; Gamepad Rumble. A choice the game's files cannot give
+  640x400 in Screamer Rally); Screamer 2/Rally: Colors (Restart); Mirrored
+  Picture and Upside-Down Picture; Gamepad Rumble. A choice the game's files cannot give
   is said in a notice.
 - RetroPad for two players with every button described, analogue steering and triggers, rumble;
   the games' keyboard keys, with RetroArch's Game Focus.

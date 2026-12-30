@@ -41,7 +41,7 @@ typedef struct {
     int colors65;           /* 65K colours (Screamer 2, Screamer Rally) */
     int glide;              /* their 3Dfx programs' picture: 640 x 480, 65K colours ... */
     int backend;            /* ... and what draws it: OS_BACKEND_OPENGL, _VULKAN, _CPU (common/glide/gpu_backend.h) */
-    int mirror, updown;     /* the picture's two turns in a race (Screamer, Screamer 2) */
+    int mirror, updown;     /* the picture's two turns in a race */
     int view;               /* the view a race starts in: 0 the one used last, 1 to 4 those of F1 to F4 */
     int steer[2];           /* Screamer Rally's steering sensitivity, each player's: 0, 8, 12 (host/settings.h, rally_steering) */
     int rumble;             /* the controllers' motors are told */

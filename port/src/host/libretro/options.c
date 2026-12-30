@@ -223,5 +223,4 @@ void core_options_fit(core *c, core_choice *want)
         core_notice(RETRO_LOG_WARN, "%s: 640x400 files missing. Using 320x200.", name);
         want->high = 0;
     }
-    if (c->game == OS_GAME_RALLY) want->mirror = want->updown = 0;
 }

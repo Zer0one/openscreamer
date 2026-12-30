@@ -172,8 +172,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_mirrored",
-      "Video > Screamer/Screamer 2: Mirrored Picture",
-      "Screamer/Screamer 2: Mirrored Picture",
+      "Video > Mirrored Picture",
+      "Mirrored Picture",
       "Swap left and right in races. Takes effect from the next race.",
       NULL,
       "video",
@@ -186,8 +186,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_upside_down",
-      "Video > Screamer/Screamer 2: Upside-Down Picture",
-      "Screamer/Screamer 2: Upside-Down Picture",
+      "Video > Upside-Down Picture",
+      "Upside-Down Picture",
       "Turn the picture upside down in races. Takes effect from the next race.",
       NULL,
       "video",

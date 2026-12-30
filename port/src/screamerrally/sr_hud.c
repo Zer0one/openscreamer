@@ -164,8 +164,11 @@ static void sr_hud_direction(const sr_session *s,int player,float elapsed)
  const unsigned mode=s->mode|(sr_ui && sr_ui->order.replay?0x100u:0);   /* (a replay has no arrows: STARTL 0x3a1eb) */
  int sprite,y;
  if(sr_direction_step(&sr_signs,sr_direction_state+player,position[0],position[2],
-                         elapsed,mode,player,&sprite,&y))
+                         elapsed,mode,player,&sprite,&y)){
+  picture_turn(sr_turns&0x10,0);            /* (a mirrored picture: the arrow points to the bend's other side) */
   s2_sprite_centred(y,sprite);
+  picture_turn(sr_turns&0x10,0);
+ }
 }
 
 /* The followed car of a replay (0x255fe writes 0x1207f0) owns the instruments,
@@ -278,19 +281,24 @@ static void sr_race_hud(int view,int subject,float easing,sr_clock_sample time,i
  * is the car the race screen belongs to. In a race of linked machines (mode
  * bits 0x30) every other car has its driver's name over it instead, beside the
  * badge of its team, and dashes when the player has left.
- * 0x3ce00 projects the point 500 above the car with the scene's 128 lens. */
+ * 0x3ce00 projects the point 500 above the car with the scene's 128 lens.
+ * In a turned picture (sr_turns) the marks are written upright at the turned place, and the picture
+ * is left as it was found: the mirror comes over them and then all of it is turned. */
 void sr_leader_mark(const sr_session *s,int subject)
 {
     const int linked=(s->mode&SR_RACE_LINKED)!=0;
     if((!(s->mode&1) && !linked) || (s->mode&SR_RACE_SPLIT_SCREEN))return;
+    picture_turn(sr_turns&0x10,sr_turns&0x20);
     for(int i=0;i<s->count;i++){
         if(i==subject || (!linked && s->place[i]!=1))continue;
         const float top[3]={g_car[i].x,g_car[i].y,g_car[i].z+500.f};
         vtx point;
         to_view(top,&point);
         if(point.z<=-128.f || point.z>20000.f)continue;
+        if(sr_turns&0x10)point.x=-point.x;
         const float scale=128.f/(point.z+128.f);
-        const int x=(int)((point.x*scale+150.f)*g_s),y=(int)((118.f-point.y*scale)*g_s);
+        const int x=(int)((point.x*scale+150.f)*g_s),above=(int)((118.f-point.y*scale)*g_s);
+        const int y=sr_turns&0x20?200*g_s-above-g_spr[linked?29:34].h:above;
         const int origin=g_oy,rows=g_3dfx_rows;
         int clip[4];
         memcpy(clip,g_clip,sizeof clip);
@@ -312,6 +320,7 @@ void sr_leader_mark(const sr_session *s,int subject)
         g_oy=origin;memcpy(g_clip,clip,sizeof clip);
         g_3dfx_rows=rows;g_rally_glide_hud=0;
     }
+    picture_turn(sr_turns&0x10,sr_turns&0x20);
 }
 
 /* The logical anchors are shared with the 640x400 software variant. Each

@@ -296,9 +296,9 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     every race starts in, from the next one: Last Used (Original Game), or Road, Cockpit, Near or Far, the games' F1 to F4.
     In Screamer Rally Cockpit is the bonnet view, and in Screamer 2 Near is; with two players on one screen a view
     the game does not have there is Road. The view can still be changed in the race, and with a view chosen here
-    the one used last stays as it was. *Screamer/Screamer 2:
-    Mirrored Picture* and *Upside-Down Picture*, from the next race; Screamer Rally has no turned
-    picture. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode*,
+    the one used last stays as it was. *Mirrored Picture* and
+    *Upside-Down Picture* for the three games, from the next race: the instruments stay as they are, and with the
+    mirrored one the steering is reversed. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode*,
     Software or 3Dfx, when the content is closed and loaded again: the picture of the games' 3Dfx versions, menus and races, 640x480 in
     65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
     3Dfx Backend*, OpenGL, Vulkan or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo

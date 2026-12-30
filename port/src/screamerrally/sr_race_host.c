@@ -325,6 +325,7 @@ static int sr_prepare_vehicle(sr_drive *drive,const os_rally_paths *paths,int tr
 int sr_prepare_drive(sr_drive*d,const os_rally_paths*p,int t,int c,const camera*point){return sr_prepare_vehicle(d,p,t,c,(int)point->x,(int)point->y,point->yaw+1.57079637f,sr_ui && sr_ui->attract,0,sr_ui && sr_ui->order.from_menu?&sr_ui->order.choice:NULL,-1);}
 sr_host_camera sr_second_camera,sr_rear_camera;
 int sr_mirror_on;
+int sr_turns;
 
 int sr_host_load_cameras(sr_host_camera *camera,int track)
 {
@@ -405,6 +406,13 @@ void sr_host_camera_update(sr_host_camera *chase,const sr_drive *drive,int snap,
   fflush(stdout);
  }
 }
+/* a player's controls; a mirrored picture (sr_turns) reverses the wheel here, so that the race and what
+ * a replay or a linked machine is told of it are as with any other driving */
+static void sr_host_controls(int player,controls_state *c)
+{
+ controls_read(player,&g_player[player],c);
+ if(sr_turns&0x10)player_wheel_reversed(&g_player[player],c);
+}
 /* A check's driver: with OS_RALLY_ROBOT=<gas, 0..1>[,<frame>] this machine's player of a linked race
  * keeps to the road by itself, by the controls a player has, and leaves the race at that frame. */
 static void sr_host_link_robot(sr_link_controls *out)
@@ -429,7 +437,7 @@ static void sr_host_link_robot(sr_link_controls *out)
 void sr_host_link_controls(sr_link_controls *out,unsigned ticks)
 {
  controls_state c={0};
- controls_read(0,&g_player[0],&c);
+ sr_host_controls(0,&c);
  *out=(sr_link_controls){.frames=(int32_t)sr_race_session.frames,.ticks=(int32_t)ticks,.accelerator=c.throttle,.brake=c.brake,
                          .steer=c.steer,.up=c.up_held,.down=c.down_held,.analog=c.steer_analog};
  const int kind=g_player[0].sampled_kind_plus_one-1;
@@ -443,7 +451,7 @@ void sr_host_link_controls(sr_link_controls *out,unsigned ticks)
 int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace,unsigned ticks,int defer_camera,uint32_t effect_ticks)
 {
  const int linked=sr_session_on && sr_race_session.players;
- controls_state c={0};if(!linked)controls_read(0,&g_player[0],&c);
+ controls_state c={0};if(!linked)sr_host_controls(0,&c);
  if(automatic){c.throttle=1;c.steer=0;}
  if(getenv("OS_RALLY_STEER"))c.steer=(float)atof(getenv("OS_RALLY_STEER"));
  if(getenv("OS_RALLY_BRAKE"))c.brake=(float)atof(getenv("OS_RALLY_BRAKE"));
@@ -493,7 +501,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
    }
   }
   if(sr_race_session.mode&SR_RACE_SPLIT_SCREEN){
-   controls_state p2;controls_read(1,&g_player[1],&p2);
+   controls_state p2;sr_host_controls(1,&p2);
    players[1]=(sr_local_input){{p2.throttle,p2.brake,p2.up_held,p2.down_held},p2.steer,p2.steer_analog,0};
    count=2;
   }
@@ -646,6 +654,7 @@ void sr_race_host_state_list(os_state *io)
  os_state_var(io,sr_split_times);os_state_var(io,sr_wrong_way_time);
  os_state_var(io,sr_dials);os_state_var(io,sr_direction_state);
  os_state_var(io,sr_second_camera);os_state_var(io,sr_rear_camera);os_state_var(io,sr_mirror_on);
+ os_state_var(io,sr_turns);
  os_state_var(io,sr_world_frame);
  /* the road piece and the wall last found near a car: places in the circuit's file */
  os_state_place(io,&sr_loaded_world.last_direction,sr_loaded_world.mmp.data,sr_loaded_world.mmp.size);

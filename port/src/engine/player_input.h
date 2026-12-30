@@ -76,4 +76,18 @@ static inline void player_step(player_input *me, const player_sample *in, contro
                                  : (float)((sw[2] - sw[3]) * 0x3ff) * 0.0009765625f;
     player_gears(me, sw[4], sw[5], out);
 }
+
+/* a mirrored picture: the wheel reversed, in everything that says how it is held.  Rally's six words
+   too, which its replays keep: two keys change places, an axis changes its sign */
+static inline void player_wheel_reversed(player_input *me, controls_state *c)
+{
+    const int left = c->steer_switches[0];
+    c->steer = 0.0f - c->steer;
+    c->steer_switches[0] = c->steer_switches[1]; c->steer_switches[1] = left;
+    if (!me->sampled_kind_plus_one) return;
+    const int32_t was = me->words[2];
+    const int keys = me->sampled_kind_plus_one == 2;
+    me->words[2] = keys ? me->words[3] : -was;
+    me->words[3] = keys ? was : -me->words[3];
+}
 #endif

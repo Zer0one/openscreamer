@@ -543,7 +543,7 @@ settled as follows, for now and reversibly; none is a decision of section 8:
    Screamer 2, and the level and laps of a Screamer 2 or Rally race became the first values of
    Screamer's options page. The two turned pictures are options of the launcher instead (MIRROR,
    UPDOWN; `OS_MIRROR`, `OS_UPDOWN`), off unless chosen: Screamer's own two bits there, the port's
-   own on that model in Screamer 2, not in Rally yet.
+   own on that model in Screamer 2 and, since 30 December 2026, in Rally (`sr_turns`).
 4. **An order over a stop.** The order goes, since it belongs to one race; what the menu keeps
    stays, as the contract says. Seen from outside in one case: Screamer stopped in the middle of a
    championship race opens its menu on the main page, not on the championship's.
@@ -920,7 +920,7 @@ the option the build is the program's, unchanged.
   with (`glide_state_list`), and beside them the picture's rows (Rally's 3Dfx menu goes from 400 to
   480); textures are made again from the files, every picture is drawn whole. So a state goes from one back end to
   the other. On systems where the program has no 3Dfx the core has none either, and says so.
-- **What the core is not.** No launcher, no mirrored picture in Rally. Not released.
+- **What the core is not.** No launcher. Not released.
 - **The controllers.** A frontend does not say whether anybody holds one: a port counts as connected
   from the first time something is pressed on it, with the ports before it, so that port 1 is always
   the first player's. A motor goes on until the frontend is told otherwise: the core stops it when
