@@ -452,7 +452,9 @@ void draw_object(const scene_object *so, int id, int pass,
     }
     const mesh *mm = so->m;
     const int authored_vehicle = mm && os_game() != OS_GAME_SCREAMER && mm->detail && mm->face_rows && !so->sprite && !piece;
-    const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world ||
+    /* (a room of Rally's menu in 3Dfx: the race's whole numbers, for the same joints as STRT3FX) */
+    const int room_piece = piece && os_renderer() && g_rally_menu_depth;
+    const int ordered_faces = mm && mm->face_rows && !so->sprite && (authored_vehicle || g_rally_paint_world || room_piece ||
                               /* (S2_3DFX 0x838e5 takes the row by the eye's side as Rally's 0x81eb5 does) */
                               (piece && os_renderer() && os_game() == 2) || g_s2m_objects);
     if (authored_vehicle && pass == 1) return;
@@ -716,7 +718,7 @@ void draw_object(const scene_object *so, int id, int pass,
                     ((so->pose && !so->mat) || so->rally_menu_angles);
     draw_rotation actor_axes,view_axes;
     int32_t relative[3];
-    int fixed_scenery=g_rally_paint_world && piece && ordered_faces && !mm->nframes;
+    int fixed_scenery=(g_rally_paint_world || room_piece) && piece && ordered_faces && !mm->nframes;
     if(fixed_actor || fixed_scenery || fixed_plain){
         int angles[3]={rally_turn_index(-so->pitch),rally_turn_index(so->yaw),rally_turn_index(so->roll)};
         int camera_angles[3]={rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};

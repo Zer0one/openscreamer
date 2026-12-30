@@ -7,6 +7,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Screamer Rally in 3Dfx: the dotted line at the left edge of the garage floor is gone; the menu's rooms are drawn from the
+  race's whole numbers.
 - The archives `openscreamer-pack` makes are named **`.gamepak`** (`Screamer 2.gamepak`), in the program, its launcher and the
   core; `.zip` is the zip of a game's folder. An archive made before still opens as `.zip`; rename it to add versions to it.
 - The Libretro core loads a **zip of the game's folder**, made with any program: the game and its version are known by the
