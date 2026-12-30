@@ -262,13 +262,11 @@ static int s1_race_key(viewer *v, int k)
         break;
     case 'c':
         if (g_replay) {                  /* trackside, then the four driving views */
-            g_rpl_view = (g_rpl_view + 2) % (S1_PLAYER_VIEWS + 1) - 1;
+            g_rpl_view = g_rpl_view == S1_PLAYER_VIEWS - 1 ? -1 : s1_view_next(g_rpl_view);
             if (g_rpl_view >= 0) s1_view_change(g_rpl_view);
         }
         else if (v->mode == VIEWER_DRIVE) {
-            int to = (g_view + 1) % S1_PLAYER_VIEWS;
-            if (to == 1 && (g_cheat & 0x20)) to = 2;         /* 0x19b9e: no cockpit upside down */
-            s1_view_choose(to);
+            s1_view_choose(s1_view_next(g_view));
         }
         break;
     case OS_KEY_F5:  fps_toggle(); break;

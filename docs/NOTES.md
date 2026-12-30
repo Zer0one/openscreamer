@@ -1960,7 +1960,7 @@ and plays menu sample 8.
 | MONTY / JOINT | option word `0x1d270` = 1 / = 2: the second / third column of `OSTACLES` props (SET, so they clear the three below) |
 | CLOCK | `0x1d270 ^= 4`: the countdown is not counted down (`0x18ad0`) |
 | MIRRO | `^= 0x10`: the finished 3D picture is swapped left-right (`0x1075f`, before the instruments are drawn) and the steering reversed (`0x1631c`) |
-| UPDOW | `^= 0x20`: the picture is swapped top-bottom (`0x107a1`); the cockpit view is skipped (`0x19b9e`) |
+| UPDOW | `^= 0x20`: the picture is swapped top-bottom (`0x107a1`); a request for the cockpit view gives the bumper cam (`0x19b9e`) |
 
 `0x1d270` is not in CHOICE.DAT (gone when the game is left); level and Bullet are.
 Port: `OS_CHEAT=<word>` carries the option word between menu and race.

@@ -119,6 +119,19 @@ void s1_swoop_start(const camera *from, const camera *now)
     s1_swoop_done();                      /* nothing to fly across?  then it is over */
 }
 
+/* Upside down (UPDOW) the program has no cockpit: whatever asks for it, a key, a race's start or the
+   end of a crash, gets the bumper cam, and that is the view it remembers (0x19b96..0x19bb8). */
+static int s1_view_had(int view)
+{
+    return view == 1 && (g_cheat & 0x20) ? 0 : view;
+}
+
+int s1_view_next(int view)
+{
+    do view = (view + 1) % S1_PLAYER_VIEWS; while (s1_view_had(view) != view);
+    return view;
+}
+
 /* choose a view: remember where the camera was so it can fly across */
 void s1_view_change(int to)
 {
@@ -135,7 +148,7 @@ void s1_view_change(int to)
     camera old, now;
     s1_view_pose(&old);
     const camera *from = &old;
-    g_view = ((to % NVIEWS) + NVIEWS) % NVIEWS;
+    g_view = s1_view_had(((to % NVIEWS) + NVIEWS) % NVIEWS);
     g_chase.init = 0;
     s1_chase_step();                      /* the new view's camera, settled */
     s1_view_pose(&now);
@@ -149,13 +162,12 @@ void s1_view_change(int to)
 }
 
 /* A race starts in the view the player used last (0x12b31: 0x1d2a4, from one day to the next), or in
-   the one Default View names; upside down the cockpit is the bumper cam (0x19b9e). */
+   the one Default View names. */
 void s1_view_start(void)
 {
     const int named = default_view();
     view_named = named != 0;
-    g_view = named ? named - 1 : g_cfg.view;
-    if (g_view == 1 && (g_cheat & 0x20)) g_view = 0;
+    g_view = s1_view_had(named ? named - 1 : g_cfg.view);
     g_crash.view = g_view;                       /* (the race left in the middle of a crash: it lands in this one) */
 }
 
@@ -170,7 +182,7 @@ void s1_view_choose(int to)
     const struct swoop left = g_swoop;
     if (left.on && g_crash.on) return;
     s1_view_change(to);
-    if (!view_named) g_cfg.view = to;            /* (0x19d4e) */
+    if (!view_named) g_cfg.view = g_view;        /* (0x19d4e) */
     if (!left.on) return;
     g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
     g_swoop.yaw = wrap_pi(g_swoop.yaw + left.yaw);

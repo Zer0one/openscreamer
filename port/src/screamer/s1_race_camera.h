@@ -37,6 +37,7 @@ void s1_chase_step(void);
 void s1_chase_camera(camera *cam);
 void s1_swoop_start(const camera *from, const camera *now);
 void s1_view_change(int to);
+int  s1_view_next(int view);              /* the one after it, for a key that goes through them */
 void s1_view_start(void);                /* a race begins: the view it starts in */
 void s1_view_choose(int to);             /* the player's: also while the camera flies */
 void s1_swoop_step(void);
