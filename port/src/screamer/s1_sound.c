@@ -382,12 +382,12 @@ static float s1_sound_pan(float x, float y)
  * or the jump of the camera would be heard as a squeal.
  *
  * It is "per frame" in the game, so its strength went with the frame rate;
- * the port takes 30 frames a second (OS_DOPPLER_FPS=n to try another: fewer
- * frames = a stronger shift).
+ * the port takes 50 frames a second, its own step (OS_DOPPLER_FPS=n to try
+ * another: fewer frames = a stronger shift).
  */
 static int   g_ear_cut;                /* the listener has just jumped: no shift this step */
 static int   ear_ok;                   /* the listener has been somewhere yet */
-static float g_doppler = 50.0f / 30.0f;
+static float g_doppler = 1.0f;
 
 static int s1_sound_from(int handle, float *last, int sample, float x, float y, float pitch_scale)
 {
@@ -402,7 +402,6 @@ static int s1_sound_from(int handle, float *last, int sample, float x, float y, 
     float k = (40000.0f - d) / 40000.0f;
     snd_volume(handle, k * k);
     snd_pan(handle, s1_sound_pan(x, y));
-    /* per 1/30 s frame, as for the other frame-rate-bound rules */
     float closing = (*last - d) * g_doppler;
     snd_pitch(handle, (int)((65536.0f + 9.0f * closing) * pitch_scale));
     *last = d;

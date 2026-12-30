@@ -87,17 +87,13 @@ static int s1_side(float x, float y, float yaw, float to_x, float to_y)
 
 static float   g_player_circle[2][2];              /* +0x52c, +0x538 */
 static int     g_player_radius;                    /* +0x544 */
-static float   g_crash_last = -1.0f;               /* when the CRASH sample was last started */
 
 /* 0x17818 opens with the CRASH sample, started afresh on every frame of
-   contact; the port steps 50 times a second, so at the game's 30 */
+   contact: on every step here, one of 50 frames a second */
 static void s1_knock(void)
 {
-    if (g_race_clock < g_crash_last || g_race_clock - g_crash_last >= 1.0f / 30.0f) {
-        snd_play(SND_CRASH);
-        rumble_kick(0, 0.55f, 0.35f, 0.1f);
-        g_crash_last = g_race_clock;
-    }
+    snd_play(SND_CRASH);
+    rumble_kick(0, 0.55f, 0.35f, 0.1f);
 }
 
 /*
@@ -352,5 +348,5 @@ void s1_player_height(void)
 /* THE COLLISIONS' STATE (engine/state.h) */
 void s1_collision_state_list(os_state *io)
 {
-    os_state_var(io, g_player_circle); os_state_var(io, g_player_radius); os_state_var(io, g_crash_last);
+    os_state_var(io, g_player_circle); os_state_var(io, g_player_radius);
 }

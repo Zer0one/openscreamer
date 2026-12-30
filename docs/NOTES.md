@@ -1369,8 +1369,12 @@ reversed-track option). On track 1 in the normal mode they are the roadside sign
 - flight: speed −2000/s; fall 500/s per second; tumbles `speed × dir × dt × 0.008 /
   0.0015`; ground bounce keeps 0.8 until under 50; leaving the drivable area it turns
   back with 0.3 of its speed; at rest it lies on its side (pitch + π/2) and can be hit
-  again. The upward speed is added once per FRAME regardless of frame time; the port
-  scales it to 30 frames/s.
+  again. The upward speed is added once per FRAME regardless of frame time, and the places
+  are cut to whole units each frame: the port has the program's fifty frames a second (until
+  30 December 2026 it scaled the rise to 30 frames/s). Beside both programs on eight
+  runs of 3,000 frames, about 240 hits, nothing is apart but one hit a step early after a wall;
+  the circuit 5 of STARTH was not compared, its props stand off the road.
+- The hit's sound and rumble at a wall or a car (`0x17818`) begin on every frame of the contact.
 - An object's three angles (+0x14, +0x18, +0x1c of its draw record) are pitch, heading,
   roll, each `radians × 1024/π`; a car's are its `+0x4c8/4cc/4d0` (`0x15cbb`).
 
@@ -1449,8 +1453,8 @@ the `.3DX` files. `scene_load` prints where each stands.
 three angles at +8 / +0xC / +0x10 (about the axle, the vertical, and lengthways) and a
 height at +0x18. Each wheel record (`+0x194 + 0x54·n`) names its two blocks at +0x48
 and +0x50.
-- wheels turn `speed / 15` units per FRAME (= rolling without slip at the game's frame
-  rate) — **only the hub disc (block flags 0x800; the block the wheel record names at
+- wheels turn `speed / 15` units of 2048 per FRAME, cut to an even number (the port too,
+  at fifty frames a second; until 30 December 2026 it rolled them without slip) — **only the hub disc (block flags 0x800; the block the wheel record names at
   +0x48) turns.** The tyre block (flags 0x1) is just the lower half of the tread plus
   the inner wall, what shows under the body; spin it and the wheel becomes a flat disc
   with nothing behind it (the port did, for a day); the two front wheels steer `steer / (limit × 1.5)` rad — always 38° at full lock,
@@ -1651,9 +1655,10 @@ HMI is replaced by a 32-voice STEREO SDL mixer. From the game:
   player's car. Pitch = `speed × 2.4 + 13568 + 9 × (distance last frame − distance now)`:
   that last term is the Doppler shift (the scenery's `0x21b80` has the same 9). When the
   car's own camera has CUT (`+0x578`, set by `0x1a920`) last = now, so a cut is silent.
-  The term is per FRAME, so its strength went with the frame rate: the port takes 30
-  frames/s (`g_doppler`; `OS_DOPPLER_FPS=n`) — measured in the intro: +9 % coming at a
-  camera post at speed, −9 % going away. The port had the term but (a) measured from the
+  The term is per FRAME, so its strength went with the frame rate: the port takes 50
+  frames/s, the program's most (`g_doppler`; `OS_DOPPLER_FPS=n`; until 30 December 2026 it took
+  30, which measured in the intro gave +9 % coming at a camera post at speed, −9 % going away:
+  three fifths of that now). The port had the term but (a) measured from the
   player's car — in the intro that is nowhere, and `sound_from()` made the scenery silent
   there — and (b) let a camera cut through as a one-step squeal; now `g_ear` is the
   camera and a jump of over 1000 units in a step counts as a cut. `OS_DOPPLERLOG=1`.
@@ -2346,8 +2351,8 @@ wrong, and only text.
   the rest of the loading took, before the fade-in pulled it down (Danik).
 
 **What is still the port's own, by necessity:** the renderer (depth buffer instead of the
-engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step and the
-30 frames/s taken for some per-frame quantities (no longer the springs'), the save formats, the CD's stand-in songs.
+engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step
+(what the program adds once a frame is added once a step), the save formats, the CD's stand-in songs.
 **By decision:** heading snap, the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
 developer mode, the one-second hold of the loading screen, the game controller's layout.
 

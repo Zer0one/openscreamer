@@ -49,10 +49,12 @@
  * would leave the track it turns back with 0.3 of its speed.  Then it lies
  * where it stopped, and can be hit again.
  *
- * One stand-in: the game adds the upward speed to the height once per FRAME,
- * whatever the frame took, so how high a prop flies depended on the PC.  The
- * port steps 50 times a second and scales that to a 30 frames/s machine.
+ * The game adds the upward speed to the height once per FRAME, whatever the
+ * frame took, so how high a prop flies depended on the PC.  The port steps 50
+ * times a second, the most the game does, and adds it once a step: a PC that
+ * keeps up.  Its place is in whole units, cut at every frame as the game's.
  */
+#define S1_WHOLE(v) ((float)(int)(v))          /* cut, as the program cuts (0x4d7b4) */
 #define PROPS_MAX 64
 #define PROP_KINDS 8
 typedef struct {
@@ -168,7 +170,7 @@ void s1_props_init(const path *r, const char *data, const char *gfxdir, int trac
 /* one 1/50 s step: the car against the props, and the ones in the air */
 void s1_props_step(void)
 {
-    const float dt = S1_DRIVE_DT, frames = S1_DRIVE_DT * 30.0f;
+    const float dt = S1_DRIVE_DT;
     const s1_car_state *c = &g_pc;
     float circle[2][2];
     int rad = 0;
@@ -181,9 +183,9 @@ void s1_props_step(void)
             for (int k = 0; k < 2 && !q->flying; k++) {
                 const double dx = (double)circle[k][0] - (int)q->x, dy = (double)circle[k][1] - (int)q->y;
                 if ((int)sqrt(dx * dx + dy * dy) - (rad + 100) >= 100) continue;
-                q->dx = sinf(c->yaw); q->dy = -cosf(c->yaw);
-                q->vz = c->speed * 0.02f;
-                q->v  = c->speed * 1.4f;
+                q->dx = (float)sin((double)c->yaw); q->dy = (float)-cos((double)c->yaw);
+                q->vz = (float)((double)c->speed * 0.02);
+                q->v  = (float)((double)c->speed * 1.4);
                 q->flying = 1;
                 if (!q->counted) { q->counted = 1; g_props_hit++; }   /* 0x124c0: once a prop */
                 snd_play(SND_HIT);                      /* 0x124c0 */
@@ -204,11 +206,11 @@ void s1_props_step(void)
         }
         if (!q->flying) continue;
         float ox = q->x, oy = q->y, ground = q->gz;
-        q->x += q->v * q->dx * dt;
-        q->y += q->v * q->dy * dt;
-        q->tilt[0] -= q->v * q->dx * dt * 0.008f;
-        q->tilt[2] -= q->v * q->dy * dt * 0.0015f;
-        q->v -= dt * 2000.0f;
+        q->x = S1_WHOLE((double)q->v * q->dx * dt + q->x);
+        q->y = S1_WHOLE((double)q->v * q->dy * dt + q->y);
+        q->tilt[0] = (float)(q->tilt[0] - (double)q->v * q->dx * dt * 0.008);
+        q->tilt[2] = (float)(q->tilt[2] - (double)q->v * q->dy * dt * 0.0015);
+        q->v = (float)(q->v - (double)dt * 2000.0);
         if (q->v < 0.0f) q->v = 0.0f;
         /* 0x206f4: the ground is the drivable surface under it; over nothing
            it is turned back with 0.3 of its speed and, for this frame, the
@@ -219,13 +221,13 @@ void s1_props_step(void)
             ground = q->z;
             q->x = ox; q->y = oy;
             q->dx = -q->dx; q->dy = -q->dy;
-            q->v *= 0.3f;
+            q->v = (float)(q->v * 0.3);
         } else ground = g;
-        q->vz -= dt * 500.0f;
-        q->z += q->vz * frames;
+        q->vz = (float)(q->vz - (double)dt * 500.0);
+        q->z = S1_WHOLE((double)q->z + q->vz);
         if (q->z <= ground) {
             q->z = ground;
-            q->vz = -q->vz * 0.8f;
+            q->vz = (float)(-q->vz * 0.8);
             if (fabsf(q->vz) < 50.0f) q->vz = 0.0f;
             if (q->v == 0.0f && q->vz == 0.0f) {
                 q->flying = 0;

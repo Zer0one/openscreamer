@@ -86,8 +86,9 @@ static int s1_path_track(const path *r, float x, float y, int from)
  *
  * Each of the car's blocks has a record of three angles and a position, and
  * the game turns the wheel blocks there: about the axle by speed / 15 of the
- * engine's 2048-a-turn units per FRAME -- at the game's frame rate that is the
- * wheel rolling without slipping, which is what the port does -- and the two
+ * engine's 2048-a-turn units per FRAME, cut to an even number: the port's step
+ * is one of 50 frames a second, where that is a tenth more than the wheel
+ * rolling without slipping -- and the two
  * front wheels about the vertical by  steer / (steer limit x 1.5)  radians:
  * always 38 degrees at full lock, however little the car really steers at
  * speed.  (The same routine leans the body blocks on the suspension, +0x4e0
@@ -154,8 +155,10 @@ void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm)
 void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt)
 {
     w->env_scroll = fmodf(w->env_scroll + speed * dt * (w->env ? 0.03f : 0.002f), 256.0f);
-    w->spin -= speed * dt / 108.6f;                 /* = speed x 3 units a second */
-    w->spin = fmodf(w->spin, 6.2831853f);
+    const double unit = 3.14159265358979 / 1024.0;
+    int at = (int)(w->spin / unit);                 /* (kept half a pair of units on, in the middle of what is cut to it) */
+    at = (int)((double)(at & 0x7fe) - (double)speed / 15.0) & 0x7fe;
+    w->spin = (float)((at + 1) * unit);
     w->steer = steer_part / 1.5f;
 }
 
