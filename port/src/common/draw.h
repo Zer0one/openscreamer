@@ -51,4 +51,6 @@ void car_reflection_slide(reflection_slide *slide, const scene_object *object, c
 struct os_state;
 void draw_state_list(struct os_state *io);   /* the moving objects' part of a game's state (engine/state.h) */
 
+/* how many times as far a vehicle keeps its nearer versions: 1 in a race, 3 in Screamer 2's menu (0x38540) */
+extern int g_vehicle_reach;
 #endif

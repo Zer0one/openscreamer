@@ -339,6 +339,7 @@ static uint32_t FUN_0007e8b4(uint32_t rec, uint32_t r1) { (void)r1; s2_menu_came
 static void s2_menu_draw_list(uint32_t list, int room)
 {
     static s2_menu_item it[200];
+    static uint32_t rec[200];                   /* (their records: the reflections' slide goes back there, 0xaff50) */
     int n = 0;
     if (getenv("OS_S2MAPYAW"))                  /* (a test: the track maps' turn held, to match a picture of the original's) */
         for (uint32_t k = 0; k < 7; k++) {
@@ -357,6 +358,10 @@ static void s2_menu_draw_list(uint32_t list, int room)
         snprintf(o->lib, sizeof o->lib, "%s", s2_menu_obj_lib[k]);
         o->x = I32(e + 8); o->y = I32(e + 0xc); o->z = I32(e + 0x10);
         o->a[0] = I32(e + 0x14); o->a[1] = I32(e + 0x18); o->a[2] = I32(e + 0x1c); o->frame = I32(e + 0x20);
+        o->slide = (rally_reflection_motion){ { I32(e + 0x24), I32(e + 0x28), I32(e + 0x2c) }, { F32(e + 0x30), F32(e + 0x38) }, s2_env_rate() };
+        o->nblock = s2_object[k].nblock;
+        o->block = o->nblock ? (const int32_t (*)[8])MP(U32(0x11da24 + (uint32_t)k * 0x1c)) : NULL;
+        rec[n - 1] = e;
     }
     s2_menu_cam c = { 0, 0, 0, { 0, 0, 0 } };
     if (s2_menu_camera) { c.a[0] = I32(s2_menu_camera); c.a[1] = I32(s2_menu_camera + 4); c.a[2] = I32(s2_menu_camera + 8); c.x = I32(s2_menu_camera + 0xc); c.y = I32(s2_menu_camera + 0x10); c.z = I32(s2_menu_camera + 0x14); }
@@ -370,7 +375,13 @@ static void s2_menu_draw_list(uint32_t list, int room)
             printf("\n");
         }
     }
+    s2_menu_anim_clock(I32(0x1347a0));
     s2_menu_draw_view(it, n, &c, room, s2_menu_screen_row(), s2_menu_view_rows, s2_menu_view_eye);
+    for (int i = 0; i < n; i++) {
+        const rally_reflection_motion *s = &it[i].slide;
+        for (int k = 0; k < 3; k++) I32(rec[i] + 0x24 + 4u * (uint32_t)k) = s->last[k];
+        F32(rec[i] + 0x30) = s->sum[0]; F32(rec[i] + 0x38) = s->sum[1];
+    }
 }
 #define HOOK_753a0
 static uint64_t FUN_000753a0(uint32_t list, uint32_t r1) { (void)r1; s2_menu_draw_list(list, 0); return 0; }

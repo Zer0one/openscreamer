@@ -37,6 +37,7 @@
 #include "screamer2/s2_menu_host.h"
 #include "screamer2/s2_sim.h"
 #include "common/instruments.h"
+#include "screamerrally/sr_draw_world.h"
 
 static int g_s2m_band;                               /* (Screamer 2's menu in a taller picture: s2_menu3d) */
 static int g_s2m_shown;                              /* (... and its picture is on the screen) */
@@ -256,6 +257,8 @@ const mesh *s2_menu_mesh(const char *cont, const char *name, const char *lib)
     for (char *c = file + 10; *c; c++) *c = (char)toupper((unsigned char)*c);
     int rally_car=os_game()==OS_GAME_RALLY && !strncmp(cont,"CARS",4) && !strncmp(name,"AUTO",4);
     g_s2m_mesh[k].ok = (rally_car ? mesh_load_rally_vehicle(&g_s2m_mesh[k].m,file)
+                                  /* (with its versions for a distance, as the engine draws it: s2_menu_draw) */
+                                  : os_game() == 2 && s2_draws_as_dos() ? mesh_load_versioned(&g_s2m_mesh[k].m,file)
                                   : os_game() == 2 ? mesh_load_ordered(&g_s2m_mesh[k].m,file)
                                   : mesh_load(&g_s2m_mesh[k].m,file)) == 0;
     if (!g_s2m_mesh[k].ok) { fprintf(stderr, "menu: no %s\n", file); return NULL; }
@@ -315,6 +318,9 @@ void s2_menu_scene_load(const char *cont, const char *name)
     }
     if (getenv("OS_S2MLOG")) printf("menu: room %s/%s: %d objects, backdrop %s\n", cont, name, g_s2m_have_scene ? g_s2m_scene.count : 0, g_s2m_have_sky ? "yes" : "no");
 }
+/* the rooms' animated textures and moving pieces (the arcade machine's screen, the time attack's
+   clock, the door of the last room), by the pages' own clock, as a race's by its own */
+void s2_menu_anim_clock(int clock16) { g_anim_clock = clock16; mesh_animate_all(clock16); }
 void s2_menu_scene_free(void) { g_s2m_have_scene = 0; }
 
 /*
@@ -371,15 +377,53 @@ void s2_menu_host_state_list(os_state *io)
     os_state_var(io, g_s2m_ticks); os_state_var(io, g_s2m_hundredths);
     os_state_var(io, g_s2m_clip); os_state_var(io, g_s2m_env);
     os_state_var(io, g_s2m_frames);
+    if (os_state_reading(io)) mesh_animate_all(g_anim_clock);    /* (the room's moving pieces stay as the last picture of it left them) */
     os_state_var(io, g_have_smg); os_state_var(io, g_smg_rows); os_state_var(io, g_smg);       /* (0x504f2: made from the palette a room had) */
     os_state_var(io, g_high565_to); os_state_var(io, g_high565_amount);
 }
 
+/*
+ * IN SOFTWARE the menu's pages go through the race's own way (NOTES2 S2-13): the engine's list
+ * alone (STARTL 0x753a0) or the room's backdrop and pieces with it (0x753e8, the routine the race
+ * calls at 0x2b7d6), sorted together far to near, in whole numbers, without a depth test.
+ */
+#define S2_MENU_FAR 0xab20                       /* (0x7f504, as each page's beginning sets it) */
+static void s2_menu_draw_as_dos(const camera *cam, const scene_object *actors, int n, int room)
+{
+    const scene *const scene_was = g_scene;
+    const int projection = g_rally_race_projection, centre = g_rally_projection_centre, rows = g_rally_backdrop_rows, track_far = g_rally_track_far;
+    const int height = g_rally_projection_rows;
+    const float far_z = g_far_z;
+    g_rally_race_projection = os_renderer() ? RALLY_PROJECT_GLIDE : RALLY_PROJECT_SOFTWARE;
+    /* (3Dfx: 400 rows for the engine, 480 on the screen, as in the race: s2_render_view) */
+    const int seen = os_renderer() ? g_vh * 200 * g_s / FB_H : g_vh;
+    g_rally_projection_centre = os_renderer() ? (int)(g_cy * 200.0f * (float)g_s / (float)FB_H) : (int)g_cy;
+    g_rally_projection_rows = FB_H;
+    g_rally_backdrop_rows = seen < 200 * g_s ? seen : 400;
+    g_rally_track_far = S2_MENU_FAR; g_far_z = (float)S2_MENU_FAR;
+    g_lanes = 4;
+    if (room && g_s2m_have_sky) sky_paint(cam->yaw, cam->pitch, cam->roll, &g_s2m_sky, g_focal_x, g_focal_y);
+    view_setup(cam);
+    g_scene = room && g_s2m_have_scene ? &g_s2m_scene : NULL;
+    g_tri_listing = 1;
+    g_rally_paint_world = 1; g_vehicle_reach = 3;    /* (0x38540: the versions' distances three times a race's) */
+    sr_draw_world(cam, actors, n);
+    raster_flush();
+    g_rally_paint_world = 0; g_vehicle_reach = 1;
+    g_tri_listing = 0;
+    if (room && os_renderer())                           /* (the last column stays black with a room, as in the race) */
+        for (int y = 0; y < g_vh; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
+    g_scene = scene_was;
+    g_rally_race_projection = projection; g_rally_projection_centre = centre; g_rally_backdrop_rows = rows; g_rally_track_far = track_far; g_rally_projection_rows = height;
+    g_far_z = far_z;
+}
+
 static int g_s2m_view_h; static float g_s2m_view_cy;   /* (a two-player half's rows and eye line: s2_menu_draw_view) */
-void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
+void s2_menu_draw(s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
 {
     static scene_object obj[S2_MENU_MESHES];
     static float mat[S2_MENU_MESHES][9];
+    const int as_dos = os_game() == OS_GAME_SCREAMER2 && s2_draws_as_dos();
     camera cam;
     memset(&cam, 0, sizeof cam);
     /* the camera as the race's (s2_camera_show): the engine's (x, y up, z) is the port's (x, z, y) */
@@ -412,7 +456,8 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
             mat[m][ax * 3 + 0] = e[0]; mat[m][ax * 3 + 1] = e[2]; mat[m][ax * 3 + 2] = e[1];
         }
         o->mat = mat[m];
-        if(os_game()==OS_GAME_RALLY && me->face_rows)o->rally_menu_angles=it[i].a;
+        if((os_game()==OS_GAME_RALLY || as_dos) && me->face_rows)o->rally_menu_angles=it[i].a;
+        if (as_dos) { o->rally_reflection = &it[i].slide; o->block_record = it[i].block; o->nblock_record = it[i].nblock; }
         m++;
     }
     /* drawn over the picture as it is: the depth cleared, the colours kept */
@@ -420,6 +465,11 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
     g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE || os_game() == 2 ? FB_H : 200 * SY;
     g_cy = 0.5f * (float)g_vh;
     if (g_s2m_view_h) { g_vh = g_s2m_view_h; g_cy = g_s2m_view_cy; }
+    if (as_dos) {
+        s2_menu_draw_as_dos(&cam, obj, m, room);
+        g_cy = keep_cy; g_vh = keep_vh;
+        return;
+    }
     for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
     g_lanes = 4; g_tie_rule = 1;
     /* with the room (0x753e8): its backdrop, then it, then the objects */
@@ -456,7 +506,7 @@ void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room
 /* the objects in a view of its own (0x4f6c4: so many rows, the eye's line in them) from a row of
    the screen on: the two-player pages, a half each.  The renderer's picture starts at its first
    row: a half is drawn there and put in its place. */
-void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye)
+void s2_menu_draw_view(s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye)
 {
     const int full = s2_screen_hi() ? ART_H : 200;
     if (rows <= 0 || rows >= full) { s2_menu_draw(it, n, cm, room); return; }

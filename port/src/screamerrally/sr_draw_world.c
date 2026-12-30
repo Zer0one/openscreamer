@@ -31,24 +31,25 @@ static int sr_draw_order(const void *left, const void *right)
     return a->weight == b->weight ? a->tie - b->tie : a->weight - b->weight;
 }
 
-void sr_draw_world(const camera *cam)
+void sr_draw_world(const camera *cam, const scene_object *actors, int nactor)
 {
     static sr_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
+    const int pieces = g_scene ? g_scene->count : 0;     /* (none: a page of the menu without a room, S2 STARTL 0x75300) */
     int angles[3] = {rally_turn_index(cam->pitch),rally_turn_index(cam->yaw+(float)M_PI*.5f),rally_turn_index(-cam->roll)};
     draw_rotation camera_axes = rotation_make(angles), view = rotation_inverse(&camera_axes);
     const int16_t *turn = turn_table[2047-angles[1]];
     int far_z = g_rally_track_far, end = -far_z-4096;
     scene_axis xbounds=scan_axis((int)cam->x,(-57433*turn[1]+end*turn[0])>>14,(57433*turn[1]+end*turn[0])>>14);
     scene_axis zbounds=scan_axis((int)cam->y,(end*turn[1]+57433*turn[0])>>14,(end*turn[1]-57433*turn[0])>>14);
-    const uint8_t *cells;
-    int cell_count = scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
+    const uint8_t *cells = NULL;
+    int cell_count = !pieces ? 0 : scene_rally_visible_cells(g_scene,(int)cam->x,(int)cam->y,&cells), cell_index = 0;
     uint64_t range = (uint64_t)(far_z+8192)*(far_z+8192)>>3;
     int extent = rally_view_bottom();
     int center = g_mirror_pass ? (int)(extent*.65) : g_rally_projection_centre;
     int count = 0;
-    for (int id = 0; id < g_scene->count + g_ncar; id++) {
-        int dynamic = id >= g_scene->count;
-        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+    for (int id = 0; id < pieces + nactor; id++) {
+        int dynamic = id >= pieces;
+        const scene_object *so = dynamic ? &actors[id-pieces] : &g_scene->obj[id];
         if (!so->m || (dynamic ? so == g_hide || (g_hide && so->shadow_owner == g_hide) : !layer_wanted(so))) continue;
         if (!dynamic) {
             int x = so->cell & 255, z = so->cell >> 8;
@@ -76,9 +77,9 @@ void sr_draw_world(const camera *cam)
         int tie;
         if (dynamic) {
             const scene_object *owner = so->shadow_owner;
-            int slot = id-g_scene->count;
+            int slot = id-pieces;
             if (owner || so->pose)
-                slot = MAX_CARS + 2*(owner ? (int)(owner-g_car) : slot) + (owner == NULL);
+                slot = MAX_CARS + 2*(owner ? (int)(owner-actors) : slot) + (owner == NULL);
             tie = INT32_MAX-3*MAX_CARS + slot;
         } else {
             tie = so->cell*(2*SCENE_MAX_OBJ)+(1-so->layer)*SCENE_MAX_OBJ+id;
@@ -88,8 +89,8 @@ void sr_draw_world(const camera *cam)
     qsort(entries, (size_t)count, sizeof *entries, sr_draw_order);
     for (int i = 0; i < count; ++i) {
         int id = entries[i].id;
-        int dynamic = id >= g_scene->count;
-        const scene_object *so = dynamic ? &g_car[id-g_scene->count] : &g_scene->obj[id];
+        int dynamic = id >= pieces;
+        const scene_object *so = dynamic ? &actors[id-pieces] : &g_scene->obj[id];
         g_ground_now = !dynamic && so->layer == 0;
         draw_object(so,id,0,cam);
     }

@@ -34,7 +34,7 @@ static int sr_cup_yaw;
 
 /* Menu objects use the main vertex service with a 100/200 logical centre.
  * The Voodoo viewport maps those coordinates to its physical 480 lines. */
-static void sr_draw_menu_objects(const s2_menu_item *items,int count,const s2_menu_cam *camera,int room)
+static void sr_draw_menu_objects(s2_menu_item *items,int count,const s2_menu_cam *camera,int room)
 {
  int projection=g_rally_race_projection,centre=g_rally_projection_centre,rows=g_rally_projection_rows;
  g_rally_race_projection=os_renderer()?RALLY_PROJECT_GLIDE:RALLY_PROJECT_SOFTWARE;

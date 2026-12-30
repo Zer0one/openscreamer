@@ -178,10 +178,10 @@ int mesh_load_rally_vehicle(mesh *m, const char *path) { return mesh_load_file(m
 
 /* Rally 3Dfx 0x82930..0x829ef. The primary block center and the
  * rounded Euclidean distance govern both comparisons, including equality. */
-int mesh_vehicle_detail(float x, float y, float z, int mirror, int far_distance)
+int mesh_vehicle_detail(float x, float y, float z, int mirror, int near_distance, int far_distance)
 {
     double distance = nearbyint(sqrt((double)x*x + (double)y*y + (double)z*z));
-    return distance >= far_distance ? 2 : (mirror || distance >= 2000);
+    return distance >= far_distance ? 2 : (mirror || distance >= near_distance);
 }
 
 static mesh *g_moving[64];

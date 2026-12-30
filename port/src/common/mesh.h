@@ -202,7 +202,7 @@ static inline int mesh_rally_weight_from_distance(uint32_t distance, int offset)
     return (int16_t)((uint32_t)offset - distance);
 }
 unsigned mesh_rally_body_view(int x, int y, int z);
-int mesh_vehicle_detail(float x, float y, float z, int mirror, int far_distance);
+int mesh_vehicle_detail(float x, float y, float z, int mirror, int near_distance, int far_distance);
 
 /*
  * The same parse, on a buffer already in memory.

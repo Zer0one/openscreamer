@@ -30,6 +30,7 @@
 #include "screamerrally/sr_sim_drive.h"
 #include "engine/state.h"
 
+int   g_vehicle_reach = 1;
 int   g_layer    = 3;      /* 0 / 1 = only that record run, 3 = both, 2 = none */
 
 static void rally_reflection_slide(const scene_object *so,const draw_rotation *view,float *env_u,float *env_v)
@@ -398,11 +399,11 @@ int rally_turn_index(float quantized)
     return (int)lrintf(quantized*(1024.f/(float)M_PI))&2047;
 }
 
-static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const scene_object *object,const struct mesh_block *block,int role,
+static void rally_block_view_axes(float out[4][3],int m[12],int eye[3],const scene_object *object,const struct mesh_block *block,int index,int role,
                                  const draw_rotation *actor,const draw_rotation *view,const int32_t relative[3])
 {
     int angles[3];
-    memcpy(angles,block->bind_angles,sizeof angles);
+    memcpy(angles,index<object->nblock_record?&object->block_record[index][2]:block->bind_angles,sizeof angles);
     int32_t origin[3]={(int)block->ox,(int)block->oy,(int)block->oz};
     if(object->pose && (role & 0x30) && role>=0 && object->pose->wheel_anchor){
         const car_pose *pose=object->pose;
@@ -773,7 +774,7 @@ void draw_object(const scene_object *so, int id, int pass,
         int fixed_block=fixed_scenery || fixed_plain || (fixed_actor && (role>=0 || so->rally_menu_angles));
         int dos_matrix[12], local_eye[3];
         if(fixed_block){
-            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);
+            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,bi,role,&actor_axes,&view_axes,relative);
         }else if (!sprite) {
             static const float unit[4][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
             /* A unit vector translated to a distant world position loses
@@ -854,18 +855,20 @@ void draw_object(const scene_object *so, int id, int pass,
             weight=mesh_rally_weight_from_distance(block_distance,blk->painter_offset);
         }
         if (primary->detail && (so->pose || authored_vehicle) && !sprite && os_game() != OS_GAME_SCREAMER) {
-            const int far_distance = os_game() == OS_GAME_SCREAMER2 && !os_renderer() ? 6000 : 8000;
+            const int far_distance = (os_game() == OS_GAME_SCREAMER2 && !os_renderer() ? 6000 : 8000) * g_vehicle_reach;
+            const int near_distance = 2000 * g_vehicle_reach;
             int bank;
             if(ordered_faces) {
-                bank = block_distance >= (unsigned)far_distance ? 2 : (g_mirror_pass || block_distance >= 2000);
+                bank = block_distance >= (unsigned)far_distance ? 2 : (g_mirror_pass || block_distance >= (unsigned)near_distance);
             }else{
                 float xyz[3];
                 for (int axis=0; axis<3; axis++)
                     xyz[axis] = center.x*m[0][axis] + center.y*m[1][axis] + center.z*m[2][axis] + m[3][axis];
-                bank = mesh_vehicle_detail(xyz[0], xyz[1], xyz[2], g_mirror_pass, far_distance);
+                bank = mesh_vehicle_detail(xyz[0], xyz[1], xyz[2], g_mirror_pass, near_distance, far_distance);
             }
             if (bank) mm = primary->detail + bank - 1;
             blk = &mm->block[bi];
+            if (ordered_faces && !blk->fcount) continue;             /* (a version the model has not: 0x7e41c) */
             begin = blk->fbase;
             stop = begin + blk->fcount;
         } else if (primary->detail && piece && ordered_faces) {

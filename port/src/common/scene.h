@@ -118,6 +118,8 @@ typedef struct scene_object {
     const car_pose *pose;   /* NULL for everything that is not a car */
     rally_reflection_motion *rally_reflection;
     const int *rally_menu_angles; /* Published actor turns, valid for this menu draw. */
+    const int32_t (*block_record)[8]; /* Screamer 2's menu: the blocks' records, their turns at [2..4]; or NULL */
+    int nblock_record;
     const float *mat;       /* not NULL: the world directions of the object's own x, y (up) and z,
                                three rows of three (Screamer 2's menu: the engine's turn, 0x759b8);
                                yaw, pitch and roll are then not used */

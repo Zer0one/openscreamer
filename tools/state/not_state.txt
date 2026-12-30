@@ -113,6 +113,8 @@ drawn   g_obj_painter
 drawn   s2_menu_draw.obj         # Screamer 2's menu: the objects of the picture being made, their turns, the game's list of them
 drawn   s2_menu_draw.mat
 drawn   s2_menu_draw_list.it
+drawn   s2_menu_draw_list.rec
+drawn   s2_object_blocks.b      # ... and an object's file as its blocks are read
 drawn   s_vert                  # a model as its file is read, before it is kept at its own size
 drawn   s_normal
 drawn   s_vnormal

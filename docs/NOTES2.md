@@ -2960,7 +2960,7 @@ best times of START65L and START65H have no different pixel; in the pause the or
 picture once, and once more under the list and for the CD player, as the port.
 
 **Not compared:** the smoke in STARTH and in fog; sparks and cones beside DOS in motion; Finland and
-the other tracks past the first three; the menus' rooms, which keep the port's own way of drawing.
+the other tracks past the first three. The menus' rooms: S2-19.
 
 **One thing changed in the rooms too, in 256 colours:** the glass column beside the options' room is
 drawn by routine 208, and through the 224 that stood in for it its frame and its green rail were
@@ -3213,3 +3213,33 @@ original's faults and the option for them in MENU_ENTRIES. Read in the program:
 - **Tests**: `tools/link_test.py` with `OS_S2LINKROBOT=<throttle>[,<frame to leave at>]`, `OS_S2LINKSPEED=<times>`,
   `OS_S2MTESTLAPS`, `OS_S2LOG` (every car a frame: the lines must be the same on all), `OS_S2MKEYS` (after a linked
   race the menu's pictures count from 10000; `-n:1` is ESC at the nth picture of a wait), `OS_S2MPICS=<n>,<name with @>`.
+
+## S2-19. The menu's rooms drawn as the race — 2026-12-30
+
+**The same routine (R).** The menu's pages go through the race's own scene routine: STARTL `0x753a0` with the
+list alone and `0x753e8` with a room, STARTH `0x75490` / `0x754d8`; S2_3DFX `0x7a740` / `0x7a7b4`. So the port's software
+rooms are drawn by `sr_draw_world` too, in 256 and 65K colours, 320 x 200 and 640 x 400, one player and two, and
+the 3Dfx rooms go through the race's whole numbers (`s2_menu_draw_as_dos`). What only the menu has:
+
+- `0x38540` triples the distances at which a car takes its next version (`g_vehicle_reach`).
+- The reflections' slide is kept in each object's record (+0x24..+0x2c the last place, +0x30..+0x38 the sums), as in a
+  race; its rate is 0.002 until a race has set another.
+- **The animations' clock is `0x1347a0`**: the pages add 0.2 of a turn a second (`0x4af7d`), a film its own. The port never
+  gave it to the rooms: the arcade machine's screen, the time attack's clock and the last film's garage door stood still.
+- **The last film turns the car's four wheel blocks** (`flx blx frx brx`, block record +8, 0x20 bytes a block, `0x11d6f`).
+  The port's wheels stood still.
+- In 3Dfx a page with a room leaves the last column black, as in the race.
+
+**Beside DOS (M).** The original's memory was kept on 19 pages of each software program (STARTL, STARTH, START65L,
+START65H), its own scene routine run on it, and the port given the same state. One page was in a fade and one has
+no object, and they do not count. Without cars the others are the same to the pixel, but for one or two in 65K and for a pillar's edge in one room in 256 colours (47 pixels at 320 x 200, 116 at 640 x 400; not explained);
+with cars at most 0.05 % of the pixels. S2_3DFX against its screenshots: 0.2 to 1.2 % on the pages that stand still. The pages
+of two players were looked at beside STARTH's.
+
+**The third league's film.** The bush once seen on the podium's ramp in S2_3DFX came from forcing the page. Reached by
+winning the league, the original has the ramp's own texture, as the port.
+
+**The waterfall of circuit 2** in S2_3DFX, seen from the bridge at the same state: the same as the port.
+
+**Rally** has no picture or piece that moves by the clock in its rooms (census of `MENU11` / `MENU12`). Its software rooms are still
+drawn by the port's depth buffer, not by its race's sums.

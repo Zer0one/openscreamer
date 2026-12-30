@@ -7497,6 +7497,7 @@ static void s2r_menu_tables(void)
     for (uint32_t i = 0; i < 7; i++) { I32(0x11320cu + 4 * i) = weather[i]; I32(0x113224u + 4 * i) = order[i]; }
     for (uint32_t i = 0; i < sizeof pages / sizeof pages[0]; i++) I32(0x113240u + 4 * i) = pages[i];
     U32(0x7e428) = 0x7e3d8u; I32(0x7e3e0) = -2000; I32(0x7e3e4) = -6000;
+    if (!U32(0xb04a8)) F32(0xb04a8) = .002f;            /* (the reflections' slide as a race out of a tunnel leaves it: one always came before, the opening one) */
 }
 
 /* A MENU PAGE BY ITS ADDRESS (the game keeps the next page as its routine's address, 0x132494) */

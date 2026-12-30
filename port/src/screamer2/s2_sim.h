@@ -6,6 +6,7 @@
 
 #include "engine/flow.h"
 #include "common/rumble.h"
+#include "common/scene.h"
 #include <stddef.h>
 #include <stdint.h>
 void s2_menu_picture565(int x, int y, int w, int h, const uint8_t *px, const uint8_t *palette);
@@ -169,6 +170,8 @@ int  s2_player(void);                                    /* which car is the pla
 /* SCREAMER 2'S OWN MENU: the game's routines (s2_sim.c) and the port's screen (main.c) */
 typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
     int lift;                    /* Rally: counted this much higher in the depth test (a garage shadow) */
+    rally_reflection_motion slide;   /* Screamer 2: the reflections' slide as its record holds it (+0x24 ..) */
+    const int32_t (*block)[8]; int nblock;   /* ... its blocks' records, 0x20 bytes each: a car's wheels turn there (0x11d6f) */
 } s2_menu_item;   /* an object of the engine's list (lib: its materials) */
 typedef struct { int x, y, z, a[3]; } s2_menu_cam;                                      /* its camera record */
 int  s2_menu_detail(void);                               /* LEVEL OF DETAIL of a race from the menu, 0..2; -1 when not from there */
@@ -193,8 +196,9 @@ void controls_menu_mode(int on);                             /* ... the controll
 int  controls_pad(int player, int sw[6]);                   /* controls.c: a player's game controller as the six controls */    /* 0x50d6c (sprites) / 0x50fb9 (text) */
 void s2_menu_materials_go(const char *cont, const char *name);   /* 0x50165: a library let go */
 void s2_menu_materials_all_go(void);                             /* 0x50247: all of them */
-void s2_menu_draw(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room);
-void s2_menu_draw_view(const s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye);
+void s2_menu_draw(s2_menu_item *it, int n, const s2_menu_cam *cm, int room);
+void s2_menu_draw_view(s2_menu_item *it, int n, const s2_menu_cam *cm, int room, int row, int rows, int eye);
+void s2_menu_anim_clock(int clock16);                            /* the animations' clock, 0 .. 65535 (0x1347a0) */
 void s2_menu_scene_load(const char *cont, const char *name);
 void s2_menu_scene_free(void);
 int  s2_menu_show_first(void);

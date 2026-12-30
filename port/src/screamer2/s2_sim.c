@@ -502,28 +502,39 @@ static uint64_t s2_nearest(int walls)
 static struct { int nblock; char name[S2_BLOCKS][16]; } s2_object[S2_OBJECTS];
 static int s2_nobject;
 
-static int s2_object_load(const char *file)
+/* an object's blocks out of its file: their names, and in their records where each is in the
+   object -- and how it is turned, for the menu's, which are drawn by them */
+static int s2_object_blocks(int k, const char *file, uint32_t blocks, int turns)
 {
     FILE *f = os_fopen(file, "rb");
     static uint8_t b[1 << 17];
-    if (!f || s2_nobject >= S2_OBJECTS) { if (f) fclose(f); fprintf(stderr, "screamer 2: no %s\n", file); return -1; }
+    s2_object[k].nblock = 0;
+    if (!f) return -1;
     const long len = (long)fread(b, 1, sizeof b, f);
     fclose(f);
-    const int k = s2_nobject++, n = len > 0x1c ? *(int32_t *)(b + 0x14) : 0;
-    /* the object as the engine has it listed: 0x40 bytes (where it is and how it is turned:
-       the car's routine 0x16878 writes them there every frame), then its blocks' records */
-    const uint32_t object = s2_alloc(0x40 + S2_BLOCKS * 0x20), blocks = object + 0x40;
-    U32(0x11da20 + (uint32_t)k * 0x1c) = object;
-    U32(0x11da24 + (uint32_t)k * 0x1c) = blocks;
-    s2_object[k].nblock = 0;
+    const int n = len > 0x1c ? *(int32_t *)(b + 0x14) : 0;
     for (int i = 0; i < n && i < S2_BLOCKS; i++) {
         const long at = *(int32_t *)(b + 0x18 + 4 * i);
         if (at <= 0 || at + 0x78 > len) break;
         const long rec = *(int32_t *)(b + at + 0x0c);
         memcpy(s2_object[k].name[i], b + at + 0x68, 15);
         if (rec > 0 && rec + 0x1c <= len) memcpy(MP(blocks + (uint32_t)i * 0x20 + 0x14), b + rec + 0x10, 12);
+        if (turns && rec > 0 && rec + 0x1c <= len) memcpy(MP(blocks + (uint32_t)i * 0x20 + 8), b + rec + 4, 12);
         s2_object[k].nblock = i + 1;
     }
+    return 0;
+}
+static int s2_object_load(const char *file)
+{
+    if (s2_nobject >= S2_OBJECTS) { fprintf(stderr, "screamer 2: no %s\n", file); return -1; }
+    /* the object as the engine has it listed: 0x40 bytes (where it is and how it is turned:
+       the car's routine 0x16878 writes them there every frame), then its blocks' records */
+    const uint32_t object = s2_alloc(0x40 + S2_BLOCKS * 0x20), blocks = object + 0x40;
+    const int k = s2_nobject;
+    if (s2_object_blocks(k, file, blocks, 0) != 0) { fprintf(stderr, "screamer 2: no %s\n", file); return -1; }
+    s2_nobject++;
+    U32(0x11da20 + (uint32_t)k * 0x1c) = object;
+    U32(0x11da24 + (uint32_t)k * 0x1c) = blocks;
     return k;
 }
 
@@ -543,7 +554,7 @@ static int FUN_0004b843(uint32_t list, uint32_t name, uint32_t to)
         if (s2_nobject >= S2_OBJECTS) return 3;
         k = s2_nobject++;
     }
-    const uint32_t object = s2_alloc(0x40 + 0x20);
+    const uint32_t object = s2_alloc(0x40 + (s2_in_menu ? S2_BLOCKS : 1) * 0x20);
     U32(0x11da20 + (uint32_t)k * 0x1c) = object;
     U32(0x11da24 + (uint32_t)k * 0x1c) = object + 0x40;
     I32(0x11da28 + (uint32_t)k * 0x1c) = 1;               /* (it has frames: what 0x4c0cf / 0x4c15f ask) */
@@ -553,6 +564,12 @@ static int FUN_0004b843(uint32_t list, uint32_t name, uint32_t to)
     snprintf(s2_menu_obj_name[k], sizeof s2_menu_obj_name[k], "%.15s", (const char *)MP(name));
     snprintf(s2_menu_obj_cont[k], sizeof s2_menu_obj_cont[k], "%s", s2_menu_cont);
     snprintf(s2_menu_obj_lib[k], sizeof s2_menu_obj_lib[k], "%s", s2_menu_lib);
+    if (s2_in_menu) {
+        char file[64];
+        snprintf(file, sizeof file, "build/dec/%s/%s.3DX", s2_menu_cont, s2_menu_obj_name[k]);
+        for (char *c = file + 10; *c; c++) *c = (char)toupper((unsigned char)*c);
+        (void)s2_object_blocks(k, file, object + 0x40, 1);
+    }
     if (s2_in_menu && getenv("OS_S2MLOG")) printf("menu: object %d %s of %s\n", k, s2_menu_obj_name[k], s2_menu_cont);
     I32(to) = k;
     return 0;
@@ -608,7 +625,8 @@ static int FUN_0004bc03(uint32_t name, uint32_t to, uint32_t list)
     if (k < 0 || k >= s2_nobject) return 0;
     for (int i = 0; i < s2_object[k].nblock; i++)
         if (!strcasecmp(s2_object[k].name[i], (const char *)MP(name))) { I32(to + 4) = i; return 0; }
-    fprintf(stderr, "screamer 2: the car's model has no block \"%s\"\n", (const char *)MP(name));
+    if (!s2_in_menu)                                      /* (a room asks each frame for one its cars do not have, 0x11d6f) */
+        fprintf(stderr, "screamer 2: the car's model has no block \"%s\"\n", (const char *)MP(name));
     return 0;
 }
 

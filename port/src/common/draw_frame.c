@@ -56,7 +56,7 @@ static void render_scene(const camera *cam, const sky *s)
        forerunner, NOTES 34) */
     g_rally_paint_world = g_rally_race_projection!=RALLY_PROJECT_OFF;
     if (g_rally_paint_world && os_game() == OS_GAME_SCREAMER) s1_draw_world(cam);
-    else if (g_rally_paint_world) sr_draw_world(cam);
+    else if (g_rally_paint_world) sr_draw_world(cam, g_car, g_ncar);
     else s1_draw_legacy_scene(cam);
     raster_flush();
     g_tri_listing = 0;
