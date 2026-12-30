@@ -165,7 +165,9 @@ void s2_hud_bend_draw(float dt)
 void s2_sprite_centred(int y, int n)              /* 0x333c1 */
 {
     if (n < 0 || n >= g_nspr) return;
-    hud_sprite_draw((320 - (g_spr[n].w / g_s + g_spr[n].ox / g_s)) / 2 - g_spr[n].ox / g_s / 2, y, n);
+    /* (640 wide: the two together halved, as every program of the two sequels does; each by itself is a
+       place too far to the right where both are odd) */
+    hud_sprite_draw((320 - (g_spr[n].w + g_spr[n].ox) / g_s) / 2 - g_spr[n].ox / g_s / 2, y, n);
 }
 
 /*

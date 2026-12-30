@@ -3239,6 +3239,11 @@ of two players were looked at beside STARTH's.
 **The third league's film.** The bush once seen on the podium's ramp in S2_3DFX came from forcing the page. Reached by
 winning the league, the original has the ramp's own texture, as the port.
 
+**A centred sprite (R).** The programs 640 wide halve the sprite's width and place TOGETHER (in the programs' images `0x33389` in STARTH, `0x3b994`
+in S2_3DFX; Rally's STARTH `0x2aba4`, START65H `0x2b9d4`, STRT3FX `0x3ba22`). The port halved each, two pixels too far to the right where both
+are odd: the "1" of both games' countdown and Rally's Italian heading IMPOSTAZIONE AUTO. No other heading of the menus, in any
+language, has both odd.
+
 **The waterfall of circuit 2** in S2_3DFX, seen from the bridge at the same state: the same as the port.
 
 **Rally** has no picture or piece that moves by the clock in its rooms (census of `MENU11` / `MENU12`). Its software rooms are still

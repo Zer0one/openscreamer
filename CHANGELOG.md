@@ -9,6 +9,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 - Screamer 2's menu rooms are drawn as in the original, in every edition. The arcade machine's screen and the time attack's
   clock move again, and in the last league's film the garage door opens and the car's wheels turn.
+- Screamer 2 and Screamer Rally: the "1" of the countdown, and Rally's Italian heading IMPOSTAZIONE AUTO, lie where the
+  original has them.
 - Screamer 2 in 3Dfx: the road's pieces lie as in the original, no longer turned to the nearest 5 degrees.
 - Where Screamer 2's menu says ACCELERATE TO CONTINUE, the accelerate key does so, as the original; it also ends the opening race of
   Screamer and Screamer 2, as a controller's trigger does.
