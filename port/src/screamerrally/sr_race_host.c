@@ -59,7 +59,7 @@ sr_session sr_race_session;
 int sr_session_on,sr_entrant_model[SR_ENTRANTS];
 static int sr_prepare_vehicle(sr_drive*,const os_rally_paths*,int,int,int,int,float,int,int,const sr_choice*,int);
 static FILE *sr_ai_trace;static unsigned sr_ai_trace_count;
-static void sr_host_ai_observe(void*,const sr_drive*,const sr_ai_input*,const sr_ai_vehicle*,const sr_ai_vehicle*,int,const sr_ai_output*,float);
+static void sr_host_ai_observe(void*,const sr_drive*,const sr_ai_input*,const sr_ai_vehicle*,const sr_ai_vehicle*,int,const sr_ai_output*,const sr_drive*,const sr_race_car*);
 static FILE *sr_session_trace,*sr_input_record,*sr_input_replay;
 static FILE *sr_competition_trace,*sr_track_trace;
 static void sr_host_track_observe(void *file,unsigned frame,int car,const float position[3],
@@ -203,18 +203,22 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
  }
  if(sr_session_on && getenv("OS_RALLY_AI_TRACE")){
   sr_ai_trace=fopen(getenv("OS_RALLY_AI_TRACE"),"wb");if(!sr_ai_trace)return 0;sr_ai_trace_count=0;
-  uint32_t sizes[4]={sizeof(sr_drive),sizeof(sr_ai_input),sizeof(sr_ai_vehicle),sizeof(sr_ai_output)+sizeof(float)};
-  if(fwrite("RLYAI002",1,8,sr_ai_trace)!=8 || fwrite(sizes,4,4,sr_ai_trace)!=4)return 0;
+  uint32_t sizes[4]={sizeof(sr_drive),sizeof(sr_ai_input),sizeof(sr_ai_vehicle),sizeof(sr_ai_output)+2*sizeof(float)+sizeof(uint32_t)};
+  if(fwrite("RLYAI003",1,8,sr_ai_trace)!=8 || fwrite(sizes,4,4,sr_ai_trace)!=4)return 0;
   sr_race_session.ai_observer=sr_host_ai_observe;
  }
  return sr_session_on;
 }
 
-static void sr_host_ai_observe(void*user,const sr_drive*d,const sr_ai_input*input,const sr_ai_vehicle*before,const sr_ai_vehicle*after,int count,const sr_ai_output*out,float wheel)
+static void sr_host_ai_observe(void*user,const sr_drive*d,const sr_ai_input*input,const sr_ai_vehicle*before,const sr_ai_vehicle*after,int count,const sr_ai_output*out,const sr_drive*driven,const sr_race_car*race)
 {
  (void)user;if(!sr_ai_trace || sr_ai_trace_count>=6000 || sr_race_session.frames%25)return;
  uint32_t n=(uint32_t)count;
- if(fwrite(&n,4,1,sr_ai_trace)!=1 || fwrite(d,sizeof *d,1,sr_ai_trace)!=1 || fwrite(input,sizeof *input,1,sr_ai_trace)!=1 || fwrite(before,sizeof *before,SR_ENTRANTS,sr_ai_trace)!=SR_ENTRANTS || fwrite(after,sizeof *after,SR_ENTRANTS,sr_ai_trace)!=SR_ENTRANTS || fwrite(out,sizeof *out,1,sr_ai_trace)!=1 || fwrite(&wheel,sizeof wheel,1,sr_ai_trace)!=1){fprintf(stderr,"Rally AI trace: write failed\n");return;}
+ /* the pedals the car is driven by and its finish, which takes them from the AI's (0x18174) */
+ const uint32_t finished=race->flags&1;const float wheel=driven->steering.angle;
+ sr_ai_output pedals=*out;pedals.accelerator=driven->engine.accelerator;pedals.handbrake=driven->engine.rear_brake;
+ if(fwrite(&n,4,1,sr_ai_trace)!=1 || fwrite(d,sizeof *d,1,sr_ai_trace)!=1 || fwrite(input,sizeof *input,1,sr_ai_trace)!=1 || fwrite(before,sizeof *before,SR_ENTRANTS,sr_ai_trace)!=SR_ENTRANTS || fwrite(after,sizeof *after,SR_ENTRANTS,sr_ai_trace)!=SR_ENTRANTS || fwrite(&pedals,sizeof pedals,1,sr_ai_trace)!=1 || fwrite(&wheel,sizeof wheel,1,sr_ai_trace)!=1 ||
+    fwrite(&finished,sizeof finished,1,sr_ai_trace)!=1 || fwrite(&race->finish_delay,sizeof race->finish_delay,1,sr_ai_trace)!=1){fprintf(stderr,"Rally AI trace: write failed\n");return;}
  sr_ai_trace_count++;
 }
 static unsigned sr_world_frame;

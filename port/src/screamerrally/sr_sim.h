@@ -14,7 +14,8 @@ extern "C" {
 #endif
 /* Optional read-only diagnostic observer supplied by the caller. The service
  * owns no log/file; original-input audits use this at the actual live AI call. */
-typedef void (*sr_ai_observer)(void *,const sr_drive *,const sr_ai_input *,const sr_ai_vehicle *,const sr_ai_vehicle *,int,const sr_ai_output *,float);
+/* (a test: the car before its AI, what the AI was given and answered, and the car and its timing after) */
+typedef void (*sr_ai_observer)(void *,const sr_drive *,const sr_ai_input *,const sr_ai_vehicle *,const sr_ai_vehicle *,int,const sr_ai_output *,const sr_drive *,const sr_race_car *);
 typedef void (*sr_track_observer)(void *,unsigned,int,const float [3],float,float,int,int,const sr_path_cursor *);
 typedef struct sr_session {
  sr_drive car[SR_ENTRANTS];sr_race_car timing[SR_ENTRANTS];

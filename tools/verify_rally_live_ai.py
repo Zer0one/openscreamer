@@ -24,12 +24,12 @@ o.u.hook_add(UC_HOOK_CODE,prescribed_target,begin=0x25380,end=0x25380)
 def prescribed_route(u,addr,size,_):
  sp=u.reg_read(UC_X86_REG_ESP);ret=o.geti(sp);u.reg_write(UC_X86_REG_ESP,sp+4);u.reg_write(UC_X86_REG_EIP,ret)
 o.u.hook_add(UC_HOOK_CODE,prescribed_route,begin=0x146f8,end=0x146f8)
-cases=0;maximum={n:0. for n in ['steering','accelerator','handbrake','easing','wheel_angle']};modes=set();counts=set();before_go=0;files=[]
+cases=0;maximum={n:0. for n in ['steering','accelerator','handbrake','easing','wheel_angle']};modes=set();counts=set();before_go=0;finished_cars=0;files=[]
 for file in a.traces:
- raw=file.read_bytes();assert raw[:8]==b'RLYAI002';ds,ins,vs,outs=struct.unpack_from('<4I',raw,8);assert (ds,ins,vs,outs)==(l.live_drive_size(),C.sizeof(Input),C.sizeof(Vehicle),C.sizeof(Output)+4)
+ raw=file.read_bytes();assert raw[:8]==b'RLYAI003';ds,ins,vs,outs=struct.unpack_from('<4I',raw,8);assert (ds,ins,vs,outs)==(l.live_drive_size(),C.sizeof(Input),C.sizeof(Vehicle),C.sizeof(Output)+12)
  size=4+ds+ins+12*vs+outs;assert (len(raw)-24)%size==0;records=(len(raw)-24)//size;assert records>0
  for at in range(24,len(raw),size):
-  count=struct.unpack_from('<I',raw,at)[0];assert 1<=count<=6;counts.add(count);at+=4;car=raw[at:at+ds];at+=ds;i=Input.from_buffer_copy(raw[at:at+ins]);at+=ins;before=(Vehicle*6).from_buffer_copy(raw[at:at+6*vs]);at+=6*vs;after=(Vehicle*6).from_buffer_copy(raw[at:at+6*vs]);at+=6*vs;out=Output.from_buffer_copy(raw[at:at+C.sizeof(Output)]);wheel=struct.unpack_from('<f',raw,at+C.sizeof(Output))[0];expected_pace=out.pace;modes.add(i.arcade);before_go+=not i.started
+  count=struct.unpack_from('<I',raw,at)[0];assert 1<=count<=6;counts.add(count);at+=4;car=raw[at:at+ds];at+=ds;i=Input.from_buffer_copy(raw[at:at+ins]);at+=ins;before=(Vehicle*6).from_buffer_copy(raw[at:at+6*vs]);at+=6*vs;after=(Vehicle*6).from_buffer_copy(raw[at:at+6*vs]);at+=6*vs;out=Output.from_buffer_copy(raw[at:at+C.sizeof(Output)]);wheel,finished,finish_delay=struct.unpack_from('<fIf',raw,at+C.sizeof(Output));at+=outs;finished_cars+=finished;expected_pace=out.pace;modes.add(i.arcade);before_go+=not i.started
   record=C.create_string_buffer(0xcc8);roads=C.create_string_buffer(64*36);l.live_export(car,record,roads);o.u.mem_write(0x11e514,roads.raw);o.CAR=0x11906c+0xcc8*i.id
   for j in range(count):
    base=0x11906c+j*0xcc8;c=before[j];o.u.mem_write(base,bytes(0xcc8))
@@ -40,11 +40,13 @@ for file in a.traces:
   for k,off in [(0,0xd4),(2,0xdc)]:o.i(o.CAR+off,int(i.target[k]))
   o.i(0x128a4c,0x1a0000);o.i(0x1a0000,0x1b0000);o.i(0x1b000c,i.route_speed);o.i(0x132908,count);o.i(0x132a28,i.arcade);o.i(0x1207d0,32 if i.started else 0);o.f(0x135d1c,i.clock);o.f(0x135d10,i.step)
   o.run(0x3e64c);row=o.geti(0x12584c);error=abs(i.easing-o.getf(row+40*4));maximum['easing']=max(maximum['easing'],error);assert error<1e-6,('live easing',i.easing,o.getf(row+160))
-  o.i(o.CAR+0xb4,0);o.run(0x17f38,max_instructions=1000000)
-  for j in range(count):assert after[j].flags==o.geti(0x11906c+j*0xcc8+0x4c),(file,cases,'flags',j,after[j].flags,o.geti(0x11906c+j*0xcc8+0x4c))
+  # A car over the line (+0x4c bit 0) whose delay (+4) has run out has its pedals taken by 0x18174, and
+  # the player's its steering eased as well, for which the routine looks at the controller (+0xb4).
+  o.i(o.CAR+0x4c,c.flags|finished);o.f(o.CAR+4,finish_delay);o.i(o.CAR+0xb4,0x1c0000 if finished and c.controlled else 0);o.run(0x17f38,max_instructions=1000000)
+  for j in range(count):assert after[j].flags|(finished if j==i.id else 0)==o.geti(0x11906c+j*0xcc8+0x4c),(file,cases,'flags',j,after[j].flags,o.geti(0x11906c+j*0xcc8+0x4c))
   for key,off in [('steering',0x660),('accelerator',0x1ec),('handbrake',0x1e8)]:
    original=o.getf(o.CAR+off);native=getattr(out,key);error=abs(native-original);maximum[key]=max(maximum[key],error);assert error<.0001,(file,cases,key,native,original)
   error=abs(wheel-o.getf(o.CAR+0xbc));maximum['wheel_angle']=max(maximum['wheel_angle'],error);assert error<.0001,(file,cases,'wheel_angle',wheel,o.getf(o.CAR+0xbc))
   cases+=1
  files.append(dict(path=str(file),records=records,sha256=hashlib.sha256(raw).hexdigest()));print('PASS live AI',file,records,flush=True)
-result=dict(passed=True,cases=cases,arcade_flags=sorted(modes),entrant_counts=sorted(counts),before_go=before_go,max_errors=maximum,max_lookahead_error=pace_error,traces=files,reference_image_sha256=sha,scope=__doc__);(a.output/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='traces'}))
+result=dict(passed=True,cases=cases,arcade_flags=sorted(modes),entrant_counts=sorted(counts),before_go=before_go,finished=finished_cars,max_errors=maximum,max_lookahead_error=pace_error,traces=files,reference_image_sha256=sha,scope=__doc__);(a.output/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='traces'}))

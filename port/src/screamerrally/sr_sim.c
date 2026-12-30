@@ -114,7 +114,7 @@ static int sr_control(sr_session*s,int i)
   wheel=(float)(((double)d->steering.angle-wheel)*easing[rate]+wheel);
  }
  d->steering.angle=wheel;
- if(s->ai_observer)s->ai_observer(s->ai_observer_user,&observed,&input,before,traffic,count,&out,wheel);
+ if(s->ai_observer)s->ai_observer(s->ai_observer_user,&observed,&input,before,traffic,count,&out,d,s->timing+i);
  return 1;
 }
 int sr_session_pair_sample(const sr_session *s)
