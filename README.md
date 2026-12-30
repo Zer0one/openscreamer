@@ -62,8 +62,8 @@ openscreamer-pack ~/discs --out ~/games
 It looks through the folder, and the folders in it, for images of the three games' discs: `.cue`
 with its `.bin` files, `.chd`, and -- this tool alone -- a zip that holds a cue sheet and its
 files, as Redump's sets are passed on. A disc is known by what is on it, not by its name, and
-anything else is passed over. For each game found it writes `Screamer.zip`, `Screamer 2.zip` or
-`Screamer Rally.zip` with every version of the game that was found:
+anything else is passed over. For each game found it writes `Screamer.gamepak`, `Screamer 2.gamepak`
+or `Screamer Rally.gamepak` with every version of the game that was found:
 
 - a version is a disc as its buyer got it: a release's files (the table below) with its music.
   Each distinct file is kept once, and what comes out is the disc's to the byte;
@@ -86,15 +86,16 @@ anything else is passed over. For each game found it writes `Screamer.zip`, `Scr
   what it has; nothing is written over a file that is no archive unless `--force` says so;
   `--dry-run` only says what would be done. The folder of images is never written to.
 
-`-data "Screamer 2.zip"` plays from the archive: its first version (the English one, below), or the one `-version` names
+`-data "Screamer 2.gamepak"` plays from the archive: its first version (the English one, below), or the one `-version` names
 (`-version s2-italy`; the start prints the names it has). The launcher finds an archive that
 lies where it looks for the game's folder, and the [Libretro core](#libretro-core) loads one as
 content. An archive is an ordinary zip with a list in it (`openscreamer.txt`), the files and the
-music as they are.
+music as they are; only its name ends in `.gamepak`. Those made before 0.6.280b end in `.zip`: they still
+open, and renamed they are archives like the others, which `openscreamer-pack` adds to.
 
-**A zip or a folder, the same thing.** An archive unpacked into a folder -- with any unzip -- is
+**A zip or a folder, the same thing.** An archive unpacked into a folder -- with any unzip (some want it named `.zip`) -- is
 the same archive and is read by the same code: `-data "Screamer 2"` for the folder plays as
-`-data "Screamer 2.zip"` does, picture for picture and sample for sample. And a folder of an
+`-data "Screamer 2.gamepak"` does, picture for picture and sample for sample. And a folder of an
 installed game's files (`DATA`, `GFX`), zipped or not, is an archive of one version. Wherever a game
 is looked for, the program and its launcher take either form alike, and so does the core (a folder by a [placeholder](#libretro-core)).
 
@@ -167,7 +168,7 @@ left where they are. Settings are for every version.
 The launcher's first page has the games that were found, then **OPEN DISC IMAGE**, **OPTIONS**
 and **CONTROLS**. A game's versions are looked for in one fixed order: its folder (`screamer2`),
 then, where that folder is looked for, a folder by the game's name (`Screamer 2`), then the
-archive by it (`Screamer 2.zip`). Each may be a folder of the game's files or an archive, and
+archive by it (`Screamer 2.gamepak`), then a zip by it (`Screamer 2.zip`). Each may hold the game's files or an archive, and
 their versions make one list; a version that is in two places counts once, the first's, and the
 start says so. The list stands in one order wherever the versions were found: the English ones
 first, *Europe* at their head, then *Italy* and *Poland*; files of no known release come last.
@@ -268,7 +269,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     a folder, and other files in it do no harm. Music, where the folder has it, is as in a folder
     (`music/track_02.ogg` ...; a `.wav` in a zip holds the picture for a moment when it begins). One game a file;
   - an [image of the game's disc](#from-an-image-of-the-disc), a `.cue` file with its `.bin` files or a `.chd`;
-  - an [archive of the game's versions](#an-archive-of-a-games-versions) (`Screamer 2.zip`), made by `openscreamer-pack`;
+  - an [archive of the game's versions](#an-archive-of-a-games-versions) (`Screamer 2.gamepak`), made by `openscreamer-pack`;
   - for a **folder** the program plays from, an empty file with the extension `.openscreamer` made in it, beside
     `DATA` and `GFX`, and named as the game should be in RetroArch (`Screamer 2.openscreamer`). The folder is then
     read as a zip of it is. Or beside the games' folders: `Screamer 2.openscreamer` next to `screamer2` or
@@ -277,8 +278,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   The game and its version are known by the files, not by the name; the content is only read, and nothing else
   is looked for beside it. RetroArch names a playlist's line, the saves, the save states and a game's own options
   after it. A game that lacks a file it needs is not started, and a notice names the file.
-  Without content the core starts the one game it finds in the `openscreamer` folder of the frontend's System directory, as `Screamer.zip`, `Screamer 2.zip` or `Screamer Rally.zip` (or
-  `.cue`, `.chd`), or as a folder (`screamer`, `screamer2`, `screamerrally`). The program's launcher is not in the core: the frontend is one.
+  Without content the core starts the one game it finds in the `openscreamer` folder of the frontend's System directory, as
+  `Screamer.gamepak`, `Screamer 2.gamepak` or `Screamer Rally.gamepak` (or `.zip`, `.cue`, `.chd`), or as a folder (`screamer`, `screamer2`, `screamerrally`). The program's launcher is not in the core: the frontend is one.
 - **Files.** Settings, records, ghosts and replays go to `openscreamer/screamer`,
   `openscreamer/screamer2` and `openscreamer/screamerrally` of the frontend's Save directory,
   all but the settings in a folder for the release there.

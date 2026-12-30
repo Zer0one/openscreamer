@@ -13,7 +13,7 @@
  *     its audio tracks are the game's music;
  *   - a zip of the game's folder, made by any program: the folder is the one that holds DATA and
  *     GFX, wherever it is in the zip, and what the game does not ask for is not read;
- *   - a zip of the game's versions, made by openscreamer-pack;
+ *   - an archive of the game's versions, made by openscreamer-pack (.gamepak: a zip too, told by the list in it);
  *   - an empty file with the extension .openscreamer in a folder the program with a window plays
  *     from, beside DATA and GFX: it stands for that folder, since a frontend loads files, and
  *     everything after is as with a zip of it.  The file's own name is the frontend's alone, but
@@ -27,8 +27,8 @@
  * Nothing else is looked for beside the file.
  *
  * NOTHING LOADED: a game by its name in the frontend's System directory's openscreamer folder, a
- * folder ("screamer2", "Screamer 2") or a file ("Screamer 2.zip", .cue or .chd).  With one game there it is started; with more than one
- * the core cannot know which is meant, and says so.
+ * folder ("screamer2", "Screamer 2") or a file ("Screamer 2.gamepak", .zip, .cue or .chd).  With one game there it is
+ * started; with more than one the core cannot know which is meant, and says so.
  *
  * WHAT THE PROGRAM WRITES goes to openscreamer/<game> in the frontend's Save directory, a folder
  * for each game.  Nothing is written where the game is.
@@ -49,7 +49,7 @@
 #include "host/source.h"
 
 #define EXT "." CORE_CONTENT_EXTENSION
-#define LOAD "Load a .zip of the game's folder or a disc image (.cue or .chd)."
+#define LOAD "Load a .gamepak, a .zip of the game's folder or a disc image (.cue or .chd)."
 #define NO_GAME "No game found. " LOAD
 
 static int is_folder(const char *path)
@@ -73,15 +73,15 @@ static int ends_with(const char *path, const char *end)
 enum { VERSIONS = 24 };                 /* of one game, found */
 
 /* where `dir` has the game: a folder by one of its names, as the program looks for it (os_game_places), or, with
-   `files`, a zip or a disc's image by its name.  0: nowhere */
+   `files`, an archive, a zip or a disc's image by its name.  0: nowhere */
 static int game_at(int game, const char *dir, int files, char *path, size_t n)
 {
-    static const char *const kinds[] = { OS_ARCHIVE_EXTENSION, "cue", "chd" };
+    static const char *const kinds[] = { OS_ARCHIVE_EXTENSION, OS_ZIP_EXTENSION, "cue", "chd" };
     char at[OS_GAME_PLACES][800];
     struct stat st;
     os_game_places(game, dir, at);
     for (int i = 0; i < 2; i++) if (at[i][0]) return snprintf(path, n, "%s", at[i]) < (int)n;
-    for (int k = 0; files && k < 3; k++)
+    for (int k = 0; files && k < 4; k++)
         if (snprintf(path, n, "%s/%s.%s", dir, os_content_name(game), kinds[k]) < (int)n && !stat(path, &st)) return 1;
     return 0;
 }
@@ -177,13 +177,13 @@ int core_content(core *c, const char *path)
         path = own;
     }
     os_source *file = os_source_open(path, why, sizeof why);
-    const int zip = !folder && ends_with(path, "." OS_ARCHIVE_EXTENSION), archive = file && os_source_kind(file) == OS_SOURCE_ARCHIVE;
+    const int kind = file ? os_source_kind(file) : 0, archive = kind == OS_SOURCE_ARCHIVE;
     game = file ? os_content_game(file) : 0;
     if (file) os_source_close(file);
     if (!game) {
-        if (folder) core_notice(RETRO_LOG_ERROR, "No game folder here. The " EXT " file goes beside DATA and GFX; a .zip is loaded directly.");
-        else if (strstr(why, "more than one")) core_notice(RETRO_LOG_ERROR, "More than one game in this .zip file: one game a file.");
-        else if (zip) core_notice(RETRO_LOG_ERROR, "No Screamer game was found in this .zip file. Unpack a disc image before loading it.");
+        if (folder) core_notice(RETRO_LOG_ERROR, "No game folder here. The " EXT " file goes beside DATA and GFX; other files are loaded directly.");
+        else if (strstr(why, "more than one")) core_notice(RETRO_LOG_ERROR, "More than one game in this file: one game a file.");
+        else if (ends_with(path, "." OS_ZIP_EXTENSION)) core_notice(RETRO_LOG_ERROR, "No Screamer game was found in this .zip file. Unpack a disc image before loading it.");
         else if (file) core_notice(RETRO_LOG_ERROR, "No Screamer game was found on this disc.");
         else core_notice(RETRO_LOG_ERROR, "This file cannot be read. " LOAD);
         core_log(RETRO_LOG_ERROR, "content \"%s\": %s\n", path, why[0] ? why : "no DATA and GFX folders of a game in it");
@@ -199,7 +199,7 @@ int core_content(core *c, const char *path)
     const os_version_found *take = later ? &list[0] : version_choose(c, game, list, n);
     snprintf(dir, sizeof dir, "%s", take->path);
     snprintf(c->version, sizeof c->version, "%s", take->version);
-    if (later) core_log(RETRO_LOG_INFO, "%s from \"%s\", %s\n", os_content_name(game), dir, folder ? "its folder" : zip ? "a zip of its folder" : "a disc image");
+    if (later) core_log(RETRO_LOG_INFO, "%s from \"%s\", %s\n", os_content_name(game), dir, folder ? "its folder" : kind == OS_SOURCE_FOLDER ? "a zip of its folder" : "a disc image");
     if (session_look_at(dir, c->version[0] ? c->version : NULL, 0, &found) != game) {
         core_notice(RETRO_LOG_ERROR, "%s could not be read. See the log.", os_content_name(game));
         core_log(RETRO_LOG_ERROR, "content \"%s\": the game's files were not found in \"%s\"\n", path, dir);

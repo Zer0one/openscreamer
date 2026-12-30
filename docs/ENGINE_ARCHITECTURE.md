@@ -1419,13 +1419,13 @@ is. It has no engine and no window in it and is tested by itself on discs made b
   what is read of a folder: the containers of `DATA` and `GFX`, whose sums tell the release; `ANIMS` is only looked for, and
   the rest is not touched. A track of its `music` folder is unpacked whole when it begins to play.
 - **An archive** (`source_archive.c`, its form in `source_archive.h`) holds the versions of one
-  game: an ordinary zip, every member stored as it is -- or the folder it was unpacked into,
+  game: an ordinary zip, named `.gamepak` (the maintainer, 30 December 2026; `.zip` before, and still read, since the list in it tells what it is), every member stored as it is -- or the folder it was unpacked into,
   which is the same archive read by the same code, a member being a file of the folder in place
   of a stretch of the zip; nothing above `source_archive.c` knows which of the two it has
   (the maintainer, 26 December 2026: "as in MAME", a zip or a folder, the same content and the
   same behaviour; a folder of an installed game's files is so an archive of one version, for
   the launcher's list and the core's option, which are made by the same two routines of
-  `host/port.c`: `os_game_places`, the three names a game is looked for by in a folder, in
+  `host/port.c`: `os_game_places`, the four names a game is looked for by in a folder, in
   their one order, and `os_versions_from`, a place's versions added to a list with a version
   found before counted once). It has a list `openscreamer.txt` that names
   for each version its files and its tracks, `files/<sum>-<NAME>` for each distinct file and

@@ -340,7 +340,7 @@ int main(void)
     put(made[nmade++] = strdup(in("discs/empty.cue")), "REM nothing\n", 12);
     char ids[4][48];
     char archive[900], other[900];
-    snprintf(archive, sizeof archive, "%s", in("out/Screamer.zip")); snprintf(other, sizeof other, "%s", in("out2/Screamer.zip"));
+    snprintf(archive, sizeof archive, "%s", in("out/Screamer.gamepak")); snprintf(other, sizeof other, "%s", in("out2/Screamer.gamepak"));
 
     /* a dry run writes nothing */
     assert(pack(in("discs"), in("out"), "--dry-run") == 0 && access(archive, F_OK));

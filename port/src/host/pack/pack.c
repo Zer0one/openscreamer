@@ -9,7 +9,7 @@
  * zip; this tool does) -- and known by what is in it, not by its name: which of the three games
  * it holds, which release its files are (engine/releases.h), which disc of that release its
  * tracks are.  For each game found an archive is written into DIR (the current folder if none
- * is named): "Screamer.zip", "Screamer 2.zip", "Screamer Rally.zip".  An archive holds the
+ * is named): "Screamer.gamepak", "Screamer 2.gamepak", "Screamer Rally.gamepak".  An archive is a zip and holds the
  * game's versions, each distinct file and each piece of music once
  * (host/source_archive.h has its form), and the program and the core start any of them from it.
  *
@@ -44,7 +44,8 @@
  * come in, and the new file takes the old one's place only when it is whole and checked.  A
  * file of that name that is no archive is never written over, and neither is an archive thrown
  * away for a new one, unless --force says so.  --dry-run says what would be done and writes
- * nothing.
+ * nothing.  Before 0.6.280b an archive was named .zip: one that lies there is not added to, and a
+ * line says that renaming it is all it needs.
  *
  * The same code that the program knows a game by: host/source.c reads the images,
  * host/content_look.c looks at the files, engine/releases.c is the table.
@@ -624,7 +625,7 @@ int os_pack_main(int argc, char **argv)
     for (int i = 0; i < P.npaths; i++) look(P.path[i]);
 
     int code = 0, wrote = 0;
-    char line[3][1400] = { "", "", "" };
+    char line[3][1400] = { "", "", "" }, renamed[3][1300] = { "", "", "" };
     entry **add = calloc((size_t)(P.nseen ? P.nseen : 1), sizeof *add);
     for (int game = OS_GAME_SCREAMER; game <= OS_GAME_RALLY; game++) {
         char path[1100], why[500] = "";
@@ -653,6 +654,12 @@ int os_pack_main(int argc, char **argv)
             for (int b = a; b > 0 && (add[b]->release < add[b - 1]->release || (add[b]->release == add[b - 1]->release && add[b]->rank < add[b - 1]->rank)); b--) {
                 entry *t = add[b]; add[b] = add[b - 1]; add[b - 1] = t;
             }
+        if (!there) {                   /* (an archive of ours by the name they had before) */
+            char zip[1100];
+            snprintf(zip, sizeof zip, "%s/%s." OS_ZIP_EXTENSION, P.out, os_content_name(game));
+            os_archive *before = is_file(zip) ? os_archive_open(zip, &is_archive, why, sizeof why) : NULL;
+            if (before) { snprintf(renamed[game - 1], sizeof renamed[0], "%s: an archive by its old name. Rename it to .%s to add to it.", zip, OS_ARCHIVE_EXTENSION); os_archive_close(before); }
+        }
         char *l = line[game - 1];
         const size_t ln = sizeof line[0];
         if (!found && !nadd) { if (old) os_archive_close(old); continue; }
@@ -679,6 +686,7 @@ int os_pack_main(int argc, char **argv)
     printf("\n");
     int said = 0;
     for (int g = 0; g < 3; g++) if (line[g][0]) { printf("%s\n", line[g]); said++; }
+    for (int g = 0; g < 3; g++) if (renamed[g][0]) printf("%s\n", renamed[g]);
     if (!said) printf("No disc of Screamer, Screamer 2 or Screamer Rally that can be packed was found in \"%s\".\n", folder);
     fflush(stdout);
     return code;

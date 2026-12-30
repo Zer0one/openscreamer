@@ -7,6 +7,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- The archives `openscreamer-pack` makes are named **`.gamepak`** (`Screamer 2.gamepak`), in the program, its launcher and the
+  core; `.zip` is the zip of a game's folder. An archive made before still opens as `.zip`; rename it to add versions to it.
 - The Libretro core loads a **zip of the game's folder**, made with any program: the game and its version are known by the
   files, wherever the folder is in the zip. The launcher and `-data` take one too. With disc images (`.cue`, `.chd`) and
   `openscreamer-pack`'s archives it is what the core loads; the empty `.openscreamer` file now stands only for a folder of the
@@ -51,10 +53,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   as before. LOGO in the launcher and *3Dfx Logo* in the core turn it off.
 - One archive a game holds its versions. The new tool `openscreamer-pack` looks through a folder
   of disc images -- `.cue` with `.bin`, `.chd`, and zips of a cue sheet with its files, which
-  only the tool reads -- and writes `Screamer.zip`, `Screamer 2.zip` and `Screamer Rally.zip`,
+  only the tool reads -- and writes `Screamer.gamepak`, `Screamer 2.gamepak` and `Screamer Rally.gamepak`,
   each with every known version found, a distinct file once and the music once as FLAC, checked
   against the discs before it is kept. A disc the table of releases does not know is reported
-  and not packed. `-data "Screamer 2.zip"` plays from it, `-version s2-italy` chooses the
+  and not packed. `-data "Screamer 2.gamepak"` plays from it, `-version s2-italy` chooses the
   version.
 - The same music is in an archive once: a track whose sound is as long as another disc's track
   of that number, to a tenth of a second and without the silence at its ends, is that recording,

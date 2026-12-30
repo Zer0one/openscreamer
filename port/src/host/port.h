@@ -142,8 +142,8 @@ typedef struct os_version_found {
 } os_version_found;
 /* The places of a game in the folder `dir`, in the one order they are read in: the folder by its
    short name ("screamer2"), the folder by its name ("Screamer 2"), the archive by its name
-   ("Screamer 2.zip"); "" for one that is not there. */
-enum { OS_GAME_PLACES = 3 };
+   ("Screamer 2.gamepak"), a zip by it ("Screamer 2.zip"); "" for one that is not there. */
+enum { OS_GAME_PLACES = 4 };
 void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800]);
 int  os_same_place(const char *a, const char *b);      /* two names of one file or folder */
 /* The versions of `game` in the place `path`, added to the `*n` of `list` (room for `room`), which stands in the

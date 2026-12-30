@@ -151,7 +151,7 @@ void  core_notice(enum retro_log_level level, const char *format, ...);
    c->data (the game's folder), c->home (where the program writes) and c->has are set.  0: there is
    no game to play there, and the player was told why. */
 #define CORE_CONTENT_EXTENSION  "openscreamer"      /* the placeholder of a game's folder (content.c) */
-#define CORE_CONTENT_EXTENSIONS "zip|cue|chd|" CORE_CONTENT_EXTENSION      /* a game zipped, an image of its disc, a folder of its files */
+#define CORE_CONTENT_EXTENSIONS "gamepak|zip|cue|chd|" CORE_CONTENT_EXTENSION      /* an archive of a game's versions, a game zipped, an image of its disc, a folder of its files */
 int   core_content(core *c, const char *path);
 void  core_content_refused(core *c);                 /* the program's start found the game cannot be played: why, told */
 

@@ -655,7 +655,7 @@ static void os_help(const char *me)
 "  -h, --help     this text\n"
 "  --version      the version\n"
 "  -data DIR      the game: its folder (with DATA and GFX) or a zip of it, a disc image (.cue or .chd)\n"
-"                 or an archive made by openscreamer-pack (.zip)\n"
+"                 or an archive made by openscreamer-pack (." OS_ARCHIVE_EXTENSION ")\n"
 "                 default: $OPENSCREAMER_DATA, ./screamer, <program>/screamer\n"
 "  -version ID    the version to play from an archive\n"
 "                 default: $OPENSCREAMER_VERSION, the first\n"
@@ -931,7 +931,7 @@ int os_init(int argc, char **argv)
            two).  A game is a folder or an archive of its versions, and the two are one thing in two forms -- an
            archive unpacked into a folder is that archive.  The places, in the one order they are read in: the
            game's folder found above ("screamer2"); then, where such a folder is looked for, a folder by the
-           game's name ("Screamer 2"), then the archive by it ("Screamer 2.zip").  A version that is in more
+           game's name ("Screamer 2"), then the archive by it ("Screamer 2.gamepak"), then a zip by it.  A version that is in more
            places than one counts once, the first's. */
         static const char *const beside[] = { ".", "%s", "%s/../..",
 #ifdef __APPLE__
@@ -1121,10 +1121,11 @@ int os_select_game(int g)
  */
 void os_game_places(int game, const char *dir, char out[OS_GAME_PLACES][800])
 {
-    const char *const name[OS_GAME_PLACES] = { os_content_slug(game), os_content_name(game), NULL };
+    const char *const name = os_content_name(game);
+    const struct { const char *name, *end; } place[OS_GAME_PLACES] = { { os_content_slug(game), "" }, { name, "" }, { name, "." OS_ARCHIVE_EXTENSION }, { name, "." OS_ZIP_EXTENSION } };
     for (int i = 0; i < OS_GAME_PLACES; i++) {
         struct stat st;
-        const int n = i < 2 ? snprintf(out[i], 800, "%s/%s", dir, name[i]) : snprintf(out[i], 800, "%s/%s." OS_ARCHIVE_EXTENSION, dir, name[1]);
+        const int n = snprintf(out[i], 800, "%s/%s%s", dir, place[i].name, place[i].end);
         if (n >= 800 || stat(out[i], &st) || (i < 2) != (S_ISDIR(st.st_mode) != 0)) out[i][0] = 0;
     }
     if (out[0][0] && out[1][0] && os_same_place(out[0], out[1])) out[1][0] = 0;        /* ("screamer" and "Screamer", where capitals are not told apart) */

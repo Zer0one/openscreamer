@@ -39,8 +39,10 @@ typedef struct os_source os_source;
 /* (a zip of a game's folder, as any program makes one, is a folder: only no file of it is one of the disk's own) */
 enum { OS_SOURCE_FOLDER = 1, OS_SOURCE_DISC = 2, OS_SOURCE_ARCHIVE = 3 };
 
-/* how an archive's name ends, wherever that is said or looked for */
-#define OS_ARCHIVE_EXTENSION "zip"
+/* how an archive's name ends, wherever that is said or looked for, and a zip's of a game's folder.  What a
+   file is, its content alone tells: an archive named .zip, as they were before 0.6.280b, is read as well */
+#define OS_ARCHIVE_EXTENSION "gamepak"
+#define OS_ZIP_EXTENSION     "zip"
 enum { OS_SOURCE_FILE = 1, OS_SOURCE_DIR = 2 };     /* what os_source_is answers */
 
 /* Open what `path` names.  NULL: it is nothing that can be read, and `why` (if not NULL) says
