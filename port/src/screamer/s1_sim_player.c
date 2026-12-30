@@ -111,22 +111,22 @@ scene_object *g_pshadow;
  * twice atan((front right - rear right) / wheelbase) and rolled by four
  * times atan((front left - front right) / track): the nose dips under
  * braking, lifts under power, and the body leans in the bends.
+ *
+ * It runs after the wheel and before the skid (0x15b9c), and the change of
+ * speed is this frame's from its beginning (0x15bec): the speed a wall or a
+ * crash takes never reaches the springs.  Each kick is divided by the length
+ * of the frame, so the original leans more on a faster PC; the port is one of
+ * 50 frames a second, as in its other sums.
  */
 static struct { float phase, lat, lng; int defl; } g_susp[4];
-static float g_susp_prev_speed;
 
-void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm, float dt)
+void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm)
 {
-    /* the change of speed over one GAME frame (1/30 s), not one 1/50 s step */
-    float a = (c->speed - g_susp_prev_speed) * 0.00175f * (50.0f / 30.0f);
-    float b = (c->turn / dt) * c->speed * c->speed * 1.5e-9f;
-    g_susp_prev_speed = c->speed;
+    const float dt = S1_DRIVE_DT;
+    const float a = (float)(((double)c->speed - c->speed_was) * 0.00175);
+    const float b = (float)((double)c->speed * c->speed * 1.5e-9 * ((double)c->turn / dt));
     for (int n = 0; n < 4; n++) {                 /* front-left, rear-left, front-right, rear-right */
-        /* the game divides these by the FRAME time, so its cars leaned more
-           on a faster PC; the port takes a 30 frames/s machine (as for the
-           props), not its own 50 steps a second */
-        const float frame = 1.0f / 30.0f;
-        float lng = ((n & 1) ? a * 3.0f : -a) / frame, lat = ((n & 2) ? b : -b) / frame;
+        const float lng = ((n & 1) ? a * 3.0f : -a) / dt, lat = ((n & 2) ? b : -b) / dt;
         if (fabsf(g_susp[n].lat) < fabsf(lat)) { g_susp[n].phase = 0.0f; g_susp[n].lat = lat; }
         if (fabsf(g_susp[n].lng) < fabsf(lng)) {
             g_susp[n].phase = 0.0f;
@@ -191,7 +191,7 @@ void s1_rumble_step(float dt)
             low += (float)on_grass * 0.25f * v * (0.3f + 0.5f * jolt);
             high += (float)on_grass * 0.25f * v * 0.15f;
         }
-        if (g_skidding && !c->launch) {
+        if (!c->launch && (c->lock != 0.0f || c->slide > 0.0f || c->spin || fabsf(c->drift) > 0.23f)) {
             float s = c->slide / 3000.0f;
             high += 0.25f + 0.3f * (s > 1.0f ? 1.0f : s);
         }
@@ -246,6 +246,7 @@ void s1_crash_step(float dt)
     if (g_crash.height > 0.0f) return;
     g_crash.bounces++;
     rumble_kick(0, 1.0f / (float)g_crash.bounces, 0.6f / (float)g_crash.bounces, 0.15f);
+    s1_smoke_puff();                                /* 0x18727 */
     g_crash.height = 0.0f;
     g_crash.vy = (float)-(g_crash.vy * 0.4);
     g_crash.pitch = g_crash.roll = 0.0f;
@@ -278,9 +279,9 @@ void s1_player_sync(void)
      *     paint job (0 / 0x8000)  |  0x4000 when NOT braking  |  0x2000 at or under 4000 units/s
      * and the frame is that >> 13: +4 = second paint job, +2 = brake lights
      * off, +1 = slow (the wheel's still picture; the other is its blur).
+     * It is made at the beginning of the frame: the pedal and the speed of the one before.
      */
-    g_pobj->phase = g_spec[g_spec_now].livery | (g_pc.brake == 0.0f ? 0x4000 : 0)
-                  | (g_pc.speed <= 4000.0f ? 0x2000 : 0);
+    g_pobj->phase = g_spec[g_spec_now].livery | g_pc.lamps;
     g_pobj->pose = &g_ppose;
     /* 0x1813c: the reflection picture goes by the kind of the lap marker the
        car is in -- 0 the sky, 1 (a tunnel) the lights, 2 the third picture */
@@ -524,7 +525,7 @@ void s1_player_state_list(os_state *io)
     os_state_var(io, g_spec_now); os_state_var(io, g_pat); os_state_var(io, g_wall_hits);
     os_state_var(io, g_corner);
     car_pose_state_list(io, &g_ppose);
-    os_state_var(io, g_susp); os_state_var(io, g_susp_prev_speed);
+    os_state_var(io, g_susp);
     os_state_var(io, g_crash); os_state_var(io, g_push);
     os_state_var(io, g_art_model); os_state_var(io, g_art_livery);
 }

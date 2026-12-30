@@ -44,6 +44,9 @@ typedef struct {
     float pitch, roll;    /* +0x4c8, +0x4d0 -- set by the caller from the ground */
 
     float speed;          /* +0x50c */
+    float speed_was;      /* +0x588  at the beginning of the step: what the springs feel is the change since */
+    int   lamps;          /* +0x7b4  the paint's picture: 0x4000 = not braking, 0x2000 = at or under 4000 units/s */
+    int   shake;          /* +0x4bc  the view from inside is shaken while the wheels spin off the line */
     float rpm;            /* +0x7a8 */
     int   gear;           /* +0x7ac  0 = neutral */
     int   launch;         /* states 5 and 6 at +0x148: 1 = wheels spinning off the line (2 inside the step that ends it) */
@@ -104,7 +107,12 @@ void  s1_drive_corner(const s1_car_state *c, float x, float z, float angle, floa
 void  s1_drive_wall_push(float from_x, float from_y, float wall_angle, float across, float push[2]);
 int   s1_drive_wall_crash(const s1_car_state *c, float road_angle);
 void  s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, float axle_rear);
+/* one step: the car's way, engine, pedals and wheel; after them, with the springs, the crash and the smoke in
+   between (s1_race.c), what the tyres do.  s1_drive_skid and s1_drive_launch: 1 = the tyres smoke */
 void  s1_drive_step(s1_car_state *c, const s1_drive_input *in);
+int   s1_drive_skid(s1_car_state *c);
+int   s1_drive_launch(s1_car_state *c);
+void  s1_drive_spin(s1_car_state *c);
 /* the car ran into something whose face lies `angle` radians off its heading */
 void  s1_drive_hit_wall(s1_car_state *c, float push_x, float push_y, float side,
                      float wall_angle);
@@ -115,6 +123,9 @@ float s1_drive_damp(int i);
 void  s1_drive_approach(float *v, float target, int i);
 void  s1_drive_approach_turn(float *v, float target, int i);
 void  s1_drive_approach_whole(int *v, int target, int i);
+/* 0x2216c, 0x221dc: a place of the car's model, x to the left and z to the tail, turned as the body stands and
+   tilted by the slope: how far from the car's own, across, up and along the ground, in whole units */
+void  s1_drive_body_place(const s1_car_state *c, int x, int z, int at[3]);
 /* 0x2216c: a point of a car's own frame (whole units) turned into the world by minus its heading, or back by its heading; cut */
 void  s1_drive_turn(float out[2], float x, float z, float angle);
 

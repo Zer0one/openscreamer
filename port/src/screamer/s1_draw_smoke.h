@@ -3,11 +3,10 @@
 #define OPENSCREAMER_S1_DRAW_SMOKE_H
 
 extern int g_skidding;
-extern int g_crash_puff;
-extern float g_puff_timer;
 
 void s1_smoke_init(const char *gfxdir);
-void s1_smoke_step(float dt);
+void s1_smoke_puff(void);        /* the tyres smoke in this step: 0x19818 */
+void s1_smoke_step(void);        /* 0x19970 */
 void s1_smoke_dump(void);
 
 struct os_state;

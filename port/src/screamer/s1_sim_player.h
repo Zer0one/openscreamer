@@ -23,7 +23,7 @@ enum { S1_CRASH_ON = 1, S1_CRASH_DUE };          /* the program's states 1 and 2
 extern struct crash { int on, bounces, view; float vy, height, pitch, roll, pitch_rate, roll_rate; } g_crash;
 
 void s1_guides_build(const path *r);
-void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm, float dt);
+void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm);
 void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt);
 void s1_rumble_step(float dt);
 void s1_crash_hit(void);

@@ -157,6 +157,7 @@ void s1_drive_init(s1_car_state *c, const s1_car_spec *spec, float wheelbase, fl
     c->spec = *spec;
     c->wheelbase = wheelbase;
     c->axle_rear = axle_rear;
+    c->lamps = 0x4000 | 0x2000;
     c->surface = 1.0f;
     c->pace = 1.0f;
     c->k_rpm          = (float)((double)spec->maxrpm / spec->maxspd * 0.02223);
@@ -314,6 +315,17 @@ void s1_drive_turn(float out[2], float x, float z, float angle)
     out[0] = (float)to[0]; out[1] = (float)to[1];
 }
 
+void s1_drive_body_place(const s1_car_state *c, int x, int z, int at[3])
+{
+    const double in[2] = { x, z }, tilt = s1_tilt(c->pitch);
+    const float cs = (float)cos(tilt), sn = (float)sin(tilt);
+    double out[2];
+    s1_turn_place(out, in, (float)-((double)c->yaw + c->drift));
+    at[0] = (int)out[0];
+    at[1] = (int)(out[1] * sn);
+    at[2] = (int)(out[1] * cs);
+}
+
 /* 0x11e74, 0x11a30: where a corner or a wheel is: its place in the model (x to the left, z to
    the tail), drawn in by the lean, turned by `angle` (the heading, and the skid for a wheel) */
 void s1_drive_corner(const s1_car_state *c, float x, float z, float angle, float at[2])
@@ -385,9 +397,10 @@ static void s1_steering(s1_car_state *c, const s1_drive_input *in)
 
 /* ------------------------------------------------------- 0x17d04 / 0x188a8 */
 
-static void s1_skid(s1_car_state *c)
+int s1_drive_skid(s1_car_state *c)
 {
     const double dt = S1_DRIVE_DT;
+    int smoke = 0;                               /* (the wheels locked, or the body well off its heading) */
 
     if (!c->spin && !c->launch && !c->crashed) {
         if (c->lock == 0.0f || c->time_out) {
@@ -438,18 +451,30 @@ static void s1_skid(s1_car_state *c)
             const float part = (float)((double)c->lock * c->speed / c->spec.maxspd);
             s1_approach(&c->slip, (float)((c->turn < 0.0f ? -1.0 : 1.0) * part * dt * 7.0), 7);
             c->yaw = (float)(c->slip * 0.2 + c->yaw);
+            smoke = 1;
         }
         s1_approach_angle(&c->drift, (float)(s1_sqrt0(fabs(cos(s1_tilt(-c->roll))) * 2.0) * c->slip), 0x5a);
     }
     s1_approach(&c->slide, c->slide_want, 0x50);
     if (c->slide < 10.0f) c->slide = 0.0f;
+    return smoke || fabs((double)c->drift) > 0.23;
+}
 
-    /* 0x18518, states 5 and 6: with the wheels spinning off the line the front ones pull the car
-       round, every frame; the state goes when they grip */
-    if (c->launch == 1) { if (c->gear) c->yaw = (float)(c->steer * 0.3 + c->yaw); }
-    else c->launch = 0;
+/* 0x18518, states 5 and 6: with the wheels spinning off the line the front ones pull the car
+   round, every frame, and the view from inside shakes; the state goes when they grip */
+int s1_drive_launch(s1_car_state *c)
+{
+    if (c->launch != 1) { if (c->launch) c->shake = 0; c->launch = 0; return 0; }
+    if (!c->gear) return 0;
+    c->shake ^= 0x1f;
+    c->yaw = (float)(c->steer * 0.3 + c->yaw);
+    return 1;
+}
 
-    /* 0x188a8: a spin throws the tail round once and then settles */
+/* 0x188a8: a spin throws the tail round once and then settles */
+void s1_drive_spin(s1_car_state *c)
+{
+    const double dt = S1_DRIVE_DT;
     if (c->spin == 1) {
         float dir = (c->turn < 0.0f) ? 1.0f : -1.0f;
         c->spin = (int)(dir + 3.0f);                     /* 2 or 4 */
@@ -472,6 +497,8 @@ static void s1_integrate(s1_car_state *c)
 
     if (c->yaw < 0.0f)    c->yaw = (float)(c->yaw + S1_TURN);
     if (c->yaw > S1_TURN) c->yaw = (float)(c->yaw - S1_TURN);
+    c->speed_was = c->speed;                     /* 0x15bec */
+    c->lamps = (c->brake == 0.0f ? 0x4000 : 0) | (c->speed <= 4000.0f ? 0x2000 : 0);       /* 0x173a9 */
 
     if (!c->crashed && !c->launch && c->pace_to > 0.0f) s1_approach(&c->pace, c->pace_to, 0x58);      /* 0x16fdf */
     /* forward: straight on, or along the circle the steering routine worked out */
@@ -549,5 +576,4 @@ void s1_drive_step(s1_car_state *c, const s1_drive_input *in)
     s1_engine(c, in);
     s1_pedals(c, in);
     s1_steering(c, in);
-    s1_skid(c);
 }

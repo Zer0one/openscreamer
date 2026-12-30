@@ -1460,7 +1460,7 @@ and +0x50.
   heading and tilt, ground height − 2, nudged 20 units away from the camera (`0x18cbc`);
   its material is routine 224, i.e. it darkens through `MAPn.SMG` (rows 32–41);
 - smoke: eight `SMOKE.3DX` puffs per car (slots of 0x28 bytes at `+0x308`); while
-  skidding, one starts at each REAR wheel every 0.05 s, plays its 6 texture frames in
+  skidding, one starts at each REAR wheel at the first frame after 0.05 s of them, plays its 6 texture frames in
   2/3 s (`+0x20 += 1.5 × 65535 × dt`, `0x118e8`) and is carried with the car.
   A puff always faces the screen -- that is the game's own doing (object flag 0x8000,
   section 30) -- and only the player smokes (opponents are given no smoke objects).
@@ -1475,7 +1475,20 @@ away (`damp[61]` sideways, `damp[71]` lengthways, eased in with `damp[0x3d]`). B
 wheelbase) × 2`. **The game's `track` (+0x2e4) is NEGATIVE** (`−(xFL − xFR)`, and the
 model's +X is the car's left) — miss that and the car leans INTO the bend (it did, for
 one build). Both kicks are divided by the frame time, so the lean depended on the PC's
-speed; the port assumes 30 frames/s for it.
+speed; the port has it as at 50 frames a second, its own step and the program's fastest (until 30 December
+2026 it took 30, which leaned the body 1.67 times less). The change of speed is told from the speed
+the frame began with (`+0x588`, kept by `0x15bec`), before the engine and the pedals: what a wall or a
+skid took after the springs were looked at never reaches them.
+
+**The order of a frame's looks (30 December 2026).** `0x15b9c`: springs `0x168a4`, skid `0x17d04`, reflection
+`0x1813c`, states `0x18518`, spin `0x188a8`, smoke `0x19970`. The skid routine itself tells whether the tyres
+smoke and scream: wheels locked when it began (not with the time out, in a spin or in another state), or the body
+more than 0.23 rad off its heading after its easing; a slide or a spin alone does not. The sound (`+0x7d0`) stops at
+the first frame without, but not in states 3 to 6: a wheelspin start keeps it until it is over. In state 5, in
+gear, the frame also turns the car by the wheel and flips `+0x4bc` between 0 and 31, by which the views from inside
+the car (`0x1a344`) shake sideways. The rear lights (`+0x7b4`) are set in `0x16f24`, before the pedals are
+read: they show the pedal and the speed of the frame before. Compared with both programs at every step, 27 races and
+starts on six circuits, crashes among them: springs, puffs, lights, sound flag and the four views are the same.
 
 **Block flag `0x2000` is the reflection pass — settled 2026-10-09.** The face-drawing
 routine keeps the block's flags (`0x8a66e` → `0x74280`) and tests only that one bit
@@ -2334,7 +2347,7 @@ wrong, and only text.
 
 **What is still the port's own, by necessity:** the renderer (depth buffer instead of the
 engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step and the
-30 frames/s taken for per-frame quantities, the save formats, the CD's stand-in songs.
+30 frames/s taken for some per-frame quantities (no longer the springs'), the save formats, the CD's stand-in songs.
 **By decision:** heading snap, the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
 developer mode, the one-second hold of the loading screen, the game controller's layout.
 
@@ -2347,11 +2360,11 @@ developer mode, the one-second hold of the loading screen, the game controller's
   walls, scenery and cars still hide it.  **Where a puff starts is not random**
   (`0x198b7`): outwards by `(x & 7) x 51` and back by `(z & 7) x 51` of the car's own
   whole-number place, 51 being the low six bits of the word at `0x7fd`.  The port had `rand()`.
-  (Corrected on 30 December 2026: the word is `0x107fd`, the count of the PC's timer, added to at
-  `0x10213`; its low six bits change all the time.  The port still has 51: see the ROADMAP.)
-  Danik also finds the original's smoke "a bit darker": NOT explained.  The texture's
-  strengths are 1..19 = SMG's brightening rows, the routine is `0xcd9dd` as ported, eight
-  puffs overlap in both.  Not ported: the puff offset's tilt by the car's pitch.
+  (Corrected on 30 December 2026: the word is `0x107fd`, the count of the PC's timer, 100 a second, added to at
+  `0x10213`; its low six bits change all the time, and with its bit 1 the right wheel's puff goes inwards.  The port
+  counts two to a step.  A puff's place is turned with the body, then tilted by the car's pitch, in whole units.)
+  Danik also found the original's smoke "a bit darker": it was the puffs' places.  With each puff where the original has
+  it, pictures full of smoke are the original's to the pixel; the texture and its table were right.
 
 - **The effects go through a sound card's output filter** (Danik: every effect brighter and
   thinner than the original's, the aeroplane "like a phone speaker").  Checked first: the

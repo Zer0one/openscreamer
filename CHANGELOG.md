@@ -56,6 +56,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   unit off. A replay or a ghost saved before drives its race again by the player's controls, and may end differently.
 - Screamer's camera behind the car moves as the original's: on climbs and descents, after a bend and from one view to another.
   Save states made before do not load.
+- Screamer's car looks as the original's: the body leans more in bends and no longer dips after a skid or a hit, tyre smoke has the
+  original's size, place and moments, the skid's sound goes with it, and the views from inside shake at a start with
+  spinning wheels. The driving is unchanged.
 - Screamer's front wheels turn to the side the car turns to: they were drawn turned the other way.
 - Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - Screamer with the picture upside down has no cockpit view on F2 either, as the original: the view from the bumper comes instead.

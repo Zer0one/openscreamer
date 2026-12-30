@@ -75,13 +75,14 @@ static float s1_whole_turn(double a)               /* 0x16f24: from 0 to a whole
 /*
  * 0x1a2ac: from inside the car, the picture rides on the SUSPENSION too -- it dips under braking and
  * leans in the bends with the body: pitch + the body's (+0x4e0), lean + 3 x the body's (+0x4e8),
- * height + its drop (+0x4c0).  (The pose holds the body angles x2 and x4, as the body blocks use
+ * height + its drop (+0x4c0), and moved aside by the shake of a start with spinning wheels
+ * (+0x4bc).  (The pose holds the body angles x2 and x4, as the body blocks use
  * them.)  The angles are left as the sums come out, under 0 as well.
  */
 static void s1_view_inside(void)
 {
     const s1_car_state *c = &g_pc;
-    g_chase.x = (int)c->x; g_chase.y = (int)c->y;
+    g_chase.x = (int)c->x + c->shake; g_chase.y = (int)c->y;
     g_chase.height = (int)c->z + (int)g_ppose.body_drop + (int)g_camera_hi;
     g_chase.pitch = (float)(c->pitch + g_ppose.body_pitch * 0.5);
     g_chase.yaw = (float)((double)c->yaw + c->drift);

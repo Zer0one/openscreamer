@@ -427,7 +427,7 @@ void s1_sound_step(void)
         if (g_spec_now == S1_BULLET) snd_swap(g_snd_engine, kind == 1 ? SND_BULLET_TUNNEL : SND_BULLET);
         else snd_swap(g_snd_engine, kind == 1 ? SND_ENGINE_TUNNEL : SND_ENGINE);
         snd_pitch(g_snd_engine, (int)(c->rpm * 14.0f + 32768.0f));
-        if (g_skidding && !g_crash.on) {
+        if (g_skidding) {
             if (!snd_playing(g_snd_skid)) g_snd_skid = snd_play(SND_SKID);
         } else if (g_snd_skid != -1) {
             g_snd_skid = snd_stop(g_snd_skid);

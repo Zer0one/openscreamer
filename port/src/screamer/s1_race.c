@@ -284,11 +284,15 @@ static int s1_race_key(viewer *v, int k)
 static void s1_race_step_car(const s1_drive_input *in)
 {
     s1_drive_step(&g_pc, in);
-    {
-        int was = g_crash.bounces;
-        s1_crash_step(S1_DRIVE_DT);
-        if (g_crash.bounces != was) g_puff_timer = 1.0f, g_crash_puff = 3;
-    }
+    /* 0x15b9c: the springs, the skid, the start with spinning wheels or the crash, the spin, the smoke */
+    if (g_pobj && g_pobj->m && !getenv("OS_NOLEAN")) s1_suspension_step(&g_ppose, &g_pc, g_pobj->m);
+    const int launch = g_pc.launch, skid = s1_drive_skid(&g_pc);
+    if (skid || getenv("OS_SMOKETEST")) s1_smoke_puff();
+    if (skid || !launch) g_skidding = skid;       /* (0x18112: a start's noise stays until its state is over) */
+    if (s1_drive_launch(&g_pc)) { g_skidding = 1; s1_smoke_puff(); }
+    s1_crash_step(S1_DRIVE_DT);
+    s1_drive_spin(&g_pc);
+    s1_smoke_step();
 }
 
 /* ... and all the rest of it.  (In the network game the others tell where they are in between: 0x20213.) */
@@ -301,11 +305,8 @@ static void s1_race_step_rest(const path *r)
     s1_opponents_show();
     s1_anims_step();
     s1_dash_step();
-    s1_smoke_step(S1_DRIVE_DT);
     s1_sound_step();
     s1_rumble_step(S1_DRIVE_DT);
-    if (g_pobj && g_pobj->m && !getenv("OS_NOLEAN"))
-        s1_suspension_step(&g_ppose, &g_pc, g_pobj->m, S1_DRIVE_DT);
     s1_test_lean();                  /* (OS_LEANDUMP) */
     s1_wheels_step(&g_ppose, g_pc.speed,
                 g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
