@@ -127,6 +127,10 @@ void launcher_words(int page, int row)
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.network_fixes ? "NETWORK GAME - FAULTS CORRECTED" : "NETWORK GAME - AS THE ORIGINAL", 0, 2);
             return;
         }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS) {
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.physics ? "SCREAMER RALLY - FASTER CARS" : "SCREAMER RALLY - AS THE ORIGINAL", 0, 2);
+            return;
+        }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_LOGO) {
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.logo ? "3DFX LOGO - WITH VOODOO.OVL" : "3DFX LOGO - NOT SHOWN", 0, 2);
             return;
@@ -310,6 +314,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=(g_cfg.music_from+1)%MUSIC_FROMS;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
+        if(it->line==LAUNCH_LINE_PHYSICS){g_launch.physics=!g_launch.physics;launcher_settings_save();}
         if(it->line==LAUNCH_LINE_LOGO){g_cfg.logo=!g_cfg.logo;cfg_save();}
         if(launcher_mixer(it->line)){mixer_turn(it->line,1);return page;}
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}

@@ -181,9 +181,10 @@ game that was not found has `-`. The choice is kept with the other options. **MU
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
-30HZ, the speed of 50 with fewer pictures. Music and sound never change. **NET FIX** is the core's
+30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the speed of Screamer Rally's
+cars: FRAMES, by the frame rate, or 30HZ, the faster cars of 30HZ at every rate. **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has seventeen lines and shows seven at the size its
+([below](#3dfx-logo)). The page has eighteen lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -289,7 +290,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     Version (Restart)*, which version is played. The loaded game's lists the versions found
     in the content, the English ones first; the first is the default, also when the version chosen before is
     not among them. A disc image and a game's folder, zipped or not, have their own version alone. The options of the two games that are not loaded list every
-    known version.
+    known version. *Screamer Rally: Physics*, Follow Frame Rate (Original Game) or 30Hz, at once ([below](#frame-rate)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
@@ -440,8 +441,12 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     instruments, menus and videos change as often as at 50.
   - *30* is the speed of 50 with fewer pictures. Screamer Rally's cars have a top speed about a
     tenth higher there: the original drives them by steps as long as a picture.
+    With *Screamer Rally: Physics* at *30Hz* (PHYSICS in the launcher) the race has those steps, and those cars, at 50 and
+    60 too, and its pictures are drawn between two steps: the picture is then up to a thirtieth of a second behind
+    the race. In a network game the choice of whoever starts it holds for all. A replay and a ghost always go by the
+    steps they were driven with.
 
-  Records made at different rates are in one table. A state made at one rate is loaded at
+  Records made at different rates, and with either *Physics*, are in one table. A state made at one rate is loaded at
   the others.
 - Fast forward, reset and closing the content are the frontend's.
 

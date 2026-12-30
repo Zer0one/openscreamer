@@ -48,7 +48,7 @@ typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
 static menu_car g_menu_car[MENU_CARS];
 static int      g_nmenu_car;
 static char     g_menu_track[12][24];             /* 7..12: the same six, driven the other way */
-char     g_menu_text[95][40];
+char     g_menu_text[96][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 

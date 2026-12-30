@@ -25,7 +25,7 @@ s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
  LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int *launcher_mixer(int line)
@@ -127,6 +127,7 @@ void launcher_settings_load(void)
    if(!strcmp(word,"renderer"))g_launch.renderer=value!=0;
    if(!strcmp(word,"backend") && os_gpu_backend_available(value))g_launch.backend=value;
    if(!strcmp(word,"frame_rate"))g_launch.frames=value==HOST_RATE_FAST || value==HOST_RATE_SLOW?value:HOST_RATE;
+   if(!strcmp(word,"rally_physics"))g_launch.physics=value==HOST_RATE_SLOW;
    if(!strcmp(word,"mirrored"))g_launch.mirror=value!=0;
    if(!strcmp(word,"upside_down"))g_launch.updown=value!=0;
   }
@@ -145,8 +146,8 @@ void launcher_settings_save(void)
  snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
  FILE*f=fopen(temporary,"w");
  if(!f){perror("launcher preferences");return;}
- fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\n",
-         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown);
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\nrally_physics=%d\n",
+         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown,g_launch.physics?HOST_RATE_SLOW:0);
  for(int game=1;game<=3;game++) {
   /* (a game found in one version has nothing chosen: what was kept for it stays; so does it for a disc
      image the player opened, which is not kept) */
@@ -165,6 +166,14 @@ static int launcher_file(void)
  char path[1024];struct stat st;
  snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
  return !stat(path,&st);
+}
+/* SCREAMER RALLY'S CARS (host/settings.h): the PHYSICS line, OS_RALLYPHYSICS for one run */
+int rally_thirty(void)
+{
+ const char*run=getenv("OS_RALLYPHYSICS");
+ if(run)return atoi(run)==HOST_RATE_SLOW;
+ launcher_settings_load();
+ return g_launch.physics;
 }
 int launcher_res(void)
 {
@@ -192,6 +201,7 @@ void launcher_options_text(void)
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
  OPTION(LAUNCH_LINE_LOGO,"LOGO",g_cfg.logo?"AUTO":"OFF");
+ OPTION(LAUNCH_LINE_PHYSICS,"PHYSICS",g_launch.physics?"30HZ":"FRAMES");
  OPTION(LAUNCH_LINE_NETWORK,"NET FIX",g_cfg.network_fixes?"ON":"OFF");
  /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */
  for(int game=1;game<=3;game++) {

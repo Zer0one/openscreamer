@@ -36,6 +36,11 @@ int  music_card(void);
    as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
    OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */
 int  network_fixes(void);
+/* SCREAMER RALLY'S CARS: 0, they follow the Frame Rate, as in the original, whose step is as long as its
+   picture's time (host/clock.h); 1, they are those of Frame Rate 30, the faster ones, at 50 and 60 too
+   (screamerrally/sr_race.c, sr_race_thirty).  Kept beside the frame rate in launcher.cfg (rally_physics=30)
+   and taken for one run from the switch OS_RALLYPHYSICS=30.  In a network game all follow the player who starts it. */
+int  rally_thirty(void);
 /* THE 3DFX LOGO (common/glide/logo.c): 1, shown as a game starts in 3Dfx, where its file is there; 0,
    never.  Kept in the settings file (logo_3dfx=0) and taken for one run from the switch OS_3DFXLOGO. */
 int  logo_3dfx(void);

@@ -835,7 +835,10 @@ the option the build is the program's, unchanged.
   is in a game's state, whose version it raised to 7: run-ahead and rewind give the same pictures. (The
   first 60, before 27 December 2026, was another: Screamer's and Screamer 2's steps of 50 run 1.2 times faster, Rally's one frame each tick.) At 30 a call moves the clock by a thirtieth of a
   second and has 1,470 frames. A replay of Rally runs the steps it was
-  recorded with, against the time that passes. The length of a call that is no whole number of
+  recorded with, against the time that passes. *Screamer Rally: Physics* at 30Hz (`rally_thirty`, `sr_race_thirty`) gives
+  Rally's race the frames it has at 30, thirty a second of three, three and four ticks, at 50 and 60 too, by the same drawing
+  between two of them; at 50 the race then waits for its pictures' two ticks itself. The same race by the driver has the
+  same cars, frame by frame, at 30 and with the option at 50 and 60. The length of a call that is no whole number of
   microseconds follows from the clock itself (`picture_us`), so a state says all. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
   state. With a window, at 30 `host_show` waits for a picture's place.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts

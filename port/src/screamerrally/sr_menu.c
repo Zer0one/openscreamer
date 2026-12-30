@@ -474,7 +474,7 @@ static int sr_menu_link_turn(sr_menu_state *m,int *key)
   if(*key==OS_KEY_ESCAPE){sr_menu_link_over(m);m->sel=1;return 0;}
   const int answer=sr_link_lobby(link,&words);
   if(answer==SR_LINK_LEFT){sr_menu_link_over(m);sr_menu_no_network(m);}
-  else if(answer==SR_LINK_WAIT && enter && link->players>1)sr_link_start(link,&words,network_fixes());
+  else if(answer==SR_LINK_WAIT && enter && link->players>1)sr_link_start(link,&words,network_fixes(),rally_thirty());
   if(link->started)m->link_mode=0;
   return 0;
  }

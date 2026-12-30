@@ -301,7 +301,10 @@ typedef struct {
     float at,orbit,eye;                     /* the viewer without a race: where along the road, and from where */
     /* the race's clocks */
     int timed;
-    int between;                        /* drawn between two frames of the game (sr_race_clock_turn) */
+    int between;                        /* drawn between two frames of the game (sr_race_time) */
+    int thirty;                         /* its frames are those of thirty pictures a second, at another rate (sr_race_thirty) */
+    unsigned thirds;                    /* ... how many there were since the clock was set (sr_race_third) */
+    uint64_t picture_at;                /* the tick of the last picture drawn between two frames */
     uint64_t last,race_ticks;
     int clock_first;                    /* no frame yet since race_ticks was set (sr_clock_wait) */
     double accumulator;
@@ -617,9 +620,10 @@ static int sr_race_ready(sr_race *r)
    every sixtieth of a second, on the way from the frame before the last to the last: the cameras
    by where they stood before, as sr_scene_camera always could, all else by common/between.h.
    This is how much of the way is done. */
+static double sr_race_due(const sr_race *r){return r->thirty?1./HOST_RATE_SLOW:.01*SR_CLOCK_WAIT;}
 static float sr_race_way(const sr_race *r)
 {
-    if(r->between && !r->paused)return (float)(r->accumulator/(.01*SR_CLOCK_WAIT));
+    if(r->between && !r->paused)return (float)(r->accumulator/sr_race_due(r));
     return r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
 }
 
@@ -651,6 +655,24 @@ static int sr_race_link_ready(sr_race *r)
     return SR_GO;
 }
 
+/* THE CARS OF THIRTY PICTURES A SECOND AT FIFTY AND SIXTY (host/settings.h, rally_thirty; the port's own):
+   the race has the frames it has at Frame Rate 30, thirty a second, and is drawn between them as at 60.
+   A replay is no race to be driven: its frames have the length they were recorded with, whatever is chosen
+   here.  Linked machines follow the one that started the game. */
+static int sr_race_thirty(void)
+{
+    if(host_frame_rate_now()==HOST_RATE_SLOW || (sr_ui && sr_ui->order.replay))return 0;
+    return sr_race_session.players?sr_ui->link.thirty:rally_thirty();
+}
+
+/* ... how many ticks the next of them has: the clock of 1/100 s read every thirtieth of a second, so that three
+   have ten.  The first after the clock was set has a tick less, which was the first frame's (clock_first) */
+static unsigned sr_race_third(sr_race *r)
+{
+    const unsigned n=r->thirds++;
+    return (n+1)*10/3-(n?n*10/3:1);
+}
+
 /* A TURN, first piece: the clock */
 static int sr_race_time(sr_race *r)
 {
@@ -658,17 +680,24 @@ static int sr_race_time(sr_race *r)
     r->resumed=0;
     r->draw_time=(sr_clock_sample){0};
     uint64_t previous_race_ticks=r->race_ticks,fine=0;
-    r->between=r->timed && r->window && !r->demo_script && !r->capture_headless && host_frame_rate_now()==HOST_RATE_FAST;
+    r->between=r->timed && r->window && !r->demo_script && !r->capture_headless;
+    r->thirty=r->between && sr_race_thirty();
+    r->between=r->thirty || (r->between && host_frame_rate_now()==HOST_RATE_FAST);
     if(r->between){
-        /* a picture each time, and a frame of the game when its two ticks have passed */
+        /* a picture each time -- at 50 one each two ticks, which nobody else waits for (host/sdl/window.c) --
+           and a frame of the game when its time has passed */
+        if(!r->clock_first && host_frame_rate_now()==HOST_RATE)
+            while(host_ms()/10<r->picture_at+SR_CLOCK_WAIT)host_wait(1);
         if(r->clock_first){                     /* (the first frame's one tick: sr_clock_wait) */
             while(host_ms()/10<=r->race_ticks)host_wait(1);
-            r->ticks=1;
+            r->ticks=1;r->thirds=0;
         }
         fine=host_fine();
         if(!r->clock_first)r->accumulator+=(double)(fine-r->last)/host_fine_rate();
-        while(r->accumulator>=.01*SR_CLOCK_WAIT){r->accumulator-=.01*SR_CLOCK_WAIT;r->ticks+=SR_CLOCK_WAIT;}
+        for(const double due=sr_race_due(r);r->accumulator>=due;r->accumulator-=due)
+            r->ticks+=r->thirty?sr_race_third(r):SR_CLOCK_WAIT;
         r->race_ticks+=r->ticks;
+        r->picture_at=host_ms()/10;
         r->clock_first=0;
     }else if(r->timed){
         uint64_t now=r->race_ticks+4;

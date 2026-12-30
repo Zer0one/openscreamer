@@ -152,6 +152,8 @@ cache   g_emu_mantissa
 cache   g_emu_lfo_speed
 host    g_logo                  # the 3dfx logo's (logo.c): its file, its card and its picture, drawn again after a load
 drawn   g_logo_draw             # ... the triangles on their way to that card
+cache   between_now             # what a picture between two steps puts back when it is drawn (between.c): by its own mark, nought between two pictures
+drawn   between_shown           # ... and the cars' poses in it
 drawn   object.at
 drawn   draw.out
 host    g_glide_next            # what the next card begins with: in the state as the card's own (raster.c, glide_state_list)

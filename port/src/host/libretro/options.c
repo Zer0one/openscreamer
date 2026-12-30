@@ -8,6 +8,8 @@
  *                                  starts a game in when nothing is chosen
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
  *                                  game each (libretro.c, TIME; host/clock.h)
+ *   Screamer Rally: Physics        the option OS_RALLYPHYSICS, which a race asks for at every picture and a network
+ *                                  game when its player starts it (host/settings.h): the launcher's PHYSICS line
  *   Default View                   the option OS_DEFAULTVIEW, which a race asks for as it begins
  *                                  (host/settings.h, default_view)
  *   Screamer Rally: Steering       the option OS_RALLYSTEER, asked where the game's controls are read
@@ -166,6 +168,7 @@ void core_options_read(core *c)
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD
                          : c->chosen.music_card != MUSIC_CARD_OPL3 || is(c, "openscreamer_screamer_music", "opl3") ? MUSIC_FROM_FM : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
+    c->chosen.rally_thirty = is(c, "openscreamer_rally_physics", "30");
     c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");
     c->chosen.mix_fx   = percent(c, "openscreamer_effects_volume");

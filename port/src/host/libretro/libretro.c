@@ -272,6 +272,12 @@ static void network_way(const core_choice *as)
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
 }
 
+/* Screamer Rally's cars: asked by a race at every picture (the launcher's PHYSICS line; host/settings.h) */
+static void physics_way(const core_choice *as)
+{
+    setenv("OS_RALLYPHYSICS", as->rally_thirty ? "30" : "0", 1);
+}
+
 /* the 3dfx logo: asked as a game starts (the launcher's LOGO line; host/settings.h) */
 static void logo_way(const core_choice *as)
 {
@@ -330,6 +336,7 @@ static int game_open(core *c)
     steer_way(&c->running);
     music_way(&c->running);
     network_way(&c->running);
+    physics_way(&c->running);
     logo_way(&c->running);
     mixer_way(&c->running);
     int known = 0;
@@ -391,6 +398,7 @@ static void options_live(core *c)
         session_music_tell();
     }
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
+    if (now.rally_thirty != c->running.rally_thirty) physics_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;
 }

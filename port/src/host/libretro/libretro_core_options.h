@@ -124,6 +124,20 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "sr-europe"
    },
    {
+      "openscreamer_rally_physics",
+      "System > Screamer Rally: Physics",
+      "Screamer Rally: Physics",
+      "Select the speed of the cars. '30Hz' gives them the higher top speed of 30Hz at every frame rate.",
+      NULL,
+      "system",
+      {
+         { "frame_rate", "Follow Frame Rate (Original Game)" },
+         { "30",         "30Hz" },
+         { NULL, NULL },
+      },
+      "frame_rate"
+   },
+   {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",

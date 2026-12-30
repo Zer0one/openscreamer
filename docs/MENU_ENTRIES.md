@@ -173,7 +173,7 @@ One shared connection layer for the three DOS games, which carries a packet to o
 
 ### The network game's faults
 
-The originals' network games have faults of their own, read in the programs. **Network Game Fixes** (core) or **NET FIX** (launcher) corrects them; it is on by default. Off, the original's rule is played. The choice of whoever starts the game goes with its start and all the players follow it. It is read when a network game starts and touches nothing else.
+The originals' network games have faults of their own, read in the programs. **Network Game Fixes** (core) or **NET FIX** (launcher) corrects them; it is on by default. Off, the original's rule is played. The choice of whoever starts the game goes with its start and all the players follow it. It is read when a network game starts and touches nothing else. *Screamer Rally: Physics* goes to all the players in the same way.
 
 | Fault of the original | Screamer | Screamer 2 | Rally | Corrected |
 | --- | --- | --- | --- | --- |

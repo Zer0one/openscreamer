@@ -39,7 +39,7 @@ static void player_take(sr_link_player *to,const sr_link_player *from)
  to->setup.steering=within(to->setup.steering,0,4);to->setup.gearing=within(to->setup.gearing,0,4);
  to->setup.tyre=within(to->setup.tyre,-1,2);to->setup.front_spring=within(to->setup.front_spring,0,4);
  to->setup.rear_spring=within(to->setup.rear_spring,0,4);to->setup.brake_balance=within(to->setup.brake_balance,0,4);
- to->fixes=to->fixes!=0;to->count=within(to->count,0,SR_LINK_PLAYERS);
+ to->fixes=to->fixes!=0;to->thirty=to->thirty!=0;to->count=within(to->count,0,SR_LINK_PLAYERS);
  to->name[3]=0;
  for(int i=0;to->name[i];i++)if(to->name[i]<' ' || to->name[i]>'~')to->name[i]='A';
 }
@@ -88,7 +88,7 @@ static void mine_is(sr_link *l,const sr_link_player *mine,int tag,int page)
  sr_link_player *p=&l->player[l->me];
  *p=*mine;
  p->tag=tag;p->page=page;p->sequence=l->sequence;
- p->count=l->players;p->fixes=l->fixes;
+ p->count=l->players;p->fixes=l->fixes;p->thirty=l->thirty;
  memcpy(p->who,l->who,sizeof p->who);
 }
 
@@ -133,23 +133,23 @@ int sr_link_lobby(sr_link *l,const sr_link_player *mine)
    if(at<0){if(l->players==SR_LINK_PLAYERS)continue;at=add(l,from);}
    l->player[at]=p;
   }else if(p.tag==SR_LINK_START && find(l,from)>=0){
-   if(!p.fixes){sr_link_start(l,mine,0);return SR_LINK_DONE;}
+   if(!p.fixes){sr_link_start(l,mine,0,p.thirty);return SR_LINK_DONE;}
    if(!named(&p,link_me())){               /* (they play without this one) */
     for(int i=l->players-1;i>=0;i--)if(named(&p,l->who[i]))take_out(l,i);
     continue;
    }
    for(int i=0;i<p.count;i++)if(find(l,p.who[i])<0 && l->players<SR_LINK_PLAYERS)add(l,p.who[i]);
    for(int i=l->players-1;i>=0;i--)if(!named(&p,l->who[i]))take_out(l,i);
-   sr_link_start(l,mine,1);
+   sr_link_start(l,mine,1,p.thirty);
    return SR_LINK_DONE;
   }
  }
  return SR_LINK_WAIT;
 }
 
-void sr_link_start(sr_link *l,const sr_link_player *mine,int fixes)
+void sr_link_start(sr_link *l,const sr_link_player *mine,int fixes,int thirty)
 {
- l->started=1;l->fixes=fixes;l->busy=0;
+ l->started=1;l->fixes=fixes;l->thirty=thirty;l->busy=0;
  if(fixes)l->sequence=0;
  mine_is(l,mine,SR_LINK_START,0);
  l->last=l->player[l->me];
@@ -191,6 +191,7 @@ int sr_link_meet(sr_link *l,int tag,int page,const sr_link_player *mine)
   }
   if(all){
    l->last=l->player[l->me];l->sequence++;l->busy=0;
+   l->thirty=l->player[0].thirty;
    l->fixes=l->player[0].fixes;            /* (two started in one moment: the first one's rules) */
    return SR_LINK_DONE;
   }

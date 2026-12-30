@@ -28,8 +28,8 @@ static struct {
     int             objects;
     float           place[MAX_CARS][6];
     const car_pose *pose[POSES];
-} now;
-static car_pose shown[POSES];
+} between_now;
+static car_pose between_shown[POSES];
 
 static float way(float a, float b, float part)  { return a + (b - a) * part; }
 static float turn(float a, float b, float part) { return b - wrap_pi(b - a) * (1.0f - part); }
@@ -79,13 +79,13 @@ void between_flight(int shot) { kept.shot = shot; }
 void between_show(float part)
 {
     int poses = 0;
-    now.objects = kept.objects == g_ncar ? g_ncar : 0;
-    for (int i = 0; i < now.objects; i++) {
+    between_now.objects = kept.objects == g_ncar ? g_ncar : 0;
+    for (int i = 0; i < between_now.objects; i++) {
         scene_object *o = &g_car[i];
         const object_kept *b = &kept.object[i];
         const int pose = o->pose && poses < POSES ? poses++ : -1;
-        memcpy(now.place[i], &o->x, sizeof now.place[i]);
-        if (pose >= 0) now.pose[pose] = o->pose;
+        memcpy(between_now.place[i], &o->x, sizeof between_now.place[i]);
+        if (pose >= 0) between_now.pose[pose] = o->pose;
         if (!o->m || !b->there || (o->sprite && o->phase < b->phase)) continue;
         if (fabsf(o->x - b->at[0]) > FAR_OFF || fabsf(o->y - b->at[1]) > FAR_OFF || fabsf(o->z - b->at[2]) > FAR_OFF) continue;
         o->x = way(b->at[0], o->x, part); o->y = way(b->at[1], o->y, part); o->z = way(b->at[2], o->z, part);
@@ -93,21 +93,21 @@ void between_show(float part)
         o->pitch = turn(b->turn[1], o->pitch, part);
         o->roll = turn(b->turn[2], o->roll, part);
         if (pose < 0) continue;
-        shown[pose] = *o->pose;
-        pose_between(&shown[pose], kept.pose[pose], part);
-        o->pose = &shown[pose];
+        between_shown[pose] = *o->pose;
+        pose_between(&between_shown[pose], kept.pose[pose], part);
+        o->pose = &between_shown[pose];
     }
 }
 
 void between_back(void)
 {
     int poses = 0;
-    for (int i = 0; i < now.objects; i++) {
+    for (int i = 0; i < between_now.objects; i++) {
         scene_object *o = &g_car[i];
-        memcpy(&o->x, now.place[i], sizeof now.place[i]);
-        if (o->pose && poses < POSES) o->pose = now.pose[poses++];
+        memcpy(&o->x, between_now.place[i], sizeof between_now.place[i]);
+        if (o->pose && poses < POSES) o->pose = between_now.pose[poses++];
     }
-    now.objects = 0;
+    between_now.objects = 0;
 }
 
 camera between_view(const camera *to, int shot, float part)
