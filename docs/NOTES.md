@@ -2062,7 +2062,7 @@ with GAMEL.FNT the lines overlap), song slot 0.
   eased from 350 to 0 (`0x22b94`, stiffness `0x5a`); after 4 s the target is −400 and when
   the offsets pass −360 the next block starts. After the last block the state is 3,
   which has the "leave" bit: fade (1 s, picture and sound volumes) and on to the menu.
-- Keys (`0x211d0`): ESC, ENTER, SPACE or a joystick button. **Same routine: `M` steps the
+- Keys (`0x211d0`): ESC, ENTER, SPACE, or the first player's accelerate, key or joystick button (`0x211ff`; the port since 2026-12-30). **Same routine: `M` steps the
   RADAR's zoom** (`0x1d2a0`: 1, 2, 3 = 24, 48, 72, then 0 = off; saved in CHOICE.DAT,
   default 1 = 24 — the port had 48 and no key) and `P` opens the CD-player screen.
 **Port:** the intro is a third kind of run of the program (`OS_INTRO=1` + a track): the

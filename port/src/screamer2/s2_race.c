@@ -284,7 +284,11 @@ static void s2_rumble_step(float dt);
 /* one frame of the game's race */
 void s2_race_step(void)
 {
-    if (s2_mode & 0x80) s2_attract_step();               /* (the attract race: the game drives every car) */
+    if (s2_mode & 0x80) {                                /* (the attract race: the game drives every car; accelerate ends it as ENTER, 0x37ea9) */
+        int pad[6];
+        s2_attract_step();
+        if ((controls_menu_accelerate() || (controls_pad(0, pad) && pad[0])) && !g_s2_att.end) g_s2_att.end = 1;
+    }
     if (getenv("OS_S2ROBOT")) {                          /* a test: the game's driver has the player's car for so many frames */
         s2_robot(g_s2_robot_f < atoi(getenv("OS_S2ROBOT")));
         s2_robot_second(g_s2_robot_f++ < atoi(getenv("OS_S2ROBOT")));

@@ -54,7 +54,8 @@ static int g_players = 1;                  /* how many are read: each has the ne
 static int g_ready, g_menu = 1;
 static rally_control_file g_rally_bindings;
 static int g_rally_custom[2], g_rally_menu_held, g_rally_menu_bindings, g_rally_menu_active;
-static int g_rally_have_bank, g_rally_menu_device;
+static int g_rally_have_bank;
+static int g_menu_device;                  /* SETUP.CFG +0x98: the menus of Rally and Screamer 2 look at the first player's controls */
 static int g_rally_steer[2];               /* each player's steering sensitivity where one was chosen: tenths (settings.h, rally_steering) */
 static int32_t g_rally_file_steer[2][2];   /* and what the file has for it, left and right */
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
@@ -266,8 +267,8 @@ void controls_init(const char *const key[6])
     original_keys(os_game(), rec, have, key, keys);
     for (int p = 0; p < 2; p++) memcpy(g_bind[p].key, keys[p], sizeof keys[p]);
     choice_apply();
-    if (rally) {
-        /* 0x2a374 reads 160 bytes. The menu dispatcher tests +0x98.
+    if (rally || os_game() == OS_GAME_SCREAMER2) {
+        /* 0x2a374 reads 160 bytes. The menu dispatcher tests +0x98 (Screamer 2: 0x11f298, tested at 0x38953).
          * Standalone installs made from the CD can omit the setup output. */
         int32_t enabled = 1;
         FILE *setup = os_config_open("SETUP.CFG");
@@ -276,7 +277,7 @@ void controls_init(const char *const key[6])
                 enabled = 1;
             fclose(setup);
         }
-        g_rally_menu_device = enabled != 0;
+        g_menu_device = enabled != 0;
     }
     if (pads_by_dos() || g_pads_chosen) pad_find();
     g_ready = 1;
@@ -531,7 +532,7 @@ int controls_rally_menu_key(player_input *me, int event, int allow_accelerator)
 {
     if (!g_rally_menu_active || event == OS_KEY_F10 || event == OS_KEY_F11) return event;
     controls_state sampled;
-    const rally_binding *bank = g_rally_have_bank && g_rally_menu_device ? g_rally_bindings.bank[0] : NULL;
+    const rally_binding *bank = g_rally_have_bank && g_menu_device ? g_rally_bindings.bank[0] : NULL;
     if (bank) rally_custom_input(0, me, &sampled);
     unsigned keys = rally_command(event);
     for (unsigned i = 0; i < RALLY_COMMANDS; ++i)
@@ -598,6 +599,12 @@ void controls_held(int player, int sw[6])
     sample(player, &now);
     for (int k = 0; k < 6; k++) sw[k] = now.held[k];
     if (controls_pad(player, pad)) for (int k = 0; k < 6; k++) sw[k] |= pad[k];
+}
+
+int controls_menu_accelerate(void)
+{
+    if (!g_ready) controls_init(NULL);
+    return g_menu_device && key_down(g_bind[0].key[0]);
 }
 
 void controls_players(int n)

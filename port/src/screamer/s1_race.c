@@ -199,7 +199,7 @@ static int s1_race_key(viewer *v, int k)
 {
     path *r = run.r;
     if (g_cd.on && k != OS_KEY_F12) { s1_cd_key(k); if (k == OS_KEY_F5) fps_toggle(); return 0; }
-    if (g_intro) {                       /* 0x211d0: ESC, ENTER or SPACE ends it */
+    if (g_intro) {                       /* 0x211d0: ESC, ENTER or SPACE ends it (and accelerate, below) */
         if (k == OS_KEY_ESCAPE || k == OS_KEY_RETURN || k == OS_KEY_KP_ENTER || k == OS_KEY_SPACE) g_in.st |= 2;
         if (k == OS_KEY_F12) { write_ppm("intro.ppm"); printf("saved intro.ppm\n"); }
         if (k == OS_KEY_F5) fps_toggle();
@@ -348,6 +348,7 @@ static int s1_race_drive(float dt, int autopilot)
     in.steer    = ct.steer;
     int in_analog = (ct.steer_analog ? 2 : 0) | (ct.brake_analog ? 4 : 0);
     if (ct.shift) run.shift_key = ct.shift;
+    if (g_intro && ct.throttle != 0.0f) g_in.st |= 2;        /* 0x211ff: accelerate ends the attract race too */
     if (autopilot) in_analog = 0;
     if (g_cheat & 0x10) in.steer = -in.steer;                /* 0x1631c: mirrored picture, mirrored wheel */
     if (autopilot) s1_test_driver(r, &in);

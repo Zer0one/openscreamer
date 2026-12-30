@@ -410,12 +410,14 @@ static void s2m_shown_again(void) { if (!s2_menu_again_second() && s2_in_menu) {
 #define S2M_END           do { my->at = 0; return 0; } while (0)
 
 /* ---- the keys and the clock ---- */
-/* A GAME CONTROLLER is the game's joystick: with one (0x11f298 set; the game asks its setup) the
+/* THE FIRST PLAYER'S CONTROLS (with 0x11f298 set, as the game's setup leaves it, +0x98 of SETUP.CFG): the
    menu's frame (0x38d48) has 0x31888 read the first player's six controls (0x127708: entries of
    0x1c bytes -- in use, 0 a button / 1 an axis, the device 0 a joystick / 1 a key, ..., +0x18 the
    button's bit; the values from +0xa8, 0x3ff held) and 0x38b2c takes them as the menu's keys:
    accelerate = ENTER (where the page allows it: "ACCELERATE TO CONTINUE"), brake = ESC, left,
-   right, gear up = down, gear down = up.  The port sets the record so (CONTROLS.CFG's joystick
+   right, gear up = down, gear down = up.  Of a KEY only accelerate counts, and only where the
+   page allows it (0x38942's argument: not while a name is typed nor where up and down choose).
+   A game controller is the game's joystick: the port sets the record so (CONTROLS.CFG's joystick
    lines are not read: a controller is the port's own, as in the race) and answers the button
    read 0x4cd69 with the controller's (controls_pad). */
 static uint32_t s2_menu_page;           /* the page that runs: its routine's address (s2_dispatch) */
@@ -466,17 +468,17 @@ static int s2_menu_two(void)
 }
 static void s2_menu_pad(void)
 {
-    int sw[6];
+    int sw[6], pad;
     if (s2_menu_two()) return;
-    if (!controls_pad(0, sw)) { I32(0x11f298) = 0; s2_menu_pad_bits = 0; return; }
-    if (!I32(0x11f298))
-        for (uint32_t k = 0; k < 6; k++) {
-            const int entry[7] = { 1, 0, 0, 0, 0, 0, 1 << k };
-            for (uint32_t j = 0; j < 7; j++) I32(0x127708 + k * 0x1c + j * 4) = entry[j];
-        }
-    I32(0x11f298) = 1;
     s2_menu_pad_bits = 0;
-    for (int k = 0; k < 6; k++) if (sw[k]) s2_menu_pad_bits |= 1u << k;
+    if ((pad = controls_pad(0, sw)) != 0) for (int k = 0; k < 6; k++) if (sw[k]) s2_menu_pad_bits |= 1u << k;
+    const int key = !s2_menu_pad_bits && controls_menu_accelerate();
+    U8(0x100002u + S2_MENU_HELD) = (uint8_t)key;
+    I32(0x11f298) = pad || key;
+    for (uint32_t k = 0; (pad || key) && k < 6; k++) {
+        const int entry[7] = { 1, 0, key, 0, 0, 0, key ? (int)(S2_MENU_HELD + k) : 1 << k };
+        for (uint32_t j = 0; j < 7; j++) I32(0x127708 + k * 0x1c + j * 4) = entry[j];
+    }
     if (getenv("OS_S2MPAD") && s2_in_menu) {         /* a test: OS_S2MPAD="frame:bits,..." -- from that picture of the menu on */
         int at, bits, first = 1;                      /* (s2_menu_show_frame's, as OS_S2MSHOT counts) the controls held as OS_PADTEST6's bits; */
         for (const char *p = getenv("OS_S2MPAD"); p && sscanf(p, "%d:%d", &at, &bits) == 2; p = strchr(p, ','), p = p ? p + 1 : NULL) {

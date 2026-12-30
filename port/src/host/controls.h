@@ -45,6 +45,9 @@ int controls_pad(int player, int sw[6]);
    controls_read finds them, the triggers and the stick as switches): for a page that takes the
    car's controls as its keys (Screamer 2's two players) */
 void controls_held(int player, int sw[6]);
+/* the first player's accelerate KEY is held, and the game's setup has its menu look at his controls
+   (Screamer 2; as installed it has) */
+int controls_menu_accelerate(void);
 /* how many players are read from here on (1 .. OS_PLAYERS): a key of a player who is not there
    is free for the first player's spare gear keys */
 void controls_players(int n);
