@@ -100,31 +100,11 @@ static int read_mmp(scene *sc, const char *path, int rally)
                     so->pitch = -(I32(o + 0x14) & 2047) * turn;
                     so->roll = (I32(o + 0x1c) & 2047) * turn;
                 }
-                /* T is the heading, 2048 to the turn -- see scene.h */
+                /* T is the heading, 2048 to the turn -- see scene.h -- and it is used as stored,
+                 * as every one of the originals does, straight into its sine table: up to 2.5 units
+                 * short of the 5 degrees the pieces were laid out at, so two pieces of road may miss
+                 * each other by some 25 units sideways, there as here (NOTES 16). */
                 so->yaw   = (float)so->t * (6.28318530718f / 2048.0f);
-                /*
-                 * A DELIBERATE DEPARTURE FROM THE GAME.  The pieces were laid
-                 * out at whole multiples of 5 degrees, but the heading stored
-                 * with each is up to 2.5 units short of that (90 degrees is
-                 * stored as 510, not 512; 180 as 1022; 270 as 1535).  Used as
-                 * stored -- which is what the game's code does, straight into
-                 * its sine table -- neighbouring road pieces miss each other
-                 * by about 25 units sideways: the lane lines step at every
-                 * join and slivers open between tiles (Danik, track 1).
-                 * Measured over every pair of neighbouring road pieces the
-                 * mean gap is 18 units as stored and 10 snapped, and at the
-                 * join Danik pointed at the sideways miss goes from 25 to 0.1.
-                 * OS_NOSNAP=1 gives the headings as stored, and so do the
-                 * races drawn as DOS draws them: Rally's, and Screamer 2's in
-                 * software (NOTES2 S2-13), and Screamer's, whose ground is the
-                 * stored one too (track.c, NOTES 8).
-                 */
-                if (os_game() != OS_GAME_RALLY && os_game() != OS_GAME_SCREAMER && !(os_game() == OS_GAME_SCREAMER2 && !os_renderer()) && !getenv("OS_NOSNAP")) {
-                    const float step = 2048.0f / 72.0f;
-                    float snapped = floorf((float)so->t / step + 0.5f) * step;
-                    if (fabsf(snapped - (float)so->t) <= 2.5f)
-                        so->yaw = snapped * (6.28318530718f / 2048.0f);
-                }
                 if (so->v < sc->vmin) sc->vmin = so->v;
                 if (so->v > sc->vmax) sc->vmax = so->v;
                 sc->nlayer[so->layer]++;

@@ -7,6 +7,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Screamer 2 in 3Dfx: the road's pieces lie as in the original, no longer turned to the nearest 5 degrees.
 - Screamer Rally in 3Dfx: the dotted line at the left edge of the garage floor is gone; the menu's rooms are drawn from the
   race's whole numbers.
 - The archives `openscreamer-pack` makes are named **`.gamepak`** (`Screamer 2.gamepak`), in the program, its launcher and the

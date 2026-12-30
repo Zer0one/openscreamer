@@ -163,9 +163,6 @@ int mlb_read(const char *path, int base, uint8_t **storage)
             }
             g_mat[i].highcolor = 1;
         }
-        /* Screamer 2's routine 208 (the shadow, the smoke, the lamps: MISC.MLB) is Rally's to the instruction
-           (STARTL 0xbf0f2, Rally's 0xbda22); the 3Dfx picture sets its blending up by 224. */
-        if (g_mat[i].type == 208 && os_game() != OS_GAME_RALLY && os_renderer()) g_mat[i].type = 224;
         g_mat[i].su   = rd32(p + 8);
         g_mat[i].sv   = rd32(p + 12);
         g_nmat = i + stride / 16;

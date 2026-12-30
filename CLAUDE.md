@@ -222,7 +222,7 @@ P CD player, BACKSPACE back on the road, ESC = PLAY AGAIN?. `-d` developer mode:
 `OS_MUSIC=n`, `OS_MUSICVOL`, `OS_SFXVOL`, `OS_SFXLP`, `OS_MUSICLOG`, `OS_PADTEST`,
 `OS_REPLAYCHECK`, `OS_CYCLETEST`, `OS_LOAD_SHOT`, `OS_FRAMELOG=1` (frames a second and the port's work on one),
 `OS_CLOCK=<microseconds a picture>` (the fixed clock: a run repeats; with it `OS_SEED`, `OS_CLOCK_END=<ms>`, `OS_SOUND_BLOCK=<frames>`), `OS_HOSTLOG=<file>`, `OS_RESTART=<pictures>,<times>` (the game stopped and started again); off-switches `OS_NOCARS NOOPP NOHUD
-NOTIMER NOPROPS NOANIMS NOSOUND NOMUSIC NOSPEECH NOREPLAY NOCRASH NOLEAN NOSNAP NOTIE
+NOTIMER NOPROPS NOANIMS NOSOUND NOMUSIC NOSPEECH NOREPLAY NOCRASH NOLEAN NOTIE
 NORUMBLE`; dumps `OS_WALLCHECK HOLES TRACKMASK WHATAT HITDUMP GROUNDDUMP OPPDUMP PROPDUMP
 MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 
@@ -242,7 +242,7 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 | 13 | backdrop | copied 512×256, twice round per turn |
 | 14 | props, moving scenery | props from the mode's layout spline; scenery moves only within 52000 units |
 | 15 | animation | clock 3.33 s; texture frames; car frames (paint / brake / slow); moving parts; wheels, shadow, smoke, lean, reflections, crash |
-| 16 | heading snap | stored `T` slightly short; the port snaps to 5° (its own; not in the software races, nor in Rally) |
+| 16 | stored headings | stored `T` slightly short; used as stored, as the originals do (the port's snap to 5° went on 2026-12-30) |
 | 17 | sound | sample = row of `SFXSBASE.DTR`; engine pitch; commentary events and triggers; Doppler; pan; song order from `CD_TRACKS` |
 | 18 | menus | pages, items, assets; mesh limits 2560 / 1792 ("array full" is never harmless) |
 | 19 | gameplay | difficulty = data-file letter (default B); what the cameras follow |
@@ -291,14 +291,14 @@ MODELOG TILTCHECK STACKED DOPPLERLOG INTRO_LOG`.
 
 By necessity: depth-buffer renderer (menus, 3Dfx, sizes the originals lack), SDL mixer and pan law, the 3.2 kHz output filter on
 effects, chip loudness against effects (2.6 × `OS_MUSICVOL`), 50 Hz step, save formats,
-the CD player's stand-in songs. By decision: heading snap; the wall put-back (30 units
+the CD player's stand-in songs. By decision: the wall put-back (30 units
 INSIDE the line, never outwards); ULTRA detail; hi-res layout = low doubled; BACKSPACE;
 developer mode; one-second loading hold; controller layout; rumble.
 
 ## Open
 
 1. Danik to judge: a real controller (§31); the lop-sided skid, the signs' grey backs,
-   the heading snap, the music's loudness (§14, 16, 17, 30); smoke "a bit darker" in the
+   the music's loudness (§14, 17, 30); smoke "a bit darker" in the
    original and the engine's timbre — both unexplained, a DOSBox recording would help.
 2. Not built: network game, the attract mode that plays a replay file (mode bit `0x80`),
    the CD's eject, replays kept with the game's records; STARTH.EXE unread; `fmmidi3.com`

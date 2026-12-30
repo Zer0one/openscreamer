@@ -1564,7 +1564,7 @@ used exactly. Nothing is open against the hi-res build.
   loudness `((35000 − d)/35000)² × 23552`; panned (port: mono). Car 12 uses the other
   sample of the table at `0x1e2c`.
 
-### 16. STORED HEADINGS ARE SLIGHTLY SHORT — the port snaps them (2026-10-08)
+### 16. STORED HEADINGS ARE SLIGHTLY SHORT — the port snapped them until 2026-12-30
 
 Danik found lane lines stepping and slivers between road tiles in a bend of track 1
 (`build/png/port_heading_snap_ab.png`, left as stored, right snapped). Cause: the pieces
@@ -1575,15 +1575,16 @@ exact angle: at the join Danik pointed at the sideways miss is 25 units with 510
 0.1 with 512; over all neighbouring road pieces of tracks 1–3 the mean corner gap drops
 from ~18 to ~10 units.
 
-**This is a deliberate departure from the game's code**, which uses `T` as stored,
+**The snap was a deliberate departure from the game's code**, which uses `T` as stored,
 straight into its sine table (`0x8b287`; the table is in the CODE object at flat
 `0x30190`, 2048 × 8 bytes, a plain sine of amplitude 32767 — an earlier note looked for
 it in the data object and found zeros). So by its code the original has the same
-25-unit steps; whether they show there is for Danik to say. `scene.c` snaps a heading to
-the nearest multiple of 5° when it is within 2.5 units of one; `OS_NOSNAP=1` turns that
-off. Races drawn as DOS draws them use `T` as stored: Rally's, Screamer 2's in software (NOTES2 S2-13)
+25-unit steps. `scene.c` turned a heading to the nearest multiple of 5° when it was within
+2.5 units of one (`OS_NOSNAP=1` was its off-switch). Races drawn as DOS draws them use `T` as stored: Rally's, Screamer 2's in software (NOTES2 S2-13)
 and, since 2026-12-25, Screamer's (section 34) with the ground its cars stand on (section 8), so the steps the original has are there.
-What is left turned to the nearest 5° is Screamer 2 in 3Dfx. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
+The last was Screamer 2 in 3Dfx: beside S2_3DFX from the same camera, five places on each of circuits 1, 3, 4 and 5
+are nearer to DOS, or as near, with the stored heading in 20 of 20 (circuit 4: 3.4 % of the pixels apart, then 2.3 %), and a lap
+of each of the seven circuits shows no new gap. So on 2026-12-30 the snap and its switch went. The ~10 units that remain are mostly ALONG the road (tiles overlapping end to end).
 
 ### 17. SOUND (2026-10-08; `port/src/sound.c`, `sound_*` in main.c, `build/decomp/sound.c`)
 
@@ -2353,7 +2354,7 @@ wrong, and only text.
 **What is still the port's own, by necessity:** the renderer (depth buffer instead of the
 engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step
 (what the program adds once a frame is added once a step), the save formats, the CD's stand-in songs.
-**By decision:** heading snap, the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
+**By decision:** the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
 developer mode, the one-second hold of the loading screen, the game controller's layout.
 
 - **Smoke is not cut off by the road** (Danik, from the original; `port_smoke_uncut.png`,
@@ -2607,7 +2608,7 @@ Not checked by ear by me, of course.
 (Rewritten 2026-10-11; the list that stood here was from 2026-10-08 and done.)
 
 1. Danik: a real game controller on the controls of section 31; the lop-sided skid, the
-   signs' backs, the heading snap, the music's loudness (sections 14, 16, 17, 30).
+   signs' backs, the music's loudness (sections 14, 17, 30).
 2. The MiSTer hybrid core.  Before it: look at the 84 MB of static arrays.
    **DECIDED (Danik, 2026-10-11): on the MiSTer the music's FM chip goes in the FPGA** (an
    OPL core; the ARM only sends register writes), to be done when the hybrid core is
