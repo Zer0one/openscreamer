@@ -1784,7 +1784,8 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
        (0x130d54), 0x130d64 = 1, 0x130d6c = 4 */
     U32(0x130d10) = 1;
     if (getenv("OS_S2MODE")) U32(0x130d10) = (uint32_t)strtoul(getenv("OS_S2MODE"), NULL, 0);   /* a test: another kind of game (2 championship, 4 time attack, 8 free run) */
-    I32(0x130d54) = 1; I32(0x130d64) = 1; I32(0x130d6c) = 4;
+    I32(0x130d54) = getenv("OS_S2DMG") ? atoi(getenv("OS_S2DMG")) : 1;      /* (a test: a race recorded from the original with DAMAGES off) */
+    I32(0x130d64) = 1; I32(0x130d6c) = 4;
     for (int i = 0; i < ncars; i++) {
         static const int settings[6] = { 2, 2, -1, 2, 2, 2 };
         I32(ENTRY(i)) = team[i]; I32(ENTRY(i) + 4) = model[i];

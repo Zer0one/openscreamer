@@ -2311,6 +2311,15 @@ materials, objects, what the engine's list holds).
   corners' speeds are the same: the angle (`0x14dc0`) or the order of the four corners' knocks, not
   found. Tried and of no effect: the sine, cosine and arc tangent left at the x87's 64 bits
   instead of rounded to doubles (`s2_mem.h`; put back).
+- **The ground's sums (2026-12-30): what was still apart, found and mended.** Two things, which looked like one:
+  1. **The test:** the port's race without a menu has DAMAGES on (`0x130d54` = 1), the recordings had it off. With it on
+     `0x19aaa` sets a wheel's `+0x28` at a knock, the 40 against 56 of the first wall: the spring's easing and not a kind of
+     ground. `OS_S2DMG=0` gives the test's race the recording's setting.
+  2. **The port:** `s2_world_ground` turned the point into the object's frame, and the normal back, in float. The original
+     (`0x28db7`, `0x10388`) keeps only the sine and the cosine as floats and sums at 53 bits, so a height was one unit off
+     now and then, first after 12 to 19 s. Now in double, in the original's order.
+  Place, angles and speed of the four cars are the original's in every update of five races (England three times and
+  California with DAMAGES off, England with it on: 5,253 updates), and of both cars in a race of two players (1,395).
 - **Pictures against the original (2026-10-15).** England and Egypt at the countdown's "2" (`s2dos.py`'s
   `_end.png` against `OS_S2RUN=30 OS_VIEW=3`): the same gantry, cars, places, race screen; the camera
   a few pixels apart (its easing at the start). The port's race starts in view 2 (from the car)

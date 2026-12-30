@@ -52,6 +52,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - The controller vibrates in Screamer Rally too, as in the other two games: knocks, grass and skids. With two players on
   one screen, in Screamer 2 and Screamer Rally, each one's controller vibrates for his own car.
 - Screamer 2: the controller no longer vibrates all along the circuits whose road is sand or snow, which were taken for grass.
+- Screamer 2 drives as the original in every update of the races compared: the ground under the wheels was now and then one
+  unit off. A replay or a ghost saved before drives its race again by the player's controls, and may end differently.
 - Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - Screamer with the picture upside down has no cockpit view on F2 either, as the original: the view from the bumper comes instead.
 - What the port itself says inside a game or over its picture is in the language of the game's edition.

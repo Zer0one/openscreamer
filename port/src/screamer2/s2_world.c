@@ -61,10 +61,12 @@ int s2_world_ground(int only_whether, int x, int y, int *height, int normal[3], 
             const int dx = x - ox, dz = y - oz;
             const int bx = dx - (int)mm->bound_cx, bz = dz - (int)mm->bound_cz, br = (int)mm->bound_r;
             if (bz * bz + bx * bx > br * br) continue;
-            const float turn = (float)so->t * 0.0009765625f * 3.14159274f;
-            const float c = cosf(turn), sn = sinf(turn);
-            int px = (int)((float)dx * c + (float)dz * sn) + ox;
-            int pz = (int)((float)dz * c - (float)dx * sn) + oz;
+            /* the sums in double, as the original's (0x28db7, 0x10388: the FPU at 53 bits, only the
+               sine and the cosine kept as floats): in float the height is now and then one unit off */
+            const float turn = (float)((double)so->t * 0.0009765625 * (double)3.14159274f);
+            const double c = (float)cos((double)turn), sn = (float)sin((double)turn);
+            int px = (int)((double)dz * sn + (double)dx * c) + ox;
+            int pz = (int)((double)dz * c - (double)dx * sn) + oz;
             for (int tries = 0; tries < 5; tries++, px += 4, pz += 4)
                 for (int k = 0; k < mm->ncoll; k++) {
                     const int f = mm->coll[k];
@@ -96,10 +98,10 @@ int s2_world_ground(int only_whether, int x, int y, int *height, int normal[3], 
                     if (ny == 0) continue;
                     *height = -((px - p1[0]) * nx + (pz - p1[2]) * nz) / ny + p1[1];
                     {
-                        const float cb = cosf(-turn), sb = sinf(-turn);
-                        normal[0] = (int)((float)nx * cb + (float)nz * sb);
+                        const double cb = (float)cos(-(double)turn), sb = (float)sin(-(double)turn);
+                        normal[0] = (int)((double)nz * sb + (double)nx * cb);
                         normal[1] = ny;
-                        normal[2] = (int)((float)nz * cb - (float)nx * sb);
+                        normal[2] = (int)((double)nz * cb - (double)nx * sb);
                     }
                     *kind = so->kind;
                     g_under_obj = o;

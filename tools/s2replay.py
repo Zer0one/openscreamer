@@ -6,7 +6,8 @@ Screamer 2: A RACE RECORDED FROM THE ORIGINAL (tools/s2dos.py) THROUGH THE PORT,
 <prefix>.frames has, a line a frame of the original's, the race's clock, the step and the raw
 time, the six controls as the game saw them, and every car's place, heading, speed.  The
 port is given the same steps and controls (OS_S2SCRIPT) from the same clock (OS_S2CLOCK) and
-its cars are printed beside the original's.  EACH=from,to prints those frames one by one.
+its cars are printed beside the original's.  A race recorded with the game's DAMAGES off
+needs OS_S2DMG=0: the test's race has them on.  EACH=from,to prints those frames one by one.
 """
 import sys, subprocess, os, math
 S=os.environ.get('S2_SCRATCH','/tmp')
