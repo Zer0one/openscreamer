@@ -76,6 +76,23 @@ static double s1_sqrt0(double x) { return x < 0.0 ? 0.0 : sqrt(x); }   /* 0x22bc
 #define S1_HALF     ((double)3.1415927f)
 #define S1_QUARTER  ((double)1.5707964f)
 
+/* 0x21ff8: an angle kept from 0 to a whole turn eases to another the short way round.  In a float it
+   can come to rest some last bits short of the whole turn: cut to 2048ths that is 2047, not 0, and
+   the picture keeps that little lean, as the program's does. */
+void s1_drive_approach_turn(float *v, float target, int i)
+{
+    const double d = (double)*v - target;
+    if (d != 0.0) *v = (float)((d <= -S1_HALF ? d + S1_TURN : d >= S1_HALF ? d - S1_TURN : d) * s1_damp(i) + target);
+    if (*v < 0.0f) *v = (float)(*v + S1_TURN);
+    else if (*v >= S1_TURN) *v = (float)(*v - S1_TURN);
+}
+
+/* 0x22b94: a whole number, cut again at every step */
+void s1_drive_approach_whole(int *v, int target, int i)
+{
+    *v = (int)(((double)*v - (float)target) * s1_damp(i) + (float)target);
+}
+
 /* 0x16f24 brings the angles into one turn at the start of a frame, once: the ground's tilt too,
    which the port keeps as it was worked out (its lean is + to the right, the program's to the left) */
 static double s1_tilt(float a) { return a < 0.0f ? (double)(float)(a + S1_TURN) : (double)a; }

@@ -1118,6 +1118,17 @@ origin, turning rigidly with it, and the car is taken off the draw list. The gam
 eased pitch/lean sources are the car's `+0x4d4` / `+0x4dc` (as first written; the port used
 the car's own pitch and roll).
 
+**The order and the whole numbers count** (30 December 2026, compared at every step with
+STARTL and STARTH). The height goes FIRST, by the pitch of the step before, eased with row 0
+(half of what is missing at each step) through `0x22b94`, in whole units; then heading, lean and
+pitch; the place comes last, cut to whole units. So on a slope the camera is 1 to 10 units behind
+the road. The angles are kept from 0 to a whole turn, and `0x21ff8` in floats comes to rest a few
+last bits short of a whole turn: cut to 2048ths (`0x1a134`) that is 2047, not 0, so after a bend a
+lean of 0.18° stays until the next one. **There is one camera record** (`0x110a1c`) for all the
+views. A change of view does not reset it: the new chase view eases from the numbers the old view
+left. Only the race's start puts it in place at once (`0x12b93`, with `+0x7c` on). What is left
+of a flight is dropped when a crash or its end asks for another view.
+
 **Changing view is a fly-across, not a cut** (`0x19ad8`, `0x19ef0`, `0x1a134`): the
 difference between the old camera and the new (position and three angles) is kept and
 added to the new camera while it dies away — position × `damp[90]` a frame, angles
@@ -2334,8 +2345,9 @@ developer mode, the one-second hold of the loading screen, the game controller's
   `g_obj_ground`): a screen-facing object is never hidden by a run-0 (drivable) piece;
   walls, scenery and cars still hide it.  **Where a puff starts is not random**
   (`0x198b7`): outwards by `(x & 7) x 51` and back by `(z & 7) x 51` of the car's own
-  whole-number place -- 51 being the low six bits of the word at `0x7fd`, the middle of a
-  floating-point constant (a slip of the makers').  The port had `rand()`.
+  whole-number place, 51 being the low six bits of the word at `0x7fd`.  The port had `rand()`.
+  (Corrected on 30 December 2026: the word is `0x107fd`, the count of the PC's timer, added to at
+  `0x10213`; its low six bits change all the time.  The port still has 51: see the ROADMAP.)
   Danik also finds the original's smoke "a bit darker": NOT explained.  The texture's
   strengths are 1..19 = SMG's brightening rows, the routine is `0xcd9dd` as ported, eight
   puffs overlap in both.  Not ported: the puff offset's tilt by the car's pitch.

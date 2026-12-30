@@ -113,6 +113,8 @@ float s1_drive_kmh(const s1_car_state *c);
 float s1_drive_damp(int i);
 /* 0x22b60: a value eased towards another with that factor */
 void  s1_drive_approach(float *v, float target, int i);
+void  s1_drive_approach_turn(float *v, float target, int i);
+void  s1_drive_approach_whole(int *v, int target, int i);
 /* 0x2216c: a point of a car's own frame (whole units) turned into the world by minus its heading, or back by its heading; cut */
 void  s1_drive_turn(float out[2], float x, float z, float angle);
 

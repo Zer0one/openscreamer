@@ -34,7 +34,7 @@
 #include "engine/state.h"
 
 s1_car_state     g_pc;
-/* the chase camera's own eased heading / pitch / lean / height (see s1_chase_step) */
+/* the camera's record (see s1_camera_step) */
 struct chase g_chase;
 s1_car_spec      g_spec[S1_CAR_SPECS_MAX];
 int           g_nspec, g_spec_now;

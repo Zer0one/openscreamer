@@ -9,7 +9,8 @@
 #include "screamer/s1_sim_drive.h"
 
 extern s1_car_state g_pc;
-extern struct chase { float yaw, pitch, roll, height; int init; } g_chase;
+/* the camera's record, as the program keeps it: whole units, angles from 0 to a whole turn, its lean + to the left */
+extern struct chase { int x, y, height; float yaw, pitch, lean; int init; } g_chase;
 extern s1_car_spec g_spec[S1_CAR_SPECS_MAX];
 extern int g_nspec, g_spec_now;
 enum { S1_BULLET = 12 };         /* the Bullet's row (g_spec_now), the one car with engine sounds of its own */

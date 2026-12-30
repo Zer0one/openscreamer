@@ -266,7 +266,7 @@ static int s1_race_key(viewer *v, int k)
             if (g_rpl_view >= 0) s1_view_change(g_rpl_view);
         }
         else if (v->mode == VIEWER_DRIVE) {
-            s1_view_choose(s1_view_next(g_view));
+            s1_view_choose(s1_view_next(s1_view_now()));
         }
         break;
     case OS_KEY_F5:  fps_toggle(); break;
@@ -300,8 +300,6 @@ static void s1_race_step_rest(const path *r)
     s1_opponents_contact();
     s1_opponents_show();
     s1_anims_step();
-    s1_chase_step();
-    s1_swoop_step();
     s1_dash_step();
     s1_smoke_step(S1_DRIVE_DT);
     s1_sound_step();
@@ -311,6 +309,7 @@ static void s1_race_step_rest(const path *r)
     s1_test_lean();                  /* (OS_LEANDUMP) */
     s1_wheels_step(&g_ppose, g_pc.speed,
                 g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
+    s1_camera_step();
 }
 
 /*
@@ -458,10 +457,7 @@ static void s1_race_camera(viewer *v)
         if (!beside && !g_replay) { camera from; s1_view_pose(&from); s1_swoop_start(&from, &side); between_flight(shot); }
         beside = 1;
         v->cam = side;
-        if (g_swoop.on && !g_replay) {
-            v->cam.x += g_swoop.x; v->cam.y += g_swoop.y; v->cam.z += g_swoop.z;
-            v->cam.yaw += g_swoop.yaw; v->cam.pitch += g_swoop.pitch; v->cam.roll += g_swoop.roll;
-        }
+        if (!g_replay) s1_swoop_add(&v->cam);
         g_hide = NULL;
         g_vh = FB_H;                    /* row 3 is a full-height view */
         g_cy = 0.65f * FB_H;

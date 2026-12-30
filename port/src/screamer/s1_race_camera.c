@@ -11,6 +11,7 @@
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/draw.h"
+#include "common/draw_frame.h"
 #include "common/picture.h"
 #include "common/scene.h"
 #include "common/splines.h"
@@ -34,16 +35,18 @@
  * offered row 5 for a day; do not put it back.
  */
 const s1_cam_view g_views[] = {
-    { "bumper cam",       0.0f,   0.0f, 0.0f,    1, 200, 0 },   /* table row 0 */
-    { "cockpit",          0.0f,   0.0f, 0.0f,    1, 132, 1 },   /* row 1 */
-    { "near chase",    1300.0f, 300.0f, 0.1885f, 0, 200, 0 },   /* row 2 */
-    { "far chase",     1700.0f, 300.0f, 0.1257f, 0, 200, 0 },   /* row 6 */
+    { "bumper cam",       0.0f,   0.0f, 0.0,               1, 200, 0 },   /* table row 0 */
+    { "cockpit",          0.0f,   0.0f, 0.0,               1, 132, 1 },   /* row 1 */
+    { "near chase",    1300.0f, 300.0f, 6.094689917564392, 0, 200, 0 },   /* row 2 */
+    { "far chase",     1700.0f, 300.0f, 6.157521772384643, 0, 200, 0 },   /* row 6 */
     /* row 5 is not the player's to choose: it is the view the game cuts to
        while the car is CRASHING (0x18584 raises its request flag at 0x1e14) */
-    { "crash",         1400.0f, 100.0f, 0.1257f, 0, 200, 0 },   /* row 5 */
+    { "crash",         1400.0f, 100.0f, 6.157521772384643, 0, 200, 0 },   /* row 5 */
 };
 #define NVIEWS ((int)(sizeof g_views / sizeof g_views[0]))
 int   g_view = 2;               /* (table row 2, the near chase, is where the first race starts: 0x1bbb8) */
+static int g_view_next;         /* the view chosen, + 1, until the step that takes it */
+static int g_view_onward;       /* chosen by the player in mid-flight: it goes on from where the camera is */
 static int view_named;          /* this race started in the view Default View names: the player's own stays as it was */
 float g_camera_hi = 300.0f;
 
@@ -58,44 +61,93 @@ float g_camera_hi = 300.0f;
  */
 struct swoop g_swoop;
 
-/* one 1/50 s step of the chase camera's easing */
-void s1_chase_step(void)
+/*
+ * THE CAMERA'S RECORD (0x110a1c).  One record for all the views: the routine of the view in use
+ * writes it at every step, and a chase view eases from what is in it.  So a chase camera comes out
+ * of the view before it, whichever that was; only a race's start puts it where it belongs at once.
+ */
+static float s1_whole_turn(double a)               /* 0x16f24: from 0 to a whole turn */
 {
-    const s1_cam_view *v = &g_views[g_view];
+    const float v = (float)a;
+    return v < 0.0f ? (float)(v + (double)6.2831855f) : v >= 6.2831855f ? (float)(v - (double)6.2831855f) : v;
+}
+
+/*
+ * 0x1a2ac: from inside the car, the picture rides on the SUSPENSION too -- it dips under braking and
+ * leans in the bends with the body: pitch + the body's (+0x4e0), lean + 3 x the body's (+0x4e8),
+ * height + its drop (+0x4c0).  (The pose holds the body angles x2 and x4, as the body blocks use
+ * them.)  The angles are left as the sums come out, under 0 as well.
+ */
+static void s1_view_inside(void)
+{
     const s1_car_state *c = &g_pc;
-    /* 0x1a53d: it eases to the car's heading (without its skid angle), and to
-       the lean and nose-up of the heading-only, jolt-free wheel set */
-    const float car_pitch = g_contact.ready ? g_contact.cam_pitch : c->pitch;
-    const float car_roll  = g_contact.ready ? g_contact.cam_roll  : c->roll;
-    float want_pitch = car_pitch - v->down;
+    g_chase.x = (int)c->x; g_chase.y = (int)c->y;
+    g_chase.height = (int)c->z + (int)g_ppose.body_drop + (int)g_camera_hi;
+    g_chase.pitch = (float)(c->pitch + g_ppose.body_pitch * 0.5);
+    g_chase.yaw = (float)((double)c->yaw + c->drift);
+    g_chase.lean = (float)(g_ppose.body_roll * 0.75 - c->roll);
+    g_chase.init = 1;
+}
+
+/* 0x1a3a8: from behind it, one 1/50 s step */
+static void s1_view_behind(const s1_cam_view *v)
+{
+    const s1_car_state *c = &g_pc;
+    /* it eases to the car's heading (without its skid angle), and to the lean and nose-up of the
+       heading-only, jolt-free wheel set */
+    const float heading = s1_whole_turn(c->yaw), nose = g_contact.ready ? g_contact.cam_pitch : c->pitch,
+                lean = -(g_contact.ready ? g_contact.cam_roll : c->roll),
+                pitch = (float)(nose + v->look);
     if (!g_chase.init) {
-        g_chase.yaw = c->yaw; g_chase.roll = car_roll; g_chase.pitch = want_pitch;
-        g_chase.height = c->z + v->above - v->behind * sinf(g_chase.pitch);
+        g_chase.yaw = heading; g_chase.lean = lean; g_chase.pitch = pitch;
+        g_chase.height = (int)((double)((int)c->z + (int)v->above) - sin(g_chase.pitch) * v->behind);
         g_chase.init = 1;
-        return;
+    } else {
+        /* the height goes first, by the pitch of the step before: on a slope the camera is that
+           much behind the road, and half of what is missing is made good at each step */
+        const int height = (int)((double)((int)c->z + (int)v->above) - sin(g_chase.pitch) * v->behind);
+        s1_drive_approach_whole(&g_chase.height, height, 0);
+        s1_drive_approach_turn(&g_chase.yaw, heading, 0x51);
+        s1_drive_approach_turn(&g_chase.lean, lean, 0x51);
+        s1_drive_approach_turn(&g_chase.pitch, pitch, 0x51);
     }
-    float k = s1_drive_damp(0x51);
-    g_chase.yaw   = c->yaw     + wrap_pi(g_chase.yaw   - c->yaw)     * k;
-    g_chase.roll  = car_roll   + wrap_pi(g_chase.roll  - car_roll)   * k;
-    g_chase.pitch = want_pitch + wrap_pi(g_chase.pitch - want_pitch) * k;
-    float want_h = c->z + v->above - v->behind * sinf(g_chase.pitch);
-    g_chase.height = want_h + (g_chase.height - want_h) * s1_drive_damp(0);
+    g_chase.x = (int)(c->x - sin(g_chase.yaw) * v->behind * cos(g_chase.pitch));
+    g_chase.y = (int)(cos(g_chase.yaw) * v->behind * cos(g_chase.pitch) + c->y);
+}
+
+static void s1_view_step(void)                     /* 0x19e68 */
+{
+    if (g_views[g_view].incar) s1_view_inside();
+    else s1_view_behind(&g_views[g_view]);
+}
+
+/* what is left of a change of view, on top of a camera */
+void s1_swoop_add(camera *cam)
+{
+    if (!g_swoop.on) return;
+    cam->x += g_swoop.x; cam->y += g_swoop.y; cam->z += g_swoop.z;
+    cam->yaw += g_swoop.yaw; cam->pitch += g_swoop.pitch; cam->roll -= g_swoop.lean;
+}
+
+/* 0x1a134: the angles are cut to 2048ths of a turn, towards 0 (a picture not drawn by the program's own rules has them whole) */
+static float s1_cut(double angle)
+{
+    return (float)(software_draws_as_dos() ? (int)(angle * 1024.0 / (double)3.1415927f) * (M_PI / 1024.0) : angle);
 }
 
 /* the camera to draw from: the view's own, plus what is left of a change */
 void s1_chase_camera(camera *cam)
 {
     s1_view_pose(cam);
-    if (g_swoop.on) {
-        cam->x += g_swoop.x; cam->y += g_swoop.y; cam->z += g_swoop.z;
-        cam->yaw += g_swoop.yaw; cam->pitch += g_swoop.pitch; cam->roll += g_swoop.roll;
-        /* during the change the view stays full height; the car is already
-           hidden if the view being flown to is one from inside it, as in the
-           game (0x1a2ac takes it off the draw list every frame) */
-        g_vh = FB_H;
-    } else {
-        g_vh = g_views[g_view].height * SY + g_tall;      /* (what covers the rest sits at the bottom) */
-    }
+    const struct swoop none = { 0 }, *left = g_swoop.on ? &g_swoop : &none;
+    cam->x += left->x; cam->y += left->y; cam->z += left->z;
+    cam->pitch = wrap_pi(s1_cut((double)g_chase.pitch + left->pitch));
+    cam->yaw = s1_cut((double)g_chase.yaw + left->yaw) - (float)M_PI / 2.0f;      /* port camera: forward = (cos, sin) */
+    cam->roll = -wrap_pi(s1_cut((double)g_chase.lean + left->lean));
+    /* during the change the view stays full height; the car is already hidden if the view being
+       flown to is one from inside it, as in the game (0x1a2ac takes it off the draw list every frame) */
+    if (g_swoop.on) g_vh = FB_H;
+    else g_vh = g_views[g_view].height * SY + g_tall;      /* (what covers the rest sits at the bottom) */
     g_cy = EYE_LINE * (float)g_vh;
 }
 
@@ -103,7 +155,7 @@ static void s1_swoop_done(void)
 {
     float lim = S1_DRIVE_DT * 200.0f;
     if (cosf(g_swoop.yaw) > 0.99995f && cosf(g_swoop.pitch) > 0.99995f &&
-        cosf(g_swoop.roll) > 0.99995f && fabsf(g_swoop.x) < lim &&
+        cosf(g_swoop.lean) > 0.99995f && fabsf(g_swoop.x) < lim &&
         fabsf(g_swoop.y) < lim && fabsf(g_swoop.z) < lim)
         g_swoop.on = 0;
 }
@@ -112,9 +164,9 @@ static void s1_swoop_done(void)
 void s1_swoop_start(const camera *from, const camera *now)
 {
     g_swoop.x = from->x - now->x; g_swoop.y = from->y - now->y; g_swoop.z = from->z - now->z;
-    g_swoop.yaw   = wrap_pi(from->yaw - now->yaw);
-    g_swoop.pitch = wrap_pi(from->pitch - now->pitch);
-    g_swoop.roll  = wrap_pi(from->roll - now->roll);
+    g_swoop.yaw   = s1_whole_turn(wrap_pi(from->yaw - now->yaw));
+    g_swoop.pitch = s1_whole_turn(wrap_pi(from->pitch - now->pitch));
+    g_swoop.lean  = s1_whole_turn(wrap_pi(now->roll - from->roll));
     g_swoop.on = 1;
     s1_swoop_done();                      /* nothing to fly across?  then it is over */
 }
@@ -132,31 +184,35 @@ int s1_view_next(int view)
     return view;
 }
 
-/* choose a view: remember where the camera was so it can fly across */
+/* choose a view: it is taken at the next step (0x19ad8), once the car has been moved */
 void s1_view_change(int to)
 {
-    /*
-     * Where the camera is NOW, in the view being left -- worked out afresh
-     * from the car's present position, as the game does (0x19ad8 calls the old
-     * view's routine once more before it saves the camera).  Using the camera
-     * the last frame was drawn from instead leaves a car's-length of travel in
-     * the difference, and that takes two seconds to die away: going from the
-     * bumper cam to the cockpit, which are the SAME camera, the dashboard then
-     * turned up seconds late (Danik).  Done this way the difference is zero
-     * and the change is immediate.
-     */
-    camera old, now;
-    s1_view_pose(&old);
-    const camera *from = &old;
-    g_view = s1_view_had(((to % NVIEWS) + NVIEWS) % NVIEWS);
-    g_chase.init = 0;
-    s1_chase_step();                      /* the new view's camera, settled */
-    s1_view_pose(&now);
-    s1_swoop_start(from, &now);
-    if (getenv("OS_SWOOPDBG"))
-        printf("swoop: from (%.0f %.0f %.0f) yaw %.2f  to (%.0f %.0f %.0f) yaw %.2f  car (%.0f %.0f %.0f)\n",
-               from->x, from->y, from->z, from->yaw, now.x, now.y, now.z, now.yaw,
-               g_pc.x, g_pc.y, g_pc.z);
+    g_view_next = s1_view_had(((to % NVIEWS) + NVIEWS) % NVIEWS) + 1;
+    g_view_onward = 0;
+}
+
+/* the view in use, or the one just chosen */
+int s1_view_now(void) { return g_view_next ? g_view_next - 1 : g_view; }
+
+/* 0x19ad8, 0x19ef0: the old view's routine once more, then the new one's: what is between the two is
+   flown across.  (From the bumper cam to the cockpit, the SAME camera, that is nothing.)  What was
+   left of a flight still on is dropped, as in the game, but for the player's own choice. */
+static void s1_view_take(void)
+{
+    s1_view_step();
+    const struct chase from = g_chase;
+    const struct swoop left = g_swoop;
+    g_view = g_view_next - 1; g_view_next = 0;
+    s1_view_step();
+    g_swoop.x = (float)(from.x - g_chase.x); g_swoop.y = (float)(from.y - g_chase.y); g_swoop.z = (float)(from.height - g_chase.height);
+    g_swoop.yaw = from.yaw - g_chase.yaw; g_swoop.pitch = from.pitch - g_chase.pitch; g_swoop.lean = from.lean - g_chase.lean;
+    g_swoop.on = 1;
+    if (left.on && g_view_onward) {
+        g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
+        g_swoop.yaw = s1_whole_turn(wrap_pi(g_swoop.yaw + left.yaw));
+        g_swoop.pitch = s1_whole_turn(wrap_pi(g_swoop.pitch + left.pitch));
+        g_swoop.lean = s1_whole_turn(wrap_pi(g_swoop.lean + left.lean));
+    }
     printf("camera: %s\n", g_views[g_view].name);
     fflush(stdout);
 }
@@ -168,68 +224,55 @@ void s1_view_start(void)
     const int named = default_view();
     view_named = named != 0;
     g_view = s1_view_had(named ? named - 1 : g_cfg.view);
+    g_view_next = g_view_onward = 0;
     g_crash.view = g_view;                       /* (the race left in the middle of a crash: it lands in this one) */
 }
 
 /*
  * The player's choice of a view.  The game takes no other until this one is
  * reached (0x19b5f); here a new press goes on at once to the next one (the
- * maintainer, 27 December 2026), from where the camera is: what is left of the
- * flight is added to the new one's way.  Not on the flight to the crash's view.
+ * maintainer, 27 December 2026), from where the camera is.  Not on the flight
+ * to the crash's view.
  */
 void s1_view_choose(int to)
 {
-    const struct swoop left = g_swoop;
-    if (left.on && g_crash.on) return;
+    if (g_swoop.on && g_crash.on) return;
     s1_view_change(to);
-    if (!view_named) g_cfg.view = g_view;        /* (0x19d4e) */
-    if (!left.on) return;
-    g_swoop.x += left.x; g_swoop.y += left.y; g_swoop.z += left.z;
-    g_swoop.yaw = wrap_pi(g_swoop.yaw + left.yaw);
-    g_swoop.pitch = wrap_pi(g_swoop.pitch + left.pitch);
-    g_swoop.roll = wrap_pi(g_swoop.roll + left.roll);
-    g_swoop.on = 1;
-    s1_swoop_done();
+    g_view_onward = g_swoop.on;
+    if (!view_named) g_cfg.view = s1_view_now();        /* (0x19d4e) */
 }
 
-/* one 1/50 s step of the change dying away */
-void s1_swoop_step(void)
+/* 0x19ef0: one 1/50 s step of the change dying away */
+static void s1_swoop_step(void)
 {
     if (!g_swoop.on) return;
-    float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19);
-    /* the distance is kept in whole units, cut at every step (0x19f31, 0x19f52, 0x19f73); the angles are not */
-    g_swoop.x = truncf(g_swoop.x * kp); g_swoop.y = truncf(g_swoop.y * kp); g_swoop.z = truncf(g_swoop.z * kp);
-    g_swoop.yaw *= ka; g_swoop.pitch *= ka; g_swoop.roll *= ka;
+    const double kp = s1_drive_damp(90);
+    /* the distance is kept in whole units, cut at every step (0x19fd1, 0x19ff2, 0x1a013); the angles are not */
+    g_swoop.x = (float)(int)(g_swoop.x * kp); g_swoop.y = (float)(int)(g_swoop.y * kp); g_swoop.z = (float)(int)(g_swoop.z * kp);
+    s1_drive_approach_turn(&g_swoop.yaw, 0.0f, 0x19);
+    s1_drive_approach_turn(&g_swoop.pitch, 0.0f, 0x19);
+    s1_drive_approach_turn(&g_swoop.lean, 0.0f, 0x19);
     s1_swoop_done();
 }
 
+/* 0x19aa0: the camera's step, after everything it looks at */
+void s1_camera_step(void)
+{
+    if (g_view_next) s1_view_take(); else s1_view_step();
+    s1_swoop_step();
+}
+
+/* the view's own camera, as the record has it */
 void s1_view_pose(camera *cam)
 {
     const s1_cam_view *v = &g_views[g_view];
-    const s1_car_state *c = &g_pc;
-    g_hide = NULL;
-    if (v->incar) {
-        float heading = c->yaw + c->drift;
-        cam->x = c->x; cam->y = c->y;
-        /* 0x1a2ac: from inside, the picture rides on the SUSPENSION too --
-           it dips under braking and leans in the bends with the body: pitch +
-           the body's (+0x4e0), lean + 3 x the body's (+0x4e8), height + its
-           drop (+0x4c0).  (The pose holds the body angles x2 and x4, as the
-           body blocks use them.) */
-        cam->z = c->z + g_camera_hi + g_ppose.body_drop;
-        cam->yaw = heading - (float)M_PI / 2.0f;   /* port camera: forward = (cos, sin) */
-        cam->pitch = c->pitch + g_ppose.body_pitch * 0.5f;
-        cam->roll = c->roll - g_ppose.body_roll * 0.75f;
-        g_hide = g_pobj;
-        return;
-    }
-    float cp = cosf(g_chase.pitch);
-    cam->x = c->x - cp * v->behind * sinf(g_chase.yaw);
-    cam->y = c->y + cp * v->behind * cosf(g_chase.yaw);
-    cam->z = g_chase.height;
+    if (v->incar) s1_view_inside();
+    else if (!g_chase.init) s1_view_behind(v);     /* (a picture before the race's first step) */
+    g_hide = v->incar ? g_pobj : NULL;
+    cam->x = (float)g_chase.x; cam->y = (float)g_chase.y; cam->z = (float)g_chase.height;
     cam->yaw = g_chase.yaw - (float)M_PI / 2.0f;
-    cam->pitch = g_chase.pitch;
-    cam->roll = g_chase.roll;
+    cam->pitch = wrap_pi(g_chase.pitch);
+    cam->roll = -wrap_pi(g_chase.lean);
 }
 
 /*
@@ -281,5 +324,5 @@ int s1_trackside_camera(camera *cam, int *post)
 /* THE CAMERAS' STATE (engine/state.h): the view chosen and what is left of a flight to it */
 void s1_camera_state_list(os_state *io)
 {
-    os_state_var(io, g_view); os_state_var(io, view_named); os_state_var(io, g_camera_hi); os_state_var(io, g_swoop);
+    os_state_var(io, g_view); os_state_var(io, g_view_next); os_state_var(io, g_view_onward); os_state_var(io, view_named); os_state_var(io, g_camera_hi); os_state_var(io, g_swoop);
 }
