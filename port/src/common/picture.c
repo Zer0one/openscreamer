@@ -56,7 +56,6 @@ int g_hud_top = 10, g_hud_bot = 10;      /* (the HUD margins: tall_follow) */
 int g_clip[4] = { 0, 320, 0, 200 };     /* where flat things may be drawn: x0, x1, y0, y1, in pixels */
 
 os_pixel *fb;          /* colour: the palette's number (see show_palette) */
-float    *zb;          /* 1/depth per pixel; bigger is nearer           */
 int16_t  *idb;         /* which scene object owns the pixel, -1 = none  */
 uint32_t g_pal[256];   /* MAPn.COL, scaled to 8 bits */
 /*
@@ -206,7 +205,7 @@ void pic_put(const uint8_t *pic, int scene)
     const int top = g_tall / 2 * FB_W, rows = FB_H - g_tall, n = FB_W * rows;
     const uint8_t black = pal_near(0);
     for (int i = 0; i < top; i++) fb[i] = fb[top + n + i] = black;
-    if (scene) for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
+    if (scene) for (int i = 0; i < FB_W * FB_H; i++) idb[i] = -1;
     for (int y = 0; y < rows; y++) {                 /* (g_yd: every second row of the picture in a wide one) */
         const uint8_t *from = pic + (size_t)(y * g_yd) * ART_W;
         for (int x = 0; x < FB_W; ++x) fb[top + y * FB_W + x] = from[x];

@@ -76,7 +76,6 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
         g_drawdist = g_far_z * 1.2f > DRAWDIST_ORIGINAL ? g_far_z * 1.2f : DRAWDIST_ORIGINAL;   /* (the port's: pieces looked at) */
     }
     printf("detail %d: drawn to a depth of %.0f, pieces within %.0f\n", g_detail, g_far_z, g_drawdist);
-    if (getenv("OS_FOG"))      g_fog      = (float)atof(getenv("OS_FOG"));
     if (getenv("OS_CULL"))     g_cull     = atoi(getenv("OS_CULL"));
     if (getenv("OS_SHOWEDGES")) g_show_edges = 1;
 

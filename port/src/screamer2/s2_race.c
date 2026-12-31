@@ -149,12 +149,7 @@ void s2_race_begin(int track, const char *gfxdir)
                 memset(o, 0, sizeof *o);
                 o->m = &g_s2_smoke[0];
                 o->sprite = 1;
-                o->over = 1;
                 o->radius = 500.0f;
-                /* The game draws its objects back to front, whole: a puff, whose middle is at
-                   the wheel's foot, shows its lower half too, over the road in front of it
-                   (the thicker half).  `over`: the road between it and the camera does not
-                   hide that half, a crest or a wall does (over_ground). */
                 o->z = -1.0e6f;
                 g_s2_puff[g_s2_npuff++] = o;
             }
@@ -699,9 +694,8 @@ int s2_race(int argc, char **argv)
     float base_pitch = -0.10f;
 
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
-    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
     idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+    if (g_s == 2 && (!fb || !idb)) res_fail("no memory for the bigger picture");
 
     track_tests(r);
 

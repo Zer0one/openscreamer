@@ -54,10 +54,10 @@ static void audit_raster(const tri_job *job){
 ''')
     tree.enter_function('raster_list','''
     tri_job measured=*j;
-    if(j->id>=0 && g_obj_painter[j->id].vehicle)memcpy(measured.audit,audit_face,sizeof audit_face);
+    if(j->id>=0 && g_obj_vehicle[j->id])memcpy(measured.audit,audit_face,sizeof audit_face);
     else measured.audit[0]=0;
     j=&measured;''')
-    mark='const tri_job *j = &g_tri[order[i]];'
+    mark='const tri_job *j = &g_tri[i];'
     insert(mark,mark+'\n        audit_raster(j);')
     tree.enter_function('raster_job','\n    audit_raster(j);')
     return tree.link(build)

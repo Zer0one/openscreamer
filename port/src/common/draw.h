@@ -38,13 +38,11 @@ int rally_view_bottom(void);
 unsigned rally_project_cached(float x, float y, float z, float projected[3]);
 int rally_reject_near_face(const vtx *in, int count, int radius);
 void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const material *m, int id);
-void draw_poly_view(const vtx *in, int n, const material *m, int id);
 void place(const scene_object *so, float c, float s, const vec3 *l, float out[3]);
 int layer_wanted(const scene_object *so);
 int rally_load_visibility(void);
 int rally_turn_index(float quantized);
-void draw_object(const scene_object *so, int id, int pass, const camera *cam);
-void draw_scene_forget(void);       /* another scene stands where the one drawn last did */
+void draw_object(const scene_object *so, int id, const camera *cam);
 void draw_guides(void);
 void car_reflection_slide(reflection_slide *slide, const scene_object *object, car_pose *pose, const camera *cam, float rate);
 

@@ -113,9 +113,6 @@ typedef struct mesh {
        reads it as the piece's SURFACE: 'e' -- erba, grass -- is rough ground
        (0x11ccc keeps it at 0x8020 and 0x11a30 tests it against 0x65) */
     char    surface;
-    /* the first block is named akk..tap.. or akksper: one of the flat lawn tiles the
-       tracks' makers laid under the road (see the depth test in main.c) */
-    int     carpet;
     int32_t rally_scene_radius;
     int16_t rally_scene_bias; /* signed low word of the Rally model header at 0xc4 */
     /*

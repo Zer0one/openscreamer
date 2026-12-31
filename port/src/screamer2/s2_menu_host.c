@@ -292,7 +292,6 @@ static void s2_menu_room_load(const char *cont, const char *name)
     snprintf(file, sizeof file, "%s/MAP%d", cont, n);
     if (s2_menu_library(0, file) < 0) g_s2m_mlb[0].base = 0;     /* (the room's is the first, there or not) */
     g_s2m_nmlb = 1;
-    draw_scene_forget();
     scene_release(&g_s2m_scene);                             /* (the room before this one) */
     g_s2m_have_scene = scene_load(&g_s2m_scene, dir, n) > 0;
     snprintf(file, sizeof file, "%s/MAP%d.BCK", dir, n);
@@ -404,11 +403,10 @@ static void s2_menu_draw_as_dos(const camera *cam, const scene_object *actors, i
     view_setup(cam);
     g_scene = room && g_s2m_have_scene ? &g_s2m_scene : NULL;
     g_tri_listing = 1;
-    g_rally_paint_world = 1;
     g_vehicle_reach = os_game() == OS_GAME_SCREAMER2 ? 3 : 1;    /* (0x38540: the versions' distances three times a race's; Rally's stay) */
     sr_draw_world(cam, actors, n);
     raster_flush();
-    g_rally_paint_world = 0; g_vehicle_reach = 1;
+    g_vehicle_reach = 1;
     g_tri_listing = 0;
     if (room && os_renderer())                           /* (the last column stays black with a room, as in the race) */
         for (int y = 0; y < g_vh; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
@@ -642,9 +640,8 @@ int s2_menu3d(void)
 {
     g_focal_x = GAME_FOCAL * (float)g_s; g_focal_y = GAME_FOCAL * (float)SY;
     if (!fb) fb = malloc(sizeof *fb * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (!zb) zb = malloc(sizeof(float) * FB_MAXW * (FB_MAXH + TALL_ROWS));
     if (!idb) idb = malloc(sizeof(int16_t) * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (!fb || !zb || !idb) return 0;
+    if (!fb || !idb) return 0;
     static scene empty;                      /* (draw_object looks at the scene's count) */
     g_scene = &empty;
     if (!host_window()) os_fail(NULL);

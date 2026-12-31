@@ -34,7 +34,7 @@ void draw_report(const char *ppm, const camera *cam, const scene_object *player,
     for (int i = 0; i < nid; i++) { box[4 * i] = box[4 * i + 1] = 1 << 30; box[4 * i + 2] = box[4 * i + 3] = -1; }
     for (int y = 0; y < FB_H; y++)
         for (int x = 0; x < FB_W; x++) {
-            const int id = zb[y * FB_W + x] > 0.0f ? idb[y * FB_W + x] : -1;      /* (no depth: nobody's, whatever idb says) */
+            const int id = idb[y * FB_W + x];
             if (id < 0 || id >= nid) continue;
             cnt[id]++;
             if (x < box[4 * id]) box[4 * id] = x; if (y < box[4 * id + 1]) box[4 * id + 1] = y;

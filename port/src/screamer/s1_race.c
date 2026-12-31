@@ -698,9 +698,8 @@ int s1_race(int argc, char **argv)
     float base_pitch = -0.10f;
 
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
-    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
     idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+    if (g_s == 2 && (!fb || !idb)) res_fail("no memory for the bigger picture");
 
     track_tests(r);
 

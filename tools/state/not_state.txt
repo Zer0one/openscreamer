@@ -63,12 +63,6 @@ cache   g_s2_cock_ok
 cache   g_s2_dark               # ... the colours' darker twins, by the palette they were made for
 cache   g_s2_dark_ok
 cache   s2_dark_make.made_for
-cache   g_piece_has             # a scene's pieces: which passes each has faces for, the sines of its turn; by the scene, forgotten when another is loaded in its place
-cache   g_piece_scene
-cache   piece_cos
-cache   piece_sin
-cache   -> piece_cos
-cache   -> piece_sin
 cache   g_s2m_mesh              # Screamer 2's menu: its objects' meshes, by container, name and library; forgotten when the libraries change
 cache   g_s2m_nmesh
 cache   -> g_s2m_mesh
@@ -81,8 +75,7 @@ drawn   res_name.buf            # ... and of its twin in the other size
 drawn   res_name.at
 drawn   snd_frames.half         # the sound of one call, before it is brought to the device's rate
 drawn   retro_run.frames        # ... and as the core hands it to the frontend
-drawn   -> zb                   # the depth of the picture being made
-drawn   -> idb                  # ... and which object each pixel is of
+drawn   -> idb                  # which object each pixel of the picture being made is of
 drawn   g_tri                   # the triangles of the picture being made
 drawn   soft_faces              # ... and the faces of those drawn by columns
 drawn   draw_object.seen        # an object's corners, worked out once an object and a picture
@@ -108,10 +101,7 @@ drawn   s1_draw_scene.entries   # the picture's objects in the order they are dr
 drawn   s1_ms_letters_draw.cube # Screamer's menu: the letters, the cars or the tracks of the picture being made
 drawn   s1_menu_turn.row
 drawn   sr_draw_world.entries
-drawn   g_obj_d2                # ... how far each is from the camera, whether it is road, how it is ordered
-drawn   g_obj_ground
-drawn   g_obj_carpet
-drawn   g_obj_painter
+drawn   g_obj_vehicle           # ... and which of them are cars
 drawn   s2_menu_draw.obj         # Screamer 2's menu: the objects of the picture being made, their turns, the game's list of them
 drawn   s2_menu_draw.mat
 drawn   s2_menu_draw_list.it

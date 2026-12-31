@@ -383,7 +383,6 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
     m->nparts = 0;
     m->nblock = 0;
     m->ncoll = 0;
-    m->carpet = 0;
     m->rally_scene_radius = len >= 4 ? (int32_t)rd32(buf) : 0;
     m->rally_scene_bias = len >= 0xc8 ? (int16_t)rd16(buf + 0xc4) : 0;
     if (os_game() == OS_GAME_SCREAMER) {
@@ -433,14 +432,6 @@ static int mesh_fill(mesh *m, const uint8_t *buf, long len, int bank)
         if (b < 1) continue;
         if (m->nvert == 0) m->flags = (int)rd32(buf + off + 0x18);
         if (m->nvert == 0) m->surface = (off + 0x6c <= len) ? (char)buf[off + 0x6b] : 0;
-        if (m->nvert == 0 && off + 0x78 <= len) {
-            char nm[17] = { 0 };
-            for (int i = 0; i < 16 && buf[off + 0x68 + i]; i++) nm[i] = (char)(buf[off + 0x68 + i] | 0x20);
-            /* tap(peto) on tracks 1-4, sper on Sunbeach Hill: the grass laid under the
-               road.  NOT the other akk.. ground objects: acq / mare are water, rai
-               the tram rails laid ON the road, and the rest are not flat */
-            m->carpet = !strncmp(nm, "akk", 3) && (strstr(nm, "tap") != NULL || strstr(nm, "sper") != NULL);
-        }
         long uo = (long)(int32_t)rd32(buf + off + 0x24);
         int has_uv = (uo > 0 && uo + 6L * a <= len);
 

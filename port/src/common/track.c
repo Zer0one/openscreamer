@@ -105,7 +105,7 @@ void describe_under_crosshair(void)
         if (py < 0) py = 0;
         if (py >= FB_H) py = FB_H - 1;
     } else { px = FB_W / 2; py = (int)g_cy; }
-    int id = zb[py * FB_W + px] > 0.0f ? idb[py * FB_W + px] : -1;          /* (no depth: nobody's, whatever idb says) */
+    int id = idb[py * FB_W + px];
     if (id < 0 || !g_scene) {
         printf("nothing under the crosshair (sky)\n");
         fflush(stdout);

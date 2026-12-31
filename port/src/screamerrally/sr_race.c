@@ -374,9 +374,8 @@ static int sr_race_begin(sr_race *r)
     if(r->condition<0 || r->condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
     r->detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:2;
     fb=malloc(sizeof *fb*FB_MAXW*(FB_MAXH+TALL_ROWS));
-    zb=malloc(sizeof *zb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));
-    if(!fb||!zb||!idb)return 1;
+    if(!fb||!idb)return 1;
     g_focal_x=112.f*g_s;g_focal_y=g_focal_x/g_yd*video_y_scale();
     if(!r->shot && !r->demo_headless && !r->capture_headless && !(sr_ui && sr_ui->order.from_menu && !r->demo && !r->battle && getenv("OS_RALLY_FAST_RACE"))){
         if(!host_window())os_fail(NULL);
@@ -469,8 +468,7 @@ static int sr_race_ready(sr_race *r)
         if(g_env_mat<0){host_error("Rally viewer: reflection library did not load\n",NULL);return 1;}
     }
     r->drive_mode=(!r->shot && !getenv("OS_RALLY_VIEWER")) || getenv("OS_RALLY_RUN")!=NULL;
-    r->original_projection = !r->drive_mode ? RALLY_PROJECT_OFF :
-        os_renderer() ? RALLY_PROJECT_GLIDE : RALLY_PROJECT_SOFTWARE;
+    r->original_projection = os_renderer() ? RALLY_PROJECT_GLIDE : RALLY_PROJECT_SOFTWARE;
     g_rally_projection_rows=FB_H;g_rally_projection_centre=os_renderer()?260:130*g_s;
     if (r->original_projection) {
         g_focal_x = 256.f * FB_W / 640.f;
@@ -573,7 +571,7 @@ static int sr_race_ready(sr_race *r)
         }
         if(getenv("OS_RALLY_WORLDLOG")){sr_world_log=fopen(getenv("OS_RALLY_WORLDLOG"),"w");if(!sr_world_log)return 1;}
 
-        memcpy(r->sr_pose.role,r->drive.model.role,sizeof r->sr_pose.role);r->sr_pose.per_wheel=1;g_car[0].pose=&r->sr_pose;
+        memcpy(r->sr_pose.role,r->drive.model.role,sizeof r->sr_pose.role);g_car[0].pose=&r->sr_pose;
         printf("Rally simulation: native player physics\n");
         if(getenv("OS_RALLY_TRACE")){r->trace=fopen(getenv("OS_RALLY_TRACE"),"w");if(!r->trace)return 1;fprintf(r->trace,"frame,x,height,z,heading,speed,rpm,gear,grounded,collisions\n");}
         if(getenv("OS_RALLY_RUN")) {

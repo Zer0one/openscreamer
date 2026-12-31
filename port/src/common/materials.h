@@ -70,12 +70,6 @@ typedef struct {
 #define MAT_MAX 4096
 
 extern material g_mat[MAT_MAX];
-extern float g_obj_zbias;
-extern int g_obj_over;
-extern float g_obj_ground_vy;
-extern float g_obj_eye_h;
-extern float g_eye_h;
-extern int g_wheel_bias;
 extern int g_flat_colour;
 extern int g_env_phase;
 extern int g_env_mat;

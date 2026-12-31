@@ -570,7 +570,7 @@ Arguments are positional: `datadir track [--shot file] [t] [camera-height] [laye
 Environment, all optional: `OS_OVERHEAD=<h>` (with `--shot`: look down from h units up),
 `OS_YAW=<deg>` / `OS_PITCH=<deg>` (turn the shot camera), `OS_INSPECT=1` (print the piece
 at the centre of the frame), `OS_CULL=0` (draw back faces too), `OS_DRAWDIST=<units>`
-(default 140000; the engine's own is 52000 and the `O` key switches between the two), `OS_FOG=<units>` (haze; off, the original has none),
+(default 140000; the engine's own is 52000 and the `O` key switches between the two),
 `OS_NOCARS=1` (leave the parked cars out), `OS_POS=x,y,z` + `OS_HEADING=<deg>` (put the
 shot camera at an exact spot — the `pos` the `I` key prints — instead of on the lap).
 
@@ -2340,19 +2340,17 @@ wrong, and only text.
   Port (`raster_tri`, `mesh.carpet`; the `tap` tiles of tracks 1-4 and `akksper` on
   Sunbeach Hill -- Danik's second screenshot, grass on the tarmac at the lighthouse bend):
   against anything that is not a carpet, a carpet
-  counts as TWICE as far away -- for a flat tile that is exactly "whatever lies less than
+  counted as TWICE as far away -- for a flat tile that is exactly "whatever lies less than
   the camera's height above the tile below it shows through".  NOT the other `akk…`
   objects: `acq` / `mare` are water, `rai` the tram rails laid ON the road, most others
-  are not flat -- they are left to the depth buffer.  `OS_NOTIE=1` switches this and the
-  same-depth rule off for comparing; `OS_INSPECT=x,y` names the piece at a pixel.
+  are not flat -- they are left to the depth buffer.  `OS_INSPECT=x,y` names the piece at a pixel.
   Checked over 120 frames (20 a track): one frame changes by 857 pixels (Sunbeach Hill,
   where an `akksper` tile used to speckle through the pavement of road piece V29 -- now
   clean), the rest by under 250.
 - Sound starts SILENT (`sound_load`): the song used to play at full volume for the moment
   the rest of the loading took, before the fade-in pulled it down (Danik).
 
-**What is still the port's own, by necessity:** the renderer (depth buffer instead of the
-engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step
+**What is still the port's own, by necessity:** the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step
 (what the program adds once a frame is added once a step), the save formats, the CD's stand-in songs.
 **By decision:** the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
 developer mode, the one-second hold of the loading screen, the game controller's layout.
@@ -2844,6 +2842,11 @@ on the cars, where the trial put another model in a car's place.
 
 A picture costs 13 % less processor time than with the depth buffer (first circuit 1.27 to 1.10 ms in
 320 x 200, 2.71 to 2.35 in 640 x 400, one thread).
+
+**The depth buffer is gone** (31 December 2026): with the rooms of the menus drawn this way (37) nothing used it. Removed: the older walk
+through the scene (`s1_draw_legacy_scene`), `raster_tri` with its rules for ties, lawns, wheels and smoke, the haze of `OS_FOG`, and the 3Dfx renderer's
+`os_3dfx_scene_depth`. Rally's viewer (`OS_RALLY_VIEWER=1`) has the race's projection now. Pictures and sound of 35 runs of the three games
+and 4304 pictures of the launcher are the same as before. The sections before this one that speak of a depth buffer are history.
 
 **Not compared with DOS**: circuits 4 to 6 (night among them), the reversed ones, which a new player's
 DOS menu does not open; the turned pictures side by side (their routines were read); a crash.

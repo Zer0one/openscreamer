@@ -11,7 +11,6 @@ void os_3dfx_close(os_3dfx *r) { (void)r; }
 void os_3dfx_rally_fog_target(os_3dfx *r,uint32_t colour){(void)r;(void)colour;}
 void os_3dfx_fog_get(const os_3dfx *r,os_3dfx_fog *fog){(void)r;*fog=(os_3dfx_fog){0};}
 int os_3dfx_fog_set(os_3dfx *r,const os_3dfx_fog *fog){(void)r;(void)fog;return -1;}
-int os_3dfx_scene_depth(os_3dfx *r,int enabled){(void)r;(void)enabled;return -1;}
 int os_3dfx_profile(os_3dfx *r,int profile){(void)r;(void)profile;return -1;}
 int os_3dfx_begin(os_3dfx *r, const uint32_t *b, size_t n) { (void)r; (void)b; (void)n; return -1; }
 int os_3dfx_rally_backdrop(os_3dfx *r,const os_3dfx_backdrop *v,const uint8_t *bck,uint16_t ground)

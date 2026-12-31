@@ -37,7 +37,7 @@ int sr_effects_init(const os_rally_paths *paths)
  if(sr_attack.active)sr_attack.shadow=shadow_new(sr_attack.vehicle);
  for(int k=0;k<2;k++){snprintf(file,sizeof file,"%s/%s.3DX",paths->graphics,k?"A2SMOKE":"ASMOKE");if(mesh_load(sr_smoke_mesh+k,file))return 0;mesh_rebase(sr_smoke_mesh+k,base);}
  for(int i=0;i<SR_ENTRANTS*SR_SMOKE_PER_CAR;i++){
-  if(g_ncar>=MAX_CARS)return 0;scene_object*o=g_car+g_ncar++;*o=(scene_object){.sprite=1,.over=1,.radius=500};sr_smoke_objects[i]=o;
+  if(g_ncar>=MAX_CARS)return 0;scene_object*o=g_car+g_ncar++;*o=(scene_object){.sprite=1,.radius=500};sr_smoke_objects[i]=o;
  }
  for(int i=0;i<2;i++){snprintf(file,sizeof file,"%s/%s.3DX",paths->graphics,i?"AZ1TRI":"AZTRI");if(mesh_load(sr_spark_mesh+i,file))return 0;mesh_rebase(sr_spark_mesh+i,base);}
  for(int i=0;i<SR_SPARKS;i++) {
@@ -67,7 +67,7 @@ void sr_scene_actor(scene_object *object,const sr_drive *drive,float alpha)
 void sr_scene_car_pose(car_pose *p, const sr_drive *d)
 {
  p->wheel_anchor=d->model.wheel;
-  memcpy(p->role,d->model.role,sizeof p->role);p->per_wheel=1;p->body_pitch=sr_model_angle(d->lean.pitch);p->body_roll=sr_model_angle(d->lean.roll);p->body_drop=-(float)d->suspension.mean_length;p->steer=-d->shown_steer;p->env=d->contact[2].kind==11?0x8000:0;
+  memcpy(p->role,d->model.role,sizeof p->role);p->body_pitch=sr_model_angle(d->lean.pitch);p->body_roll=sr_model_angle(d->lean.roll);p->body_drop=-(float)d->suspension.mean_length;p->steer=-d->shown_steer;p->env=d->contact[2].kind==11?0x8000:0;
   for(int k=0;k<4;k++){p->wheel_in[k]=(float)d->suspension.wheel[k].bump;p->wheel_spin[k]=d->wheel_rotation[k];}
 }
 

@@ -61,7 +61,6 @@ void s1_smoke_init(const char *gfxdir)
         memset(o, 0, sizeof *o);
         o->m = &g_smoke_mesh;
         o->sprite = 1;
-        o->over = 1;
         o->radius = 500.0f;
         o->z = -1.0e6f;
         g_puff[i].obj = o;

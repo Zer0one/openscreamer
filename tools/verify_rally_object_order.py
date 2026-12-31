@@ -17,7 +17,7 @@ from source_tree import SourceTree
 
 def instrument(build, work, coverage=False):
     tree=SourceTree(work)
-    marker = '        draw_object(so,id,0,cam);'
+    marker = '        draw_object(so,id,cam);'
     tree.replace(marker, '''
         static FILE *audit;
         if (!audit) audit=fopen(getenv("RALLY_SCENE_TRACE"),"w");
@@ -45,7 +45,7 @@ def instrument(build, work, coverage=False):
     tree.append(marker,'\ncamera audit_camera;\n')
     for routine in ('sr_draw_world','render_scene'):
         tree.before_function(routine,'extern camera audit_camera;\n')
-    marker='            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,role,&actor_axes,&view_axes,relative);'
+    marker='            rally_block_view_axes(q_m[bi],dos_matrix,local_eye,so,blk,bi,role,&actor_axes,&view_axes,relative);'
     tree.replace(marker,marker+"""
             if(fixed_scenery && getenv("RALLY_BLOCK_TRACE")){
                 static FILE *blocks;
@@ -105,8 +105,8 @@ static void audit_puffs(const char *path)
     if(layer_capture && (FB_W!=640 || FB_H!=480))abort();
     if(separate){raster_flush();memcpy(prior,fb,sizeof prior);}
 '''+anchor)
-        anchor='        draw_object(so,id,0,cam);\n    }\n    g_ground_now = 0;'
-        tree.replace(anchor,r'''        draw_object(so,id,0,cam);
+        anchor='        draw_object(so,id,cam);\n    }\n}'
+        tree.replace(anchor,r'''        draw_object(so,id,cam);
         if(separate){
             unsigned kind=!dynamic?0:so->shadow_owner?1:so->pose?2:3;
             raster_flush();
@@ -127,7 +127,7 @@ static void audit_puffs(const char *path)
         }
         fclose(file);captured=1;
     }
-    g_ground_now = 0;''')
+}''')
     return tree.link(build)
 
 

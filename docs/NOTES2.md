@@ -1310,7 +1310,6 @@ is.
   original's picture and NOT the cause: the picture upside down, twice the size, lying
   flat. Measured in the two pictures at 640 x 480: the same number of dust-coloured pixels
   (1456 against 1532) of the same colours; the original's sit about 20 pixels lower.
-  `OS_S2PUFFQUAD=1` shows each square whole.
 - **Sparks** (`0x2aeb9(place, direction, .., .., speed, which)`, from `0x245a3` when cars
   touch (which = 1: records 0-29, `AZTRI`) and from `0x29571` at a wall (records 30-59,
   `AZ1TRI`)): `speed × 3600 / 400000 × 30 / 60` of them, at most 30, each from the place +
@@ -1658,7 +1657,7 @@ Not read: the menu's league and custom screens, the ghost's file, the records' f
   object owning pixels of the picture, how many, its box on the screen, and what it is (track
   piece V-number, run, place, materials; or car, shadow, puff, spark, obstacle, moving
   scenery). Test switches added on the way: `OS_SKYMARK` (no backdrop but magenta: holes in
-  the scene), `OS_TIEMARK` (pixels won on a tie of depth in magenta), `OS_MATDUMP=<routine>`,
+  the scene), `OS_MATDUMP=<routine>`,
   `OS_FLATDUMP=1` (pieces by material / small flat pieces), `OS_S2SPARKLOG=2` (every obstacle).
 - Also learnt: California is track 4 (`MAP4`), third in the menu's order; its 53 obstacles
   are fences and cones away from the start; it uses only material routines 16 and 64.
@@ -3266,6 +3265,6 @@ pictures: the pages that stand still differ in a few pixels; the moving ones wer
 on China's map are STRT3FX's, in the same places.
 
 **The way of drawing left behind.** The sequels' menus no longer use the depth buffer, and what served only that is gone
-(`g_s2m_objects`, `g_rally_menu_depth`, `mesh_load_ordered`). `os_3dfx_scene_depth` and the shaders' `surface_owner` have no user but the unit tests.
+(`g_s2m_objects`, `g_rally_menu_depth`, `mesh_load_ordered`). The rest went with Screamer's room of letters on 31 December 2026: [NOTES](NOTES.md) 34.
 
 **Screamer's own room of letters** (`s1_menu_scene.c`, the launcher's too) followed on 31 December 2026: [NOTES](NOTES.md) 37.

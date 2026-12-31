@@ -18,8 +18,6 @@ typedef struct {
     const uint16_t *palette; /* 256 RGB565 entries; NULL: no texture */
     unsigned width, height, type; /* original filler: 16, 64, 128, 160, 224, 256, 288 */
     uint32_t flat_rgb;
-    unsigned surface_owner; /* frame-local 1..255: preserve material order within one object */
-    float depth_bias; /* native scene reciprocal-depth multiplier, zero means 1 */
     const uint32_t *blend_to; /* type 288: 80 channel-table row colours */
     const float *blend_amount;
     unsigned extent_u,extent_v; /* source rectangle, for original texture conversion */
@@ -31,9 +29,6 @@ int os_3dfx_available(void);
 os_3dfx *os_3dfx_open_backend(int backend,unsigned width,unsigned height,char *error,size_t capacity);
 os_3dfx *os_3dfx_open(unsigned width, unsigned height, char *error, size_t capacity);
 void os_3dfx_close(os_3dfx *renderer);
-/* Native scene visibility, independent of the S2 patch's painter mode.
- * Set between frames; disabled by default. */
-int os_3dfx_scene_depth(os_3dfx *renderer,int enabled);
 /* Native reconstruction of the supplied variant's texture/material pipeline.
  * Select between frames; context-local, with no frontend/game globals. */
 int os_3dfx_profile(os_3dfx *renderer,int profile);

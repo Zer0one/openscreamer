@@ -112,9 +112,8 @@ static int begin(launcher *l)
     }
     lens_set(1, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
     idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+    if (g_s == 2 && (!fb || !idb)) res_fail("no memory for the bigger picture");
     static scene empty;                      /* draw_object looks at the scene's count */
     g_scene = &empty;
     s1_ms_load_letters();

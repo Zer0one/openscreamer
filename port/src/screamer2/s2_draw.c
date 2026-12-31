@@ -69,31 +69,6 @@ void s2_dark_make(void)
     g_s2_dark_ok = 1;
 }
 
-/* SCREAMER 2'S PIECES BY THE CAMERA'S CELL: each cell of the road lists the cells seen from it (the
- * grid's fifth pair), and only their pieces are drawn, inside the bounds of the view and nearer than
- * the track is drawn + 8192.  The same
- * instructions as Rally's in the four programs (START65H 0x75c35, S2_3DFX 0x7be1c).  A cell without
- * a list keeps the bounds alone.  Returns NULL where nothing is left out. */
-const uint8_t *s2_seen_cells(const camera *cam)
-{
-    static uint8_t seen[65536];
-    if (os_game() != 2 || !g_scene->rally_map || g_far_z <= 0.0f || g_yd != 1) return NULL;   /* (a wide picture has no original) */
-    const int16_t *turn = turn_table[2047 - rally_turn_index(cam->yaw + (float)M_PI * .5f)];
-    const int end = -(int)g_far_z - 4096;
-    scene_axis xs = scan_axis((int)cam->x, (-57433*turn[1] + end*turn[0]) >> 14, (57433*turn[1] + end*turn[0]) >> 14);
-    scene_axis zs = scan_axis((int)cam->y, (end*turn[1] + 57433*turn[0]) >> 14, (end*turn[1] - 57433*turn[0]) >> 14);
-    const uint8_t *cells;
-    const int n = scene_rally_visible_cells(g_scene, (int)cam->x, (int)cam->y, &cells);
-    memset(seen, 0, sizeof seen);
-    if (n) for (int k = 0; k < n; k++) {
-        const uint32_t code = scene_cell_word(cells + 4*k);
-        const int x = (int)(code & 0xffff), z = (int)(code >> 16);
-        if (x < 256 && z < 256 && x >= xs.first_cell && x <= xs.last_cell && z >= zs.first_cell && z <= zs.last_cell) seen[z*256 + x] = 1;
-    }
-    else for (int z = zs.first_cell; z <= zs.last_cell && z < 256; z++)
-        for (int x = xs.first_cell; x <= xs.last_cell && x < 256; x++) seen[z*256 + x] = 1;
-    return seen;
-}
 mesh     g_s2_car[S2_CARS];
 car_pose g_s2_pose[S2_CARS];
 scene_object *g_s2_obj[S2_CARS];
@@ -163,7 +138,6 @@ static void s2_puffs_show(float t)
 {
     s2_puff p[S2_PUFFS];
     const int n = g_s2_npuff ? s2_puffs(p, g_s2_npuff) : 0;
-    g_dbg_quad = getenv("OS_S2PUFFQUAD") != NULL;
     if (getenv("OS_S2PUFFLOG")) {                              /* a test: the puffs that are on, by car */
         int by[S2_CARS] = { 0 };
         for (int i = 0; i < n; i++) if (p[i].car >= 0 && p[i].car < S2_CARS) by[p[i].car]++;
@@ -290,7 +264,7 @@ static void s2_race_show_cars(float t)
         if (getenv("OS_S2LOOKFLAGS")) o->phase = (int)strtol(getenv("OS_S2LOOKFLAGS"), NULL, 16);   /* a test: those flags drawn */
         /* the shadow lies on the ground under the car, at the ground's own slope (0x1f4a8; the
            game also moves it 30 units away from the camera and 2 under the road for its
-           back-to-front drawing -- the port's depth test does not need that) */
+           back-to-front drawing: place_scene_shadow) */
         if (g_s2_shadow[i]) {
             scene_object *sh = g_s2_shadow[i];
             sh->x = o->x; sh->y = o->y; sh->yaw = o->yaw;
@@ -307,7 +281,6 @@ static void s2_race_show_cars(float t)
         }
         /* the wheels and the body on its springs, as 0x16878 gives them to the engine */
         car_pose *p = &g_s2_pose[i];
-        p->per_wheel = 1;
         p->wheel_anchor = b->wheel_at;
         memset(p->role, 0, sizeof p->role);
         for (int k = 0; k < 4; k++) if (b->body_block[k] >= 0 && b->body_block[k] < 16) p->role[b->body_block[k]] = 1;

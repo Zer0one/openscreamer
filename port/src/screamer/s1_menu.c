@@ -317,9 +317,8 @@ int s1_menu_begin(s1_race_order *order)
     s1_draw_world_reset();
     lens_set(1, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
-    zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
     idb = malloc(sizeof(int16_t)  * FB_MAXW * (FB_MAXH + TALL_ROWS));
-    if (g_s == 2 && (!fb || !zb || !idb)) res_fail("no memory for the bigger picture");
+    if (g_s == 2 && (!fb || !idb)) res_fail("no memory for the bigger picture");
     g_scene = &m->empty;
 
     pcx_load("build/dec/GRAF/MENU1L.PCX", m->bg_main, m->pal_main);

@@ -14,6 +14,7 @@
 
 #define MAX_SAMPLES 8192
 #define MAX_OBJS 256                 /* the pool of cars, props, puffs, sparks ... (g_car) */
+/* how the scene is put on the screen: each picture says it (OFF: none is being drawn) */
 enum { RALLY_PROJECT_OFF, RALLY_PROJECT_GLIDE, RALLY_PROJECT_SOFTWARE_MIRROR, RALLY_PROJECT_SOFTWARE };
 
 /* --------------------------------------------------------------- rasteriser */
@@ -33,7 +34,6 @@ typedef struct { float x, y, z, u, v; } vtx;
 typedef struct {
     int count, min_x, max_x;
     column_vertex vertex[CLIP_CAPACITY];
-    double inv_z, inv_z_x, inv_z_y;     /* the face's 1/z over the screen */
 } rally_soft_face;
 
 typedef struct {
@@ -41,18 +41,11 @@ typedef struct {
     float ia, ib, ic;                   /* 1 / depth at each */
     float au, av, bu, bv, cu, cv;       /* texture coordinates at each */
     const material *m;
-    int   id, flat, sprite, tex_phase, env_phase;
+    int   id, flat, tex_phase, env_phase;
     const rally_soft_face *soft_face;
     const uint8_t *fade;
-    float zbias;
-    float ground_vy, eye_h;             /* sprite: g_obj_ground_vy, g_obj_eye_h */
 } tri_job;
 
-/*
- * A polygon in world space: to view space, clipped against the near plane
- * (NOT thrown away when one corner is behind the camera -- the tile under the
- * car always has corners behind it), then fanned into triangles.
- */
 /*
  * The list.  g_tri_listing is on from the start of a scene to its end
  * (render_frame); a triangle from anywhere else is filled at once.  The
@@ -71,20 +64,13 @@ typedef struct {
  */
 #define LANES    8
 
-extern int g_tie_rule;
-extern unsigned char g_obj_ground[4096 + MAX_OBJS + 8];
-extern int g_ground_now, g_obj_sprite;
-extern unsigned char g_obj_carpet[4096 + MAX_OBJS + 8];
-extern int g_tiemark;
-extern float g_obj_d2[4096 + MAX_OBJS + 8];
-extern struct obj_painter { float distance2; int group, shadow, layered, vehicle, ordered, weight; } g_obj_painter[4096 + MAX_OBJS + 8];
+extern unsigned char g_obj_vehicle[4096 + MAX_OBJS + 8];
 extern uint8_t g_smg[112 * 256];
 extern int g_smg_rows;
-extern int g_dbg_quad;
 extern int g_have_smg;
 extern os_3dfx *g_glide,*g_rally_dial_gpu;
 extern int g_rally_dial_cached[2];
-extern int g_rally_paint_world, g_rally_track_far;
+extern int g_rally_track_far;
 extern int g_rally_memory_profile;
 extern int g_rally_race_projection;
 extern int g_rally_projection_rows, g_rally_projection_centre;
@@ -97,7 +83,6 @@ extern int g_fade_on;
 extern float g_fade_near, g_fade_far;
 extern uint8_t g_dpt[196608];
 extern const uint8_t *g_fade_row;
-extern float g_fog;
 extern int g_cull;
 extern tri_job g_tri[TRI_LIST];
 extern int g_tri_n, g_tri_listing;
@@ -107,7 +92,6 @@ void glide_close(void);
 void glide_context_lost(void);
 struct os_state;
 void glide_state_list(struct os_state *io);   /* the 3Dfx card's part of a game's state (engine/state.h) */
-void raster_tri(const vtx *a, const vtx *b, const vtx *c, const material *m, int id);
 void frame_clear(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);
 void raster_begin(float yaw, float pitch, float roll, const sky *s, float focal_x, float focal_y);
 void glide_fail(const char *why);
@@ -115,20 +99,9 @@ void glide_prepare_target(void);
 void raster_flush(void);
 void raster_end(void);                  /* the second thread, if there is one, returns and is gone */
 void raster_list(const tri_job *j);
-void draw_poly(float w[][3], float uv[][2], int n, const material *m, int id);
 
-/*
- * One textured triangle, perspective-correct, depth-tested.
- *
- * A depth buffer rather than a painter's sort: the track is made of large
- * tiles with walls, paint and kerbs standing on and beside them, and no
- * ordering of whole polygons gets all of those right from every angle (the
- * old port's "the marking clips through the road" and "pieces switch sides in
- * the bend" were all sort errors).  At 320x200 a depth buffer costs nothing.
- */
 /* floor and ceiling of a number known to be within a whole number's range,
-   without a call into the maths library (the ARM has no instruction for them,
-   and raster_tri wanted them twice a row) */
+   without a call into the maths library */
 static inline int ifloor(float x) { int i = (int)x; return i - (x < (float)i); }
 static inline int iceil(float x)  { int i = (int)x; return i + (x > (float)i); }
 

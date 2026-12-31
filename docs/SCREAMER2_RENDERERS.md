@@ -254,6 +254,8 @@ quantization are different contracts.
 
 ## Rally layered vehicle surfaces, 2026-11-17
 
+(History: the renderer's scene depth and `surface_owner` were removed on 31 December 2026; the backends keep Glide's own depth state.)
+
 `os_3dfx_material.surface_owner` (0 ordinary scene, 1..255 frame-local objects)
 keeps the original material order within Rally vehicles while preserving depth
 against other objects. Metal/OpenGL use cleared stencil ownership and disjoint

@@ -95,8 +95,7 @@ static int sr_apply_room_palette(const char *file)
 int sr_room_init(int team)
 {
  if(!sr_room_layout_load(team) || !rally_load_visibility())return 0;
- if(!zb)zb=malloc(sizeof *zb*FB_MAXW*(FB_MAXH+TALL_ROWS));
- if(!idb)idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));if(!zb || !idb)return 0;
+ if(!idb)idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));if(!idb)return 0;
  g_focal_x=112.f*g_s;g_focal_y=g_focal_x/g_yd*video_y_scale();g_far_z=0;g_drawdist=DRAWDIST_FAR;g_detail=3;g_s2_cond=0;g_fade_on=0;
  if(!sr_apply_room_palette("build/dec/MENU11/MAP1.COL"))return 0;
  int component=os_highcolor()?0:-1;

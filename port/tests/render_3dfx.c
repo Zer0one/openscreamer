@@ -118,19 +118,6 @@ static void generic_profile(os_3dfx *r, uint32_t frame[1024], os_3dfx_vertex v[3
     c=frame[4*32+4];
     assert((c>>16&255)>=127 && (c>>16&255)<=128 && (c&255)>=127 && (c&255)<=128);
     assert((c>>8&255)==0);
-    /* A native scene must retain the nearer opaque triangle when a road
-     * tile with a misleading object anchor is submitted afterwards. */
-    assert(os_3dfx_scene_depth(r,1)==0);
-    for(unsigned i=0;i<1024;i++)frame[i]=0xff000000;
-    m=(os_3dfx_material){.width=1,.height=1,.type=128,.flat_rgb=0xffff0000};
-    for(unsigned i=0;i<3;i++)v[i].reciprocal_z=.01f;
-    assert(os_3dfx_begin(r,frame,bytes)==0);
-    assert(os_3dfx_draw(r,&m,v,0,0,0)==0);
-    m.flat_rgb=0xff0000ff;for(unsigned i=0;i<3;i++)v[i].reciprocal_z=.005f;
-    assert(os_3dfx_draw(r,&m,v,0,0,0)==0);
-    assert(os_3dfx_end(r,frame,bytes)==0);
-    assert(frame[4*32+4]==0xffff0000);
-    assert(os_3dfx_scene_depth(r,0)==0);
 }
 
 int main(int argc,char **argv)

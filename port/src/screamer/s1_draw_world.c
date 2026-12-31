@@ -241,8 +241,7 @@ static void s1_draw_one(const scene_object *so, int id, int piece, const s1_eye 
     for (int i = 0; i < 3; i++) relative[i] = p.at[i] - eye->at[i];
     g_tex_phase = so->phase < 0 ? g_anim_clock & 0x3fff : so->phase >> 2;
     g_env_phase = so->pose ? so->pose->env : 0;
-    g_obj_zbias = 1.0f; g_obj_sprite = g_obj_over = 0;
-    memset(&g_obj_painter[id], 0, sizeof g_obj_painter[id]);
+    g_obj_vehicle[id] = 0;
     s1_block blocks[MESH_MAX_PARTS];
     int order[MESH_MAX_PARTS], count = 0, slid = 0, slide[2] = { 0, 0 };
     for (int bi = 0; bi < so->m->nblock; bi++) {
@@ -364,10 +363,8 @@ void s1_draw_things(const camera *cam, const scene_object *thing, int n)
     g_lanes = 4;
     view_setup(&eye);
     g_tri_listing = 1;
-    g_rally_paint_world = 1;
     s1_draw_scene(&eye, thing, n);
     raster_flush();
-    g_rally_paint_world = 0;
     g_tri_listing = 0;
     g_far_z = far_z;
     g_rally_race_projection = RALLY_PROJECT_OFF;

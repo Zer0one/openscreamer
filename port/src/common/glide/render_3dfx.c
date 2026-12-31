@@ -15,7 +15,7 @@ struct os_3dfx {
     struct { const uint8_t *pixels; const uint16_t *palette; unsigned type, width, height, age,extent_u,extent_v; uint16_t bank_key; float texture_quality; int brighten;uint32_t key; uint64_t revision; } cache[CACHE];
     uint32_t decoded[256 * 256];
     const uint8_t *backdrop_pixels;
-    int active,scene_depth,profile;
+    int active,profile;
     int fog_distance, fog_coloured, table_coloured;
     float fog_near;
     float fog_table[64];
@@ -40,8 +40,6 @@ void os_3dfx_rally_fog_target(os_3dfx *r,uint32_t colour)
 {
     if(r && r->profile==OS_3DFX_PROFILE_RALLY)r->fog_coloured=(colour&0xffffff)!=0;
 }
-int os_3dfx_scene_depth(os_3dfx *r,int enabled)
-{if(!r || r->active)return -1;r->scene_depth=enabled!=0;return 0;}
 int os_3dfx_profile(os_3dfx*r,int profile)
 {
  if(!r || r->active || profile<OS_3DFX_PROFILE_GENERIC || profile>OS_3DFX_PROFILE_S2)return -1;
@@ -182,7 +180,6 @@ static int texture(os_3dfx *r, const os_3dfx_material *m)
         if (m->type == 224 && idx) c = (c & 0xffffff) | 0x80000000u;
         if (m->type == 256 && idx >= 240) c = (c & 0xffffff) | 0x80000000u;
         if (m->type == 288) {
-            if (m->surface_owner>255)return -1;
     if (m->type == 288 && idx >= 80) {
                 r->decoded[(size_t)y * m->width + x] = c; continue;
             }
@@ -208,13 +205,10 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
     if (!r || !r->active || !m || !v || !m->width || m->width > 256 || !m->height || m->height > 256) return -1;
     if (m->type == 288 && (!m->indices || !m->blend_to || !m->blend_amount)) return -1;
     os_glide_state s = {0};
-    s.f[GS_SURFACE_OWNER]=r->scene_depth?(float)m->surface_owner:0;
     s.p[GS_WIDTH] = r->width; s.p[GS_HEIGHT] = r->height;
     s.p[GS_RIGHT] = r->width; s.p[GS_BOTTOM] = r->height;
     /* The patch submits painter-ordered geometry: no grDepthBufferMode call.
      * 56acf disables culling (the engine has already selected visible faces). */
-    s.p[GS_DEPTH_MODE] = r->scene_depth?1:0;
-    if(r->scene_depth){s.p[GS_DEPTH_CMP]=6;s.p[GS_DEPTH_WRITE]=m->type!=224 && m->type!=256 && m->type!=288;}
     s.p[GS_COLOR_FUNC] = 3; s.p[GS_COLOR_FACTOR] = 8;
     s.p[GS_COLOR_LOCAL] = 1; s.p[GS_COLOR_OTHER] = m->indices ? 1 : 2;
     s.p[GS_TEX_FUNC] = 1;
@@ -248,9 +242,6 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
         unsigned slot=s.p[GS_TEXTURE];int glow=slot?r->cache[slot-1].brighten:0;
         uint32_t key=slot?r->cache[slot-1].key:0;
         if(!glide_material_state(&s,m->type,glow,key))return -1;
-        /* Rally races use the DOS painter list. The separate menu
-         * compositor still requests depth for overlapping objects. */
-        if(r->scene_depth){s.p[GS_DEPTH_MODE]=1;s.p[GS_DEPTH_CMP]=6;s.p[GS_DEPTH_WRITE]=m->type!=224 && m->type!=256 && m->type!=288;}
         s.f[4]=1.f/(m->extent_u?m->extent_u:m->width);s.f[5]=1.f/(m->extent_v?m->extent_v:m->height);
         if(!m->indices) {
             unsigned c=os_pack565(m->flat_rgb);s.p[GS_COLOR_OTHER]=2;
@@ -286,7 +277,6 @@ int os_3dfx_draw(os_3dfx *r, const os_3dfx_material *m, const os_3dfx_vertex v[3
             !isfinite(v[i].reciprocal_z) || v[i].reciprocal_z <= 0) return -1;
         out[i].x = v[i].x; out[i].y = v[i].y;
         out[i].oow = out[i].q = v[i].reciprocal_z;
-        if(r->scene_depth)out[i].ooz=v[i].reciprocal_z*65535.f*(m->depth_bias>0?m->depth_bias:1.f);
         out[i].sow = v[i].u * out[i].q; out[i].tow = v[i].v * out[i].q;
         out[i].r = out[i].g = out[i].b = out[i].a = 255;
     }

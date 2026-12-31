@@ -91,8 +91,6 @@ void sr_draw_world(const camera *cam, const scene_object *actors, int nactor)
         int id = entries[i].id;
         int dynamic = id >= pieces;
         const scene_object *so = dynamic ? &actors[id-pieces] : &g_scene->obj[id];
-        g_ground_now = !dynamic && so->layer == 0;
-        draw_object(so,id,0,cam);
+        draw_object(so,id,cam);
     }
-    g_ground_now = 0;
 }

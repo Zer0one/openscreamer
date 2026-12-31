@@ -99,7 +99,6 @@ typedef struct {
     int   env;              /* which reflection picture: 0, 0x8000 or 0xff00 */
     /* SCREAMER 2: each wheel by itself -- how far it has turned and how far its
        suspension is pushed in (wheel 0 front +X, 1 rear +X, 2 front -X, 3 rear -X) */
-    int   per_wheel;
     float wheel_spin[4], wheel_in[4];
     const float (*wheel_anchor)[3]; /* original Rally axle centres, shared by tyre and hub */
     /* ... and what each block of the model is, by its number (the game knows them by name,
@@ -123,10 +122,7 @@ typedef struct scene_object {
     const float *mat;       /* not NULL: the world directions of the object's own x, y (up) and z,
                                three rows of three (Screamer 2's menu: the engine's turn, 0x759b8);
                                yaw, pitch and roll are then not used */
-    float zbias;            /* 0, or how much nearer to count it in the depth test (shadows) */
     const struct scene_object *shadow_owner; /* decal belongs immediately behind this object in painter order */
-    int   over;             /* the road it stands in does not hide it, unless well in front of it (the
-                               game draws objects whole, back to front: the smoke's middle is at the ground) */
     int   sprite;           /* record +0x04 bit 0x8000 (0x118a4 sets it on the smoke puffs): the
                                engine builds this object's turn from its angles LESS the
                                camera's (0x8abc7 -> 0x8b26c -> 0x4bca0), so it keeps facing

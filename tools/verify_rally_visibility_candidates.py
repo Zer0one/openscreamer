@@ -14,7 +14,7 @@ def inject(build,tmp,candidates):
 extern unsigned vis_count[2][2048][5];
 int vis_candidate(int v);
 '''
-    drawing='        draw_object(so,id,0,cam);'
+    drawing='        draw_object(so,id,cam);'
     tree.append(drawing,'''
 int vis_survey,vis_id,vis_set,vis_unresolved,vis_poses[2];
 unsigned vis_count[2][2048][5];
@@ -45,7 +45,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
     tree.replace(mark,mark+' vis_unresolved=0;',every=True)
     mark='        if (!dynamic) {\n            int x = so->cell'
     tree.replace(mark,'        if(vis_survey && (dynamic || !vis_candidate(so->v)))continue;\n'+mark)
-    mark='        draw_object(so,id,0,cam);'
+    mark='        draw_object(so,id,cam);'
     tree.replace(mark,'        vis_id=so->v;\n'+mark)
     mark='    if(r->shot){write_ppm(r->shot);'
     tree.replace(mark,'''    if(r->shot && getenv("RALLY_VIS_SURVEY")){
@@ -53,7 +53,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
             void sr_draw_world(const camera *cam);
             g_rally_race_projection=r->original_projection;
             g_vh=FB_H;g_cy=130*g_s;
-            vis_survey=g_rally_paint_world=1;
+            vis_survey=1;
             for(int i=0;i<r->route->count;i++){
                 for(int mode=0;mode<4;mode++){
                     path_at(r->route,(float)i,mode%2?850:250,&survey);
@@ -85,7 +85,7 @@ int vis_candidate(int v){switch(v){'''+''.join(f'case {v}:' for v in candidates)
                     printf("CANDIDATE %d %d %u %u %u %u %u\\n",set,v,s[0],s[1],s[2],s[3],s[4]);
                 }
             }
-            vis_survey=g_rally_paint_world=0;
+            vis_survey=0;
         }
 '''+mark)
     for name in {tree.function('emit_face')[0]} | {name for place in (

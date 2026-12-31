@@ -52,7 +52,6 @@ extern struct s2_anim_was { int on; s2_anim s; } g_s2_anim_was[40], g_s2_anim_is
 extern const int g_s2_views[5];
 
 void s2_dark_make(void);
-const uint8_t *s2_seen_cells(const camera *cam);
 void s2_env_slide(const camera *cam);
 int   s2_draws_as_dos(void);          /* the software race picture by the originals' own sums */
 void s2_race_show(float t);

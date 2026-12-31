@@ -42,7 +42,6 @@ extern int g_mirror_pass;
 extern int g_hud_top, g_hud_bot;
 extern int g_clip[4];
 extern os_pixel *fb;
-extern float *zb;
 extern int16_t *idb;
 extern uint32_t g_pal[256];
 extern const uint32_t *g_show_src;

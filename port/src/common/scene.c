@@ -92,7 +92,6 @@ static int read_mmp(scene *sc, const char *path, int rally)
                 so->phase = I32(o + 0x20);
                 so->kind  = I32(o + 0x3c);
                 so->pose  = NULL;
-                so->zbias = 0.0f;
                 so->m     = NULL;
                 so->z     = (float)I32(o + MMP_E);
                 if (rally) {
@@ -273,7 +272,7 @@ int scene_rally_visible_cells(const scene *sc, int x, int z, const uint8_t **cel
    are addresses the part's set-up gives again. */
 void scene_object_state_list(os_state *io, scene_object *o)
 {
-    os_state_var(io, o->zbias); os_state_var(io, o->over); os_state_var(io, o->sprite);
+    os_state_var(io, o->sprite);
     os_state_bytes(io, &o->x, sizeof *o - offsetof(scene_object, x));
 }
 

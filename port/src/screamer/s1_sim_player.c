@@ -97,8 +97,7 @@ static int s1_path_track(const path *r, float x, float y, int from)
  * The shadow is SHADOW.3DX, one see-through rectangle (material routine 224:
  * it darkens what is under it through MAPn.SMG), a separate object that is
  * given the car's place, heading and tilt and the height of the ground.  The
- * game draws back to front and so puts it 2 units under the road; the port
- * has a depth buffer, so it lies on the road and wins ties instead.
+ * game draws back to front and puts it 2 units under the road (s1_draw_world.c).
  */
 car_pose      g_ppose;
 scene_object *g_pshadow;

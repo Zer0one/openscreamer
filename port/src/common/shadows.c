@@ -36,7 +36,6 @@ scene_object *shadow_new(const scene_object *owner)
     s->m = &g_shadow_mesh;
     s->radius = 1200.0f;
     s->phase = -1;
-    s->zbias = 1.01f;
     s->shadow_owner = owner;
     return s;
 }

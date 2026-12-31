@@ -26,12 +26,6 @@ int material_blends(int type)
     return type == 208 || type == 224 || type == 256 || type == 288;
 }
 material g_mat[MAT_MAX];
-float    g_obj_zbias = 1.0f;
-int      g_obj_over;     /* the object being drawn is not hidden by the road it stands in (scene_object.over) */
-float    g_obj_ground_vy;   /* ...and the height in the view of the place it stands on (its middle) */
-float    g_obj_eye_h;       /* ...and the camera's height over that road (over_ground) */
-float    g_eye_h = 400.0f;  /* this picture: the camera's height over the road under it */
-int      g_wheel_bias = 1;     /* OS_NOWHEELBIAS=1 turns it off */
 int      g_flat_colour = -1;   /* >= 0: the face being drawn is one flat palette colour */
 int      g_env_phase;    /* 0..65535: which reflection picture (routine 160) */
 /* SCREAMER 2: THE REFLECTIONS' MAP.  A library loaded with flag 4 (0x4feb4: the race's "env" of
@@ -44,10 +38,10 @@ int      g_env_mat = -1;
 
 int reflection_profile(void)
 {
-    if (os_game() == OS_GAME_RALLY || (g_rally_paint_world && g_env_mat >= 0 && !os_renderer()))
+    if (os_game() == OS_GAME_RALLY || (g_env_mat >= 0 && !os_renderer()))
         return os_renderer() ? OS_REFLECTION_RALLY : OS_REFLECTION_RALLY_SOFTWARE;
     if (os_game() == OS_GAME_SCREAMER2 && g_env_mat >= 0)
-        return os_renderer() ? OS_REFLECTION_S2_GLIDE_MAP : OS_REFLECTION_S2_MAP;
+        return OS_REFLECTION_S2_GLIDE_MAP;
     return OS_REFLECTION_LOCAL;
 }
 
@@ -236,8 +230,7 @@ void pal_load(const char *path)
    are the game's files. */
 void materials_state_list(os_state *io)
 {
-    os_state_var(io, g_obj_zbias); os_state_var(io, g_obj_over); os_state_var(io, g_obj_ground_vy);
-    os_state_var(io, g_obj_eye_h); os_state_var(io, g_eye_h); os_state_var(io, g_flat_colour);
+    os_state_var(io, g_flat_colour);
     os_state_var(io, g_env_phase); os_state_var(io, g_env_mat); os_state_var(io, g_tex_phase);
     os_state_var(io, g_anim_clock); os_state_var(io, g_anim_time);
 }
