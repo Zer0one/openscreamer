@@ -328,10 +328,12 @@ int   g_s2_track;
 char  g_s2_team[4][16] = { "CONDOR", "ANGELS", "WASP", "ZEUS" };     /* (STRINGS.TXT's, 0x127edc) */
 
 /* RACE AGAIN: this part once more, with its own two arguments (the track's directory and
-   number) */
+   number); the race just driven is left as by EXIT, time attack's ghost kept if it is to be
+   (0x2b2a8 does so after every race, before the next one is set up) */
 void s2_race_again(void)
 {
     char dir[64], num[16];
+    if (g_s2_on) s2_race_leave();
     snprintf(dir, sizeof dir, "build/dec/MAP%d", g_s2_track);
     snprintf(num, sizeof num, "%d", g_s2_track);
     s2_race_again_mark();

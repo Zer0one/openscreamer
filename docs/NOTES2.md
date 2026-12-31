@@ -3307,3 +3307,8 @@ Best times are kept, but were driven at another pace. The states' version is 26:
 km/h of before at the three levels; two machines linked, 30 frames a second with 0 and 10 ms each way and 23 with 30 ms, where the race still keeps
 the clock, the same cars on both (at 40: 40, 37 and 20). States, rewind and run-ahead
 in a race, a race's end with its replay, a time attack and a race in 3Dfx: the same pictures and sound; a state is 7.2 MB.
+
+**RACE AGAIN and the ghost.** The port kept a time attack's ghost only when the race was left by EXIT: RACE AGAIN goes straight to the next race
+(`s2_race_again`) and passed over it, so the race just won was lost. The original's loop round a race (`0x2b2a8`) looks after every race, at `0x2b324`,
+before the next one is set up: the player's car done and first, and the race is written. `s2_race_again` now does the same. Screamer writes its ghost on
+the line and Rally with whatever is chosen at the end (`0x23743`): neither had this.
