@@ -9,6 +9,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 - Screamer 2's menu rooms are drawn as in the original, in every edition. The arcade machine's screen and the time attack's
   clock move again, and in the last league's film the garage door opens and the car's wheels turn.
+- Launcher: OPEN DISC IMAGE and lines of the OPTIONS page keep their words after the CONTROLS page has been open; they showed that page's.
 - Screamer Rally's menu rooms, cars and cups are drawn as in the original, in every edition, and the cars' reflections move as there.
 - Screamer 2 and Screamer Rally: the "1" of the countdown, and Rally's Italian heading IMPOSTAZIONE AUTO, lie where the
   original has them.

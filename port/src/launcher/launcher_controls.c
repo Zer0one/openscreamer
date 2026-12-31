@@ -19,7 +19,7 @@
 
 enum { ROW_PLAYER, ROW_FIRST, ROW_LAST = ROW_FIRST + OS_CONTROLS - 1, ROW_CONTROLLER, ROW_ORIGINAL, ROW_BACK };
 enum { WHOLE_LINE, COLUMN_KEY, COLUMN_PAD };
-enum { TEXT = 84, GAMES = 3 };
+enum { TEXT = 96, GAMES = 3 };          /* (its ten lines come after those of the other pages) */
 
 s1_menu_item g_page_launch_controls[LAUNCH_CONTROLS_LINES] = {
     {TEXT,1,NULL,0},{TEXT+1,1,NULL,0},{TEXT+2,1,NULL,0},{TEXT+3,1,NULL,0},{TEXT+4,1,NULL,0},
