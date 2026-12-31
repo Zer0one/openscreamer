@@ -133,7 +133,7 @@ static int load_face_rows(mesh *m, const uint8_t *data, long len, int bank)
     return 0;
 }
 
-enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE, ORDERED_MODEL, VERSIONED_MODEL };
+enum mesh_asset { MODEL, RACE_VEHICLE, RALLY_VEHICLE, VERSIONED_MODEL };
 static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 {
     FILE *f = fopen(path, "rb");
@@ -147,9 +147,9 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
     }
     fclose(f);
     int r = mesh_load_at(m, buf, len);
-    if (r == 0 && (kind == ORDERED_MODEL || kind == VERSIONED_MODEL)) {
+    if (r == 0 && kind == VERSIONED_MODEL) {
         mesh_load_face_order(m, buf, len);
-        if (kind == VERSIONED_MODEL && mesh_load_scenery_detail(m, buf, len))
+        if (mesh_load_scenery_detail(m, buf, len))
             fprintf(stderr, "mesh: %s has no versions for a distance\n", path);
     } else if (r == 0 && kind != MODEL && len >= 0xc8 && rd32(buf+0x18) >= 0xc8 &&
         rd32(buf+0x14) <= 13 && rd32(buf+0x4c) && rd32(buf+0x80)) {
@@ -171,7 +171,6 @@ static int mesh_load_file(mesh *m, const char *path, enum mesh_asset kind)
 }
 
 int mesh_load(mesh *m, const char *path) { return mesh_load_file(m, path, MODEL); }
-int mesh_load_ordered(mesh *m, const char *path) { return mesh_load_file(m, path, ORDERED_MODEL); }
 int mesh_load_versioned(mesh *m, const char *path) { return mesh_load_file(m, path, VERSIONED_MODEL); }
 int mesh_load_race_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RACE_VEHICLE); }
 int mesh_load_rally_vehicle(mesh *m, const char *path) { return mesh_load_file(m, path, RALLY_VEHICLE); }

@@ -42,8 +42,7 @@ int       g_have_smg;
 /* the palette's (g_pal's) colour nearest to rgb, remembered until the palette changes */
 os_3dfx *g_glide,*g_rally_dial_gpu;
 int g_rally_dial_cached[2];
-int g_rally_paint_world, g_rally_menu_depth, g_rally_track_far;
-int g_s2m_objects;                            /* (Screamer 2's menu draws its objects: s2_menu_draw) */
+int g_rally_paint_world, g_rally_track_far;
 int g_rally_memory_profile;
 int g_rally_race_projection;
 int g_rally_projection_rows, g_rally_projection_centre = 260;
@@ -334,7 +333,7 @@ static void raster_job(const tri_job *j, int rows)      /* rows: bit (y & 7) set
     const int   fogged = fog > 0.0f;
     /* RGB565 routine 256 has half-transparent texels 240..255. They
      * must reach the blend branch, even on clear daytime tracks. */
-    const int   ordered_vehicle = id >= 0 && (g_obj_painter[id].vehicle || (g_s2m_objects && g_obj_painter[id].ordered));
+    const int   ordered_vehicle = id >= 0 && g_obj_painter[id].vehicle;
     /* smoke over a car: the program paints whole objects, the nearer by its own order last */
     const int   smoke_order = sprite && id >= 0 && os_game() == 2 && !os_renderer();
     const int   layered_glass = m->type == 256 && pm->highcolor && id >= 0 &&
@@ -814,7 +813,6 @@ static void glide_flush(void)
     glide_prepare_target();
     for (int i = 0; i < FB_W * FB_H; ++i) pixels[i] = os_pixel_rgb(fb[i], g_pal);
     size_t bytes = (size_t)FB_W * FB_H * 4;
-    if(os_3dfx_scene_depth(g_glide,g_rally_menu_depth))glide_fail("cannot set scene depth");
     if(os_3dfx_profile(g_glide,os_game()==OS_GAME_RALLY?OS_3DFX_PROFILE_RALLY:OS_3DFX_PROFILE_S2))glide_fail("cannot set renderer profile");
     /* S2_3DFX 0x37db8 and Rally STRT3FX 0x38056 set the same Glide
      * fog register independently of the RGB565 background clear. */
@@ -829,18 +827,6 @@ static void glide_flush(void)
         g_rally_backdrop_pixels=NULL;
     }
     for (int i = 0; i < g_tri_n; ++i) order[i] = (unsigned)i;
-    unsigned char owners[sizeof g_obj_painter / sizeof *g_obj_painter] = {0};
-    if (g_rally_menu_depth) {
-        unsigned next = 1;
-        for (int i = 0; i < g_tri_n; ++i) {
-            int id = g_tri[i].id;
-            if (id < 0 || id >= (int)sizeof owners || owners[id]) continue;
-            if (g_obj_painter[id].vehicle || (g_tri[i].m->type==160 && g_obj_painter[id].layered)) {
-                if (next > 255) glide_fail("too many layered menu objects");
-                owners[id] = (unsigned char)next++;
-            }
-        }
-    }
     if (!g_rally_paint_world) qsort(order, (size_t)g_tri_n, sizeof *order, glide_order);
     for (int i = 0; i < g_tri_n; ++i) {
         const tri_job *j = &g_tri[order[i]];
@@ -850,7 +836,6 @@ static void glide_flush(void)
         os_3dfx_material mat = {0};
         mat.revision=g_rally_menu_bank_revision;
         mat.depth_bias=j->zbias;
-        if (g_rally_menu_depth && j->id>=0 && j->id<(int)sizeof owners) mat.surface_owner=owners[j->id];
         mat.type = (unsigned)m->type; mat.width = mat.height = pm != m ? 128 : 256;
         mat.extent_u=pm->su;mat.extent_v=pm->sv;mat.bank_key=pm->bank_key;
         mat.texture_quality=pm->texture_quality;

@@ -3265,4 +3265,7 @@ given the same state; the cups of the four leagues at two distances besides. Of 
 pictures: the pages that stand still differ in a few pixels; the moving ones were looked at. The open joints seen
 on China's map are STRT3FX's, in the same places.
 
+**The way of drawing left behind.** The sequels' menus no longer use the depth buffer, and what served only that is gone
+(`g_s2m_objects`, `g_rally_menu_depth`, `mesh_load_ordered`). `os_3dfx_scene_depth` and the shaders' `surface_owner` have no user but the unit tests.
+
 **Screamer's own room of letters** (`s1_menu_scene.c`, the launcher's too) is still drawn through the depth buffer, though its races in software are not.
