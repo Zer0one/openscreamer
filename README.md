@@ -183,9 +183,10 @@ Screamer's choice of music (below). **FRAMES** is the frame rate of the three ga
 ([below](#frame-rate));
 30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
 of the race, that of a faster or of a slower PC of the time: a row for Screamer, 30HZ or 50HZ, and one for Screamer Rally, 30HZ,
-40HZ or 50HZ ([below](#physics)). **NET FIX** is the core's
+40HZ or 50HZ ([below](#physics)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
+Screamer Rally, ON or OFF ([below](#damaged-car)). **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has eighteen lines and shows seven at the size its
+([below](#3dfx-logo)). The page has twenty lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -292,7 +293,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     in the content, the English ones first; the first is the default, also when the version chosen before is
     not among them. A disc image and a game's folder, zipped or not, have their own version alone. The options of the two games that are not loaded list every
     known version. *Screamer: Physics*, 30Hz or 50Hz, and *Screamer Rally: Physics*, 30Hz, 40Hz or 50Hz, at once
-    ([below](#physics)).
+    ([below](#physics)). *Screamer 2 / Rally: Damaged Car Fix*, from the next race ([below](#damaged-car)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
@@ -458,6 +459,11 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Pictures are drawn between two steps, and are then up to one step behind the race. Replays and ghosts keep the pace they
   were driven at; the best times are in one table. The opening races have a pace of their own, 50. In a network game the choice of whoever starts it holds for all; linked
   Screamer Rally at *Frame Rate* 30 has a step a picture.
+- <a id="damaged-car"></a>**Damaged car.** In the original Screamer 2 and Screamer Rally a car with a badly damaged wheel can be
+  thrown off the track, the player's or another's, and often it does not come back. It is a fault of the original programs, seen in
+  DOS too. *Screamer 2 / Rally: Damaged Car Fix* corrects it and is on; damage is felt as before. Off, the race is the original's.
+  Replays and ghosts are driven as their race was, those made before without it. In a network game of Screamer 2 the choice of
+  whoever starts it holds for all; Screamer Rally's have no damage.
 - Fast forward, reset and closing the content are the frontend's.
 
 ## Download

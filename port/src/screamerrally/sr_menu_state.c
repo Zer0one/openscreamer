@@ -474,10 +474,10 @@ int sr_championship_abandon(sr_profile *profile,const int places[6])
 int sr_replay_header_encode(const sr_replay_info *r,unsigned char *p,size_t n)
 {
  if(!r || !p || n!=80 || !sr_choice_valid(&r->choice) || r->frames<1 ||
-    r->frames>100000 || (unsigned)r->start_side>1 || (unsigned)r->fifth>1)return 0;
+    r->frames>100000 || (unsigned)r->start_side>1 || (unsigned)r->fifth>1 || (unsigned)r->damage_fix>1)return 0;
  memset(p,0,n);
  memcpy(p,"OSRRPL4",7);
- p[7]=(unsigned char)(r->start_side | r->fifth<<1);
+ p[7]=(unsigned char)(r->start_side | r->fifth<<1 | r->damage_fix<<2);
  sr_put(p+8,SR_PRIVATE_REPLAY_VERSION);
  sr_choice_put(p+12,&r->choice);
  sr_put(p+72,r->frames);
@@ -490,9 +490,10 @@ int sr_replay_header_decode(sr_replay_info *r,const unsigned char *p,size_t n)
  if(!r || !p || n!=80 || memcmp(p,"OSRRPL4",7) || sr_get(p+76)!=sr_crc32(0,p,76))return 0;
  sr_replay_info out={0};
  out.version=sr_get(p+8);
- if(out.version<5 || out.version>SR_PRIVATE_REPLAY_VERSION || p[7]>(out.version>=9?3:1))return 0;
+ if(out.version<5 || out.version>SR_PRIVATE_REPLAY_VERSION || p[7]>(out.version>=14?7:out.version>=9?3:1))return 0;
  out.start_side=p[7]&1;
  out.fifth=(p[7]>>1)&1;
+ out.damage_fix=(p[7]>>2)&1;             /* (before version 14: driven as the original has it) */
  if(!sr_choice_get(&out.choice,p+12,out.version>=6))return 0;
  out.frames=sr_get(p+72);
  if(!sr_choice_valid(&out.choice) || out.frames<1 || out.frames>100000)return 0;

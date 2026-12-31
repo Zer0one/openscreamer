@@ -40,6 +40,14 @@ static void sr_suspension_easing_tail(const sr_track *track,int row,float tail[1
  memset(tail,0,100*sizeof *tail);
  memcpy(tail+14,track->spring_track_words,sizeof track->spring_track_words);
 }
+/* THE ORIGINAL'S FAULT: a damaged spring's index (55 to 143) goes past the row's hundred values, and past
+ * the last row stands the track's data: at 114 its depth field, -50000, which as a float is no number.  The
+ * wheel's height is then the lowest whole number there is, and the car is gone.  Corrected, what is no
+ * number is the row's last one; every other word, harmless, stays as the original reads it. */
+static void sr_suspension_easing_fix(float easing[200])
+{
+ for(int j=100;j<200;j++)if(!isfinite(easing[j]))easing[j]=easing[99];
+}
 /* Rally 3Dfx 0x246a8 and 0x2494c share the turn law. F3 uses a shorter
  * boom and a higher aim point. The original stores the eye in integer units. */
 void sr_chase_step(sr_chase_pose *p,const sr_body *body,float top_speed,
@@ -297,6 +305,7 @@ int sr_drive_stage_sampled(sr_drive *state,const sr_world *world,
  spring.suppress_upward=r.contact_hit || r.wall.touching;
  memcpy(spring.easing,ease,sizeof ease);
  sr_suspension_easing_tail(&r.track,rate,spring.easing+100);
+ if(r.damage_fix)sr_suspension_easing_fix(spring.easing);
  const int masks[6]={0,15,31,63,127,3};
  for(int i=0;i<4;i++) {
   int kind=r.contact[i].kind,roughlevel=r.track.surface[kind].roughness;

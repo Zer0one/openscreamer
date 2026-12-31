@@ -38,6 +38,7 @@
 #include "host/settings.h"
 #include "common/series/sound_position.h"
 #include "common/sound.h"
+#include "common/replay_mark.h"
 
 uint8_t  s2_mem[S2_SIZE];
 static struct { uint32_t page; uint8_t bytes[0x1000]; } s2_code[32];
@@ -670,6 +671,7 @@ static void s2_knock_note(int car, float force)
     for (int p = 0; p < 1 + s2_two_players(); p++)
         if ((uint32_t)car == 0x119300u + (uint32_t)s2_player_car(p) * 0xcc0u && force > s2_knock_most[p]) s2_knock_most[p] = force;
 }
+static int s2_car_fixed(int car);                             /* (its springs by the damaged car's fix: beside s2_car_fix) */
 #include "screamer2/routines/s2_routines.h"                   /* (the game's routines, written by hand: docs/NOTES2.md S2-8) */
 #ifdef S2_REFERENCE
 #include "screamer2/routines/s2_gen.inc"                  /* (the developer's reference: the routines converted from the game's program) */
@@ -1194,12 +1196,21 @@ int s2_mode = 1;                           /* the kind of game: 1 arcade, 2 cham
 int s2_ghost_on = 1;                       /* TIME ATTACK GHOST CAR */
 #define S2_GHOST_MAX 12000                 /* frames of a race: six minutes and a half (the game has up to 3 MB for them, 0x4a26c) */
 #define S2_REPLAY_MAX (2 * S2_GHOST_MAX)   /* a replay's: thirteen minutes */
-typedef struct { int play, count, me; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_replay_t;
-static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8]; } s2_ghost;
+typedef struct { int play, count, me, car_fix; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_replay_t;
+static struct { int ok, count, track, car, car_fix; int32_t entry[11]; uint8_t keys[0xa8]; } s2_ghost;
 static uint8_t s2_ghost_rec[S2_GHOST_MAX][0x20];   /* its frames as read: s2_race_setup's block has them from then on */
 static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0, and in a network game */
 #define S2_NET (s2_race_order_now()->linked)                    /* a network game's race: how many play */
 #define S2_MY_KEYS KEYS(S2_NET ? 0 : s2_me)                     /* his controls: in a network game the first record, whichever his car (0x2f519) */
+
+/* the damaged car's fix (host/settings.h) in the race in hand: the network game's, a replay's own or the player's;
+   a ghost has its own race's (common/replay_mark.h) */
+static int s2_car_fix;
+static int s2_car_fixed(int car)
+{
+    const int ghost = (s2_mode & 4) && s2_ghost.ok && (uint32_t)car == CAR(s2_ghost.car);
+    return ghost ? s2_ghost.car_fix : s2_car_fix;
+}
 
 /* what outlives the port's parts of a race (os_slot 5): a free run's best lap and its splits (further on), that the race
    to come is this one again (`again`: s2_race_again_mark), and the ghost
@@ -1246,7 +1257,7 @@ int s2_attack_plan(int track, int *team, int *model)
             && (head[4] == 0 || head[4] == 1) && fread(s2_ghost.entry, 4, 11, f) == 11 && fread(s2_ghost.keys, 1, 0xa8, f) == 0xa8
             && fread(s2_ghost_rec, 0x20, (size_t)head[3], f) == (size_t)head[3]
             && s2_ghost.entry[0] >= 0 && s2_ghost.entry[0] < 4 && s2_ghost.entry[1] >= 0 && s2_ghost.entry[1] < 5) {
-            s2_ghost.ok = 1; s2_ghost.count = head[3]; s2_ghost.car = head[4];
+            s2_ghost.ok = 1; s2_ghost.count = head[3]; s2_ghost.car = head[4]; s2_ghost.car_fix = replay_mark_read(f);
             s2_me = 1 - s2_ghost.car;
             team[s2_ghost.car] = s2_ghost.entry[0]; model[s2_ghost.car] = s2_ghost.entry[1];
             team[s2_me] = my_team; model[s2_me] = my_model;
@@ -1282,6 +1293,7 @@ void s2_race_leave(void)
     fwrite(MP(ENTRY(I32(0x11f0d0))), 4, 11, f);
     fwrite(MP(KEYS(I32(0x11f0d0))), 1, 0xa8, f);
     fwrite(MP(U32(0x1330b0)), 0x20, (size_t)head[3], f);
+    replay_mark_write(f, s2_car_fix);
     fclose(f);
     if (getenv("OS_S2GHOSTLOG")) printf("ghost: kept %d frames, %.2f s\n", head[3], (double)F32(me + 0xc38));
 }
@@ -1311,7 +1323,7 @@ static s2_replay_t *s2_replay_kept(void)
 
 /*
  * THE REPLAYS AS FILES (the game's folder REPLAYS; the port's openscreamer.s2replays, the files
- * byte for byte the game's).  0x326e2(name) writes <name>.rpl: 0x27c bytes from 0x1330d4 -- the
+ * byte for byte the game's, but for common/replay_mark.h's after the last frame).  0x326e2(name) writes <name>.rpl: 0x27c bytes from 0x1330d4 -- the
  * frames' count (0x1330cc), the player's car (0x11f0d0), both players' controls (0x127708,
  * 0x1277c8: 0xa8 each), the race's record as it was at the start (0x130d6c, copied from
  * 0x130c48 by the race's load 0x2e1f3: 0x124 bytes) -- then the frames, 0x20 bytes each, from
@@ -1349,6 +1361,7 @@ static void s2_rpl_write(const char *name)            /* 0x326e2 */
     fwrite(MP(0x1330d4), 0x27c, 1, f);
     const int n = I32(0x1330cc) < S2_REPLAY_MAX ? I32(0x1330cc) : S2_REPLAY_MAX;
     if (n > 0) fwrite(MP(U32((U32(0x130d10) & 4) ? 0x1330b0 : 0x1330ac)), 0x20, (size_t)n, f);
+    replay_mark_write(f, s2_car_fix);
     fclose(f);
     if (getenv("OS_S2REPLAYLOG")) printf("replay: %s written, %d frames\n", file, n);
 }
@@ -1395,6 +1408,7 @@ int s2_rpl_load(const char *name)
         k->count = count < S2_REPLAY_MAX ? count : S2_REPLAY_MAX;
         k->me = me;
         ok = fread(k->rec, 0x20, (size_t)k->count, f) == (size_t)k->count;
+        k->car_fix = ok && count == k->count && replay_mark_read(f);
         k->play = ok;
     }
     fclose(f);
@@ -1419,6 +1433,7 @@ void s2_replay_keep(void)
     if (!k || (U32(0x130d10) & 0x100) || !I32(0x1330d0) || !I32(0x1330b4)) return;
     k->count = I32(0x1330cc) < S2_REPLAY_MAX ? I32(0x1330cc) : S2_REPLAY_MAX;
     k->me = I32(0x11f0d0);
+    k->car_fix = s2_car_fix;
     memcpy(k->rec, MP(U32(0x1330ac)), (size_t)k->count * 0x20u);
     s2_rpl_write("temp");
 }
@@ -1882,6 +1897,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
     }
     if (U32(0x130d10) & 8) I32(0x130d48) = 1;
     memmove(MP(0x130d6c), MP(0x130c48), 0x124);          /* (0x2e1f3: the record as the race starts -- what its replay's file keeps) */
+    s2_car_fix = S2_NET ? s2_link_now()->car_fix : damaged_car_fix();
     if (U32(0x130d10) & 4) {
         /* time attack (0x339e7 case 2, 0x2e1f3, 0x327ed, 0x2ecb0): three laps, the ghost's
            car as its race had it, the block for the two races' records */
@@ -1914,6 +1930,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
             I32(0x1330c8) = k->count; I32(0x1330b8) = 1;
             I32(0x11f0cc) = I32(0x11f0c8) = I32(0x11f0d0) = k->me;
             U32(0x130d10) |= 0x100;
+            s2_car_fix = k->car_fix;
         } else if (block) I32(0x1330d0) = 1;
         if (k) k->play = 0;
         if (block) { U32(0x11f0a8) |= 4; U32(0x11f0ac) = U32(0x11f0a8); }
@@ -2812,6 +2829,7 @@ void s2_sim_state_list(os_state *io)
     os_state_var(io, s2_name);
     os_state_var(io, s2_ghost);      /* (its frames are in the block once the race is made ready) */
     os_state_var(io, s2_robot_kept);
+    os_state_var(io, s2_car_fix);
 }
 
 /*

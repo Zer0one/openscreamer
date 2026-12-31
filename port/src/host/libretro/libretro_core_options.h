@@ -153,6 +153,20 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "30"
    },
    {
+      "openscreamer_damaged_car_fix",
+      "System > Screamer 2 / Rally: Damaged Car Fix",
+      "Screamer 2 / Rally: Damaged Car Fix",
+      "Keep damaged cars from being thrown off the track for good. Takes effect from the next race.",
+      NULL,
+      "system",
+      {
+         { "enabled",  "Enabled (Default)" },
+         { "disabled", "Disabled (Original Game)" },
+         { NULL, NULL },
+      },
+      "enabled"
+   },
+   {
       "openscreamer_resolution",
       "Video > Resolution (Restart)",
       "Resolution (Restart)",

@@ -42,6 +42,21 @@ s2_link *s2_link_now(void)
     return l;
 }
 
+/* (nothing corrected is the original's nought) */
+uint32_t s2_link_word(void)
+{
+    const s2_link *l = s2_link_now();
+    const uint32_t which = (l->fixes ? S2_LINK_NETWORK : 0) | (l->car_fix ? S2_LINK_CAR : 0);
+    return which ? S2_LINK_FIXED | which : 0;
+}
+void s2_link_word_take(uint32_t word)
+{
+    s2_link *l = s2_link_now();
+    const uint32_t which = (word & ~3u) == S2_LINK_FIXED ? word & 3u : 0;
+    l->fixes = (which & S2_LINK_NETWORK) != 0;
+    l->car_fix = (which & S2_LINK_CAR) != 0;
+}
+
 static uint32_t ticks_now(void) { return (uint32_t)(host_ms() / 10); }
 
 /* An address is a machine's number (host/link.h), written so that the lower number is the lower

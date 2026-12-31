@@ -37,7 +37,7 @@ typedef struct {
  sr_car_setup standard;
 } sr_battle_start;
 int sr_battle_prepare(const sr_profile *,sr_battle_start *);
-enum { SR_PRIVATE_REPLAY_VERSION=13 };
+enum { SR_PRIVATE_REPLAY_VERSION=14 };
 static inline sr_physics sr_private_physics(unsigned version)
 {
  if(version<8)return SR_PHYSICS_OSR_5_7;
@@ -47,7 +47,7 @@ static inline sr_physics sr_private_physics(unsigned version)
  if(version==12)return SR_PHYSICS_OSR_12;
  return SR_PHYSICS_DOS;
 }
-typedef struct {sr_choice choice;uint32_t frames,content_crc,input_crc;int start_side;unsigned version;int fifth;} sr_replay_info;
+typedef struct {sr_choice choice;uint32_t frames,content_crc,input_crc;int start_side;unsigned version;int fifth;int damage_fix;} sr_replay_info;
 typedef struct {sr_car_input pedals;float steer;int analog,pilot;unsigned ticks;} sr_replay_frame;
 extern const int sr_league[4][7],sr_track_order[7];
 enum {SR_GARAGE_CAR,SR_GARAGE_SLOT,SR_GARAGE_ACTION};

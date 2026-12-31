@@ -1279,6 +1279,21 @@ static void FUN_00028f96(int car, uint32_t edx)
  * road's surface (+0x7d8.. not 1).  Landing (no wheels down before, +0x76c) on the followed car:
  * the thud (sample 0x12).  +0x4f8 the mean of the four ground heights.
  */
+/* THE ORIGINAL'S FAULT, corrected or not (host/settings.h, damaged_car_fix; s2_sim.c, s2_car_fixed): a damaged
+   spring's easing (+0x28, 55 to 143) goes past the row's hundred values, and past the last row stands other
+   data: at 114 a word that as a float is no number, the wheel's height is then the lowest whole number
+   there is, and the car is gone.  Corrected, what is no number is the row's last one; every other word, harmless,
+   stays as the original reads it. */
+static int spring_easing(int car, int at)
+{
+    if (at < 100 || !s2_car_fixed(car)) return at;
+    const float value = F32(U32(0x1240c0) + 4u * (uint32_t)at);
+    return isfinite(value) ? at : 99;
+}
+/* a sum cut to a whole number as the FPU stores it: what is no number, or too large, is the lowest there is
+   (another processor makes nought of it) */
+static int32_t whole(double sum) { return sum > -2147483649.0 && sum < 2147483648.0 ? (int32_t)sum : INT32_MIN; }
+static int32_t apart(uint32_t w) { return (int32_t)(U32(w + 0x30) - U32(w + 0x44)); }          /* the wheel over the ground */
 #define HOOK_1bef1
 static void FUN_0001bef1(int car)
 {
@@ -1294,29 +1309,29 @@ static void FUN_0001bef1(int car)
             const int32_t rough = (int32_t)((uint32_t)b & U32(0x112e50u + 4u * (uint32_t)I32(0x11cdfcu + (uint32_t)I32(w + 0x5c) * 0x24u)));
             const float v = (float)(rough * ((b & 2) ? -1 : 1));
             const float f = (float)((double)F32(car + 0x500) / F32(car + 0x5c) * v);
-            bump = (int32_t)trunc((double)f);
-            I32(w + 0x48) = (int32_t)trunc((1.0 - (double)F32(car + 0x2c) / 10.0f) * bump);
+            bump = whole((double)f);
+            I32(w + 0x48) = whole((1.0 - (double)F32(car + 0x2c) / 10.0f) * bump);
             bump -= I32(w + 0x48);
         }
         I32(w + 0x44) += bump;
         F32(w) = (float)(double)((double)F32(w) - (double)dt * (double)5886.0);
         const double low = ((double)I32(w + 0x44) + F32(w + 0x18)) - F32(w + 0x20);
         const float y = (float)((double)F32(w) * dt + (float)I32(w + 0x30));
-        I32(w + 0x30) = (int32_t)trunc((double)y);
-        if (!((double)I32(w + 0x30) >= low)) I32(w + 0x30) = (int32_t)trunc(low);
+        I32(w + 0x30) = whole((double)y);
+        if (!((double)I32(w + 0x30) >= low)) I32(w + 0x30) = whole(low);
         const double high = ((double)I32(w + 0x44) + F32(w + 0x18)) + (double)F32(w + 0x20) * (double)0.2;
         if ((double)I32(w + 0x30) >= high) {
             I32(w + 4) = 0;
             FUN_000111d6(w + 0x14, (float)((double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
         } else {
             I32(w + 4) = 1;
-            if (!((double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x18))) {
-                F32(w + 0x14) = (float)(I32(w + 0x30) - I32(w + 0x44));
-                FUN_000111d6(w + 0x14, F32(w + 0x18), I32(w + 0x28));
-                I32(w + 0x30) = (int32_t)trunc((double)I32(w + 0x44) + F32(w + 0x14));
+            if (!((double)apart(w) >= F32(w + 0x18))) {
+                F32(w + 0x14) = (float)apart(w);
+                FUN_000111d6(w + 0x14, F32(w + 0x18), spring_easing(car, I32(w + 0x28)));
+                I32(w + 0x30) = whole((double)I32(w + 0x44) + F32(w + 0x14));
             } else {
                 FUN_000111d6(w + 0x14, (float)((double)F32(w + 0x20) * (double)0.2 + F32(w + 0x18)), 0x50);
-                if (!((double)(I32(w + 0x30) - I32(w + 0x44)) >= F32(w + 0x14))) F32(w + 0x14) = (float)(I32(w + 0x30) - I32(w + 0x44));
+                if (!((double)apart(w) >= F32(w + 0x14))) F32(w + 0x14) = (float)apart(w);
             }
         }
         F32(car + 0x510) = (float)((double)I32(w + 4) + F32(car + 0x510));
@@ -1326,13 +1341,13 @@ static void FUN_0001bef1(int car)
         if (-F32(w + 0x20) >= rise) held = -F32(w + 0x20);
         else if (rise >= F32(w + 0x20)) held = F32(w + 0x20);
         else held = (float)rise;
-        I32(w + 0x48) = (int32_t)trunc((double)held);
+        I32(w + 0x48) = whole((double)held);
         F32(corner) = (float)I32(w + 0x30);
         if (!(fabsf(F32(car + 0x4d4)) >= (double)0.01)) F32(corner) = (float)((double)I32(w + 0x60) + F32(corner));
         const float h = (float)(((double)I32(w + 0x30) - F32(w + 0x14)) + (float)I32(car + 0x4dc));
-        I32(car + 0x4dc) = (int32_t)trunc((double)h);
+        I32(car + 0x4dc) = whole((double)h);
         const float sp = (float)((double)(float)I32(car + 0x4f4) + F32(w + 0x14));
-        I32(car + 0x4f4) = (int32_t)trunc((double)sp);
+        I32(car + 0x4f4) = whole((double)sp);
         if (!(U8(car + 0x4c) & 8) && I32(car + 0x150) == 0) {
             if (!(0.0f >= dt)) F32(w) = (float)((double)(I32(w + 0x30) - was) / dt);
             else F32(w) = 0.0f;
@@ -1340,12 +1355,12 @@ static void FUN_0001bef1(int car)
         if (I32(w + 8) != 0 && I32(car + 0x7d8 + i * 0x70) != 1) F32(w) = 0.0f;
         I32(w + 0x44) -= bump;
     }
-    I32(car + 0x4f4) = (int32_t)trunc((double)((double)I32(car + 0x4f4) * (double)0.25));
+    I32(car + 0x4f4) = whole((double)((double)I32(car + 0x4f4) * (double)0.25));
     F32(car + 0x510) = (float)(double)((double)F32(car + 0x510) * (double)0.25);
-    I32(car + 0x4dc) = (int32_t)trunc((double)((double)I32(car + 0x4dc) * (double)0.25));
+    I32(car + 0x4dc) = whole((double)((double)I32(car + 0x4dc) * (double)0.25));
     if ((U32(car + 0x76c) & 0x7fffffff) == 0 && (U32(car + 0x510) & 0x7fffffff) != 0 && I32(car) == I32(0x11f0c8) && !(U8(0x130d10) & 0x80))
         FUN_000aea54(U32(0x124274), 0x12, 4, 0, 0, 0);
-    I32(car + 0x4f8) = (int32_t)trunc((double)(I32(car + 0x708) + (I32(car + 0x5b8) + I32(car + 0x698) + I32(car + 0x628))) * (double)0.25);
+    I32(car + 0x4f8) = whole((double)(I32(car + 0x708) + (I32(car + 0x5b8) + I32(car + 0x698) + I32(car + 0x628))) * (double)0.25);
 }
 
 /*
@@ -4039,9 +4054,9 @@ static int FUN_000368e2(int to_all, uint32_t message, uint32_t extra)
     for (uint32_t k = 0; k < 4; k++) FUN_000ae8b0(rec + 0x58 + 0x10 * k, 0, 0x10);
     FUN_000b5bc4(rec + 0xc8);
     for (int k = 0; k < I32(0x131f2c) && k < 4; k++) FUN_000ae6e3(rec + 0x58 + 0x10u * (uint32_t)k, 0x1325b8u + 0xd8u * (uint32_t)k, 0x10);
-    if (message == 0x9abc && extra != 0)            /* (corrected: who starts, from the list itself -- a player's record may not have come yet) */
+    if (message == 0x9abc && s2_link_now()->fixes)            /* (corrected: who starts, from the list itself -- a player's record may not have come yet) */
         for (int k = 0; k < I32(0x131f2c) && k < 4; k++) memcpy(MP(rec + 0x58 + 0x10u * (uint32_t)k), s2_link_now()->node[k], 0x10);
-    U32(rec) = s2_link_now()->fixes ? S2_LINK_FIXED : 0;            /* (a word the original leaves alone: s2_link.h) */
+    U32(rec) = s2_link_word();           /* (a word the original leaves alone: s2_link.h) */
     if (I32(0x131f30) == 0) FUN_000ae6e3(0x132850u + 0xd8u * (uint32_t)me, rec, 0xd8);
     if (to_all == 0) { for (int k = 0; k < I32(0x131f2c); k++) if (k != me) FUN_000b5e08(rec, k); }
     else FUN_000b5e08(rec, 9);
@@ -4135,7 +4150,7 @@ static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
             if (k != -1) { FUN_000b5c63(k); FUN_000b5b17(); (void)FUN_000b5fa4(); }
         } else if (message == 0x9abc) {
             s2_link *const link = s2_link_now();
-            link->fixes = U32(rec + 0x48) == S2_LINK_FIXED;
+            s2_link_word_take(U32(rec + 0x48));
             if (link->fixes) {                   /* (corrected: those it names play, and count their exchanges from nought) */
                 uint8_t named[4][S2_LINK_ADDRESS];
                 memcpy(named, MP(rec + 0x58), sizeof named);
@@ -4146,7 +4161,7 @@ static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
                 I32(0x131f30) = 0;
             }
             U32(0x1324c8) = 1;
-            FUN_000368e2(0, 0x9abcu, link->fixes ? S2_LINK_FIXED : 0);
+            FUN_000368e2(0, 0x9abcu, s2_link_word());
             waiting = 0;
         } else (void)FUN_000b5fa4();
     }
@@ -4166,8 +4181,9 @@ static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
         if (I32(0x131f1c) != 0 && I32(0x131f20) == 0x10 && I32(0x131f2c) > 1 && ready != 0) {
             U32(0x1324c8) = 1; I32(0x131f1c) = 0;
             s2_link_now()->fixes = network_fixes();
+            s2_link_now()->car_fix = damaged_car_fix();
             if (s2_link_now()->fixes) I32(0x131f30) = 0;
-            FUN_000368e2(0, 0x9abcu, s2_link_now()->fixes ? S2_LINK_FIXED : 0);
+            FUN_000368e2(0, 0x9abcu, s2_link_word());
         }
     }
 done:
@@ -4278,7 +4294,7 @@ static int FUN_00037b41(int message, int word, int page)
             }
             if (!waiting) {
                 FUN_000ae6e3(kept, 0x1324f0u + 0xd8u * U32(0x131f28), 0xd8);
-                s2_link_now()->fixes = U32(0x1324f0) == S2_LINK_FIXED;       /* (two started at one moment: the first one's choice) */
+                s2_link_word_take(U32(0x1324f0));       /* (two started at one moment: the first one's choice) */
                 I32(0x131f30) += 1;
                 S2M_END;
             }

@@ -3312,3 +3312,23 @@ in a race, a race's end with its replay, a time attack and a race in 3Dfx: the s
 (`s2_race_again`) and passed over it, so the race just won was lost. The original's loop round a race (`0x2b2a8`) looks after every race, at `0x2b324`,
 before the next one is set up: the player's car done and first, and the race is written. `s2_race_again` now does the same. Screamer writes its ghost on
 the line and Rally with whatever is chosen at the end (`0x23743`): neither had this.
+
+## S2-21. The damaged car thrown off the track — 2026-12-31
+
+**The fault, the original's.** A knock wears a wheel's spring, and its easing's place (wheel `+0x28`) goes from 55 to 143, but a row of the easing table
+(`0x11f2a0`) has a hundred values. In every row but the last the places past the end are the next row's first ones. Past the last row (`0x123f30`: a step
+of 0.02 s or less) stands the track's data, and place 114 is its depth field, `0xffff3cb0` (-50000), which as a float is no number. `0x1bef1` then cuts
+the wheel's height out of it, and the FPU's answer is the lowest whole number. Run alone in an emulator with that place, the original's own routine gives
+a wheel height of -2,147,483,648 and a car height of -536,867,168. Rally has the same routine and the same fault, seen in DOS too
+(`docs/assessment/SCREAMER_RALLY_F0.md`, F3.16). Screamer's springs take no damage.
+
+**In the port** the cut was C's, which on an ARM processor makes nought of such a number: the car stood on height 0. `whole()` in `0x1bef1` now gives what
+the FPU does. The option *Screamer 2 / Rally: Damaged Car Fix* (`damaged_car_fix()`, `OS_CARFIX`, on by default) takes the row's last value (place 99) where
+the word is no number; the other words past the end stay as they are read. A race takes the option as it begins (`s2_car_fix`, in the state), a network
+game the starter's: the START's word (S2-18) says which of the two corrections are on. A race driven with it has eight bytes after its last frame in
+the replay's and the ghost's file (`common/replay_mark.h`), one without it none; the ghost's car goes by its own (`s2_car_fixed`).
+
+**Checked.** Seven races with damage at the hardest level, on, off and before: the same pictures and sound; none reads place 114 by itself. With the place
+and the last row forced on four circuits: cars lost with the option off, none with it on. A replay and a ghost with the option turned after their race: the car
+as in its race while it is on the road. Three linked pairs with different choices, one without the network game's fixes: the same cars on both, by the
+starter's choice.

@@ -9,6 +9,7 @@
 #include "host/port.h"
 #include "common/draw.h"
 #include "common/own_texts.h"
+#include "common/replay_mark.h"
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_menu_state.h"
 #include "screamerrally/sr_race_attack.h"
@@ -102,6 +103,7 @@ void sr_attack_select(sr_choice *choice)
    }
    at+=n;
   }
+  if(ok)candidate.damage_fix=replay_mark_read(file);
  }
  fclose(file);
  if(!ok){sr_ui->invalid_dos_ghost=1;return;}
@@ -153,7 +155,7 @@ int sr_attack_plan(int track,const os_rally_paths*paths)
   }
   if(dos->count>=sr_storage_slots/2){sr_ui->order.choice.hide_ghost=1;return 1;}
   sr_attack.inputs=sr_record_storage;
-  sr_attack.info=(sr_replay_info){.choice=dos->race,.frames=dos->count-1,.start_side=side,.version=SR_PRIVATE_REPLAY_VERSION};
+  sr_attack.info=(sr_replay_info){.choice=dos->race,.frames=dos->count-1,.start_side=side,.version=SR_PRIVATE_REPLAY_VERSION,.damage_fix=dos->damage_fix};
   sr_attack.active=1;
   printf("Rally DOS ghost: loaded %s pilot=%d records=%u side=%d player_side=%d\n",
          dos->filename,dos->pilot,dos->count,side,sr_ui->race_side);

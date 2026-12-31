@@ -14,6 +14,7 @@ typedef struct {
     int entrants, pilot, models[6], slots[6], steering_kind;
     sr_choice race;
     float lap_record, race_record, split_record[5];
+    int damage_fix;                     /* the race was driven with the damaged car's fix (common/replay_mark.h) */
     unsigned char header[SR_DOS_HEADER];
     char filename[16];
     char local_file[1200];

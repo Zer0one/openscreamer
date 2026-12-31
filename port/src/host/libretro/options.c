@@ -4,6 +4,8 @@
  *
  *   Network Game Fixes             the option OS_NETFIXES, which a game asks for when its player starts a
  *                                  network game (host/settings.h): the launcher's NET FIX line
+ *   Screamer 2 / Rally: Damaged Car Fix
+ *                                  the option OS_CARFIX, which a race asks for as it begins: the launcher's CAR FIX line
  *   Resolution (Restart)           the program's -res at the start; Auto is the size the program
  *                                  starts a game in when nothing is chosen
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
@@ -168,6 +170,7 @@ void core_options_read(core *c)
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD
                          : c->chosen.music_card != MUSIC_CARD_OPL3 || is(c, "openscreamer_screamer_music", "opl3") ? MUSIC_FROM_FM : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
+    c->chosen.car_fix = !is(c, "openscreamer_damaged_car_fix", "disabled");
     c->chosen.physics[0] = is(c, "openscreamer_screamer_physics", "50") ? 50 : 30;
     c->chosen.physics[1] = is(c, "openscreamer_rally_physics", "50") ? 50 : is(c, "openscreamer_rally_physics", "40") ? 40 : 30;
     c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");

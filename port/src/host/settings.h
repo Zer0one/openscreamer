@@ -36,6 +36,12 @@ int  music_card(void);
    as they have it.  Kept in the settings file (network_fixes=0) and taken for one run from the switch
    OS_NETFIXES.  A game asks when its player starts a network game, and all who play follow that one. */
 int  network_fixes(void);
+/* THE DAMAGED CAR'S FIX: 1, a spring whose easing the originals read past the end of their table, where
+   what stands there is no such number, takes the table's last; 0, it is as they have it, and Screamer 2 and
+   Rally may throw a damaged car off the track for good.  Kept in launcher.cfg (damaged_car_fix=0; Rally has a settings file of its own) and taken
+   for one run from the switch OS_CARFIX.  A race asks as it begins; a replay and a ghost have their own race's
+   (common/replay_mark.h), and in a network game all follow the player who starts it. */
+int  damaged_car_fix(void);
 /* THE STEPS A SECOND of a race, whatever the Frame Rate.  In the originals a step is as long as its picture's
    time, so the cars were those of the PC: Screamer 30 or 50, Screamer Rally 30, 40 or 50, and 30 if nothing
    is chosen, a fast PC of the day (s1_race.c, sr_race.c).  Screamer 2 has a pace of its own, 30 too (s2_race.c).

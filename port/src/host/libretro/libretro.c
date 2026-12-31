@@ -272,6 +272,12 @@ static void network_way(const core_choice *as)
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
 }
 
+/* the damaged car's fix: asked as a race begins (the launcher's CAR FIX line; host/settings.h) */
+static void car_way(const core_choice *as)
+{
+    setenv("OS_CARFIX", as->car_fix ? "1" : "0", 1);
+}
+
 /* the races' steps a second: asked by a race at every picture (the launcher's PHYS lines; host/settings.h) */
 static void physics_way(const core_choice *as)
 {
@@ -338,6 +344,7 @@ static int game_open(core *c)
     steer_way(&c->running);
     music_way(&c->running);
     network_way(&c->running);
+    car_way(&c->running);
     physics_way(&c->running);
     logo_way(&c->running);
     mixer_way(&c->running);
@@ -400,6 +407,7 @@ static void options_live(core *c)
         session_music_tell();
     }
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
+    if (now.car_fix != c->running.car_fix) car_way(&now);
     if (memcmp(now.physics, c->running.physics, sizeof now.physics)) physics_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;

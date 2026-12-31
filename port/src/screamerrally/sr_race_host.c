@@ -26,6 +26,7 @@
 #include "screamerrally/sr_race_camera.h"
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_race_trackside.h"
+#include "host/settings.h"
 #include "screamerrally/sr_replay_dos.h"
 #include "screamerrally/sr_sim_angles.h"
 #include "screamerrally/sr_save_choice.h"
@@ -117,6 +118,7 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
   if(!sr_attack_position(position,x,z,yaw,sr_attack.info.start_side))return 0;
   if(!sr_prepare_vehicle(&ghost,&content,track,c->car,position[0],position[1],yaw,0,0,c,-1) || !sr_session_init(&sr_attack.session,&ghost,1,&path,&path,laps,&sr_world_service) || !sr_session_competition(&sr_attack.session,&sr_route_metrics,&sr_route_metrics,&sr_tables.competition,c->difficulty,4))return 0;
   sr_attack.session.car[0].physics=sr_private_physics(sr_attack.info.version);
+  sr_attack.session.car[0].damage_fix=sr_attack.info.damage_fix;
   sr_attack.session.rules.entrants=2;
   if(os_flow_loading() || sr_attack_validate(&sr_world_service)){     /* (a state's race begun again: proved when it was found) */
    sr_attack.ready=1;
@@ -152,7 +154,9 @@ int sr_host_session(sr_drive *player,int track,int selected,const os_rally_paths
                              arcade_ai,ui?&settings:NULL,i))return 0;
   }
  }
- for(int i=0;i<count;i++)cars[i].smoke_detail=g_detail>=2?2:g_detail;
+ /* (a replay has its own race's: the DOS file's here, the native one's in sr_ui_replay_begin.  Linked cars have no damage) */
+ const int damage_fix=ui && sr_ui->dos_replay.count?sr_ui->dos_replay.damage_fix:damaged_car_fix();
+ for(int i=0;i<count;i++){cars[i].smoke_detail=g_detail>=2?2:g_detail;cars[i].damage_fix=damage_fix;}
  *player=cars[own];
  unsigned split=ui && sr_ui->battle_active?SR_RACE_SPLIT_SCREEN:0;
  sr_session_on=sr_session_init_mode(&sr_race_session,cars,count,&path,&path,laps,split,&sr_world_service);

@@ -18,6 +18,7 @@
 #include "screamerrally/sr_race_attack.h"
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_replay_dos.h"
+#include "common/replay_mark.h"
 #include "screamerrally/sr_save_choice.h"
 #include "screamerrally/sr_save_host.h"
 #include "screamerrally/sr_sim.h"
@@ -181,6 +182,7 @@ int sr_ui_launch_ranked(int length,int category,int circuit,const sr_score_row *
  int ok=file && fread(header,1,sizeof header,file)==sizeof header &&
         sr_dos_header(&metadata,header,&sr_ui->profile.choice,0) &&
         fseek(file,0,SEEK_END)==0 && ftell(file)>=(long)(SR_DOS_HEADER+metadata.count*SR_DOS_FRAME);
+ if(ok && !fseek(file,(long)(SR_DOS_HEADER+metadata.count*SR_DOS_FRAME),SEEK_SET))metadata.damage_fix=replay_mark_read(file);
  if(file)fclose(file);
  if(!ok || metadata.race.track!=circuit+1)return 0;
  snprintf(metadata.filename,sizeof metadata.filename,"%s",name);
@@ -339,13 +341,13 @@ int sr_ui_replay_begin(const os_rally_paths*p,int track,sr_session *session)
   sr_public_replay=sr_public_room();return sr_public_replay;
  }
  if(sr_ui->order.replay){sr_replay_info info;if(!sr_ui_replay_inspect(track,&info) || info.frames>SR_PUBLIC_FRAMES || memcmp(&info.choice,&sr_ui->order.choice,sizeof info.choice) || info.content_crc!=sr_public_content){snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_MISSING));return 0;}
- for(int i=0;i<session->count;i++)session->car[i].physics=sr_private_physics(info.version);
+ for(int i=0;i<session->count;i++){session->car[i].physics=sr_private_physics(info.version);session->car[i].damage_fix=info.damage_fix;}
  sr_public_frames=info.frames;sr_ui_replay_path(name,sizeof name,track,0);
  FILE *file=sr_public_room()?fopen(name,"rb"):NULL;
  sr_public_replay=file && fseek(file,80,SEEK_SET)==0 && fread(sr_public_bytes,24,info.frames,file)==info.frames;
  if(file)fclose(file);
  return sr_public_replay && sr_read_next_input();}
- sr_public_record=sr_public_room();if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_NOT_SAVED));return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};if(!sr_replay_header_encode(&info,h,80))sr_public_error=1;return 1;
+ sr_public_record=sr_public_room();if(!sr_public_record){snprintf(sr_ui->message,sizeof sr_ui->message,"%s",os_own_text_of(OS_TEXT_REPLAY_NOT_SAVED));return 1;}unsigned char h[80];sr_replay_info info={sr_ui->order.choice,1,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth,session->car[0].damage_fix};if(!sr_replay_header_encode(&info,h,80))sr_public_error=1;return 1;
 }
 int sr_ui_input(sr_car_input*input,float*steer,int*analog,int*pilot,unsigned frame,unsigned*ticks)
 {
@@ -373,7 +375,7 @@ static int sr_ui_replay_complete(sr_session*s)
   return 1;
  }
  if(sr_ui->order.replay){int ok=s->frames==sr_public_frames && sr_ui_session_crc(s)==sr_public_expected_state;printf("Rally replay: verified=%d frames=%u crc=%08x expected=%08x\n",ok,s->frames,sr_ui_session_crc(s),sr_public_expected_state);return ok;}
- if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->order.choice,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth};
+ if(!sr_public_record)return 1;unsigned char tail[16],h[80];memcpy(tail,"END4",4);sr_ui_put32(tail+4,sr_public_content);sr_ui_put32(tail+8,sr_public_crc);sr_ui_put32(tail+12,sr_ui_session_crc(s));sr_replay_info info={sr_ui->order.choice,sr_public_frames,0,0,sr_ui->race_side,SR_PRIVATE_REPLAY_VERSION,sr_ui->roster_fifth,s->car[0].damage_fix};
  /* the file whole, under another name first: the head, the frames, the end */
  char source[1200],destination[1200];sr_ui_replay_path(source,sizeof source,sr_ui->order.choice.track,1);sr_ui_replay_path(destination,sizeof destination,sr_ui->order.choice.track,0);
  FILE *file=sr_public_error?NULL:fopen(source,"wb");
@@ -474,7 +476,8 @@ static int sr_score_write(const char *directory,const char *path)
  if(!f)return 0;
  sr_dos_store(sr_record_header,sr_recording.count);
  int ok=fwrite(sr_record_header,1,sizeof sr_record_header,f)==sizeof sr_record_header &&
-        fwrite(sr_recording.records,SR_DOS_FRAME,sr_recording.count,f)==sr_recording.count;
+        fwrite(sr_recording.records,SR_DOS_FRAME,sr_recording.count,f)==sr_recording.count &&
+        replay_mark_write(f,sr_race_session.car[0].damage_fix);
  if(fflush(f) || fsync(fileno(f)))ok=0;
  if(fclose(f))ok=0;
  if(ok && !rename(stage,path))return 1;

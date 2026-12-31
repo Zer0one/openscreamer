@@ -84,6 +84,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   higher top speed at the lower ones ([README](README.md#physics)). 30Hz is the default, as Screamer 2's pace: the races ran at 50
   before, and Screamer Rally's cars now reach 114 km/h on the flat where they reached 100. For the races of before choose 50Hz.
   Replays and ghosts keep the pace they were driven at; best times stay, but were driven at the other pace.
+- Screamer 2 and Screamer Rally: a damaged car is no longer thrown off the track for good, a fault of the original games.
+  ***Screamer 2 / Rally: Damaged Car Fix*** (System; CAR FIX in the launcher) is on; off, the race is the original's. Replays and
+  ghosts are driven as their race was. Save states made before are refused.
 - Screamer's front wheels turn to the side the car turns to: they were drawn turned the other way.
 - Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - Screamer with the picture upside down has no cockpit view on F2 either, as the original: the view from the bumper comes instead.

@@ -56,6 +56,7 @@ typedef struct {
  float shown_steer;unsigned shown_look;
  float cpu_handicap;
  sr_physics physics;
+ int damage_fix;                /* a spring's easing past the table's end, where no number stands, is the last one (host/settings.h, damaged_car_fix) */
  int using_display_pose;
  sr_vehicle_pose display_pose;
  int display_rear_wheels[2][3];
