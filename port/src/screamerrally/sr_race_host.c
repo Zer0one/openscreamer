@@ -592,6 +592,7 @@ int sr_host_tick(sr_drive *drive,sr_host_camera *chase,int automatic,FILE *trace
   * driver's third wheel, before the cameras advance to the next target. */
  const sr_drive *followed=sr_session_on?&sr_race_session.car[chase->trackside.followed]:drive;
  chase->reflection_rate=followed->contact[2].kind==11?.03f:.002f;
+ if(sr_ui)sr_ui->reflection_rate=chase->reflection_rate;
  if(sr_session_on){
   if(free_driving)sr_sector_event(&sr_split_times,sr_race_session.event,sr_race_session.timing,previous_records);
   for(int i=0;i<sr_race_session.count;i++)

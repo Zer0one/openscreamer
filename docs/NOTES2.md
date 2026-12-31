@@ -3246,5 +3246,23 @@ language, has both odd.
 
 **The waterfall of circuit 2** in S2_3DFX, seen from the bridge at the same state: the same as the port.
 
-**Rally** has no picture or piece that moves by the clock in its rooms (census of `MENU11` / `MENU12`). Its software rooms are still
-drawn by the port's depth buffer, not by its race's sums.
+**Rally (R, M; 30 December 2026).** Its rooms go the same way since the same day. The menu calls the race's own scene routine: STARTL `0x6d5e0` with
+the list alone and `0x6d628` with a room, STARTH `0x6da00`, START65L `0x68270`, START65H `0x68680`. With a room: the main page, the demo's
+wait, the garage, the setup page; with the list alone: the league's cup, the maps, the arcade car, its gear page, the name's keyboard. The far
+plane is `0xab20`, as in Screamer 2. What differs from Screamer 2:
+
+- The distances of a car's versions (`0x76660`: 2000 and 8000) are the race's, not tripled.
+- No picture or piece moves by the clock in the rooms (census of `MENU11` / `MENU12`).
+- The five cars keep the slide of their reflections (+0x24..+0x38) from their loading on, through every page; it moves only when the car
+  is drawn, at the rate the last race left (`0xaa448`: 0.008 in the program, 0.002, or 0.03 in a tunnel).
+- **The garage's shadows in 256 colours**: STARTL and STARTH list them, but their menu is a 16-bit picture and the see-through filler returns
+  without a pixel there (`0xbd803` tests `0xb263c`). So those two programs show none, and the port shows none; 65K and 3Dfx have them.
+- Below the horizon a room's clear colour is the last circuit's; no page shows it in software.
+
+Beside DOS: the original's memory kept at 27 moments of the menu in each of the four software programs, its own routine run on it, and the port
+given the same state; the cups of the four leagues at two distances besides. Of 140 pictures 84 are the same to the pixel and the worst has
+0.10 % of its pixels apart. One moment, the garage while it loads, does not count: it has the map's camera and palette. STRT3FX against its own
+pictures: the pages that stand still differ in a few pixels; the moving ones were looked at. The open joints seen
+on China's map are STRT3FX's, in the same places.
+
+**Screamer's own room of letters** (`s1_menu_scene.c`, the launcher's too) is still drawn through the depth buffer, though its races in software are not.

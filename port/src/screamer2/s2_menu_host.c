@@ -258,9 +258,7 @@ const mesh *s2_menu_mesh(const char *cont, const char *name, const char *lib)
     int rally_car=os_game()==OS_GAME_RALLY && !strncmp(cont,"CARS",4) && !strncmp(name,"AUTO",4);
     g_s2m_mesh[k].ok = (rally_car ? mesh_load_rally_vehicle(&g_s2m_mesh[k].m,file)
                                   /* (with its versions for a distance, as the engine draws it: s2_menu_draw) */
-                                  : os_game() == 2 && s2_draws_as_dos() ? mesh_load_versioned(&g_s2m_mesh[k].m,file)
-                                  : os_game() == 2 ? mesh_load_ordered(&g_s2m_mesh[k].m,file)
-                                  : mesh_load(&g_s2m_mesh[k].m,file)) == 0;
+                                  : mesh_load_versioned(&g_s2m_mesh[k].m,file)) == 0;
     if (!g_s2m_mesh[k].ok) { fprintf(stderr, "menu: no %s\n", file); return NULL; }
     for (int i = 0; i < g_s2m_nmlb; i++) if (!strcmp(g_s2m_mlb[i].lib, lib) && g_s2m_mlb[i].base >= 0) { mesh_rebase(&g_s2m_mesh[k].m, g_s2m_mlb[i].base); break; }
     return &g_s2m_mesh[k].m;
@@ -406,7 +404,8 @@ static void s2_menu_draw_as_dos(const camera *cam, const scene_object *actors, i
     view_setup(cam);
     g_scene = room && g_s2m_have_scene ? &g_s2m_scene : NULL;
     g_tri_listing = 1;
-    g_rally_paint_world = 1; g_vehicle_reach = 3;    /* (0x38540: the versions' distances three times a race's) */
+    g_rally_paint_world = 1;
+    g_vehicle_reach = os_game() == OS_GAME_SCREAMER2 ? 3 : 1;    /* (0x38540: the versions' distances three times a race's; Rally's stay) */
     sr_draw_world(cam, actors, n);
     raster_flush();
     g_rally_paint_world = 0; g_vehicle_reach = 1;
@@ -423,7 +422,6 @@ void s2_menu_draw(s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
 {
     static scene_object obj[S2_MENU_MESHES];
     static float mat[S2_MENU_MESHES][9];
-    const int as_dos = os_game() == OS_GAME_SCREAMER2 && s2_draws_as_dos();
     camera cam;
     memset(&cam, 0, sizeof cam);
     /* the camera as the race's (s2_camera_show): the engine's (x, y up, z) is the port's (x, z, y) */
@@ -448,58 +446,22 @@ void s2_menu_draw(s2_menu_item *it, int n, const s2_menu_cam *cm, int room)
         memset(o, 0, sizeof *o);
         o->m = me; o->phase = it[i].frame; o->radius = me->bound_r + 100.0f;
         o->x = (float)it[i].x; o->y = (float)it[i].z; o->z = (float)it[i].y;
-        if (os_game() == OS_GAME_RALLY && it[i].lift && cm->y > it[i].y + it[i].lift)
-            o->zbias = (float)(cm->y - it[i].y) / (float)(cm->y - it[i].y - it[i].lift);
         /* the world directions of the object's own x, y (up), z, each swapped as the places are */
         for (int ax = 0; ax < 3; ax++) {
             const float e[3] = { tr ? r[ax][0] : r[0][ax], tr ? r[ax][1] : r[1][ax], tr ? r[ax][2] : r[2][ax] };
             mat[m][ax * 3 + 0] = e[0]; mat[m][ax * 3 + 1] = e[2]; mat[m][ax * 3 + 2] = e[1];
         }
         o->mat = mat[m];
-        if((os_game()==OS_GAME_RALLY || as_dos) && me->face_rows)o->rally_menu_angles=it[i].a;
-        if (as_dos) { o->rally_reflection = &it[i].slide; o->block_record = it[i].block; o->nblock_record = it[i].nblock; }
+        if (me->face_rows) o->rally_menu_angles = it[i].a;
+        o->rally_reflection = &it[i].slide; o->block_record = it[i].block; o->nblock_record = it[i].nblock;
         m++;
     }
-    /* drawn over the picture as it is: the depth cleared, the colours kept */
+    /* drawn over the picture as it is */
     const float keep_cy = g_cy; const int keep_vh = g_vh;
-    g_vh = g_rally_race_projection == RALLY_PROJECT_GLIDE || os_game() == 2 ? FB_H : 200 * SY;
+    g_vh = FB_H;
     g_cy = 0.5f * (float)g_vh;
     if (g_s2m_view_h) { g_vh = g_s2m_view_h; g_cy = g_s2m_view_cy; }
-    if (as_dos) {
-        s2_menu_draw_as_dos(&cam, obj, m, room);
-        g_cy = keep_cy; g_vh = keep_vh;
-        return;
-    }
-    for (int i = 0; i < FB_W * FB_H; i++) { zb[i] = 0.0f; idb[i] = -1; }
-    g_lanes = 4; g_tie_rule = 1;
-    /* with the room (0x753e8): its backdrop, then it, then the objects */
-    const scene *keep_scene = g_scene;
-    if (room && g_s2m_have_sky) {
-        sky_paint(cam.yaw, cam.pitch, cam.roll, &g_s2m_sky, g_focal_x, g_focal_y);
-    }
-    view_setup(&cam);
-    g_tri_listing = 1;
-    g_rally_menu_depth = os_game()==OS_GAME_RALLY;
-    if (room && g_s2m_have_scene) {
-        g_scene = &g_s2m_scene;
-        for (int pass = 0; pass < 2; pass++)
-            for (int o = 0; o < g_s2m_scene.count; o++) {
-                const scene_object *so = &g_s2m_scene.obj[o];
-                g_ground_now = (so->layer == 0);
-                if (so->m) draw_object(so, o, pass, &cam);
-                g_ground_now = 0;
-            }
-    }
-    g_s2m_objects = os_game() == 2;                  /* (their faces in the authored order: the maps' houses over the ground) */
-    for (int pass = 0; pass < 2; pass++)
-        for (int i = 0; i < m; i++) draw_object(&obj[i], (room && g_s2m_have_scene ? g_s2m_scene.count : 0) + i, pass, &cam);
-    g_scene = keep_scene;
-    raster_flush();
-    g_tri_listing = 0;
-    g_s2m_objects = 0;
-    if (room && g_rally_race_projection == RALLY_PROJECT_GLIDE)
-        for (int y = 0; y < FB_H; y++) fb[y * FB_W + FB_W - 1] = os_pixel565(0);
-    g_rally_menu_depth = 0;
+    s2_menu_draw_as_dos(&cam, obj, m, room);
     g_cy = keep_cy; g_vh = keep_vh;
 }
 

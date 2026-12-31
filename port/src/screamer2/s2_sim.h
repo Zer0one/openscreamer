@@ -169,9 +169,8 @@ int  s2_player(void);                                    /* which car is the pla
 
 /* SCREAMER 2'S OWN MENU: the game's routines (s2_sim.c) and the port's screen (main.c) */
 typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
-    int lift;                    /* Rally: counted this much higher in the depth test (a garage shadow) */
-    rally_reflection_motion slide;   /* Screamer 2: the reflections' slide as its record holds it (+0x24 ..) */
-    const int32_t (*block)[8]; int nblock;   /* ... its blocks' records, 0x20 bytes each: a car's wheels turn there (0x11d6f) */
+    rally_reflection_motion slide;   /* the reflections' slide as its record holds it (+0x24 ..) */
+    const int32_t (*block)[8]; int nblock;   /* Screamer 2: its blocks' records, 0x20 bytes each: a car's wheels turn there (0x11d6f) */
 } s2_menu_item;   /* an object of the engine's list (lib: its materials) */
 typedef struct { int x, y, z, a[3]; } s2_menu_cam;                                      /* its camera record */
 int  s2_menu_detail(void);                               /* LEVEL OF DETAIL of a race from the menu, 0..2; -1 when not from there */

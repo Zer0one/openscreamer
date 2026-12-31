@@ -9,6 +9,7 @@
 #include "common/scene.h"
 #include "screamer2/s2_menu_host.h"
 #include "screamerrally/sr_menu_banks.h"
+#include "screamerrally/sr_menu_scene_host.h"
 #include "screamerrally/sr_menu_state.h"
 
 /* The descriptor indices on a mesh stay valid when another bank is
@@ -97,6 +98,7 @@ static int sr_menu_geometry_bank(int bank,int acquire)
    int base=sr_menu_materials("ENVM11/ENV",acquire);
    if(base<0)return 0;
    g_env_mat=acquire?base:-1;
+   if(acquire)sr_menu_slide_start();
   }
   break;
  case 7:

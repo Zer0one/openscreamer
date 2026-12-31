@@ -45,6 +45,7 @@ typedef struct {
  /* STRT3FX keeps the Glide backdrop's clear colour in the word at 0x81e1c:
   * 0xffff in the program image, then whatever the last circuit left. */
  int glide_clear_set;uint16_t glide_clear;
+ float reflection_rate;   /* 0xaa448, as the last race left it; 0: no race yet, the program's .008 */
  float race_mesh_phase;
  /* the view of the race in hand; whether Default View named it, and the profile's stays as it was;
   * whether the profile has a view, volumes or a next attract circuit its file has not */

@@ -17,6 +17,7 @@ int sr_room_init(int team);
 /* the state: whether the room is read and whose layout it has (ahead of what a room's reading sets), and what moves in it */
 void sr_menu_room_things_state(os_state *io);
 void sr_menu_scene_state_list(os_state *io);
+void sr_menu_slide_start(void);   /* the cars of the menu read again: their reflections begin at nought */
 int sr_room_draw(int page,int selection,const sr_choice*choice,float dt,int departing,float exit_opacity);
 int sr_room_name_release(void);
 int sr_room_name_draw(const sr_name_entry*name,float dt,int leaving);

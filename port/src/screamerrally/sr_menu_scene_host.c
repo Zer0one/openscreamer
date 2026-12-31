@@ -32,18 +32,18 @@ static int sr_map_previous,sr_map_yaw;
 float sr_cup_camera_z,sr_cup_heading_y,sr_cup_caption_y;
 static int sr_cup_yaw;
 
-/* Menu objects use the main vertex service with a 100/200 logical centre.
- * The Voodoo viewport maps those coordinates to its physical 480 lines. */
+/* A car's record keeps where it was last drawn and how far its reflections have slid (+0x24..+0x38),
+ * from its loading on and through every page. The rate is the one the last race left. */
+static rally_reflection_motion sr_menu_slide[5];
+void sr_menu_slide_start(void){memset(sr_menu_slide,0,sizeof sr_menu_slide);}
+/* STARTL 0x6d5e0, the objects alone, and 0x6d628, a room with them: the race's own routine. */
 static void sr_draw_menu_objects(s2_menu_item *items,int count,const s2_menu_cam *camera,int room)
 {
- int projection=g_rally_race_projection,centre=g_rally_projection_centre,rows=g_rally_projection_rows;
- g_rally_race_projection=os_renderer()?RALLY_PROJECT_GLIDE:RALLY_PROJECT_SOFTWARE;
- g_rally_projection_centre=100*g_s;
- g_rally_projection_rows=FB_H;
+ for(int i=0;i<count;i++)if(!strncmp(items[i].name,"AUTO",4)){
+  items[i].slide=sr_menu_slide[items[i].name[4]-'1'];items[i].slide.rate=sr_ui && sr_ui->reflection_rate>0?sr_ui->reflection_rate:.008f;
+ }
  s2_menu_draw(items,count,camera,room);
- g_rally_race_projection=projection;
- g_rally_projection_centre=centre;
- g_rally_projection_rows=rows;
+ for(int i=0;i<count;i++)if(!strncmp(items[i].name,"AUTO",4))sr_menu_slide[items[i].name[4]-'1']=items[i].slide;
 }
 
 static void sr_award_cup(int league,float dt)
@@ -248,15 +248,15 @@ int sr_room_draw(int page,int selection,const sr_choice*choice,float dt,int depa
  g_tri_n=0;g_tri_listing=0;g_clip[0]=0;g_clip[1]=FB_W;g_clip[2]=0;g_clip[3]=FB_H;g_oy=0;
  int count=group==2?1:group?4+sr_ui->profile.fifth[choice->team]:5;
  if(group==1 && (os_highcolor() || os_renderer())){
-  /* 0x324a7: under each car its shadow, 30 units lower and away from the eye.
-   * The pages of STARTL and STARTH show none. Why is not established. */
-  for(int i=0;i<count;i++){
-   s2_menu_item*o=objects+count+i;const int*car=layout->target[i];*o=objects[i];
+  /* 0x324a7: behind each car in the list its shadow, 30 units lower and away from the eye.
+   * It lies below the floor; the engine's order puts it over. STARTL and STARTH list it too and
+   * show none: their menu is a 16-bit picture (0xb263c), where the see-through filler returns
+   * without a pixel (0xbd803). */
+  for(int i=count-1;i>=0;i--){
+   s2_menu_item*o=objects+2*i+1;const int*car=layout->target[i];objects[2*i]=*o=objects[i];
    strcpy(o->cont,"MENU11");strcpy(o->name,"ASHADOW");strcpy(o->lib,"MENU11/MAP1");
    double x=seen[0]-car[0],z=seen[2]-car[2],length=sqrt(x*x+z*z),scale=length>0?30/length:0;
    o->x=(int)(car[0]-x*scale);o->y=car[1]-30;o->z=(int)(car[2]-z*scale);
-   /* The painter lays it over the floor, which it lies below. */
-   o->lift=26;
   }
   count*=2;
  }
@@ -324,7 +324,7 @@ void sr_menu_scene_state_list(os_state *io)
  os_state_var(io,sr_room_page);os_state_var(io,sr_room_selected);os_state_var(io,sr_room_eye);
  os_state_var(io,sr_room_eye_row);os_state_var(io,sr_room_look);os_state_var(io,sr_room_orbit);
  os_state_var(io,sr_garage_height);os_state_var(io,sr_garage_banner);
- os_state_var(io,sr_icon_angle);os_state_var(io,sr_selector);
+ os_state_var(io,sr_icon_angle);os_state_var(io,sr_selector);os_state_var(io,sr_menu_slide);
  os_state_var(io,sr_map_phase);os_state_var(io,sr_map_previous);os_state_var(io,sr_map_yaw);
  os_state_var(io,sr_cup_camera_z);os_state_var(io,sr_cup_heading_y);os_state_var(io,sr_cup_caption_y);os_state_var(io,sr_cup_yaw);
  os_state_var(io,sr_keyboard_tokens);os_state_var(io,sr_keyboard_char);os_state_var(io,sr_keyboard_length);
