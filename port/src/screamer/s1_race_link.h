@@ -13,6 +13,7 @@ int  s1_race_link_car(int k);               /* the car (a row of CARS.DTR) of th
 
 /* a picture of the race: before its steps, and after them */
 int  s1_race_link_ready(void);              /* 0: a record is still missing, and the picture is to be shown again */
+int  s1_race_link_physics(void);            /* the steps a second, as whoever started the game has them (host/settings.h) */
 int  s1_race_link_early(void);              /* the records go as soon as they are known; 0: as the original has it, */
 void s1_race_link_say(void);
 int  s1_race_link_meet(void);               /* ... sent and waited for in the middle of a step: 0, ask again */

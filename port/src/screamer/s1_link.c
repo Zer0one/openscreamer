@@ -24,6 +24,7 @@
 #include "host/clock.h"
 #include "host/link.h"
 #include "host/message.h"
+#include "host/settings.h"
 #include "screamer/s1_link.h"
 
 enum { WAIT = 0x50, SILENT = 4 * WAIT };           /* hundredths: until a record is sent again; three times, and he is gone */
@@ -42,6 +43,7 @@ static void word_take(s1_link_word *to, const s1_link_word *from)
     to->laps = within(to->laps, 1, 25);
     to->cheat &= 0x37;
     to->fixes = to->fixes != 0;
+    to->physics = screamer_physics_of(to->physics);
     to->count = within(to->count, 0, S1_LINK_PLAYERS);
     to->name[3] = 0;
     for (int i = 0; to->name[i]; i++) if (to->name[i] < 'A' || to->name[i] > 'Z') to->name[i] = 'A';
@@ -108,7 +110,7 @@ static void say(s1_link *l, const s1_link_word *mine, int type)
     s1_link_word *w = &l->player[l->me];
     *w = *mine;
     w->type = type;
-    w->fixes = l->fixes;
+    w->fixes = l->fixes; w->physics = l->physics;
     w->count = l->players;
     memcpy(w->who, l->who, sizeof w->who);
     link_send(LINK_ALL, w, sizeof *w);
@@ -161,7 +163,7 @@ int s1_link_lobby(s1_link *l, const s1_link_word *mine)
                 for (int i = l->players - 1; i >= 0; i--) if (named(&w, l->who[i])) take_out(l, i);
                 continue;
             }
-            l->started = 1; l->fixes = w.fixes; l->heard = ticks_now();
+            l->started = 1; l->fixes = w.fixes; l->physics = w.physics; l->heard = ticks_now();
             return S1_LINK_DONE;
         }
         else if (w.type == S1_LINK_TRACK && l->players < 2) return S1_LINK_LEFT;    /* 0x2d8ea: they have begun */
@@ -169,9 +171,9 @@ int s1_link_lobby(s1_link *l, const s1_link_word *mine)
     return S1_LINK_WAIT;
 }
 
-void s1_link_start(s1_link *l, const s1_link_word *mine, int fixes)
+void s1_link_start(s1_link *l, const s1_link_word *mine, int fixes, int physics)
 {
-    l->started = 1; l->fixes = fixes; l->heard = ticks_now();
+    l->started = 1; l->fixes = fixes; l->physics = physics; l->heard = ticks_now();
     say(l, mine, S1_LINK_START);
 }
 
@@ -206,7 +208,7 @@ int s1_link_choose(s1_link *l, const s1_link_word *mine)
             if (l->players < 2) return S1_LINK_LEFT;
         } else if (w.type == S1_LINK_CHOOSER && !l->chosen) {
             l->chosen = 1; l->chooser = l->who[within(w.track, 0, l->players - 1)];
-            l->fixes = w.fixes;                          /* (two started in one moment: as the first player has it) */
+            l->fixes = w.fixes; l->physics = w.physics;  /* (two started in one moment: as the first player has it) */
             l->heard = ticks_now();
         } else if ((w.type == S1_LINK_TRACK || w.type == S1_LINK_GO) && !s1_link_chooses(l)) {
             l->chosen = 1; l->chooser = from;

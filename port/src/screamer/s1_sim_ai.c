@@ -165,13 +165,13 @@ static float s1_way_heading(const float way[2])
    one the car drifts back to its line */
 static void s1_opp_offset(s1_opponent *o)
 {
-    o->offx = S1_WHOLE((double)o->shove_x * o->shove * S1_DRIVE_DT + o->offx);
-    o->offy = S1_WHOLE((double)o->shove_y * o->shove * S1_DRIVE_DT + o->offy);
+    o->offx = S1_WHOLE((double)o->shove_x * o->shove * g_step + o->offx);
+    o->offy = S1_WHOLE((double)o->shove_y * o->shove * g_step + o->offy);
     o->shove = (float)((double)s1_drive_damp(79) * o->shove);
     if (o->shove < 10.0f) o->shove = 0.0f;
     if (o->offx != o->offx_was || o->offy != o->offy_was) o->off_age = 0.0f;
     else {
-        o->off_age = (float)((double)S1_DRIVE_DT + o->off_age);
+        o->off_age = (float)((double)g_step + o->off_age);
         if (o->off_age >= 3.0f) {
             o->offx = S1_WHOLE((double)o->offx * s1_drive_damp(96));
             o->offy = S1_WHOLE((double)o->offy * s1_drive_damp(96));
@@ -203,11 +203,11 @@ static void s1_opp_speed(s1_opponent *o, const opp_spec *sp)
     const float target = player_is_ahead ? (float)(((double)sp->max_spd + sp->skill) * o->pace) : usual;
     if (o->speed < target) {
         o->braking = 0;
-        o->speed = (float)((double)sp->accel * S1_DRIVE_DT + o->speed);
+        o->speed = (float)((double)sp->accel * g_step + o->speed);
         if (o->speed > target) o->speed = target;
     } else if (o->speed > target) {
         if (o->speed > usual) o->braking = 1;
-        o->speed = (float)((double)o->speed - (double)sp->brakes * S1_DRIVE_DT);
+        o->speed = (float)((double)o->speed - (double)sp->brakes * g_step);
         if (o->speed < target) o->speed = target;
     }
 }
@@ -215,7 +215,7 @@ static void s1_opp_speed(s1_opponent *o, const opp_spec *sp)
 /* 0x1d2fc: that far along the curve */
 static void s1_opp_advance(s1_opponent *o, const gspline *sp)
 {
-    float left = (float)((double)o->speed * S1_DRIVE_DT), pos[2], way[2];
+    float left = (float)((double)o->speed * g_step), pos[2], way[2];
     for (;;) {
         o->u = (float)(left / s1_curve_pace(o, sp) + o->u);
         if (o->u < 1.0f) break;
@@ -264,7 +264,7 @@ static void s1_opp_lean(s1_opponent *o, const opp_spec *sp)
 static void s1_opp_whirl(float *angle, float *rate)
 {
     *rate = (float)((double)s1_drive_damp(97) * *rate);
-    *angle = (float)((double)*rate * S1_DRIVE_DT + *angle);
+    *angle = (float)((double)*rate * g_step + *angle);
 }
 
 /*
@@ -280,11 +280,11 @@ static void s1_opp_crash(s1_opponent *o)
         o->crash = S1_OPP_SPINS; o->turn_rate = 24.0f;
     }
     if (o->crash == S1_OPP_TUMBLES) {
-        o->z = S1_WHOLE((double)o->vy * S1_DRIVE_DT + o->z);
+        o->z = S1_WHOLE((double)o->vy * g_step + o->z);
         s1_opp_whirl(&o->tip, &o->tip_rate);
         s1_opp_whirl(&o->turn, &o->turn_rate);
         s1_opp_whirl(&o->lean, &o->lean_rate);
-        o->vy = (float)(o->vy - (double)S1_DRIVE_DT * 6000.0);
+        o->vy = (float)(o->vy - (double)g_step * 6000.0);
         if (o->z <= o->ground) {
             o->bounces++;
             o->z = o->ground;
@@ -467,7 +467,7 @@ static int s1_opp_full(const s1_opponent *o)
     return (float)(sqrt((double)(tenth_x * tenth_x + tenth_y * tenth_y)) * 10.0) < 35000.0f;
 }
 
-/* one 1/50 s step of every opponent, up to the contacts */
+/* one step of every opponent, up to the contacts */
 void s1_opponents_step(void)
 {
     if (s1_race_linked()) { s1_race_link_others(); return; }
@@ -533,7 +533,7 @@ void s1_opponents_show(void)
         if (o->full) pose->env = o->mk_kind == 0 ? 0 : o->mk_kind == 1 ? 0x8000 : 0xff00;
         pose->body_pitch = o->body_pitch;
         pose->body_roll = o->body_roll;
-        s1_wheels_step(pose, o->speed, 0.0f, S1_DRIVE_DT);
+        s1_wheels_step(pose, o->speed, 0.0f, g_step);
         if (!shadow) continue;
         const float pitch = shadow->pitch, roll = shadow->roll;
         shadow_follow(shadow, car);

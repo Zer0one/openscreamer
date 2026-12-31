@@ -181,8 +181,9 @@ game that was not found has `-`. The choice is kept with the other options. **MU
 Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
-30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the speed of Screamer Rally's
-cars: FRAMES, by the frame rate, or 30HZ, the faster cars of 30HZ at every rate. **NET FIX** is the core's
+30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
+of the race, that of a faster or of a slower PC of the time: a row for Screamer, 30HZ or 50HZ, and one for Screamer Rally, 30HZ,
+40HZ or 50HZ ([below](#physics)). **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
 ([below](#3dfx-logo)). The page has eighteen lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
@@ -290,7 +291,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     Version (Restart)*, which version is played. The loaded game's lists the versions found
     in the content, the English ones first; the first is the default, also when the version chosen before is
     not among them. A disc image and a game's folder, zipped or not, have their own version alone. The options of the two games that are not loaded list every
-    known version. *Screamer Rally: Physics*, Follow Frame Rate (Original Game) or 30Hz, at once ([below](#frame-rate)).
+    known version. *Screamer: Physics*, 30Hz or 50Hz, and *Screamer Rally: Physics*, 30Hz, 40Hz or 50Hz, at once
+    ([below](#physics)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
@@ -428,26 +430,34 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   second instance and runs ahead with the first alone. With CPU both kinds of run-ahead work.
   The program has no Vulkan, since on macOS it has Metal itself. Metal is not in the core: RetroArch gives cores no Metal
   context, up to 1.22.2 (its development version has begun to).
-- <a id="frame-rate"></a>**Frame Rate.** Pictures a second. The games keep one speed, but for Screamer Rally at 30; music and sound
-  never change.
+- <a id="frame-rate"></a>**Frame Rate.** Pictures a second. The games keep one speed; music and sound never change.
   - *50*, the default, is the original's speed: the most that Screamer and Screamer 2 show, and the
     core's choice for Screamer Rally, whose program may show more on a fast PC. On a screen of 60 Hz a
     frontend shows one picture in five twice.
   - *60Hz (Interpolated)*: the game of 50, with its cars, its clocks and its lap times, in 60 pictures a second.
-    The race is worked out as often as at 50 (50 times a second in Screamer and Screamer Rally, 30 in Screamer 2),
+    The race is worked out as often as at 50 (30 times a second, or as *[Physics](#physics)* has it),
     and each picture is drawn between the last two of these steps: cars, wheels, cameras, moving scenery and
-    smoke. A cut from one camera to another, a car put back on the road and a race begun again stay sharp. In
-    Screamer and Screamer Rally the picture is therefore up to a fiftieth of a second behind the race. Figures and
+    smoke. A cut from one camera to another, a car put back on the road and a race begun again stay sharp. Figures and
     instruments, menus and videos change as often as at 50.
-  - *30* is the speed of 50 with fewer pictures. Screamer Rally's cars have a top speed about a
-    tenth higher there: the original drives them by steps as long as a picture.
-    With *Screamer Rally: Physics* at *30Hz* (PHYSICS in the launcher) the race has those steps, and those cars, at 50 and
-    60 too, and its pictures are drawn between two steps: the picture is then up to a thirtieth of a second behind
-    the race. In a network game the choice of whoever starts it holds for all. A replay and a ghost always go by the
-    steps they were driven with.
+  - *30* is the game of 50 with fewer pictures.
 
-  Records made at different rates, and with either *Physics*, are in one table. A state made at one rate is loaded at
-  the others.
+  A state made at one rate is loaded at the others.
+- <a id="physics"></a>**Physics.** How many times a second the race is worked out. The originals do it once a picture, so their
+  cars drive a little differently on a slow and on a fast PC. These options choose the PC, whatever the *Frame Rate*. The
+  default is 30, about the pace of a good PC of each game's own year:
+
+  | | 30Hz (default) | 40Hz | 50Hz |
+  | --- | --- | --- | --- |
+  | *Screamer: Physics* | Pentium 133 | - | Pentium II |
+  | *Screamer Rally: Physics* | Pentium 166 | Pentium MMX 233 | Pentium II |
+
+  The PCs are approximate: the originals at 320x200, measured in DOSBox-X at the speeds its menu gives for each processor (beyond
+  the Pentium MMX 200 by proportion). In Screamer Rally a lower pace gives a higher top speed: on the flat the original's car
+  reaches 114 km/h at 30, 108 at 40 and 100 at 50. Screamer 2 has one pace, 30.
+
+  Pictures are drawn between two steps, and are then up to one step behind the race. Replays and ghosts keep the pace they
+  were driven at; the best times are in one table. The opening races have a pace of their own, 50. In a network game the choice of whoever starts it holds for all; linked
+  Screamer Rally at *Frame Rate* 30 has a step a picture.
 - Fast forward, reset and closing the content are the frontend's.
 
 ## Download

@@ -90,7 +90,7 @@ static void s1_view_inside(void)
     g_chase.init = 1;
 }
 
-/* 0x1a3a8: from behind it, one 1/50 s step */
+/* 0x1a3a8: from behind it, one step */
 static void s1_view_behind(const s1_cam_view *v)
 {
     const s1_car_state *c = &g_pc;
@@ -154,7 +154,7 @@ void s1_chase_camera(camera *cam)
 
 static void s1_swoop_done(void)
 {
-    float lim = S1_DRIVE_DT * 200.0f;
+    float lim = g_step * 200.0f;
     if (cosf(g_swoop.yaw) > 0.99995f && cosf(g_swoop.pitch) > 0.99995f &&
         cosf(g_swoop.lean) > 0.99995f && fabsf(g_swoop.x) < lim &&
         fabsf(g_swoop.y) < lim && fabsf(g_swoop.z) < lim)
@@ -243,7 +243,7 @@ void s1_view_choose(int to)
     if (!view_named) g_cfg.view = s1_view_now();        /* (0x19d4e) */
 }
 
-/* 0x19ef0: one 1/50 s step of the change dying away */
+/* 0x19ef0: one step of the change dying away */
 static void s1_swoop_step(void)
 {
     if (!g_swoop.on) return;

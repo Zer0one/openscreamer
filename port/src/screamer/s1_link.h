@@ -30,6 +30,7 @@ typedef struct s1_link_word {
     int32_t  car, track;                    /* ... S1_LINK_CHOOSER: `track` is who chooses, by the list */
     int32_t  difficulty, laps, cheat;       /* the order's own (s1_race_order.h) */
     int32_t  fixes;                         /* the rules of the game that is started: s1_link.fixes */
+    int32_t  physics;                       /* ... and s1_link.physics */
     int32_t  count;                         /* the players this one sees */
     uint32_t who[S1_LINK_PLAYERS];
     char     name[4];
@@ -49,6 +50,7 @@ typedef struct s1_link_car {
 typedef struct s1_link {
     int open;                               /* the line is taken: the list, the choice of the track or the race */
     int fixes;                              /* the original's faults are corrected: as whoever started has it */
+    int physics;                            /* the race's steps a second (host/settings.h, screamer_physics): so too */
     int started;                            /* the list is closed */
     int me, players;
     uint32_t who[S1_LINK_PLAYERS];
@@ -71,7 +73,7 @@ void s1_link_leave(s1_link *, int say);     /* the line is let go; `say`: and th
 /* The list, a picture's worth of it.  S1_LINK_DONE: somebody started; S1_LINK_LEFT: there is no room,
    the others are choosing already, or the line is gone. */
 int  s1_link_lobby(s1_link *, const s1_link_word *mine);
-void s1_link_start(s1_link *, const s1_link_word *mine, int fixes);
+void s1_link_start(s1_link *, const s1_link_word *mine, int fixes, int physics);
 /* The track is chosen by one of them, drawn by lot: a picture's worth of it, with this player's
    cursor.  S1_LINK_DONE: the race of `race` begins; S1_LINK_LEFT: there will be none. */
 int  s1_link_choose(s1_link *, const s1_link_word *mine);

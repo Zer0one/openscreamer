@@ -302,8 +302,9 @@ typedef struct {
     /* the race's clocks */
     int timed;
     int between;                        /* drawn between two frames of the game (sr_race_time) */
-    int thirty;                         /* its frames are those of thirty pictures a second, at another rate (sr_race_thirty) */
-    unsigned thirds;                    /* ... how many there were since the clock was set (sr_race_third) */
+    int steps;                          /* its frames a second (sr_race_steps) */
+    int more;                           /* how many frames this picture still has after the one in hand */
+    unsigned shares;                    /* ... how many there were since the clock was set (sr_race_share) */
     uint64_t picture_at;                /* the tick of the last picture drawn between two frames */
     uint64_t last,race_ticks;
     int clock_first;                    /* no frame yet since race_ticks was set (sr_clock_wait) */
@@ -334,7 +335,8 @@ typedef struct {
 enum {
     SR_GO=-1,                               /* on to the next piece */
     SR_END=-2,                              /* the race is left: let go, and the part's answer is 0 */
-    SR_PICTURE=-3                           /* a picture was handed over: the host shows it, then the next piece */
+    SR_PICTURE=-3,                          /* a picture was handed over: the host shows it, then the next piece */
+    SR_FRAME=-4                             /* the picture has another frame of the game first (sr_race_next) */
 };
 
 /* THE BEGINNING, as far as the loading picture.  Standalone Rally content viewer (roadmap
@@ -614,11 +616,11 @@ static int sr_race_ready(sr_race *r)
     return SR_GO;
 }
 
-/* AT FRAME RATE 60 the race has the frames it has at 50, one each two ticks, and a picture comes
-   every sixtieth of a second, on the way from the frame before the last to the last: the cameras
+/* WHERE THE PICTURES ARE NOT AS MANY AS THE RACE'S FRAMES (sr_race_steps; at Frame Rate 60 always)
+   each is on the way from the frame before the last to the last: the cameras
    by where they stood before, as sr_scene_camera always could, all else by common/between.h.
    This is how much of the way is done. */
-static double sr_race_due(const sr_race *r){return r->thirty?1./HOST_RATE_SLOW:.01*SR_CLOCK_WAIT;}
+static double sr_race_due(const sr_race *r){return r->steps==HOST_RATE?.01*SR_CLOCK_WAIT:1./r->steps;}
 static float sr_race_way(const sr_race *r)
 {
     if(r->between && !r->paused)return (float)(r->accumulator/sr_race_due(r));
@@ -653,22 +655,44 @@ static int sr_race_link_ready(sr_race *r)
     return SR_GO;
 }
 
-/* THE CARS OF THIRTY PICTURES A SECOND AT FIFTY AND SIXTY (host/settings.h, rally_thirty; the port's own):
-   the race has the frames it has at Frame Rate 30, thirty a second, and is drawn between them as at 60.
-   A replay is no race to be driven: its frames have the length they were recorded with, whatever is chosen
-   here.  Linked machines follow the one that started the game. */
-static int sr_race_thirty(void)
+/* THE RACE'S FRAMES A SECOND (host/settings.h, rally_physics): 50, 40 or 30, whatever the pictures are; the
+   original has one a picture, so these are the cars of a faster or of a slower PC.
+   Two have a frame a picture, at most 50 a second, as in the original: a replay, which is no race to be
+   driven -- its frames have the length they were recorded with -- and the attract race.
+   Linked machines follow the one that started the game.  At Frame Rate 30 they have a frame a picture: each
+   frame needs the others' word, which comes once a picture. */
+static int sr_race_steps(const sr_race *r)
 {
-    if(host_frame_rate_now()==HOST_RATE_SLOW || (sr_ui && sr_ui->order.replay))return 0;
-    return sr_race_session.players?sr_ui->link.thirty:rally_thirty();
+    const int rate=host_frame_rate_now(),slow=rate==HOST_RATE_SLOW;
+    if(r->demo || (sr_ui && sr_ui->order.replay) || (slow && sr_race_session.players))return slow?rate:HOST_RATE;
+    return sr_race_session.players?sr_ui->link.physics:rally_physics();
 }
 
-/* ... how many ticks the next of them has: the clock of 1/100 s read every thirtieth of a second, so that three
-   have ten.  The first after the clock was set has a tick less, which was the first frame's (clock_first) */
-static unsigned sr_race_third(sr_race *r)
+/* ... how many ticks the next of them has: at 40 and at 30 the clock of 1/100 s is read that often, so that two
+   frames have five ticks, or three ten.  The first after the clock was set has a tick less, which was the first
+   frame's (clock_first) */
+static unsigned sr_race_share(sr_race *r)
 {
-    const unsigned n=r->thirds++;
-    return (n+1)*10/3-(n?n*10/3:1);
+    if(r->steps==HOST_RATE)return SR_CLOCK_WAIT;
+    const unsigned n=r->shares++,steps=(unsigned)r->steps;
+    return (n+1)*100/steps-(n?n*100/steps:1);
+}
+
+/* the next frame of a picture that has several (Frame Rate 30) */
+static void sr_race_next(sr_race *r)
+{
+    r->more--;
+    r->ticks=sr_race_share(r);
+    r->race_ticks+=r->ticks;
+}
+
+/* the car in slot 0 where its frame left it; the others are put there by sr_effects_show */
+static void sr_race_put_car(sr_race *r,float alpha)
+{
+    const sr_drive *first=sr_race_session.own?&sr_race_session.car[0]:&r->drive;
+    sr_scene_actor(&g_car[0],first,alpha);
+    g_car[0].phase=(int)first->shown_look;
+    sr_scene_car_pose(&r->sr_pose,first);
 }
 
 /* A TURN, first piece: the clock */
@@ -679,8 +703,9 @@ static int sr_race_time(sr_race *r)
     r->draw_time=(sr_clock_sample){0};
     uint64_t previous_race_ticks=r->race_ticks,fine=0;
     r->between=r->timed && r->window && !r->demo_script && !r->capture_headless;
-    r->thirty=r->between && sr_race_thirty();
-    r->between=r->thirty || (r->between && host_frame_rate_now()==HOST_RATE_FAST);
+    r->steps=sr_race_steps(r);
+    r->between=r->between && r->steps!=host_frame_rate_now();
+    r->more=0;
     if(r->between){
         /* a picture each time -- at 50 one each two ticks, which nobody else waits for (host/sdl/window.c) --
            and a frame of the game when its time has passed */
@@ -688,12 +713,15 @@ static int sr_race_time(sr_race *r)
             while(host_ms()/10<r->picture_at+SR_CLOCK_WAIT)host_wait(1);
         if(r->clock_first){                     /* (the first frame's one tick: sr_clock_wait) */
             while(host_ms()/10<=r->race_ticks)host_wait(1);
-            r->ticks=1;r->thirds=0;
+            r->ticks=1;r->shares=0;
         }
         fine=host_fine();
         if(!r->clock_first)r->accumulator+=(double)(fine-r->last)/host_fine_rate();
-        for(const double due=sr_race_due(r);r->accumulator>=due;r->accumulator-=due)
-            r->ticks+=r->thirty?sr_race_third(r):SR_CLOCK_WAIT;
+        int frames=0;
+        for(const double due=sr_race_due(r);r->accumulator>=due;r->accumulator-=due)frames++;
+        /* at Frame Rate 30 a picture has two frames, or one; a picture that comes late has a long one, as in the original */
+        if(frames>1 && frames<=4 && host_frame_rate_now()==HOST_RATE_SLOW && !r->paused)r->more=frames-1,frames=1;
+        for(;frames;frames--)r->ticks+=sr_race_share(r);
         r->race_ticks+=r->ticks;
         r->picture_at=host_ms()/10;
         r->clock_first=0;
@@ -772,6 +800,8 @@ static void sr_race_say(sr_race *r)
 static int sr_race_turn(sr_race *r)
 {
     const int frame=!r->between || r->ticks,own=sr_race_session.own;
+    const sr_clock_sample before=r->draw_time;      /* the picture's frames before this one (sr_race_next) */
+    r->draw_time=(sr_clock_sample){0};
     if(r->demo_script){
         char ch=r->demo_script[sr_ui->script_at];
         if(!ch)return SR_END;
@@ -1102,6 +1132,12 @@ static int sr_race_turn(sr_race *r)
         }
         if(sr_mirror_on && !r->battle)sr_host_camera_update(&sr_rear_camera,&r->drive,0,r->draw_time.step);
     }
+    r->draw_time.elapsed+=before.elapsed;r->draw_time.step+=before.step;
+    if(r->more){                                /* (the next frame's pictures begin from where the cars are after this one) */
+        if(r->drive_mode)sr_race_put_car(r,1.f);
+        sr_race_next(r);
+        return SR_FRAME;
+    }
     camera point;path_at(r->route,r->at,0,&point);
     if(g_ncar && !r->drive_mode) {
         scene_object *o=&g_car[0];o->x=point.x;o->y=point.y;o->z=point.z;
@@ -1115,10 +1151,7 @@ static int sr_race_turn(sr_race *r)
     if(r->drive_mode) {
         scene_object *o=&g_car[0];
         float alpha=r->shot || r->paused || r->timed?1.f:(float)(r->accumulator/.04);
-        const sr_drive *first=own?&sr_race_session.car[0]:&r->drive;
-        sr_scene_actor(o,first,alpha);
-        o->phase=(int)first->shown_look;
-        sr_scene_car_pose(&r->sr_pose,first);
+        sr_race_put_car(r,alpha);
         cam=sr_scene_camera(&r->chase,sr_race_way(r));
         /* Developer capture of the real session from a repeatable orbit;
          * presentation only, also useful when checking particle occlusion. */
@@ -1291,14 +1324,14 @@ static os_step_next sr_race_step(void *state,int *code)
         case 2: next=sr_race_link_ready(r);if(next!=SR_PICTURE)r->stage=3;break;       /* (waiting: the same again) */
         case 3: next=sr_race_time(r);r->stage=4;break;
         case 4: next=sr_race_meet(r);if(next!=SR_PICTURE)r->stage=5;break;
-        case 5: next=sr_race_turn(r);r->stage=6;break;
+        case 5: next=sr_race_turn(r);r->stage=next==SR_FRAME?4:6;break;
         case 6: next=sr_race_overlay(r);r->stage=7;break;
         case 7: next=sr_race_shown(r);r->stage=8;break;
         default:next=sr_race_round(r);r->stage=3;
             if(next==SR_GO && !r->window)return OS_STEP_ON;         /* (a race without a screen: a turn and no picture) */
             break;
         }
-        if(next==SR_GO)continue;
+        if(next==SR_GO || next==SR_FRAME)continue;
         if(next==SR_PICTURE)return OS_STEP_PICTURE;
         if(next==SR_END){sr_race_close(r);next=0;}
         *code=next;

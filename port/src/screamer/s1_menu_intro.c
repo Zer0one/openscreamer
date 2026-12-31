@@ -203,7 +203,7 @@ static void s1_intro_cam_car(int k)
     ic->prev = d;
     if (ic->first) ic->fly = 0;                           /* a new post: a cut */
     if (ic->fly) {                                        /* 0x19ef0 */
-        float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19), lim = S1_DRIVE_DT * 200.0f;
+        float kp = s1_drive_damp(90), ka = s1_drive_damp(0x19), lim = g_step * 200.0f;
         ic->dx = truncf(ic->dx * kp); ic->dy = truncf(ic->dy * kp); ic->dz = truncf(ic->dz * kp);      /* (whole numbers, 0x19fd1) */
         ic->dyaw *= ka; ic->dpitch *= ka;
         if (cosf(ic->dyaw) > 0.99995f && cosf(ic->dpitch) > 0.99995f &&

@@ -127,8 +127,8 @@ void s1_markers_reset(void)
 void s1_markers_step(s1_car_state *c)
 {
     if (g_race_on && !g_finished) {
-        if (g_clock_on) { g_lap_time += S1_DRIVE_DT; g_total_time += S1_DRIVE_DT; }
-        if (!(g_cheat & 4)) g_timer -= S1_DRIVE_DT;                 /* 0x18ad0 */
+        if (g_clock_on) { g_lap_time += g_step; g_total_time += g_step; }
+        if (!(g_cheat & 4)) g_timer -= g_step;                 /* 0x18ad0 */
         g_time_out = (g_timer < 0.0f);
         if (g_time_out) g_timer = 0.0f;
     }

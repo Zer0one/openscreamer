@@ -124,18 +124,33 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "sr-europe"
    },
    {
-      "openscreamer_rally_physics",
-      "System > Screamer Rally: Physics",
-      "Screamer Rally: Physics",
-      "Select the speed of the cars. '30Hz' gives them the higher top speed of 30Hz at every frame rate.",
+      "openscreamer_screamer_physics",
+      "System > Screamer: Physics",
+      "Screamer: Physics",
+      "Select the pace of the race, as on a PC of the time. The frame rate stays the same.",
       NULL,
       "system",
       {
-         { "frame_rate", "Follow Frame Rate (Original Game)" },
-         { "30",         "30Hz" },
+         { "30", "30Hz (Pentium 133)" },
+         { "50", "50Hz (Pentium II)" },
          { NULL, NULL },
       },
-      "frame_rate"
+      "30"
+   },
+   {
+      "openscreamer_rally_physics",
+      "System > Screamer Rally: Physics",
+      "Screamer Rally: Physics",
+      "Select the pace of the race, as on a PC of the time. A lower one gives the cars a higher top speed.",
+      NULL,
+      "system",
+      {
+         { "30", "30Hz (Pentium 166)" },
+         { "40", "40Hz (Pentium MMX 233)" },
+         { "50", "50Hz (Pentium II)" },
+         { NULL, NULL },
+      },
+      "30"
    },
    {
       "openscreamer_resolution",
@@ -156,7 +171,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "openscreamer_frame_rate",
       "Video > Frame Rate",
       "Frame Rate",
-      "Select the frame rate. '60Hz' is smoother at the same speed. '30Hz' raises Screamer Rally's top speed by about 10%.",
+      "Select the frame rate. '60Hz' is smoother at the same speed.",
       NULL,
       "video",
       {

@@ -40,12 +40,14 @@
  * When the recording runs out the race is left (0x22dd8), and "PLAY AGAIN?
  * YES / NO" is asked over the darkened picture.
  *
- * Port: the same -- the controls of every 1/50 s step are kept and the race
- * is run again from them (OS_REPLAYCHECK=1 prints how far the second run
+ * Port: the same -- the controls of every step are kept, with how long it was
+ * (`reset`: bit 0 back on the road, 1 and 2 the stick and the trigger, 3 a step
+ * of a thirtieth of a second), and the race is run again from them (OS_REPLAYCHECK=1 prints how far the second run
  * strays from the first).  Not written to a file.
  */
 #define S1_REPLAY_MAX 60000                         /* twenty minutes */
 typedef struct { s1_drive_input in; float x, y; int reset; } s1_replay_step;
+#define S1_REPLAY_THIRD 8                           /* `reset`: the step was a thirtieth of a second (s1_drive_rate) */
 
 /*
  * A REPLAY KEPT IN A FILE.  The game's (0x1b728 writes, 0x1b830 reads) is its

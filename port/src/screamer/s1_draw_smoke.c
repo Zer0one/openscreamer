@@ -45,7 +45,7 @@
 typedef struct { int on, phase, x, z; scene_object *obj; } puff;
 static puff  g_puff[PUFFS];
 static float g_puff_time;                   /* +0x304 */
-static int   g_timer_count;                 /* 0x107fd: two to a step */
+static int   g_timer_count;                 /* 0x107fd: hundredths of a second */
 int   g_skidding;               /* the game's "skid sound on" flag (0x17d04, 0x18518) */
 static mesh  g_smoke_mesh;
 static int   g_smoke_ok;
@@ -72,7 +72,7 @@ void s1_smoke_puff(void)
 {
     const s1_car_state *c = &g_pc;
     if (!g_smoke_ok || !g_pobj || !g_pobj->m) return;
-    if (g_puff_time < 0.05) { g_puff_time += S1_DRIVE_DT; return; }
+    if (g_puff_time < 0.05) { g_puff_time += g_step; return; }
     g_puff_time = 0.0f;
     const int by = g_timer_count & 0x3f, half = (int)g_pobj->m->track_half;
     puff *q = g_puff;
@@ -88,7 +88,7 @@ void s1_smoke_puff(void)
 void s1_smoke_step(void)
 {
     const s1_car_state *c = &g_pc;
-    g_timer_count += 2;
+    g_timer_count += g_step == 0.02f ? 2 : g_timer_count % 10 >= 6 ? 10 - g_timer_count % 10 : 3;     /* (thirtieths: 3, 3 and 4) */
     for (int i = 0; i < PUFFS; i++) {
         puff *q = &g_puff[i];
         if (!q->obj) continue;
@@ -98,7 +98,7 @@ void s1_smoke_step(void)
         q->obj->x = (float)((int)c->x + at[0]);
         q->obj->z = (float)((int)c->z + at[1]);
         q->obj->y = (float)((int)c->y + at[2]);
-        q->phase = (int)((double)(float)(S1_DRIVE_DT * 1.5) * 65535.0f + q->phase);       /* 0x118e8 */
+        q->phase = (int)((double)(float)(g_step * 1.5) * 65535.0f + q->phase);       /* 0x118e8 */
         q->obj->phase = q->phase;
         if (q->phase >= 0x10000) { q->on = 0; q->obj->z = -1.0e6f; }
     }

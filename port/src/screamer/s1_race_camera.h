@@ -34,7 +34,7 @@ extern int g_view;
 extern float g_camera_hi;
 extern struct swoop { int on; float x, y, z, yaw, pitch, lean; } g_swoop;      /* (the angles as the camera's record has them) */
 
-void s1_camera_step(void);               /* one 1/50 s step: the view, and what is left of a flight to it */
+void s1_camera_step(void);               /* one step: the view, and what is left of a flight to it */
 void s1_chase_camera(camera *cam);
 void s1_swoop_start(const camera *from, const camera *now);
 void s1_swoop_add(camera *cam);

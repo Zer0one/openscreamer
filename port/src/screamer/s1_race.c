@@ -168,7 +168,7 @@ void s1_race_restart(const path *r)
 /*
  * THE RACE'S FLOW.  A track on the command line (s1_engine.c) is made ready (s1_race_setup.c)
  * and then shown a picture after another: the keys, the race's steps for the time that went
- * by -- 50 a second -- the camera, the picture and the screens over it.  The intro is such a
+ * by -- 50 a second, or 30 (s1_race_rate) -- the camera, the picture and the screens over it.  The intro is such a
  * race with nobody in it.  Without the cars (OS_NOCARS, or no scene) it is the look round the
  * track (common/viewer.c), which is also what the developer's switch adds to a race.
  */
@@ -280,7 +280,7 @@ static int s1_race_key(viewer *v, int k)
     return 0;
 }
 
-/* one 1/50 s step of the race, once it is known what the player holds */
+/* one step of the race, once it is known what the player holds */
 static void s1_race_step_car(const s1_drive_input *in)
 {
     s1_drive_step(&g_pc, in);
@@ -290,7 +290,7 @@ static void s1_race_step_car(const s1_drive_input *in)
     if (skid || getenv("OS_SMOKETEST")) s1_smoke_puff();
     if (skid || !launch) g_skidding = skid;       /* (0x18112: a start's noise stays until its state is over) */
     if (s1_drive_launch(&g_pc)) { g_skidding = 1; s1_smoke_puff(); }
-    s1_crash_step(S1_DRIVE_DT);
+    s1_crash_step(g_step);
     s1_drive_spin(&g_pc);
     s1_smoke_step();
 }
@@ -306,20 +306,32 @@ static void s1_race_step_rest(const path *r)
     s1_anims_step();
     s1_dash_step();
     s1_sound_step();
-    s1_rumble_step(S1_DRIVE_DT);
+    s1_rumble_step(g_step);
     s1_test_lean();                  /* (OS_LEANDUMP) */
     s1_wheels_step(&g_ppose, g_pc.speed,
-                g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, S1_DRIVE_DT);
+                g_pc.steer_max > 0.0f ? g_pc.steer / g_pc.steer_max : 0.0f, g_step);
     s1_camera_step();
 }
 
 /*
- * AT FRAME RATE 60 the race has its 50 steps a second as ever, and each picture is drawn between
- * the last two of them (common/between.h), as far on as the time the steps have not had yet.
+ * HOW LONG THE NEXT STEP IS (host/settings.h, screamer_physics).  A replay's is as it was recorded; linked
+ * machines have that of the one that started the game; the race of the intro, which nobody drives, is of 50.
+ */
+static void s1_race_rate(void)
+{
+    s1_drive_rate(g_intro ? 50 : g_replay && g_rpl_at < g_rpl_n ? (g_rec[g_rpl_at].reset & S1_REPLAY_THIRD ? 30 : 50)
+                  : s1_race_linked() ? s1_race_link_physics() : screamer_physics());
+}
+
+/*
+ * WHERE THE PICTURES ARE NOT THE STEPS, at Frame Rate 60 or with steps of a thirtieth, the race has its
+ * steps as ever, and each picture is drawn between the last two of them (common/between.h), as far on
+ * as the time the steps have not had yet.  (At 30 too: a step and a picture are as long there, but a
+ * picture that comes a hair early would have none, and the next one two.)
  */
 static int s1_between(void)
 {
-    return host_frame_rate_now() == HOST_RATE_FAST && !g_dialog && !g_cd.on;     /* (those are over a still picture) */
+    return (host_frame_rate_now() == HOST_RATE_FAST || g_step != 0.02f) && !g_dialog && !g_cd.on;     /* (those are over a still picture) */
 }
 
 static void s1_race_camera(viewer *v);
@@ -353,19 +365,20 @@ static int s1_race_drive(float dt, int autopilot)
     if (g_cheat & 0x10) in.steer = -in.steer;                /* 0x1631c: mirrored picture, mirrored wheel */
     if (autopilot) s1_test_driver(r, &in);
     run.phys_acc += dt;
-    const int linked = s1_race_linked(), early = linked && s1_race_link_early(), steps = run.phys_acc >= S1_DRIVE_DT;
+    s1_race_rate();
+    const int linked = s1_race_linked(), early = linked && s1_race_link_early(), steps = run.phys_acc >= g_step;
     if (g_dialog || g_cd.on) run.phys_acc = 0.0f;       /* the question, and the CD player, are over a still picture */
-    while (run.phys_acc >= S1_DRIVE_DT) {
-        run.phys_acc -= S1_DRIVE_DT;
+    for (; run.phys_acc >= g_step; s1_race_rate()) {
+        run.phys_acc -= g_step;
         if (s1_between()) s1_between_keep(); else between_cut();
         if (g_intro) {                   /* 0x2780c: only the others, the scenery and the credits */
-            g_race_clock += S1_DRIVE_DT;
+            g_race_clock += g_step;
             g_race_on = (g_race_clock >= S1_RACE_HOLD);
             s1_opponents_step();
             s1_opponents_show();
             s1_props_step();
             s1_anims_step();
-            s1_intro_step(S1_DRIVE_DT);
+            s1_intro_step(g_step);
             if (g_in.st == 4) run.running = 0;
             continue;
         }
@@ -389,7 +402,7 @@ static int s1_race_drive(float dt, int autopilot)
         } else if (g_rpl_n < S1_REPLAY_MAX) {                         /* 0x22f34 */
             g_rec[g_rpl_n].in = in;
             g_rec[g_rpl_n].x = g_pc.x; g_rec[g_rpl_n].y = g_pc.y;
-            g_rec[g_rpl_n].reset = g_reset_key | in_analog;     /* bit 0 back on the road, bits 1-2 stick / trigger */
+            g_rec[g_rpl_n].reset = g_reset_key | in_analog | (g_step != 0.02f ? S1_REPLAY_THIRD : 0);
             g_rpl_n++;
             if (g_reset_key) s1_player_reset(r, g_pat);
             g_reset_key = 0;
@@ -398,7 +411,7 @@ static int s1_race_drive(float dt, int autopilot)
            replay of a finished normal race, then the question */
         if ((g_finished || g_game_over) && !g_replay
             && (!autopilot || linked || getenv("OS_REPLAYCHECK"))) {
-            g_end_clock += S1_DRIVE_DT;
+            g_end_clock += g_step;
             if (linked) {                    /* 0x21112: whoever came in waits for those on their way; out of time, he goes */
                 if (g_end_clock >= 5.0f && (!g_finished || s1_race_link_over())) run.running = 0;
             } else if (g_end_clock >= 5.0f && s1_race_order_now()->championship && g_finished) {
@@ -414,7 +427,7 @@ static int s1_race_drive(float dt, int autopilot)
                 break;
             }
         }
-        g_race_clock += S1_DRIVE_DT;
+        g_race_clock += g_step;
         g_race_on = (g_race_clock >= S1_RACE_HOLD);
         g_pc.waiting = !g_race_on;       /* the pedal still works: it revs the engine (s1_sim_drive.c) */
         if (g_time_out && !getenv("OS_NOTIMER")) {
@@ -427,9 +440,9 @@ static int s1_race_drive(float dt, int autopilot)
         g_pc.analog = in_analog;
         g_pc.crashed = g_crash.on;
         g_pc.time_out = g_time_out && !getenv("OS_NOTIMER");      /* the car rolls out and brakes by itself */
-        if (linked) s1_race_link_step(run.phys_acc < S1_DRIVE_DT);
+        if (linked) s1_race_link_step(run.phys_acc < g_step);
         s1_race_step_car(&in);
-        if (linked && !early && run.phys_acc < S1_DRIVE_DT && !s1_race_link_meet()) { run.halfway = 1; return 0; }
+        if (linked && !early && run.phys_acc < g_step && !s1_race_link_meet()) { run.halfway = 1; return 0; }
         s1_race_step_rest(r);
     }
     if (linked && !early && g_cd.on) {   /* 0x213de: over the CD player the others are told every half second, */
@@ -571,7 +584,7 @@ static int s1_race_picture(float dt)
     mesh_animate_all(g_anim_clock);
     s1_smoke_dump();
     if (v->mode == VIEWER_DRIVE && s1_between()) {
-        const float part = run.phys_acc / S1_DRIVE_DT;
+        const float part = run.phys_acc / g_step;
         view = between_view(&view, shot, part);
         between_show(part);
     }
@@ -752,7 +765,7 @@ void s1_race_state_list(os_state *io)
     os_state_var(io, g_carnage_time); os_state_var(io, g_race_clock);
     os_state_var(io, run.track); os_state_var(io, run.records_ok); os_state_var(io, run.running);
     os_state_var(io, run.result);
-    os_state_var(io, run.phys_acc); os_state_var(io, run.told); os_state_var(io, run.halfway); os_state_var(io, run.dt); os_state_var(io, run.shift_key); os_state_var(io, run.stage);
+    os_state_var(io, g_step); os_state_var(io, run.phys_acc); os_state_var(io, run.told); os_state_var(io, run.halfway); os_state_var(io, run.dt); os_state_var(io, run.shift_key); os_state_var(io, run.stage);
     os_state_bytes(io, &run.v.cam, sizeof run.v - offsetof(viewer, cam));
     os_state_var(io, beside);
 }

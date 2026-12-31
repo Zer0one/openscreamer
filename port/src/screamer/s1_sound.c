@@ -105,7 +105,7 @@ static int s1_comment_hold(int cond, int ev, float t)              /* 0x24bec */
 {
     if (!cond) { g_ev_timer[ev] = 0.0f; return 0; }
     if (g_ev_timer[ev] < 0.0f) return 0;
-    g_ev_timer[ev] += S1_DRIVE_DT;
+    g_ev_timer[ev] += g_step;
     if (g_ev_timer[ev] < t) return 0;
     s1_comment(ev, 3, 0.7f);
     g_ev_timer[ev] = -1.0f;
@@ -115,7 +115,7 @@ static int s1_comment_hold(int cond, int ev, float t)              /* 0x24bec */
 static void s1_comment_repeat(int cond, int ev, float t)           /* 0x24c68 */
 {
     if (!cond) { g_ev_timer[ev] = 0.0f; return; }
-    g_ev_timer[ev] += S1_DRIVE_DT;
+    g_ev_timer[ev] += g_step;
     if (g_ev_timer[ev] >= t) { s1_comment(ev, 3, 0.7f); g_ev_timer[ev] = 0.0f; }
 }
 
@@ -148,7 +148,7 @@ static void s1_comment_step(void)                                  /* 0x24820 */
         }
         return;
     }
-    g_voice_clock += S1_DRIVE_DT;
+    g_voice_clock += g_step;
     if (!g_nqueue) return;
     int first = 0;
     for (int i = 1; i < g_nqueue; i++) if (g_queue[i].delay < g_queue[first].delay) first = i;
@@ -463,7 +463,7 @@ void s1_sound_step(void)
     s1_comment_step();
     g_ear_yaw = c->yaw;
     s1_sound_world(c->x, c->y, over);                       /* heard from the player's car (0x212c0) */
-    snd_render(S1_DRIVE_DT);
+    snd_render(g_step);
 }
 
 /* the sounds that are not the player's own: the moving scenery and the other

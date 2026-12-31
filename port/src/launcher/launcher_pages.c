@@ -120,7 +120,7 @@ void launcher_words(int page, int row)
         if (below) more_sign(184, 1);
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_FRAMES) {
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.frames == HOST_RATE_FAST ? "60HZ (INTERPOLATED)"
-                             : g_launch.frames == HOST_RATE_SLOW ? "30HZ - AS ON A SLOWER PC" : "50HZ - THE SPEED OF THE ORIGINAL", 0, 2);
+                             : g_launch.frames == HOST_RATE_SLOW ? "30HZ - THE SAME SPEED" : "50HZ - THE SPEED OF THE ORIGINAL", 0, 2);
             return;
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_NETWORK) {
@@ -128,7 +128,13 @@ void launcher_words(int page, int row)
             return;
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.physics ? "SCREAMER RALLY - FASTER CARS" : "SCREAMER RALLY - AS THE ORIGINAL", 0, 2);
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, screamer_physics_of(g_launch.physics) == 30 ? "SCREAMER - AS ON A PENTIUM 133" : "SCREAMER - AS ON A PENTIUM II", 0, 2);
+            return;
+        }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS + 1) {
+            const int steps = rally_physics_of(g_launch.rally_physics);
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, steps == 30 ? "RALLY - AS ON A PENTIUM 166" : steps == 40 ? "RALLY - AS ON A PENTIUM MMX 233"
+                             : "RALLY - AS ON A PENTIUM II", 0, 2);
             return;
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_LOGO) {
@@ -314,7 +320,11 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=(g_cfg.music_from+1)%MUSIC_FROMS;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
-        if(it->line==LAUNCH_LINE_PHYSICS){g_launch.physics=!g_launch.physics;launcher_settings_save();}
+        if(it->line==LAUNCH_LINE_PHYSICS)g_launch.physics=screamer_physics_of(g_launch.physics)==30?50:30;
+        if(it->line==LAUNCH_LINE_PHYSICS+1){      /* 30, 40, 50 and round */
+            const int steps=rally_physics_of(g_launch.rally_physics);
+            g_launch.rally_physics=steps==50?30:steps+10;
+        }
         if(it->line==LAUNCH_LINE_LOGO){g_cfg.logo=!g_cfg.logo;cfg_save();}
         if(launcher_mixer(it->line)){mixer_turn(it->line,1);return page;}
         if(launcher_line_version(it->line)){version_turn(launcher_line_version(it->line),1);return page;}

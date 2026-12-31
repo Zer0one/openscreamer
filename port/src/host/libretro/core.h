@@ -48,7 +48,7 @@ typedef struct {
     int rate;               /* Frame Rate: HOST_RATE, _FAST, _SLOW (host/clock.h) */
     int music_card;            /* the chip of its FM music: MUSIC_CARD_ (host/settings.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_ (host/settings.h) */
-    int rally_thirty;       /* Screamer Rally's cars are those of Frame Rate 30 (host/settings.h) */
+    int physics[2];         /* the steps a second of Screamer's races and of Screamer Rally's (host/settings.h, screamer_physics) */
     int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
     int logo;               /* the 3dfx logo as a game starts, where its file is there (host/settings.h, logo_3dfx) */
     int mix_cd, mix_fx, mix_fm;     /* the mixer, percent (host/settings.h, mixer_apply) */

@@ -24,7 +24,7 @@ counts were taken on an earlier tree; where a number was taken again today it sa
 
 ## 1. Summary
 
-- There are three separate engines in the *rules*: Screamer's physics at a fixed 1/50 s,
+- There are three separate engines in the *rules*: Screamer's physics at a fixed step (1/30 s, or 1/50 by its option),
   Screamer 2's original routines over an image of the game's memory, Rally's 19 modules with the
   race in a structure owned by the caller. None shares simulation code with another.
 - They are not separate in the *files*. Screamer and Screamer 2 run through one 1,585-line
@@ -75,7 +75,7 @@ Where each task lives today (**mapped**, line ranges of `main.c` unless a file i
 | --- | --- | --- | --- |
 | Rules and physics | `drive.c` (player's car only, state passed in); everything else over globals: opponents `6392-6929`, collisions `6931-7102`, walls and track `4041-4126`, `5772-6000`, crashes `5579-5770` | The game's routines, `s2r_car.h` (7,903 lines) inside `s2_hooks.c`, on `s2_mem` (8 MB image); track queries answered by `main.c` (`3949-4039`, `4128-4187`) | 19 files `rally_*.c`, no SDL, no file-scope state found; `rally_session.h` |
 | One step | None as a function: about 15 calls in line inside the loop (`~13700-13790`), sound and rumble among them | `s2_frame(step)` (`s2_hooks.c:2147`), wrapped by `s2_race_step` (`4666`) | `rally_session_tick_players()`, called by `rally_host_tick` (`rally_host.h:374`), which also reads the controls |
-| Clock | Fixed 1/50 s | The game's own step, 30 a second (`S2_RACE_RATE`, `s2_race.c`) | 1/100 s ticks, counted from the wall clock |
+| Clock | Fixed 1/30 s, or 1/50 | The game's own step, 30 a second (`S2_RACE_RATE`, `s2_race.c`) | 1/100 s ticks, counted from the wall clock |
 | Race flow | `session` loop, mode DRIVE | The same loop, mode RIDE | `rally_viewer.h:470-935`, its own loop |
 | Scene walk | `draw_legacy_scene` (`3451-3511`) | The same, with Screamer 2's cells | `rally_draw_world` (`3376-3449`), own projection and column filler |
 | HUD | `hud_draw` (`8424-8520`), dashboard `7104-7195` | `s2_hud_draw` (`8184-8422`) | `rally_timing_hud.h`, `rally_effects.h`, `rally_instruments.h` and others |
@@ -835,10 +835,12 @@ the option the build is the program's, unchanged.
   is in a game's state, whose version it raised to 7: run-ahead and rewind give the same pictures. (The
   first 60, before 27 December 2026, was another: Screamer's and Screamer 2's steps of 50 run 1.2 times faster, Rally's one frame each tick.) At 30 a call moves the clock by a thirtieth of a
   second and has 1,470 frames. A replay of Rally runs the steps it was
-  recorded with, against the time that passes. *Screamer Rally: Physics* at 30Hz (`rally_thirty`, `sr_race_thirty`) gives
-  Rally's race the frames it has at 30, thirty a second of three, three and four ticks, at 50 and 60 too, by the same drawing
-  between two of them; at 50 the race then waits for its pictures' two ticks itself. The same race by the driver has the
-  same cars, frame by frame, at 30 and with the option at 50 and 60. The length of a call that is no whole number of
+  recorded with, against the time that passes. *Screamer Rally: Physics* (`rally_physics`, `sr_race_steps`) gives
+  Rally's race 50 frames a second of two ticks, 40 of two and three, or 30 of three, three and four, whatever the pictures are, by
+  the same drawing between two of them; at 50 the race then waits for its pictures' two ticks itself, and at Frame Rate 30 a
+  picture may have two frames, one after the other (`SR_FRAME`). *Screamer: Physics* (`screamer_physics`, `s1_race_rate`) sets the
+  step (`g_step`, `s1_drive_rate`): its easing row, the timer's counts and every effect follow it, and a replay holds the pace of
+  each of its steps. The length of a call that is no whole number of
   microseconds follows from the clock itself (`picture_us`), so a state says all. A change is told with `SET_SYSTEM_AV_INFO`, and the rate is not in a
   state. With a window, at 30 `host_show` waits for a picture's place.
 - **The adapter's own data.** The core is one image, and the restore between a game's parts puts

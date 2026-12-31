@@ -122,7 +122,7 @@ static struct { float phase, lat, lng; int defl; } g_susp[4];
 
 void s1_suspension_step(car_pose *w, const s1_car_state *c, const mesh *mm)
 {
-    const float dt = S1_DRIVE_DT;
+    const float dt = g_step;
     const float a = (float)(((double)c->speed - c->speed_was) * 0.00175);
     const float b = (float)((double)c->speed * c->speed * 1.5e-9 * ((double)c->turn / dt));
     for (int n = 0; n < 4; n++) {                 /* front-left, rear-left, front-right, rear-right */
@@ -178,7 +178,7 @@ void s1_wheels_step(car_pose *w, float speed, float steer_part, float dt)
  */
 struct crash g_crash;
 
-/* one 1/50 s step of the race */
+/* one step of the race */
 void s1_rumble_step(float dt)
 {
     const s1_car_state *c = &g_pc;

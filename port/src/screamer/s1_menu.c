@@ -445,7 +445,7 @@ static void menu_link_turn(s1_menu_state *m)
     int answer = S1_LINK_WAIT;
     if (!l->started) {
         answer = s1_link_lobby(l, &mine);
-        if (answer == S1_LINK_WAIT && m->link_enter && l->players > 1) s1_link_start(l, &mine, network_fixes());
+        if (answer == S1_LINK_WAIT && m->link_enter && l->players > 1) s1_link_start(l, &mine, network_fixes(), screamer_physics());
         m->link_enter = 0;
     }
     if (answer != S1_LINK_LEFT && l->started) answer = s1_link_choose(l, &mine);

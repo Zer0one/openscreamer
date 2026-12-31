@@ -98,8 +98,11 @@ typedef struct {
     float grip_lock;      /* +0x190 */
 } s1_car_state;
 
-/* the physics runs at a fixed 50 steps a second, the game's own reference rate */
-#define S1_DRIVE_DT 0.02f
+/* THE LENGTH OF THE RACE'S STEP: a fiftieth of a second, the shortest picture the game takes, or with
+   Screamer: Physics at 30Hz a thirtieth (host/settings.h, screamer_physics), and with it the easing's
+   row.  The race sets it for every step (s1_race.c); all that moves a race goes by it. */
+extern float g_step;
+void  s1_drive_rate(int steps);              /* 50 or 30 a second */
 
 int   s1_cars_dtr_load(s1_car_spec *out, int max, const char *path);
 /* a corner's or a wheel's place, and the push off a wall, in whole units */

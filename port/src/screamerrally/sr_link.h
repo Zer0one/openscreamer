@@ -37,7 +37,7 @@ typedef struct {
  int32_t count;uint32_t who[SR_LINK_PLAYERS];      /* the players this one sees */
  char name[4];
  int32_t fixes;                                    /* the rules of the game that is started: sr_link.fixes */
- int32_t thirty;                                   /* ... and sr_link.thirty */
+ int32_t physics;                                  /* ... and sr_link.physics */
 } sr_link_player;
 /* ... and at a frame of the race (0x34 bytes) */
 typedef struct {
@@ -61,7 +61,7 @@ typedef struct {
 typedef struct {
  int open;                                         /* the line is taken: in the list, a page or a race */
  int fixes;                                        /* the original's faults are corrected: as whoever started has it */
- int thirty;                                       /* the cars are those of thirty pictures a second (host/settings.h): so too */
+ int physics;                                      /* the race's steps a second (host/settings.h, rally_physics): so too */
  int started;                                      /* the list is closed, and the pages are shared */
  int me,players;                                   /* the leader is number 0 */
  uint32_t who[SR_LINK_PLAYERS];
@@ -81,7 +81,7 @@ void sr_link_leave(sr_link *);                     /* the others are told, and t
 /* The list, a picture's worth of it, with this player's own words.  SR_LINK_DONE: somebody
  * started; SR_LINK_LEFT: there is no room, or the line is gone. */
 int  sr_link_lobby(sr_link *,const sr_link_player *mine);
-void sr_link_start(sr_link *,const sr_link_player *mine,int fixes,int thirty);
+void sr_link_start(sr_link *,const sr_link_player *mine,int fixes,int physics);
 /* All the players on this page at this picture, each with its words in player[] */
 int  sr_link_meet(sr_link *,int tag,int page,const sr_link_player *mine);
 /* The race: before its first frame; a frame's controls of all, in now[]; `retries`: how often a

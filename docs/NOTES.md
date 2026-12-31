@@ -942,6 +942,12 @@ grip of the surface underneath; `+0x194 + 0x54*n` the four wheels.
   races with the player put behind or before one of them every few seconds. The state before every frame was
   recorded; the port takes each one, does one step with the same controls and is compared with the next, 23,994
   steps in all. What the comparison found is told where each rule is (below, and sections 10, 11 and 15).
+- **At a thirtieth of a second** (*Screamer: Physics*, 31 December 2026) the original's step is `0x118e00` = 1/30 and its
+  easing row 29 (`0x10cf04`). The same six races driven so by its own machine code, 2,500 frames each, beside the port's
+  step: the player's car, the opponents, the cones, the smoke and the cameras are the same number by number but in 4 steps of the
+  14,994, in which a knock throws the car the other way (24 of them at 0.02 s), and the place along the lap in 105 (302). In DOSBox-X at 320x200 Screamer has 29 pictures a
+  second at 80000 cycles, 48 at 140000 and 50 from about 155000; Screamer Rally 31 at 97240, 39 at 130000, 43 at 140000, 51 at
+  180000. DOSBox-X's menu calls 71240 a Pentium 133, 95548 a 166 MMX, 114657 a 200 MMX; the rest is by proportion.
 - **engine** (`0x18da0`): engine locked to the wheels, `rpm = ratio[gear] * speed *
   (maxrpm/maxspd * 0.02223)`; throttle adds `accel * pull[gear] * curve` rpm/s, pull =
   5, 3.5, 2, 0.95, 0.78, 0.72 and curve a half-sine peaking mid-range of the gear;

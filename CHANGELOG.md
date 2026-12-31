@@ -79,8 +79,11 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer's hit cones and signs fly as in the original at its full speed of 50 pictures a second: higher and longer. The
   hubs turn, the engines' pitch bends as cars pass and a knock at a wall sounds as they do there. The driving is
   unchanged. Save states made before do not load.
-- ***Screamer Rally: Physics*** (System; PHYSICS in the launcher): *30Hz* gives the cars the higher top speed they have at 30
-  pictures a second, with 50 or 60 pictures. As it starts, the cars follow *Frame Rate*, as in the original.
+- ***Screamer: Physics*** and ***Screamer Rally: Physics*** (System; PHYSICS in the launcher) choose the pace of the race, that of
+  a faster or a slower PC of the time: 30Hz or 50Hz in Screamer, 30Hz, 40Hz or 50Hz in Screamer Rally, whose cars have a
+  higher top speed at the lower ones ([README](README.md#physics)). 30Hz is the default, as Screamer 2's pace: the races ran at 50
+  before, and Screamer Rally's cars now reach 114 km/h on the flat where they reached 100. For the races of before choose 50Hz.
+  Replays and ghosts keep the pace they were driven at; best times stay, but were driven at the other pace.
 - Screamer's front wheels turn to the side the car turns to: they were drawn turned the other way.
 - Screamer's championship table shows a race's time as the end of the race did: it could be a hundredth of a second apart.
 - Screamer with the picture upside down has no cockpit view on F2 either, as the original: the view from the bumper comes instead.

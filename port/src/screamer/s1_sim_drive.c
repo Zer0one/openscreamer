@@ -26,8 +26,9 @@
  * so `i` is a stiffness from 0.5 (snappy) to 0.995 (lazy), defined at 50
  * frames a second.  A frame takes the row (int)(1 / its length) (0x1fcc4): at
  * the shortest, 0.02 s, that is the last one, 49, whose numbers are the plain
- * 0.5 + i * 0.005 (the length comes to rest at 0.020000007, seen in DOS).  The
- * port steps the physics at exactly 50 Hz.
+ * 0.5 + i * 0.005 (the length comes to rest at 0.020000007, seen in DOS); at a
+ * thirtieth of a second it is row 29.  The port's step is exactly the one or the
+ * other (g_step).
  */
 #include "screamer/s1_sim_drive.h"
 
@@ -37,18 +38,20 @@
 #include <string.h>
 #include "host/port.h"
 
-#define S1_DAMP_ROW 49
+float g_step = 0.02f;
+
+void s1_drive_rate(int steps) { g_step = steps == 30 ? (float)(1.0 / 30.0) : 0.02f; }
 
 /* The program works a sum out at 53 bits on the x87 (control word 0x127f) and rounds it to a
    float where it is stored: written so, the table and the two easings below give its numbers to
    the last bit (checked against its own routines; in float sums up to one in twelve was another). */
 static float s1_damp(int i)                                    /* 0x1571c */
 {
-    static float table[100];
-    if (table[0] == 0.0f)
-        for (int n = 0; n < 100; n++)
-            table[n] = (float)pow((double)(float)((double)n * 0.005f + 0.5), 50.0 / (S1_DAMP_ROW + 1.0));
-    return table[i];
+    static float table[2][100];                                /* (both rows at the first use: the same in every state) */
+    if (table[0][0] == 0.0f)
+        for (int n = 0; n < 200; n++)
+            table[n / 100][n % 100] = (float)pow((double)(float)((double)(n % 100) * 0.005f + 0.5), 50.0 / (n < 100 ? 50.0 : 30.0));
+    return table[g_step != 0.02f][i];
 }
 
 float s1_drive_damp(int i) { return s1_damp(i); }
@@ -177,7 +180,7 @@ float s1_drive_kmh(const s1_car_state *c) { return c->speed * 340.0f / 21000.0f;
 static void s1_engine(s1_car_state *c, const s1_drive_input *in)
 {
     const s1_car_spec *s = &c->spec;
-    const double M = s->maxrpm, dt = S1_DRIVE_DT;
+    const double M = s->maxrpm, dt = g_step;
 
     /* 0x18df0 -> 0x193e7: until the green light none of the gearbox or the
        drive is run -- the engine just follows the pedal, as it does in
@@ -285,7 +288,7 @@ static void s1_pedals(s1_car_state *c, const s1_drive_input *in)
 
     /* (the body's angle with its sign, not its size: swung out the other way the car brakes on) */
     if (c->drift < 0.1) {
-        const float less = (float)((double)c->k_brake * S1_DRIVE_DT * c->brake);
+        const float less = (float)((double)c->k_brake * g_step * c->brake);
         c->speed = (float)((double)c->speed - less);
         if (c->speed < 0.0f) c->speed = 0.0f;
         if ((double)c->brake * c->speed > c->grip_lock && !c->spin) {
@@ -381,7 +384,7 @@ static void s1_steering(s1_car_state *c, const s1_drive_input *in)
         /* the car turns about a point one wheelbase / tan(lock) to its side, level with the rear
            axle: its place goes along that circle, with no slip at the rear wheels */
         c->radius = (float)(c->wheelbase / tan(c->steer));
-        c->turn   = (float)((double)S1_DRIVE_DT * c->speed / c->radius);
+        c->turn   = (float)((double)g_step * c->speed / c->radius);
         c->yaw    = (float)((double)c->turn + c->yaw);
         const double at[2] = { S1_WHOLE((double)c->radius), c->axle_rear };
         double here[2], there[2];
@@ -399,7 +402,7 @@ static void s1_steering(s1_car_state *c, const s1_drive_input *in)
 
 int s1_drive_skid(s1_car_state *c)
 {
-    const double dt = S1_DRIVE_DT;
+    const double dt = g_step;
     int smoke = 0;                               /* (the wheels locked, or the body well off its heading) */
 
     if (!c->spin && !c->launch && !c->crashed) {
@@ -474,7 +477,7 @@ int s1_drive_launch(s1_car_state *c)
 /* 0x188a8: a spin throws the tail round once and then settles */
 void s1_drive_spin(s1_car_state *c)
 {
-    const double dt = S1_DRIVE_DT;
+    const double dt = g_step;
     if (c->spin == 1) {
         float dir = (c->turn < 0.0f) ? 1.0f : -1.0f;
         c->spin = (int)(dir + 3.0f);                     /* 2 or 4 */
@@ -493,7 +496,7 @@ void s1_drive_spin(s1_car_state *c)
 
 static void s1_integrate(s1_car_state *c)
 {
-    const double dt = S1_DRIVE_DT, roll = s1_tilt(-c->roll);
+    const double dt = g_step, roll = s1_tilt(-c->roll);
 
     if (c->yaw < 0.0f)    c->yaw = (float)(c->yaw + S1_TURN);
     if (c->yaw > S1_TURN) c->yaw = (float)(c->yaw - S1_TURN);

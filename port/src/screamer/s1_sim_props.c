@@ -167,10 +167,10 @@ void s1_props_init(const path *r, const char *data, const char *gfxdir, int trac
         }
 }
 
-/* one 1/50 s step: the car against the props, and the ones in the air */
+/* one step: the car against the props, and the ones in the air */
 void s1_props_step(void)
 {
-    const float dt = S1_DRIVE_DT;
+    const float dt = g_step;
     const s1_car_state *c = &g_pc;
     float circle[2][2];
     int rad = 0;
@@ -301,7 +301,7 @@ void s1_anims_step(void)
            is what times the bus onto the bridge as you arrive */
         if (fabsf(g_pc.x - a->obj->x) >= 52000.0f || fabsf(g_pc.y - a->obj->y) >= 52000.0f)
             continue;
-        float left = a->speed * S1_DRIVE_DT;
+        float left = a->speed * g_step;
         for (int guard = 0; guard < 8 && left > 0.0f; guard++) {
             float A[2], B[2], C[2], pos[2], der[2];
             s1_opp_piece(a->sp, a->node, a->half, A, B, C);
@@ -320,7 +320,7 @@ void s1_anims_step(void)
             }
         }
         s1_anim_place(a);
-        if (getenv("OS_PROPDUMP") && fmodf(g_race_clock, 2.0f) < S1_DRIVE_DT)
+        if (getenv("OS_PROPDUMP") && fmodf(g_race_clock, 2.0f) < g_step)
             printf("  moving %d  %.1fs  at %.0f, %.0f, %.0f  heading %.2f\n", k, g_race_clock,
                    a->obj->x, a->obj->y, a->obj->z, a->obj->yaw);
     }

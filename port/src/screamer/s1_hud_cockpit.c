@@ -80,7 +80,7 @@ void s1_dash_load(int model)
     g_have_dash = (n == 29);
 }
 
-/* one 1/50 s step of the needles' easing */
+/* one step of the needles' easing */
 void s1_dash_step(void)
 {
     const s1_car_state *c = &g_pc;

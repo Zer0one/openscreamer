@@ -272,10 +272,12 @@ static void network_way(const core_choice *as)
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
 }
 
-/* Screamer Rally's cars: asked by a race at every picture (the launcher's PHYSICS line; host/settings.h) */
+/* the races' steps a second: asked by a race at every picture (the launcher's PHYS lines; host/settings.h) */
 static void physics_way(const core_choice *as)
 {
-    setenv("OS_RALLYPHYSICS", as->rally_thirty ? "30" : "0", 1);
+    char steps[8];
+    snprintf(steps, sizeof steps, "%d", as->physics[0]); setenv("OS_S1PHYSICS", steps, 1);
+    snprintf(steps, sizeof steps, "%d", as->physics[1]); setenv("OS_RALLYPHYSICS", steps, 1);
 }
 
 /* the 3dfx logo: asked as a game starts (the launcher's LOGO line; host/settings.h) */
@@ -398,7 +400,7 @@ static void options_live(core *c)
         session_music_tell();
     }
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
-    if (now.rally_thirty != c->running.rally_thirty) physics_way(&now);
+    if (memcmp(now.physics, c->running.physics, sizeof now.physics)) physics_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);
     c->running = now;
 }

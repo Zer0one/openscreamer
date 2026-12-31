@@ -132,6 +132,7 @@ void s1_race_link_say(void)
 }
 
 int s1_race_link_early(void) { return line()->fixes; }
+int s1_race_link_physics(void) { return line()->physics; }
 
 int s1_race_link_meet(void)
 {
