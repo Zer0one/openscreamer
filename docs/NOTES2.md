@@ -935,7 +935,7 @@ same steps and controls frame by frame (`OS_S2SCRIPT`, `OS_S2CLOCK`) and prints 
    its day): 0.0565 s a picture, **step 0.062** = that × 1.1 (`0x4ae9a` eases 1.1 × the time
    measured) — its race runs a tenth faster than the wall's clock. The race's clock goes on
    by the raw time `0x133354`, the routines use the eased step. (`s2_hz`: a frame of 1.1 /
-   17.7 every 1 / 17.7 s; `OS_S2HZ`.)
+   17.7 every 1 / 17.7 s; `OS_S2HZ`. Since 31 December 2026 the port's pace is 30, a faster PC's: S2-20.)
 2. **The race record in its memory** (an arcade race from the menu's defaults) was not what
    the port set: mode `0x130d10` = **1**; every car's settings **2 2 −1 2 2 2** (the port had
    given the player slicks, 0, last round from the menu's code for ANOTHER kind of game:
@@ -1480,7 +1480,7 @@ Screamer 1's pictures are the same (its smoke keeps the rule, with the limit).
 
 ## S2-5zj. The other tracks' moving objects; the kinds of game — 2026-10-14
 - **The mirror's camera is drawn between the game's last two frames** like everything else
-  (`g_s2_mir_was` / `g_s2_mir_is` in `main.c`): the game moves it 17.7 times a second, and
+  (`g_s2_mir_was` / `g_s2_mir_is` in `main.c`): the game moves it once a frame, and
   Danik saw the steps. (Owed from S2-5zh.)
 - **Every track's `ANIMATIONS`** (track 7 has none): 2 birds + a helicopter `aeli`; 3 a
   helicopter (from 10 s); 4 an airship `adirigib`, cable cars `acable`, bulldozers `adoz`;
@@ -2331,7 +2331,7 @@ materials, objects, what the engine's list holds).
   keys each step. The port takes steps of 1/25 s (S2-5l: shorter steps change the game's own whole-
   number cuts into a sideways pull), reads the keys every picture and draws between the last two
   steps. From key to picture: the original in DOSBox 56 ms a frame plus its drawing; the port at
-  most 40 ms a step plus 40 of drawing between -- no slower than the original as Danik plays it.
+  most 40 ms a step plus 40 of drawing between -- no slower than the original as Danik plays it. (17.7 a second after that, 30 now: S2-20.)
   Kept.
 - **Not yet:** the network game's library calls (0xb4xxx-0xb5xxx, NET_SPACE) stay unanswered.
 
@@ -3268,3 +3268,42 @@ on China's map are STRT3FX's, in the same places.
 (`g_s2m_objects`, `g_rally_menu_depth`, `mesh_load_ordered`). The rest went with Screamer's room of letters on 31 December 2026: [NOTES](NOTES.md) 34.
 
 **Screamer's own room of letters** (`s1_menu_scene.c`, the launcher's too) followed on 31 December 2026: [NOTES](NOTES.md) 37.
+
+## S2-20. The race's pace: 30 frames a second — 2026-12-31
+
+A frame of the race is a picture of the original's, so the PC sets how many there are, and the game's sums depend on it a little: places are cut to
+whole numbers (S2-5l), and the drive is worked out once a frame. The port had 17.7, a DOSBox at 60000 cycles (S2-5w). It is now 30, one constant
+(`S2_RACE_RATE`, `s2_race.c`), after a fast PC of the day; a frame still stands for 1.1 times its time (`0x4ae9a`).
+
+**The original (M)**, 320 x 200 in 256 colours, DOSBox-X at 120000 cycles, about a Pentium 200, a race of four cars: 30 to 38 pictures a second in the
+first three seconds, with the grid in sight, 34 to 41 later. Given the steps and controls of six of these races (all circuits but Colombia), the port's
+four cars are at the original's places to the last frame.
+
+**Why not 40 (M).** km/h three seconds after the lights, full throttle, from the grid:
+
+| Circuit | 17.7 | 30 | 40 | DOS |
+|---|---|---|---|---|
+| England | 128 | 138 | 161 | 139 |
+| Egypt | 114 | 103 | 111 | 101 |
+| California | 157 | 157 | 162 | 158 |
+| Finland | 103 | 118 | 135 | 121 |
+| Switzerland | 93 | 95 | 62 | 85 |
+| The Tunnel | 138 | 130 | 127 | 123 |
+
+At a steady 40 every car leaves Switzerland's grid a third slower, and without steering a car has gone 1700 units aside in California after three
+seconds, against 900 at 30, 400 at 17.7 and 1439 in the original. No car stays blocked at any of the three, on the grid or after a stop. Laps by the
+game's own driver are within 5 s of each other.
+
+**What goes by frames.** Read: the game's tables of rates (the cameras' easing, `0x4b016`) have a row for every pace from 1 to 50 frames a second;
+sparks, cones, rumble, reflections, the opening race and the animations go by the step's time. A tyre's puffs come every 0.05 s of the race's clock but at
+most one a frame: 8.8 a second at 17.7, 10 at 30, 13 at 40; at 30 at most 36 of the 48 are out together. Only what is written down is counted in
+frames: a ghost has room for 12000 (it was 7000) and a replay for 24000, 6.5 and 13 minutes as before; the game's own block takes 93750 (`0x4a26c`).
+
+**Old files.** Each frame is written with its time, so a ghost made at 17.7 drives its race again to the unit beside a race at 30, never more than one of
+its own frames ahead of the clock. A replay's frames are now shown for the time written with them (`s2_due`), so one kept at 17.7 goes at its own speed.
+Best times are kept, but were driven at another pace. The states' version is 26: older ones are refused.
+
+**Checked** in the core: 1200 steps of a race the same at 30, 50 and 60 pictures a second; a replay the same as its race; the computer's cars within a few
+km/h of before at the three levels; two machines linked, 30 frames a second with 0 and 10 ms each way and 23 with 30 ms, where the race still keeps
+the clock, the same cars on both (at 40: 40, 37 and 20). States, rewind and run-ahead
+in a race, a race's end with its replay, a time attack and a race in 3Dfx: the same pictures and sound; a state is 7.2 MB.

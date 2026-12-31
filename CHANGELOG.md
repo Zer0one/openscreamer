@@ -7,6 +7,9 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Screamer 2's race is worked out 30 times a second, as on a fast PC of its day; it was 17.7. The controls answer sooner, and the
+  cars leave the grid as they do in the original on a Pentium 200. Best times stay, but were driven at the other pace. Ghosts and
+  replays kept before still play, at their own speed; save states made before are refused.
 - Screamer 2's menu rooms are drawn as in the original, in every edition. The arcade machine's screen and the time attack's
   clock move again, and in the last league's film the garage door opens and the car's wheels turn.
 - Screamer's menu is drawn as in the original, in every edition: the letters, the cars and the tracks. As a page is left the letters turn away from

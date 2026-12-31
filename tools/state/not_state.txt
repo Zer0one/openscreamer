@@ -71,6 +71,7 @@ cache   g_nmoving
 
 drawn   os_path.buf             # the name of the file being opened
 drawn   os_path.at
+drawn   s2_ghost_rec            # Screamer 2's time attack: the ghost's file as read, copied at once into the race's block, which is in the state
 drawn   res_name.buf            # ... and of its twin in the other size
 drawn   res_name.at
 drawn   snd_frames.half         # the sound of one call, before it is brought to the device's rate

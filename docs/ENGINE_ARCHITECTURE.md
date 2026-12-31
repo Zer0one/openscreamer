@@ -75,7 +75,7 @@ Where each task lives today (**mapped**, line ranges of `main.c` unless a file i
 | --- | --- | --- | --- |
 | Rules and physics | `drive.c` (player's car only, state passed in); everything else over globals: opponents `6392-6929`, collisions `6931-7102`, walls and track `4041-4126`, `5772-6000`, crashes `5579-5770` | The game's routines, `s2r_car.h` (7,903 lines) inside `s2_hooks.c`, on `s2_mem` (8 MB image); track queries answered by `main.c` (`3949-4039`, `4128-4187`) | 19 files `rally_*.c`, no SDL, no file-scope state found; `rally_session.h` |
 | One step | None as a function: about 15 calls in line inside the loop (`~13700-13790`), sound and rumble among them | `s2_frame(step)` (`s2_hooks.c:2147`), wrapped by `s2_race_step` (`4666`) | `rally_session_tick_players()`, called by `rally_host_tick` (`rally_host.h:374`), which also reads the controls |
-| Clock | Fixed 1/50 s | The game's own step, about 17.7 a second by default | 1/100 s ticks, counted from the wall clock |
+| Clock | Fixed 1/50 s | The game's own step, 30 a second (`S2_RACE_RATE`, `s2_race.c`) | 1/100 s ticks, counted from the wall clock |
 | Race flow | `session` loop, mode DRIVE | The same loop, mode RIDE | `rally_viewer.h:470-935`, its own loop |
 | Scene walk | `draw_legacy_scene` (`3451-3511`) | The same, with Screamer 2's cells | `rally_draw_world` (`3376-3449`), own projection and column filler |
 | HUD | `hud_draw` (`8424-8520`), dashboard `7104-7195` | `s2_hud_draw` (`8184-8422`) | `rally_timing_hud.h`, `rally_effects.h`, `rally_instruments.h` and others |
@@ -816,7 +816,7 @@ the option the build is the program's, unchanged.
   At fifty a picture is one step of Screamer's race (3,000 pictures of 3,000 measured), and
   Rally's race goes at 1.10 times the clock, as on a machine of its day -- at 59.9988, the rate
   until 25 December 2026, Screamer drew one picture in six without a step and Rally went at
-  1.21. Screamer 2's race, 17.7 frames a second drawn in between, is the same at both. With a window
+  1.21. Screamer 2's race, 30 frames a second (17.7 until 31 December 2026) drawn in between, is the same at both. With a window
   Rally would go faster still on a faster screen, twice at a hundred pictures a second; there the
   port waits for two ticks, as the other two originals do (`SR_CLOCK_WAIT`). A wait a part made on its way to the picture has moved the clock already
   (`host_wait`): it is taken off the picture's time, and what was waited beyond it is owed -- the
@@ -826,7 +826,7 @@ the option the build is the program's, unchanged.
   back to its beginning when a game is loaded.
   **Frame Rate** (`host_frame_rate`, `host/clock.h`) is above all this. At 60 all three games have the steps
   they have at 50 and are drawn between the last two of them: a call moves the
-  clock by a sixtieth of a second and has 735 frames of sound, and `host_show` holds a window to sixty. Screamer 2's race has 17.7 frames a second at every rate and always
+  clock by a sixtieth of a second and has 735 frames of sound, and `host_show` holds a window to sixty. Screamer 2's race has 30 frames a second at every rate and always
   was drawn between two (`s2_race.c`). Screamer (50 steps a second) and Screamer Rally (a frame each two ticks of
   0.01 s) do it in one place, `common/between.h`: before a step the moving objects are noted as they stand, with the
   camera, and a picture puts them on the way and back again, so that the race never reads a place in between. Rally's

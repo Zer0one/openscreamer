@@ -94,7 +94,7 @@ scene_object *g_s2_shadow[S2_CARS];
 int g_s2_mirror_on, g_s2_mirror_frame_ok = -1;      /* the mirror: on (R, OS_S2MIRROR); its frame's picture read */
 /* (the mirror's camera after the game's last two frames, and how far between them the
    picture is: it is drawn in between like everything else, or what it shows would move
-   17.7 times a second on a faster screen) */
+   at the race's own pace on a faster screen) */
 s2_camera_state g_s2_mir_was, g_s2_mir_is;
 int g_s2_mir_was_ok, g_s2_mir_is_ok;
 static float g_s2_show_t = 1.0f;
@@ -107,7 +107,7 @@ static char g_s2_obst_name[S2_OBST_KINDS][16];
 int  g_s2_obst_kinds, g_s2_obst_base = -1, g_s2_nobst;
 char g_s2_obst_dir[512];
 scene_object *g_s2_obst[S2_OBST];
-/* The game moves the sparks and the obstacles once a frame of its own, 17.7 times a second;
+/* The game moves the sparks and the obstacles once a frame of its own (s2_every);
    like the cars they are drawn between its last two frames (s2_race_read keeps both), or a
    flying cone would jump from place to place on a faster screen. */
 struct s2_spark_was g_s2_spark_was[S2_SPARKS], g_s2_spark_is[S2_SPARKS];

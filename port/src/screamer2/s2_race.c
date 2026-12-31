@@ -223,15 +223,21 @@ void s2_race_begin(int track, const char *gfxdir)
  * at the pace measured of the original (s2_hz below; it was 25 times a second first) and draws between the last
  * two (the game does the same for its replays: 0x16878's second argument).  The port's own.
  */
-/* The original, as measured running in DOSBox at the speed of a Pentium of its day (NOTES2
-   S2-5w): a picture every 0.0565 s, the step its routines get 0.062 -- the time the last
-   pictures took, eased, times 1.1 (0x4ae9a) -- so its race goes a tenth faster than the clock
-   on the wall.  The port: a frame of 0.062 every 0.0565 s (OS_S2HZ = frames a second, 17.7). */
+/* A frame is a picture of the original's, so how many there are a second is the PC's.  On a Pentium 200
+   (DOSBox-X at 120000 cycles), 320 x 200 in 256 colours, a race of four cars has 30 to 38 in the first
+   three seconds, with the grid in sight, and 34 to 41 later.  The port's pace is a fast PC's of the day
+   at the start: at 30 the cars leave the grid as they do there, while at a steady 40 Switzerland's start
+   is a third slower and the cars pull to one side more, for what is cut off.  The routines' step is the
+   time a frame stands for, times 1.1 (0x4ae9a): the cars go a tenth faster than the clock on the wall at
+   every pace.  (OS_S2HZ = frames a second, a test.) */
+#ifndef S2_RACE_RATE
+#define S2_RACE_RATE 30.0f
+#endif
 static float s2_hz(void)
 {
     static float hz;
     if (hz == 0.0f) {
-        hz = getenv("OS_S2HZ") ? (float)atof(getenv("OS_S2HZ")) : 17.7f;
+        hz = getenv("OS_S2HZ") ? (float)atof(getenv("OS_S2HZ")) : S2_RACE_RATE;
         if (hz < 5.0f) hz = 5.0f;
         if (hz > 50.0f) hz = 50.0f;
     }
@@ -354,6 +360,13 @@ static struct {
 } run;
 
 static float owed;              /* time the race's steps have not had yet */
+/* ... and how long the last one stands for: in a replay what was written down with it, so that a race
+   recorded at another pace (the port's of before, the original's own) goes at the speed it was driven at */
+static float s2_due(void)
+{
+    const float raw = !run.first && s2_replaying() ? s2_frame_raw() : 0.0f;
+    return raw > 0.005f ? raw : s2_every();
+}
 
 /* --shot: one picture into a file, no window */
 static int s2_race_shot(const char *shot, const path *r, const sky *sk, float t0, float cam_height, float base_pitch)
@@ -543,7 +556,8 @@ static int s2_race_turn(void)
            players on a local network it changes nothing; with four, one or two machines sometimes stayed at
            17 pictures a second without it.  With the fixes off it is asked for when it is due, as the original does) */
         const float ahead = s2_race_linked() && s2_link_now()->fixes && run.begun && dt < 0.025f ? dt : 0.0f;
-        while (owed >= s2_every() - ahead) {
+        while (owed >= s2_due() - ahead) {
+            const float due = s2_due();
             if (s2_race_linked()) {
                 const int line = run.met ? 1 : s2_race_line(&ct);
                 if (line < 0) return 0;
@@ -581,13 +595,13 @@ static int s2_race_turn(void)
             if (two) s2_controls_player(1, ct2.throttle, ct2.brake, g_s2_turns & 0x10 ? -ct2.steer : ct2.steer, ct2.up_held, ct2.down_held);
             s2_race_step();
             if (run.first) { run.first = 0; s2_race_read(); }        /* (nothing to draw between) */
-            owed -= s2_every();
+            owed -= due;
         }
         if (getenv("OS_S2AGAINTEST")) {              /* a test: RACE AGAIN taken by itself after so many pictures */
             static int n;
             if (++n == atoi(getenv("OS_S2AGAINTEST"))) { unsetenv("OS_S2AGAINTEST"); printf("s2: race again\n"); fflush(stdout); s2_race_again(); }
         }
-        const float on = owed < s2_every() ? owed / s2_every() : 1.0f;       /* (over 1: a network game's next frame is waited for) */
+        const float on = owed < s2_due() ? owed / s2_due() : 1.0f;       /* (over 1: a network game's next frame is waited for) */
         s2_race_show(on);
         s2_camera_show(&v->cam, on);
     } else viewer_move(v, dt);
@@ -610,7 +624,7 @@ static int s2_race_turn(void)
     if (g_s2_on) {
         float on = g_s2_anim_is_t - g_s2_anim_was_t;
         if (on < 0.0f) on += 1.0f;
-        g_anim_time = g_s2_anim_was_t + on * (v->mode == VIEWER_RIDE && owed < s2_every() ? owed / s2_every() : 1.0f);
+        g_anim_time = g_s2_anim_was_t + on * (v->mode == VIEWER_RIDE && owed < s2_due() ? owed / s2_due() : 1.0f);
     } else g_anim_time += dt * 0.3f;
     if (g_anim_time >= 1.0f) g_anim_time -= 1.0f;
     g_anim_clock = (int)(g_anim_time * 65535.0f);

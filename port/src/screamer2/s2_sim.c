@@ -1192,10 +1192,11 @@ static void s2_line_load(const char *file)
  */
 int s2_mode = 1;                           /* the kind of game: 1 arcade, 2 championship, 4 time attack, 8 free run */
 int s2_ghost_on = 1;                       /* TIME ATTACK GHOST CAR */
-#define S2_GHOST_MAX 7000                  /* frames of a race: six minutes and a half */
+#define S2_GHOST_MAX 12000                 /* frames of a race: six minutes and a half (the game has up to 3 MB for them, 0x4a26c) */
 #define S2_REPLAY_MAX (2 * S2_GHOST_MAX)   /* a replay's: thirteen minutes */
 typedef struct { int play, count, me; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_replay_t;
-static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8], rec[S2_GHOST_MAX][0x20]; } s2_ghost;
+static struct { int ok, count, track, car; int32_t entry[11]; uint8_t keys[0xa8]; } s2_ghost;
+static uint8_t s2_ghost_rec[S2_GHOST_MAX][0x20];   /* its frames as read: s2_race_setup's block has them from then on */
 static int s2_me;                          /* the player's car: 0 but against a ghost that was car 0, and in a network game */
 #define S2_NET (s2_race_order_now()->linked)                    /* a network game's race: how many play */
 #define S2_MY_KEYS KEYS(S2_NET ? 0 : s2_me)                     /* his controls: in a network game the first record, whichever his car (0x2f519) */
@@ -1243,7 +1244,7 @@ int s2_attack_plan(int track, int *team, int *model)
     if (f) {
         if (fread(head, 4, 5, f) == 5 && head[0] == 0x4732534f && head[1] == 2 && head[2] == track && head[3] > 1 && head[3] < S2_GHOST_MAX
             && (head[4] == 0 || head[4] == 1) && fread(s2_ghost.entry, 4, 11, f) == 11 && fread(s2_ghost.keys, 1, 0xa8, f) == 0xa8
-            && fread(s2_ghost.rec, 0x20, (size_t)head[3], f) == (size_t)head[3]
+            && fread(s2_ghost_rec, 0x20, (size_t)head[3], f) == (size_t)head[3]
             && s2_ghost.entry[0] >= 0 && s2_ghost.entry[0] < 4 && s2_ghost.entry[1] >= 0 && s2_ghost.entry[1] < 5) {
             s2_ghost.ok = 1; s2_ghost.count = head[3]; s2_ghost.car = head[4];
             s2_me = 1 - s2_ghost.car;
@@ -1893,7 +1894,7 @@ int s2_race_start(int track, int condition, int ncars, const int *team, const in
         U32(0x1330ac) = block; U32(0x1330b0) = block + S2_GHOST_MAX * 0x20u;
         I32(0x1330bc) = block ? 2 * S2_GHOST_MAX : 0; I32(0x1330b4) = block != 0;
         I32(0x1330c8) = have && block ? s2_ghost.count : 0;
-        if (I32(0x1330c8)) memcpy(MP(block), s2_ghost.rec, (size_t)s2_ghost.count * 0x20u);
+        if (I32(0x1330c8)) memcpy(MP(block), s2_ghost_rec, (size_t)s2_ghost.count * 0x20u);
         I32(0x1330b8) = I32(0x1330c8) != 0; I32(0x1330c0) = 0;                 /* 0x4a407: the ghost runs */
         I32(0x1330d0) = block != 0; I32(0x1330cc) = I32(0x1330c4) = 0;         /* 0x4a3c4: this race is written down */
         U32(0x11f0a8) |= 4; U32(0x11f0ac) = U32(0x11f0a8);
@@ -2375,6 +2376,7 @@ void s2_go(void) { U32(0x11f0a8) |= 0x20; }               /* the lights are out 
    pictures took, and that time itself, 0x133354, by which the race's clock goes on) */
 static float s2_raw_step = -1.0f;
 void s2_frame_times(float raw) { s2_raw_step = raw; }
+float s2_frame_raw(void) { return F32(0x133354); }        /* ... the last frame's */
 void s2_clock_set(float clock) { F32(0x13335c) = clock; }
 float s2_anim_phase(void) { return F32(0x133358); }        /* the animations' clock, 0 to 1 (0x4aed1: on by 0.3 of the eased step in every frame) */
 
@@ -2808,7 +2810,7 @@ void s2_sim_state_list(os_state *io)
     os_state_var(io, s2_nanim); os_state_var(io, s2_view_named); os_state_var(io, s2_view_own); os_state_var(io, s2_song); os_state_var(io, s2_me);
     os_state_var(io, s2_mode); os_state_var(io, s2_ghost_on); os_state_var(io, s2_level); os_state_var(io, s2_laps);
     os_state_var(io, s2_name);
-    os_state_bytes(io, &s2_ghost, offsetof(__typeof__(s2_ghost), rec));      /* (its frames are in the block once the race is made ready) */
+    os_state_var(io, s2_ghost);      /* (its frames are in the block once the race is made ready) */
     os_state_var(io, s2_robot_kept);
 }
 

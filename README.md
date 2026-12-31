@@ -434,7 +434,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     core's choice for Screamer Rally, whose program may show more on a fast PC. On a screen of 60 Hz a
     frontend shows one picture in five twice.
   - *60Hz (Interpolated)*: the game of 50, with its cars, its clocks and its lap times, in 60 pictures a second.
-    The race is worked out as often as at 50 (50 times a second in Screamer and Screamer Rally, 17.7 in Screamer 2),
+    The race is worked out as often as at 50 (50 times a second in Screamer and Screamer Rally, 30 in Screamer 2),
     and each picture is drawn between the last two of these steps: cars, wheels, cameras, moving scenery and
     smoke. A cut from one camera to another, a car put back on the road and a race begun again stay sharp. In
     Screamer and Screamer Rally the picture is therefore up to a fiftieth of a second behind the race. Figures and
