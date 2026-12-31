@@ -2913,6 +2913,8 @@ before.  The launcher's own page plays the card's song.
 Over the game's volumes stands the port's mixer (`g_mixer`, `common/sound.c`; `mixer_apply`): CD,
 effects and FM in percent, 100 = the samples as they were, no part of a state.  With one over 100
 the sum is bent above three quarters of the range (24576) and never reaches the limit.
+The launcher writes them in `openscreamer.cfg`, with NET FIX and LOGO. Rally's settings are in a file of its own (`openscreamer.rally.cfg`,
+`os_path`), so it reads these lines from the first as well (`cfg_common_load`); until 31 December 2026 it did not, and played at 100.
 
 **The menu, the CD player and the race's end beside the original (27 December 2026).**  *Screamer
 (Europe)*, STARTL, was played in DOSBox-X (a Sound Blaster and the disc's image), its sound recorded and

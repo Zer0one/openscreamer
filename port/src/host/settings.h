@@ -52,7 +52,7 @@ int  rally_physics(void);
 int  screamer_physics_of(int steps);        /* a number as it is taken: one of the two ... */
 int  rally_physics_of(int steps);           /* ... or of the three, 30 for any other */
 /* THE 3DFX LOGO (common/glide/logo.c): 1, shown as a game starts in 3Dfx, where its file is there; 0,
-   never.  Kept in the settings file (logo_3dfx=0) and taken for one run from the switch OS_3DFXLOGO. */
+   never.  Kept in openscreamer.cfg, for every game (logo_3dfx=0), and taken for one run from the switch OS_3DFXLOGO. */
 int  logo_3dfx(void);
 /* THE VIEW A RACE STARTS IN: 0, the one the player used last, as in the originals; 1 to 4, that of F1
    to F4, from the switch OS_DEFAULTVIEW (the core's Default View).  A race asks as it begins; one that
@@ -64,7 +64,7 @@ int  default_view(void);
    core's two Steering Sensitivity options); taken where the controls are read anew, controls_init. */
 int  rally_steering(int player);
 /* THE PORT'S MIXER (common/sound.c, g_mixer): the disc's tracks, the effects and the FM songs, each in
-   percent over the game's own volumes.  Kept in the settings file (mixer_cd=, mixer_fx=, mixer_fm=)
+   percent over the game's own volumes.  Kept in openscreamer.cfg, for the three games (mixer_cd=, mixer_fx=, mixer_fm=)
    and taken for one run from the switch OS_MIXER="cd,fx,fm".  mixer_step: the value before (-1) or
    after (1) this one of those the options offer, and round. */
 #define MIXER_MOST 200

@@ -16,6 +16,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer's menu is drawn as in the original, in every edition: the letters, the cars and the tracks. As a page is left the letters turn away from
   upright, no longer from upside down, and they no longer vanish for an instant between two pages, in the launcher too.
 - Launcher: OPEN DISC IMAGE and lines of the OPTIONS page keep their words after the CONTROLS page has been open; they showed that page's.
+- Launcher: CD VOL, FX VOL and LOGO count in Screamer Rally too; there the volumes stayed at 100 and the logo at AUTO.
 - Screamer Rally's menu rooms, cars and cups are drawn as in the original, in every edition, and the cars' reflections move as there.
 - Screamer 2 and Screamer Rally: the "1" of the countdown, and Rally's Italian heading IMPOSTAZIONE AUTO, lie where the
   original has them.

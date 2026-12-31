@@ -243,7 +243,7 @@ RetroArch's list has that as disc 1, and there the game's eject button only open
 
 **The mixer.** Beside the games' own volumes, as a sound card's mixer was: **CD VOL**, **FX VOL**
 and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`
-and `mixer_fm=` in `openscreamer.cfg`; `OS_MIXER=cd,fx,fm` for one run), *CD Volume*, *Effects
+and `mixer_fm=` in `openscreamer.cfg`, for the three games; `OS_MIXER=cd,fx,fm` for one run), *CD Volume*, *Effects
 Volume* and *FM Volume (Screamer Only)* in the core. 0 to 200 percent; 100, as they start, changes
 nothing. A change is heard at once. With one of them over 100 the loudest moments are limited
 softly instead of cut.

@@ -50,8 +50,31 @@ void cfg_key_names(int game, char key[6][40])
 
 static int mixer_value(int n) { return n < 0 ? 0 : n > MIXER_MOST ? MIXER_MOST : n; }
 
+/* THE LINES THAT ARE EVERY GAME'S: the launcher writes them in openscreamer.cfg, and Rally, whose settings are
+   in a file of its own (os_path), reads them there too and does not write them */
+static void cfg_common_line(const char *line)
+{
+    int n;
+    if (sscanf(line, "network_fixes=%d", &n) == 1) g_cfg.network_fixes = n != 0;
+    if (sscanf(line, "logo_3dfx=%d", &n) == 1) g_cfg.logo = n != 0;
+    if (sscanf(line, "mixer_cd=%d", &n) == 1) g_cfg.mix_cd = mixer_value(n);
+    if (sscanf(line, "mixer_fx=%d", &n) == 1) g_cfg.mix_fx = mixer_value(n);
+    if (sscanf(line, "mixer_fm=%d", &n) == 1) g_cfg.mix_fm = mixer_value(n);
+}
+
+static void cfg_common_load(void)
+{
+    char path[1024], line[128];
+    snprintf(path, sizeof path, "%s/openscreamer.cfg", os_home_dir());
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) cfg_common_line(line);
+    fclose(f);
+}
+
 static void cfg_load(void)
 {
+    cfg_common_load();
     FILE *f = fopen("openscreamer.cfg", "r");
     if (!f) return;
     char line[128], val[64];
@@ -64,8 +87,6 @@ static void cfg_load(void)
         if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
         if (sscanf(line, "music_from=%63s", val) == 1)
             for (int k = 0; k < MUSIC_FROMS; k++) if (!strcmp(val, music_from_word(k))) g_cfg.music_from = k;
-        if (sscanf(line, "network_fixes=%d", &n) == 1) g_cfg.network_fixes = n != 0;
-        if (sscanf(line, "logo_3dfx=%d", &n) == 1) g_cfg.logo = n != 0;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
         if (sscanf(line,"backend=%63s",val)==1) {
             int b=!strcmp(val,"opengl")?OS_BACKEND_OPENGL:!strcmp(val,"metal")?OS_BACKEND_METAL:!strcmp(val,"cpu")?OS_BACKEND_CPU:OS_BACKEND_DEFAULT;
@@ -77,9 +98,6 @@ static void cfg_load(void)
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_fx=%d", &n) == 1) g_cfg.vol_fx = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
-        if (sscanf(line, "mixer_cd=%d", &n) == 1) g_cfg.mix_cd = mixer_value(n);
-        if (sscanf(line, "mixer_fx=%d", &n) == 1) g_cfg.mix_fx = mixer_value(n);
-        if (sscanf(line, "mixer_fm=%d", &n) == 1) g_cfg.mix_fm = mixer_value(n);
         if (sscanf(line, "track=%d", &n) == 1) g_cfg.track = n >= 1 && n <= 12 ? n - 1 : 0;
         if (sscanf(line, "car=%d", &n) == 1) g_cfg.car = n >= 1 && n <= 13 ? n - 1 : 0;
         if (sscanf(line, "view=%d", &n) == 1) g_cfg.view = n >= 1 && n <= 4 ? n - 1 : 2;
@@ -97,11 +115,13 @@ void cfg_save(void)
             g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
     if (g_cfg.music_from) fprintf(f, "music_from=%s\n", music_from_word(g_cfg.music_from));
-    if (!g_cfg.network_fixes) fprintf(f, "network_fixes=0\n");
-    if (!g_cfg.logo) fprintf(f, "logo_3dfx=0\n");
-    if (g_cfg.mix_cd != 100) fprintf(f, "mixer_cd=%d\n", g_cfg.mix_cd);
-    if (g_cfg.mix_fx != 100) fprintf(f, "mixer_fx=%d\n", g_cfg.mix_fx);
-    if (g_cfg.mix_fm != 100) fprintf(f, "mixer_fm=%d\n", g_cfg.mix_fm);
+    if (os_game() != OS_GAME_RALLY) {        /* (every game's: cfg_common_load) */
+        if (!g_cfg.network_fixes) fprintf(f, "network_fixes=0\n");
+        if (!g_cfg.logo) fprintf(f, "logo_3dfx=0\n");
+        if (g_cfg.mix_cd != 100) fprintf(f, "mixer_cd=%d\n", g_cfg.mix_cd);
+        if (g_cfg.mix_fx != 100) fprintf(f, "mixer_fx=%d\n", g_cfg.mix_fx);
+        if (g_cfg.mix_fm != 100) fprintf(f, "mixer_fm=%d\n", g_cfg.mix_fm);
+    }
     fprintf(f, "track=%d\ncar=%d\n", g_cfg.track + 1, g_cfg.car + 1);
     if (g_cfg.view != 2) fprintf(f, "view=%d\n", g_cfg.view + 1);       /* (Screamer's, F1 to F4) */
     if (g_cfg.radar != 1) fprintf(f, "radar=%d\n", g_cfg.radar);           /* (Screamer's too: 0 off, 1 to 3) */
