@@ -36,7 +36,7 @@ typedef struct {
     int   used, line, part, code, unsel, ring, bounce;
     int next_code, flipping; float flip_time;
     float a4, head, s[3], t[3], ax, ay, p, rate, delay, top;
-    float pos[3], fit_width;
+    float pos[3];
     int no_blank;                          /* a blank is no cube here: the columns of a table */
 } s1_ms_letter;
 #define S1_MS_LETTERS 256     /* the launcher's CONTROLS page has 229 */
@@ -51,8 +51,10 @@ extern float g_ms_wave, g_ms_logo[2], g_ms_turn_car, g_ms_turn_map;
 
 void s1_ms_cam_go(float x, float h, float z, float head);
 void s1_ms_cam_step(float dt);
+void s1_ms_cam_leave(void);
+void s1_ms_cam_leave_step(float dt);
 camera s1_ms_cam_port(void);
-void s1_ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll, int phase, const car_pose *pose, const camera *cam);
+scene_object s1_ms_thing(const mesh *m, const float at[3], float pitch, float head, int phase, const car_pose *pose);
 void s1_ms_begin(const uint8_t *bg);
 void s1_ms_load(void);
 void s1_ms_load_letters(void);

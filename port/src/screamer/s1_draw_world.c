@@ -28,6 +28,8 @@
 /* where a thing is and how it is turned, in the engine's own whole numbers: x, height, z; 2048 a turn */
 typedef struct { int at[3], turn[3]; } s1_pose;
 
+enum { S1_MENU_FAR = 43808 };              /* 0xd7a20, in the menu too */
+
 static int s1_angle(float radians) { return (int)((double)radians * (1024.0 / M_PI)) & 2047; }  /* (towards 0, as 0x15c0c) */
 
 /* the camera as the engine has it: cut to 1/2048 of a turn, for the backdrop too */
@@ -253,8 +255,9 @@ static void s1_draw_one(const scene_object *so, int id, int piece, const s1_eye 
         const s1_block *b = &blocks[order[i]];
         if (!slid && !piece && so->pose && b->m->block[b->index].has_vnormal) {
             rally_reflection_motion *motion = &s1_reflection[id - g_scene->count];
-            /* 0x1813c: the player's, for all; the introduction has no player, and what the program starts with */
-            motion->rate = g_intro ? .008f : g_ppose.env ? .03f : .002f;
+            /* 0x1813c: the player's, for all; the introduction and the menu have no player, and what the
+               program starts with */
+            motion->rate = g_intro || so < g_car || so >= g_car + MAX_CARS ? .008f : g_ppose.env ? .03f : .002f;
             s1_reflection_slide(motion, p.at, &eye->view, slide);
             slid = 1;
         }
@@ -281,7 +284,8 @@ static const int *s1_cell_box(const camera *cam, int box[4])
     return box;
 }
 
-void s1_draw_world(const camera *cam)
+/* the scene's pieces, and the `n` things that move over them */
+static void s1_draw_scene(const camera *cam, const scene_object *thing, int n)
 {
     static s1_draw_entry entries[SCENE_MAX_OBJ + MAX_CARS];
     s1_eye eye = { .at = { (int)cam->x, (int)cam->z, (int)cam->y }, .far_z = g_rally_track_far,
@@ -295,9 +299,9 @@ void s1_draw_world(const camera *cam)
     int box[4];
     const s1_scan scan = s1_scan_cells((int)cam->x, (int)cam->y, eye.turn[1], depth, width, s1_cell_box(cam, box));
     int count = 0;
-    for (int id = 0; id < g_scene->count + g_ncar; id++) {
+    for (int id = 0; id < g_scene->count + n; id++) {
         const int moves = id >= g_scene->count;
-        const scene_object *so = moves ? &g_car[id - g_scene->count] : &g_scene->obj[id];
+        const scene_object *so = moves ? &thing[id - g_scene->count] : &g_scene->obj[id];
         if (!so->m || (moves ? so == g_hide || (g_hide && so->shadow_owner == g_hide) : !layer_wanted(so))) continue;
         if (so->z <= -1.0e6f) continue;                 /* (put away until it is wanted) */
         const s1_pose p = s1_where(so, !moves, &eye);
@@ -328,9 +332,11 @@ void s1_draw_world(const camera *cam)
     for (int i = 0; i < count; i++) {
         const int id = entries[i].id;
         const int piece = id < g_scene->count;
-        s1_draw_one(piece ? &g_scene->obj[id] : &g_car[id - g_scene->count], id, piece, &eye);
+        s1_draw_one(piece ? &g_scene->obj[id] : &thing[id - g_scene->count], id, piece, &eye);
     }
 }
+
+void s1_draw_world(const camera *cam) { s1_draw_scene(cam, g_car, g_ncar); }
 
 /* one picture of the race */
 void s1_render_race(const camera *cam, const sky *backdrop)
@@ -342,6 +348,28 @@ void s1_render_race(const camera *cam, const sky *backdrop)
     g_rally_backdrop_rows = g_vh < 200 * g_s ? g_vh : 400;
     g_rally_track_far = g_far_z > 0.0f ? (int)g_far_z : (int)DRAWDIST_FAR;
     render_frame(&eye, backdrop);
+    g_rally_race_projection = RALLY_PROJECT_OFF;
+}
+
+/* 0x81830: the menu's picture, a list of things with no track under them.  Each counts as what moves in a
+   race does; the far plane is the race's. */
+void s1_draw_things(const camera *cam, const scene_object *thing, int n)
+{
+    const camera eye = s1_dos_camera(cam);
+    const float far_z = g_far_z;
+    g_rally_race_projection = RALLY_PROJECT_SOFTWARE;
+    g_rally_projection_centre = (int)g_cy;
+    g_rally_backdrop_rows = 400;
+    g_rally_track_far = S1_MENU_FAR; g_far_z = (float)S1_MENU_FAR;
+    g_lanes = 4;
+    view_setup(&eye);
+    g_tri_listing = 1;
+    g_rally_paint_world = 1;
+    s1_draw_scene(&eye, thing, n);
+    raster_flush();
+    g_rally_paint_world = 0;
+    g_tri_listing = 0;
+    g_far_z = far_z;
     g_rally_race_projection = RALLY_PROJECT_OFF;
 }
 

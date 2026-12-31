@@ -9,12 +9,13 @@
 #include <string.h>
 
 #include "host/port.h"
-#include "common/draw.h"
 #include "common/mesh.h"
 #include "common/picture.h"
 #include "common/scene.h"
 #include "common/text.h"
 #include "common/view.h"
+#include "screamer/s1_draw_transform.h"
+#include "screamer/s1_draw_world.h"
 #include "screamer/s1_menu.h"
 #include "screamer/s1_menu_scene.h"
 #include "screamer/s1_sim_drive.h"
@@ -50,14 +51,18 @@ void s1_ms_cam_go(float x, float h, float z, float head)
     g_mc.f = 1.0f;
 }
 
-void s1_ms_cam_step(float dt)                                 /* 0x29530 */
+static float s1_ms_whole(int turn) { return (float)turn * ((float)M_PI / 1024.0f); }
+
+/* 0x29530: the camera eases between two places and two headings, and is cut to whole numbers at each
+   picture: 2048 a turn */
+void s1_ms_cam_step(float dt)
 {
     float f = g_mc.pow4 ? powf(g_mc.f, 4.0f) : g_mc.f;
-    float d = g_mc.head0 - g_mc.head1;
-    while (d > (float)M_PI) d -= 2.0f * (float)M_PI;
-    while (d < -(float)M_PI) d += 2.0f * (float)M_PI;
-    g_mc.head = g_mc.head1 + d * f;
-    for (int i = 0; i < 3; i++) g_mc.now[i] = g_mc.p1[i] + (g_mc.p0[i] - g_mc.p1[i]) * f;
+    int from = s1_heading(g_mc.head0), to = s1_heading(g_mc.head1);
+    if (to - from >= 0x400) from += 0x800;
+    else if (from - to >= 0x400) to += 0x800;
+    g_mc.head = s1_ms_whole((int)((float)to + (float)(from - to) * f));
+    for (int i = 0; i < 3; i++) g_mc.now[i] = (float)(int)(g_mc.p1[i] + (g_mc.p0[i] - g_mc.p1[i]) * f);
     if (g_mc.f != 0.0f) {
         g_mc.f -= dt * g_mc.speed;
         if (g_mc.f < 0.0f) {
@@ -67,22 +72,36 @@ void s1_ms_cam_step(float dt)                                 /* 0x29530 */
     }
 }
 
+/* 0x293e8: the pages are left: the camera pulls away and rolls half a turn a second (0x294ab) */
+void s1_ms_cam_leave(void)
+{
+    memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
+    g_mc.p1[2] = 20000.0f; g_mc.f = 1.0f; g_mc.speed = 0.6f; g_mc.roll = -4.0f * (float)M_PI;
+}
+
+void s1_ms_cam_leave_step(float dt)
+{
+    g_mc.roll += dt * (float)M_PI;
+    s1_ms_cam_step(dt);
+}
+
 camera s1_ms_cam_port(void)
 {
+    const float unit = 1024.0f / (float)M_PI;            /* (cut towards 0, the pitch and the roll) */
     camera c = { g_mc.now[0], g_mc.now[2], g_mc.now[1],
-                 -(float)M_PI / 2.0f + g_mc.head, g_mc.pitch, g_mc.roll };
+                 -(float)M_PI / 2.0f + g_mc.head, s1_ms_whole((int)(g_mc.pitch * unit)), -s1_ms_whole((int)(g_mc.roll * unit)) };
     return c;
 }
 
-void s1_ms_draw(const mesh *m, float x, float h, float z, float pitch, float head, float roll,
-                    int phase, const car_pose *pose, const camera *cam)
+/* a thing of the room, for s1_draw_things */
+scene_object s1_ms_thing(const mesh *m, const float at[3], float pitch, float head, int phase, const car_pose *pose)
 {
     scene_object o;
     memset(&o, 0, sizeof o);
-    o.m = m; o.x = x; o.y = z; o.z = h;
-    o.yaw = head; o.pitch = -pitch; o.roll = roll;     /* the port's tilt is nose-up positive */
-    o.phase = phase; o.pose = pose; o.radius = 60000.0f;
-    for (int pass = 0; pass < 2; pass++) draw_object(&o, 0, pass, cam);
+    o.m = m; o.x = at[0]; o.z = at[1]; o.y = at[2];
+    o.yaw = head; o.pitch = -pitch;                    /* the port's tilt is nose-up positive */
+    o.phase = phase; o.pose = pose;
+    return o;
 }
 
 void s1_ms_begin(const uint8_t *bg)
@@ -95,7 +114,7 @@ void s1_ms_begin(const uint8_t *bg)
 void s1_ms_load_letters(void)
 {
     if (g_ms_cube_ok) return;
-    g_ms_cube_ok = mesh_load(&g_ms_cube, "build/dec/MENU/ALETTER.3DX") == 0;
+    g_ms_cube_ok = mesh_load_versioned(&g_ms_cube, "build/dec/MENU/ALETTER.3DX") == 0;
 }
 
 void s1_ms_load(void)
@@ -106,12 +125,12 @@ void s1_ms_load(void)
     for (int i = 0; i < 7; i++) {
         char file[64];
         snprintf(file, sizeof file, "build/dec/MENU/AAUTO%02d.3DX", i);
-        g_ms_car_ok[i] = mesh_load(&g_ms_car[i], file) == 0;
+        g_ms_car_ok[i] = mesh_load_versioned(&g_ms_car[i], file) == 0;
     }
     for (int i = 0; i < 6; i++) {
         char file[64];
         snprintf(file, sizeof file, "build/dec/MENU/AMAP%d.3DX", i + 1);
-        g_ms_map_ok[i] = mesh_load(&g_ms_map[i], file) == 0;
+        g_ms_map_ok[i] = mesh_load_versioned(&g_ms_map[i], file) == 0;
     }
 }
 
@@ -138,7 +157,6 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;
             s1_ms_letter *l = &g_ml[at++];
-            l->fit_width = 1.0f;
             l->next_code=ch-0x20; l->used = 1; l->line = i; l->code = ch - 0x20; l->unsel = (i != sel);
             l->part = items == g_page_launch_controls ? launcher_line_part(PAGE_LAUNCH_CONTROLS, i, k) : 0;
             l->no_blank = items == g_page_launch_controls;
@@ -154,8 +172,9 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
             float c = cosf(0.09f), s = sinf(0.09f), ox = sx;
             sx = (float)(int)(ox * c + sy * s);
             sy = (float)(int)(sy * c - ox * s);
-            if (!fly) {                          /* 0x2b380: a page turned to is simply there */
+            if (!fly) {                          /* 0x2b380: a page turned to is simply there, in its first picture too */
                 l->p = 0.0f;
+                memcpy(l->pos, l->t, sizeof l->pos);
                 if (!l->unsel) l->a4 = (float)M_PI / 2.0f;
             }
         }
@@ -275,17 +294,17 @@ void s1_ms_ring_step(float dt, int letter)                    /* 0x2cd74, 0x2b54
 
 void s1_ms_letters_draw(const camera *cam)
 {
+    static scene_object cube[S1_MS_LETTERS];
+    int n = 0;
     if (!g_ms_cube_ok) return;
     for (int i = 0; i < S1_MS_LETTERS; i++) {
         const s1_ms_letter *l = &g_ml[i];
         if (!l->used || (l->ring && l->delay > 0.0f)) continue;
         if (l->no_blank && !l->code) continue;
-        float lens = g_focal_x;
-        if (l->fit_width > 0) g_focal_x *= l->fit_width;
-        s1_ms_draw(&g_ms_cube, l->pos[0], l->pos[1], l->pos[2], l->a4 + (l->flipping && l->flip_time>0 ? l->flip_time/0.28f*6.2831853f : 0), l->head, 0.0f,
-                0x35e * l->code + 0x226, NULL, cam);
-        g_focal_x = lens;
+        const float flip = l->flipping && l->flip_time > 0 ? l->flip_time / 0.28f * 6.2831853f : 0;
+        cube[n++] = s1_ms_thing(&g_ms_cube, l->pos, l->a4 + flip, l->head, 0x35e * l->code + 0x226, NULL);
     }
+    s1_draw_things(cam, cube, n);
 }
 
 /* the two SCREAMER logos sliding in (0x2df38: sprites 15 and 14) */

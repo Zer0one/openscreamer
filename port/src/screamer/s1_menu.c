@@ -32,6 +32,7 @@
 #include "common/sound.h"
 #include "common/text.h"
 #include "common/view.h"
+#include "screamer/s1_draw_world.h"
 #include "screamer/s1_menu.h"
 #include "screamer/s1_menu_records.h"
 #include "screamer/s1_menu_scene.h"
@@ -52,32 +53,8 @@ char     g_menu_text[S1_MENU_TEXTS][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
-static void s1_menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh *model, int livery)
+static void s1_menu_frame(int screen, int pick)
 {
-    if (bg) pic_put(bg, 1);
-    g_vh = FB_H; g_cy = (float)FB_H * 0.5f;
-    if (model && model->nface) {
-        static scene_object o;
-        memset(&o, 0, sizeof o);
-        o.m = model;
-        o.yaw = turn;
-        o.radius = 20000.0f;
-        o.phase = (livery ? 0x8000 : 0) | 0x6000;
-        /* a car is drawn as a car here too: without a pose its wheels got none
-           of the depth nudges of draw_object and the body cut into them */
-        static car_pose still;
-        if (screen == 1) o.pose = &still;
-        float reach = 0.0f;
-        for (int i = 0; i < model->nvert; i++) {
-            float d = sqrtf(model->vert[i].x * model->vert[i].x + model->vert[i].z * model->vert[i].z);
-            if (d > reach) reach = d;
-        }
-        float back = screen == 0 ? 1.45f : 2.2f;       /* the track models are flat and wide */
-        if (getenv("OS_MENU_ZOOM")) back /= (float)atof(getenv("OS_MENU_ZOOM"));   /* closer, for checking */
-        camera cam = { -reach * back, 0.0f, reach * back * 0.34f, 0.0f, -0.30f, 0.0f };
-        view_setup(&cam);
-        for (int pass = 0; pass < 2; pass++) draw_object(&o, 0, pass, &cam);
-    }
     char buf[64];
     if (screen == 0) {                                                  /* 0x2e384 */
         hud_text_centred(2, g_menu_text[45], 3, 2);
@@ -195,7 +172,6 @@ typedef struct {
     char lines[96][40];
     uint8_t bg[2][FB_MAXW * FB_MAXH];
     uint32_t bgpal[2][256];
-    mesh model;
     s1_car_spec specs[S1_CAR_SPECS_MAX];
     scene empty;                  /* draw_object looks at the scene's count */
     uint8_t bg_main[FB_MAXW * FB_MAXH];
@@ -221,8 +197,6 @@ typedef struct {
     int leaving_set;
     uint32_t last_t;
     int screen;
-    int loaded_screen;
-    int loaded_pick;
     int page;
     int mode;
     int resume;
@@ -340,6 +314,7 @@ int s1_menu_begin(s1_race_order *order)
         host_error("menu: its files are missing under build/dec (GRAF, MENU, LOCAL)\n", NULL);
         return 0;
     }
+    s1_draw_world_reset();
     lens_set(1, GAME_FOCAL); g_focal_y = GAME_FOCAL * (float)SY;
     fb  = malloc(sizeof *fb       * FB_MAXW * (FB_MAXH + TALL_ROWS));     /* (the biggest: the size can change as it runs) */
     zb  = malloc(sizeof(float)    * FB_MAXW * (FB_MAXH + TALL_ROWS));
@@ -355,7 +330,7 @@ int s1_menu_begin(s1_race_order *order)
     m->fade = 0.0f; m->fade_in = 0.6f;
     m->page_sig[0] = 0;
     m->last_t = 0;
-    m->screen = 0; m->pick[0] = m->pick[1] = 0; m->loaded_screen = -1; m->loaded_pick = -1;
+    m->screen = 0; m->pick[0] = m->pick[1] = 0;
     /* pages 5 and 6 are the championship: NEW / RESUME, and its stage screens */
     m->page = 0; memset(m->sel, 0, sizeof m->sel); m->mode = 1; m->resume = 0; m->tick = 0;
     m->kept = s1_kept_get();
@@ -396,14 +371,12 @@ int s1_menu_begin(s1_race_order *order)
     if (getenv("OS_MENU_PAGE")) { m->page = atoi(getenv("OS_MENU_PAGE")); if (m->page > 8) m->page = 8; }     /* (from 9 on: the launcher's) */
     if (getenv("OS_REC_TRACK")) m->rec_track = atoi(getenv("OS_REC_TRACK")) % 6;
     if (getenv("OS_CHAMP_STAGE")) { s1_champ_new(); g_ch.stage = atoi(getenv("OS_CHAMP_STAGE")); g_ch.pos[0] = 2; g_ch.pts[0] = 7; g_ch.time[0] = 151.37f; }
-    m->turn = 0.0f;
     const char *shot = getenv("OS_MENU_SHOT");          /* "screen,pick,file": one frame, no window */
     m->shotfile[0] = 0;
     if (shot && sscanf(shot, "%d,%d,%255s", &m->screen, &m->pick[1], m->shotfile) == 3) {
         if (!getenv("OS_MENU_PAGE")) m->page = -1;
         m->pick[0] = m->pick[1];
         if (m->screen == 0 && m->pick[0] > 11) m->pick[0] = 11;
-        m->turn = getenv("OS_MENU_TURN") ? (float)atof(getenv("OS_MENU_TURN")) : 0.9f;
     }
 
     if (!m->shotfile[0]) {
@@ -566,17 +539,14 @@ static int s1_menu_turn(s1_menu_state *m)
         if (m->scr_shown == 0 && m->result < 0) {
             if (!m->leaving_set) {
                 m->leaving_set = 1;
-                memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
-                g_mc.p1[2] = 20000.0f; g_mc.f = 1.0f; g_mc.speed = 0.6f; g_mc.roll = -(float)M_PI;
+                s1_ms_cam_leave();
             }
             m->fade -= m->dt * 2.0f;
             if (m->fade > 0.0f) {
-                s1_ms_cam_step(m->dt);
-                g_mc.roll += m->dt * (float)M_PI;
+                s1_ms_cam_leave_step(m->dt);
                 memcpy(g_pal, m->pal_main, sizeof g_pal);
                 s1_ms_begin(m->bg_main);
                 camera c = s1_ms_cam_port();
-                view_setup(&c);
                 s1_ms_letters_draw(&c);
                 s1_ms_logos(0.0f);
                 MENU_SHOW();
@@ -607,7 +577,6 @@ static int s1_menu_turn(s1_menu_state *m)
         if (m->page == S1_PAGE_LIST) menu_link_list(&m->kept->link);
         else if (m->page == S1_PAGE_WAITING) menu_link_waiting(&m->kept->link);
         else menu_link_table(&m->kept->result);
-        m->loaded_screen = -1;
         MENU_SHOW();
         return S1_MENU_AFTER_LINK;
     }
@@ -617,7 +586,6 @@ static int s1_menu_turn(s1_menu_state *m)
             for (int k = 0; k < m->steps; k++) { s1_ms_ring_step(m->dt, m->name_letter); s1_ms_cam_step(m->dt); }
             s1_ms_begin(m->bg[1]);
             camera c = s1_ms_cam_port();
-            view_setup(&c);
             s1_ms_letters_draw(&c);
             s1_name_draw(NULL, m->name_pos);
         }
@@ -628,7 +596,6 @@ static int s1_menu_turn(s1_menu_state *m)
             /* the port's words, said as the game says NETWORK NOT FOUND */
             if (m->rpl_msg && (m->tick * 2 & 0x7f) < 0x48) hud_text_centred(0xbe, m->rpl_msg, 0, 2);
         }
-        m->loaded_screen = -1;
         if (m->shotfile[0]) { write_ppm(m->shotfile); m->result = 0; return 0; }
         MENU_SHOW();
         return S1_MENU_AFTER_NAME;
@@ -638,7 +605,6 @@ static int s1_menu_turn(s1_menu_state *m)
         if (m->champ_pic != st.pic) menu_champ_picture(m, st.pic);
         memcpy(g_pal, m->pal_champ, sizeof g_pal);
         s1_champ_draw(m->bg_champ, m->shotfile[0] ? 0 : m->tick * 2);
-        m->loaded_screen = -1;
         if (m->shotfile[0]) { write_ppm(m->shotfile); m->result = 0; return 0; }
         MENU_SHOW();
         return S1_MENU_AFTER_CHAMP;
@@ -669,23 +635,14 @@ static int s1_menu_turn(s1_menu_state *m)
             }
             s1_ms_begin(m->bg_main);
             camera c = s1_ms_cam_port();
-            view_setup(&c);
             s1_ms_letters_draw(&c);
             for (int k = 0; k < m->steps; k++) s1_ms_logos(m->dt);
             /* 0x2df38: the game's own word for what the port cannot do either */
             if (m->net_msg && (m->tick * 2 & 0x7f) < 0x48) hud_text_centred(0xbe, g_menu_text[55], 0, 2);
         }
-        m->loaded_screen = -1;
         if (m->shotfile[0]) { write_ppm(m->shotfile); m->result = 0; return 0; }
         MENU_SHOW();
         return S1_MENU_AFTER_PAGE;
-    }
-    if (m->loaded_screen != m->screen || m->loaded_pick != m->pick[m->screen]) {
-        char file[128];
-        if (m->screen == 0) snprintf(file, sizeof file, "build/dec/MENU/AMAP%d.3DX", m->pick[0] % 6 + 1);
-        else snprintf(file, sizeof file, "build/dec/MENU/A%s.3DX", m->specs[m->pick[1]].name);
-        (void)file; (void)m->model;
-        m->loaded_screen = m->screen; m->loaded_pick = m->pick[m->screen];
     }
     {
         /* 0x2ca10 / 0x2cb88: the whole row is there, each one turning on the
@@ -698,25 +655,20 @@ static int s1_menu_turn(s1_menu_state *m)
         }
         s1_ms_begin(m->screen == 0 ? m->bg[0] : m->bg_cars);
         camera c = s1_ms_cam_port();
-        view_setup(&c);
-        if (m->screen == 0) {
-            for (int i = 0; i < 12; i++)
-                if (g_ms_map_ok[i % 6] && abs(i - m->pick[0]) <= 1)
-                    s1_ms_draw(&g_ms_map[i % 6], (float)i * -40000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_map, 0.0f,
-                            0x6000, NULL, &c);
-        } else {
-            for (int i = 0; i < g_nmenu_car; i++) {
-                int model_no = atoi(m->specs[i].name + 4) % 7;
-                if (g_ms_car_ok[model_no] && abs(i - m->pick[1]) <= 2)
-                    s1_ms_draw(&g_ms_car[model_no], (float)i * -4000.0f, 0.0f, 2900.0f, 0.0f, g_ms_turn_car, 0.0f,
-                            m->specs[i].livery | 0x6000, &m->still, &c);
-            }
+        static scene_object row[MENU_CARS];
+        int n = 0;
+        for (int i = 0; i < (m->screen == 0 ? 12 : g_nmenu_car); i++) {
+            const int model_no = m->screen == 0 ? i % 6 : atoi(m->specs[i].name + 4) % 7;
+            if (!(m->screen == 0 ? g_ms_map_ok : g_ms_car_ok)[model_no]) continue;
+            const float at[3] = { (float)i * (m->screen == 0 ? -40000.0f : -4000.0f), 0.0f, 2900.0f };
+            row[n++] = m->screen == 0 ? s1_ms_thing(&g_ms_map[model_no], at, 0.0f, g_ms_turn_map, 0x6000, NULL)
+                                      : s1_ms_thing(&g_ms_car[model_no], at, 0.0f, g_ms_turn_car, m->specs[i].livery | 0x6000, &m->still);
         }
-        s1_menu_frame(m->screen, m->pick[m->screen], m->turn, NULL, NULL, 0);
+        s1_draw_things(&c, row, n);
+        s1_menu_frame(m->screen, m->pick[m->screen]);
     }
     if (m->shotfile[0]) { write_ppm(m->shotfile); m->result = 0; return 0; }
     MENU_SHOW();
-    return S1_MENU_AFTER_PICK;
     return S1_MENU_AFTER_PICK;
 }
 
@@ -936,7 +888,6 @@ static void s1_menu_keys_page(s1_menu_state *m)
 /* the keys after a picture of the tracks and the cars */
 static void s1_menu_keys_pick(s1_menu_state *m)
 {
-    m->turn += 0.012f;
     os_event ev;
     while (menu_event(m, &ev)) {
         if (ev.type == OS_EVENT_QUIT) m->result = 0;

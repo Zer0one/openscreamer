@@ -2772,8 +2772,7 @@ In software Screamer's races, replays and introduction are drawn as STARTL (320 
 near. Only the picture: rules, opponents, driving and replays do not change. `s1_draw_world.c` (the
 walk through the scene, the order, the blocks), `s1_draw_order.h`, `s1_draw_transform.h`; the columns
 and the projection are the ones Rally and Screamer 2 use (NOTES2 S2-13), because there the three
-programs have the same code. The sizes the originals do not have (`OS_TALL`, `OS_WIDE`) and the menu's
-scene keep the older way with its depth buffer.
+programs have the same code. The menu's room goes the same way since 31 December 2026 (section 37).
 
 **The same as Screamer 2's and Rally's engine**: the turn of an object (`0x81d90`), the projection and its
 middle at column 159, the cut at the near plane (`0x82820`), the reciprocals of the edges, the columns of
@@ -2973,3 +2972,26 @@ MENU_ENTRIES. Read in STARTL, its pages looked at in two originals joined by DOS
 - **Tests**: `tools/link_test.py` with `OS_MENU_KEYS` (a figure waits for so many players, `|` for the end of the race),
   `OS_ROBOT=1[,<exchange to press ESC at>]` (it changes no gears: automatic cars only) and `OS_LINKLOG=1` (what each told and
   what each shows: the lines must be the same).
+
+### 37. THE MENU'S ROOM OF LETTERS BY THE ORIGINAL'S OWN SUMS (2026-12-31; `s1_menu_scene.c`, `s1_draw_things` in `s1_draw_world.c`)
+
+The letters, the cars and the tracks of the menu were drawn through the depth buffer, each alone and with perspective
+in every pixel. The original draws them with the race's engine: `0x81830` is the race's scene routine (`0x81870`)
+without the track. `s1_draw_things` is that routine, and the launcher, which borrows the room, goes through it too.
+
+- **The list** (`0x10634c`): every thing in it counts as what moves in a race does (800 nearer, versions at 4000 and
+  7000, far plane 43808). The letters are sorted among themselves; the whole row of 14 cars or 12 tracks is
+  in the list, and the bounds leave out what is far away.
+- **The camera** (`0x29530`) is whole numbers at every picture: pitch and roll cut towards 0, the heading eased
+  between two whole headings, the places cut after the easing.
+- **Leaving a page** (`0x293e8`, `0x294ab`): the roll starts from -4 pi, that is upright, and turns the other way round
+  from what the port did, which began upside down.
+- **A page turned to** (`0x2b380`) has its letters in their places in its first picture. The port had them all in the middle of
+  the screen for that one picture.
+- **Reflections** of the cars run at 0.008, as in the introduction, each from where its car was drawn first. After a
+  race the original keeps that race's rate: not read further, the port has 0.008 always.
+
+**Beside DOS**: STARTL's and STARTH's memory kept at 63 moments of the menu -- pages, options, turning lines, the ring of
+the name, tracks and cars still and sliding --, `0x81830` run on it, the port given the same list and camera. All the
+pictures of letters are the same to the pixel; of the cars and tracks 10 have 1 to 9 pixels apart, 34 in all. The camera's six numbers over four
+movements of 60 steps: 1439 of 1440 the same, one place a unit apart in 40000. The turn-over of a letter and the wave were not measured again.

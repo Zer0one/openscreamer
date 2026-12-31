@@ -205,16 +205,13 @@ static int picture(launcher *l)
         /* A test's script has ended.  One more picture, as Screamer's menu shows when it leaves
            a screen: the camera begins to pull away, rolling, and the picture to go dark */
         if (shot || !l->entered) return 0;
-        memcpy(g_mc.p0, g_mc.now, sizeof g_mc.p0);
-        g_mc.p1[2] = 20000.0f; g_mc.f = 1.0f; g_mc.speed = 0.6f; g_mc.roll = -(float)M_PI;
+        s1_ms_cam_leave();
         l->fade -= dt * 2.0f;
         if (l->fade <= 0.0f) return 0;
-        s1_ms_cam_step(dt);
-        g_mc.roll += dt * (float)M_PI;
+        s1_ms_cam_leave_step(dt);
         memcpy(g_pal, g_room_pal, sizeof g_pal);
         s1_ms_begin(g_room);
         camera c = s1_ms_cam_port();
-        view_setup(&c);
         s1_ms_letters_draw(&c);
         s1_ms_logos(0.0f);
         const float keep = l->fade;
@@ -263,7 +260,6 @@ static int picture(launcher *l)
     s1_ms_begin(g_room);
     camera c = s1_ms_cam_port();
     launcher_camera(page, &c);
-    view_setup(&c);
     s1_ms_letters_draw(&c);
     for (int k = 0; k < l->steps; k++) s1_ms_logos(dt);
     launcher_words(page, row);

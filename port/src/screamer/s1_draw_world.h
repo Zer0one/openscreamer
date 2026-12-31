@@ -3,10 +3,12 @@
 #define OPENSCREAMER_S1_DRAW_WORLD_H
 
 #include "common/backdrop.h"
+#include "common/scene.h"
 #include "common/view.h"
 
 void s1_draw_world(const camera *cam);
-void s1_draw_world_reset(void);            /* a race begins */
+void s1_draw_things(const camera *cam, const scene_object *thing, int n);    /* the menu's room: things alone */
+void s1_draw_world_reset(void);            /* a race begins, or the menu */
 void s1_render_race(const camera *cam, const sky *backdrop);
 
 struct os_state;

@@ -104,7 +104,9 @@ drawn   s1_draw_block.on_screen
 drawn   s1_draw_block.seen_at
 drawn   s1_draw_block.stamp
 drawn   s1_draw_block.out_of
-drawn   s1_draw_world.entries   # the picture's objects in the order they are drawn
+drawn   s1_draw_scene.entries   # the picture's objects in the order they are drawn
+drawn   s1_ms_letters_draw.cube # Screamer's menu: the letters, the cars or the tracks of the picture being made
+drawn   s1_menu_turn.row
 drawn   sr_draw_world.entries
 drawn   g_obj_d2                # ... how far each is from the camera, whether it is road, how it is ordered
 drawn   g_obj_ground
