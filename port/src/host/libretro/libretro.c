@@ -246,8 +246,8 @@ static void picture_turns(const core_choice *as)
 /* the view a race starts in, asked as it begins (host/settings.h) */
 static void view_way(const core_choice *as)
 {
-    if (as->view) { char number[2] = { (char)('0' + as->view), 0 }; setenv("OS_DEFAULTVIEW", number, 1); }
-    else unsetenv("OS_DEFAULTVIEW");
+    const char number[2] = { (char)('0' + as->view), 0 };
+    setenv("OS_DEFAULTVIEW", number, 1);         /* (0 too: without the switch it is the launcher's) */
 }
 
 /* Screamer Rally's steering sensitivity, asked as a race or its menus begin (host/settings.h) */

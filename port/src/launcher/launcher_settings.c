@@ -27,8 +27,8 @@ s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_DETAIL,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
- LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_DETAIL,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,LAUNCH_LINE_VIEW,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
+ LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_RUMBLE,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int *launcher_mixer(int line)
 { return line==LAUNCH_LINE_MIXER?&g_cfg.mix_cd:line==LAUNCH_LINE_MIXER+1?&g_cfg.mix_fx:line==LAUNCH_LINE_MIXER+2?&g_cfg.mix_fm:NULL; }
@@ -112,7 +112,7 @@ void launcher_settings_load(void)
  /* 3Dfx, where this build has it, and 65K colours until the player chooses otherwise, as in the core;
     a version without their files gets what it has (os_select_game_fit) */
  g_launch.res=g_cfg.res; g_launch.colors=1;
- g_launch.renderer=os_3dfx_available();g_launch.backend=os_backend();g_launch.frames=host_frame_rate_now();g_launch.car_fix=1;g_launch.detail=DETAIL_ULTRA;
+ g_launch.renderer=os_3dfx_available();g_launch.backend=os_backend();g_launch.frames=host_frame_rate_now();g_launch.car_fix=1;g_launch.detail=DETAIL_ULTRA;g_launch.rumble=1;
  /* Migrate the old saved variant only when no global preference file exists. */
  for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game && os_launch_profiles[i].highcolor) {
   g_launch.colors=os_launch_profiles[i].highcolor;g_launch.renderer=os_launch_profiles[i].renderer;
@@ -139,6 +139,8 @@ void launcher_settings_load(void)
    if(!strcmp(word,"rally_physics"))g_launch.rally_physics=rally_physics_of(value);
    if(!strcmp(word,"damaged_car_fix"))g_launch.car_fix=value!=0;
    if(!strcmp(word,"detail"))g_launch.detail=value>=0 && value<DETAIL_LEVELS?value:DETAIL_ULTRA;
+   if(!strcmp(word,"default_view"))g_launch.view=value>=1 && value<=4?value:0;
+   if(!strcmp(word,"rumble"))g_launch.rumble=value!=0;
    if(!strcmp(word,"mirrored"))g_launch.mirror=value!=0;
    if(!strcmp(word,"upside_down"))g_launch.updown=value!=0;
   }
@@ -157,8 +159,8 @@ void launcher_settings_save(void)
  snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
  FILE*f=fopen(temporary,"w");
  if(!f){perror("launcher preferences");return;}
- fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\nscreamer_physics=%d\nscreamer2_physics=%d\nrally_physics=%d\ndamaged_car_fix=%d\ndetail=%d\n",
-         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown,screamer_physics_of(g_launch.physics),screamer2_physics_of(g_launch.physics_2),rally_physics_of(g_launch.rally_physics),g_launch.car_fix!=0,g_launch.detail);
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\nscreamer_physics=%d\nscreamer2_physics=%d\nrally_physics=%d\ndamaged_car_fix=%d\ndetail=%d\ndefault_view=%d\nrumble=%d\n",
+         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown,screamer_physics_of(g_launch.physics),screamer2_physics_of(g_launch.physics_2),rally_physics_of(g_launch.rally_physics),g_launch.car_fix!=0,g_launch.detail,g_launch.view,g_launch.rumble!=0);
  for(int game=1;game<=3;game++) {
   /* (a game found in one version has nothing chosen: what was kept for it stays; so does it for a disc
      image the player opened, which is not kept) */
@@ -211,6 +213,20 @@ int damaged_car_fix(void)
  launcher_settings_load();
  return g_launch.car_fix;
 }
+/* THE VIEW A RACE STARTS IN (host/settings.h): the VIEW line, the switch for one run */
+int default_view(void)
+{
+ const char*run=getenv("OS_DEFAULTVIEW");
+ if(run){const int view=atoi(run);return view>=1 && view<=4?view:0;}
+ launcher_settings_load();
+ return g_launch.view;
+}
+/* THE CONTROLLERS' RUMBLE (host/settings.h): the RUMBLE line */
+int gamepad_rumble(void)
+{
+ launcher_settings_load();
+ return g_launch.rumble;
+}
 int launcher_res(void)
 {
  if(launcher_file()){launcher_settings_load();return g_launch.res;}
@@ -236,6 +252,9 @@ void launcher_options_text(void)
  OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60HZ":g_launch.frames==HOST_RATE_SLOW?"30HZ":"50HZ");
  static const char*const detail_word[DETAIL_LEVELS]={"LOW","MID","HIGH","ULTRA","ULTRA+"};
  OPTION(LAUNCH_LINE_DETAIL,"DETAIL",detail_word[g_launch.detail]);
+ static const char*const view_word[5]={"LAST","ROAD","COCKPIT","NEAR","FAR"};
+ OPTION(LAUNCH_LINE_VIEW,"VIEW",view_word[g_launch.view]);
+ OPTION(LAUNCH_LINE_RUMBLE,"RUMBLE",g_launch.rumble?"ON":"OFF");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
  OPTION(LAUNCH_LINE_LOGO,"LOGO",g_cfg.logo?"AUTO":"OFF");

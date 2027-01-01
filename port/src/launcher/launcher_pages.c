@@ -134,6 +134,16 @@ void launcher_words(int page, int row)
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, said[g_launch.detail], 0, 2);
             return;
         }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_VIEW) {
+            static const char *const said[5] = { "RACES START IN THE VIEW USED LAST", "RACES START IN THE ROAD VIEW", "IN SCREAMER RALLY THE BONNET VIEW",
+                                                 "IN SCREAMER 2 THE BONNET VIEW", "RACES START IN THE FAR VIEW" };
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, said[g_launch.view], 0, 2);
+            return;
+        }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_RUMBLE) {
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.rumble ? "CONTROLLERS VIBRATE IN RACES" : "CONTROLLERS DO NOT VIBRATE", 0, 2);
+            return;
+        }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_CARFIX) {
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.car_fix ? "SCR 2 RALLY - FAULT CORRECTED" : "SCR 2 RALLY - AS THE ORIGINAL", 0, 2);
             return;
@@ -332,6 +342,8 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=(g_cfg.music_from+1)%MUSIC_FROMS;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
         if(it->line==LAUNCH_LINE_DETAIL)g_launch.detail=(g_launch.detail+1)%DETAIL_LEVELS;
+        if(it->line==LAUNCH_LINE_VIEW)g_launch.view=(g_launch.view+1)%5;
+        if(it->line==LAUNCH_LINE_RUMBLE)g_launch.rumble=!g_launch.rumble;
         if(it->line==LAUNCH_LINE_CARFIX)g_launch.car_fix=!g_launch.car_fix;
         if(it->line==LAUNCH_LINE_PHYSICS)g_launch.physics=screamer_physics_of(g_launch.physics)==30?50:30;
         if(it->line==LAUNCH_LINE_PHYSICS_2){      /* 30, 40, 20 and round */

@@ -739,6 +739,8 @@ static void os_help(const char *me)
 "  screamer2_physics=30   Screamer 2: 20, 30 (default) or 40 (PHYS 2, OS_S2PHYSICS)\n"
 "  rally_physics=30       Screamer Rally: 30 (default), 40 or 50 (PHYS R, OS_RALLYPHYSICS)\n"
 "  damaged_car_fix=0|1    Screamer 2 and Rally: a damaged car is not thrown off the track (CAR FIX, OS_CARFIX)\n"
+"  default_view=0..4      the view races start in: 0 last used, 1 to 4 as F1 to F4 (VIEW, OS_DEFAULTVIEW)\n"
+"  rumble=0|1             the controllers vibrate (RUMBLE, OS_NORUMBLE=1)\n"
 "\n"
 "SWITCHES FOR ONE RUN (environment variables)\n"
 "  OS_RES=low|high    OS_DETAIL=0..4    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"

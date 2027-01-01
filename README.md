@@ -187,9 +187,10 @@ Screamer's choice of music (below). **FRAMES** is the frame rate of the three ga
 30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
 of the race, that of a faster or of a slower PC of the time: **PHYS 1** for Screamer, 30HZ or 50HZ, **PHYS 2** for Screamer 2,
 20HZ, 30HZ or 40HZ, and **PHYS R** for Screamer Rally, 30HZ, 40HZ or 50HZ ([below](#physics)). **DETAIL** is how much scenery the three games draw and how far ([below](#detail)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
-Screamer Rally, ON or OFF ([below](#damaged-car)). **NET FIX** is the core's
+Screamer Rally, ON or OFF ([below](#damaged-car)). **VIEW** is the view every race starts in, LAST, ROAD, COCKPIT, NEAR or FAR, the core's
+*Default View* ([below](#default-view)). **RUMBLE**, ON or OFF, is the controllers' vibration. **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has twenty-two lines and shows seven at the size its
+([below](#3dfx-logo)). The page has twenty-four lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -300,7 +301,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     40Hz or 50Hz, at once ([below](#physics)). *Screamer 2 / Rally: Damaged Car Fix*, from the next race ([below](#damaged-car)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Detail*, from the next race ([below](#detail)). *Frame Rate*, 30Hz, 50Hz (as it
-    starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
+    starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). <a id="default-view"></a>*Default View*, the view
     every race starts in, from the next one: Last Used (Original Game), or Road, Cockpit, Near or Far, the games' F1 to F4.
     In Screamer Rally Cockpit is the bonnet view, and in Screamer 2 Near is; with two players on one screen a view
     the game does not have there is Road. The view can still be changed in the race, and with a view chosen here

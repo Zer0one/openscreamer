@@ -939,7 +939,8 @@ the option the build is the program's, unchanged.
   from the first time something is pressed on it, with the ports before it, so that port 1 is always
   the first player's. A motor goes on until the frontend is told otherwise: the core stops it when
   the game has said nothing for a second, and when the game is unloaded. With the Gamepad Rumble
-  option off the motors are told nothing but to stop, and the game goes on as before. Each button's
+  option off the motors are told nothing but to stop, and the game goes on as before; the program's
+  controllers do the same with the launcher's RUMBLE (`host_pad_rumble`). Each button's
   meaning is told for two ports (`core_pads_tell`).
 - **The keyboard twice.** A frontend's default keyboard binds make RetroPad buttons of keys the
   games use themselves (Z, X, A, S, Enter ...): the game would get the key and the button's key.

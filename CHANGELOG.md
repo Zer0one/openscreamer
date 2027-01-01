@@ -7,6 +7,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Launcher: **VIEW**, the view every race starts in, and **RUMBLE**, the controllers' vibration, as the core's *Default View* and *Gamepad Rumble*.
 - ***Detail***, one setting for the three games: Low, Mid, High (the originals' highest), **Ultra (Auto)**, the new default, and **Ultra+ (Aggressive)**.
   The two Ultras draw half as far again as the originals; Ultra+ also shows scenery the authors left out, so some buildings may look wrong.
   It is a Core Option, a line of the launcher and the DETAIL line of each game's menu, and the last choice made in any of them counts.

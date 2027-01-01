@@ -6,6 +6,7 @@
 #include <string.h>
 #include "host/controls.h"
 #include "host/input.h"
+#include "host/settings.h"
 #include "host/sdl/keys.h"
 
 /* OS_PAD_ has SDL's buttons in SDL's order, OS_AXIS_ its axes */
@@ -79,6 +80,7 @@ void host_pad_rumble(int pad, int heavy, int light)
     const Uint32 now = SDL_GetTicks();
     int i = 0;
     if (!pad) return;
+    if (!gamepad_rumble()) heavy = light = 0;    /* (the launcher's RUMBLE; the games know nothing of it) */
     while (i < OS_PLAYERS && was[i].pad != pad) i++;
     if (i == OS_PLAYERS) {                       /* (a new one takes the place of the one told longest ago) */
         i = 0;

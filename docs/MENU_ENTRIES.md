@@ -134,6 +134,8 @@ The originals had no common launcher: every row is the port's own.
 | L-7 **Added** | Options | UPDOWN OFF / ON | The race's picture swapped top to bottom: Screamer's own UPDOW (no cockpit view there); in Screamer 2 and Rally the port's own | works in the three games (Rally since 30 December 2026) | KEEP, off unless chosen | the same |
 | L-8 **Added** | Options | BACKEND METAL / OPENGL / CPU | What draws 3Dfx and shows the window (CPU: shown by Metal) | works | KEEP | |
 | L-14 **Added** | Options | LOGO AUTO / OFF | The 3dfx logo before Screamer 2 and Rally in 3Dfx, where the player's `VOODOO.OVL` is in the home directory; the core's *3Dfx Logo* | works; no effect without the file, nor in software | KEEP | On a PC the card's library shows it |
+| L-15 **Added** | Options | VIEW LAST / ROAD / COCKPIT / NEAR / FAR | The view every race starts in; the core's *Default View* | works in the three games | KEEP, LAST unless chosen | The originals start in the view used last |
+| L-16 **Added** | Options | RUMBLE ON / OFF | The controllers' vibration; the core's *Gamepad Rumble* | works in the three games, for two players too | KEEP | |
 | L-9 **Added** | Options | BACK | Returns | works | KEEP | |
 | L-10 **Added** | Games | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
 | L-11 **Added** | Controls | PLAYER 1 / 2; ACCELERATE, BRAKE, LEFT, RIGHT, GEAR UP, GEAR DOWN, each with KEY and PAD | A new key or controller input for the three games; one in use changes places | works | KEEP | A control not touched shows and keeps the original's. The second player is Screamer 2's and Rally's: Screamer has one |
@@ -233,5 +235,5 @@ Screamer and Screamer 2 had their own RESOLUTION line, added by the original por
 | Screamer | 18 | 0 | 4 | 3 | 25 | 2 |
 | Screamer 2 | 20 | 2 | 3 | 4 | 29 | 1 |
 | Screamer Rally | 23 | 0 | 3 | 3 | 29 | 0 |
-| Common launcher | 13 | 0 | 0 | 0 | 13 | 13 |
-| **All** | 74 | 2 | 10 | 10 | 96 | 16 |
+| Common launcher | 16 | 0 | 0 | 0 | 16 | 16 |
+| **All** | 77 | 2 | 10 | 10 | 99 | 19 |

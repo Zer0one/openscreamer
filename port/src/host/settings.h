@@ -57,9 +57,13 @@ int  rally_physics_of(int steps);           /* ... or of the three, 30 for any o
    never.  Kept in openscreamer.cfg, for every game (logo_3dfx=0), and taken for one run from the switch OS_3DFXLOGO. */
 int  logo_3dfx(void);
 /* THE VIEW A RACE STARTS IN: 0, the one the player used last, as in the originals; 1 to 4, that of F1
-   to F4, from the switch OS_DEFAULTVIEW (the core's Default View).  A race asks as it begins; one that
-   starts in a view so named leaves the player's own, which each game keeps, as it was. */
+   to F4.  Kept in launcher.cfg (default_view=) and taken for one run from the switch OS_DEFAULTVIEW (the
+   core's Default View).  A race asks as it begins; one that starts in a view so named leaves the
+   player's own, which each game keeps, as it was. */
 int  default_view(void);
+/* THE CONTROLLERS' RUMBLE of the program with a window: 0, they are never told to shake (launcher.cfg,
+   rumble=0).  The core has its own option for it, in its controllers' file as here. */
+int  gamepad_rumble(void);
 /* SCREAMER RALLY'S STEERING SENSITIVITY, a player's (0, 1): 0, as the game's CONTROLS.CFG has it, which
    without a DOS joystick is the original's MEDIUM; 8, its LOW; 12, its HIGH -- tenths of the stick's way,
    the numbers its SETUP writes (ST.EXE 0x11e70).  From the switch OS_RALLYSTEER="first,second" (the
