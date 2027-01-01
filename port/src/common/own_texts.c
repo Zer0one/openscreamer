@@ -36,6 +36,10 @@ static const char *const words[OS_OWN_TEXTS][LANGUAGES] = {
     [OS_NOTICE_NO_GRAVIS]       = { "Gravis UltraSound files not found: OPL3 plays instead.", "File Gravis UltraSound non trovati: suona l'OPL3." },
     [OS_NOTICE_DISC_SILENT]     = { "This disc has no audio tracks.", "Questo disco non ha tracce audio.", "Ta plyta nie ma sciezek audio." },
     [OS_NOTICE_DISC_UNREADABLE] = { "This disc image cannot be read.", "Questa immagine di disco non si legge.", "Nie mozna odczytac obrazu plyty." },
+    [OS_NOTICE_NO_3DFX]         = { "3Dfx files not found: software rendering is used.", "File 3Dfx non trovati: si usa il software.",
+                                    "Brak plikow 3Dfx: uzyto trybu programowego." },
+    [OS_NOTICE_NO_65K]          = { "65K-color files not found: 256 colors are used.", "File a 65K colori non trovati: si usano 256 colori.",
+                                    "Brak plikow 65K kolorow: uzyto 256 kolorow." },
 };
 
 const char *os_own_text_english(os_own_text which) { return words[which][ENGLISH]; }

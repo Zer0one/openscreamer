@@ -19,6 +19,8 @@ typedef enum os_own_text {
     OS_NOTICE_NO_GRAVIS,        /* ... and its Gravis UltraSound */
     OS_NOTICE_DISC_SILENT,      /* a disc put in that has data alone */
     OS_NOTICE_DISC_UNREADABLE,
+    OS_NOTICE_NO_3DFX,          /* 3Dfx or 65K colours without their files: what is drawn instead */
+    OS_NOTICE_NO_65K,
     OS_OWN_TEXTS
 } os_own_text;
 

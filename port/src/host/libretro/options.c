@@ -154,7 +154,7 @@ void core_options_read(core *c)
     c->chosen.high     = is(c, "openscreamer_resolution", "640x400")
                       || (!is(c, "openscreamer_resolution", "320x200") && c->game == OS_GAME_RALLY);
     c->chosen.rate     = is(c, "openscreamer_frame_rate", "60") ? HOST_RATE_FAST : is(c, "openscreamer_frame_rate", "30") ? HOST_RATE_SLOW : HOST_RATE;
-    c->chosen.colors65 = is(c, "openscreamer_colors", "65k");
+    c->chosen.colors65 = !is(c, "openscreamer_colors", "256");
     c->chosen.glide    = is(c, "openscreamer_render_mode", "3dfx");
     c->chosen.backend  = is(c, "openscreamer_3dfx_backend", "cpu") ? OS_BACKEND_CPU
                        : is(c, "openscreamer_3dfx_backend", "vulkan") ? OS_BACKEND_VULKAN : OS_BACKEND_OPENGL;

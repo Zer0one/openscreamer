@@ -14,6 +14,7 @@
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/glide/gpu_backend.h"
+#include "common/glide/render_3dfx.h"
 #include "screamer/s1_menu.h"
 #include "launcher/launcher_profile.h"
 #include "launcher/launcher_settings.h"
@@ -107,10 +108,12 @@ struct launch g_launch;
 void launcher_settings_load(void)
 {
  if(g_launch.loaded)return;
- g_launch.res=g_cfg.res; g_launch.colors=os_highcolor();
- g_launch.renderer=os_renderer();g_launch.backend=os_backend();g_launch.frames=host_frame_rate_now();g_launch.car_fix=1;
+ /* 3Dfx, where this build has it, and 65K colours until the player chooses otherwise, as in the core;
+    a version without their files gets what it has (os_select_game_fit) */
+ g_launch.res=g_cfg.res; g_launch.colors=1;
+ g_launch.renderer=os_3dfx_available();g_launch.backend=os_backend();g_launch.frames=host_frame_rate_now();g_launch.car_fix=1;
  /* Migrate the old saved variant only when no global preference file exists. */
- for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game) {
+ for(size_t i=0;i<OS_LAUNCH_PROFILES;i++)if(os_launch_profiles[i].saved_id==g_cfg.game && os_launch_profiles[i].highcolor) {
   g_launch.colors=os_launch_profiles[i].highcolor;g_launch.renderer=os_launch_profiles[i].renderer;
  }
  char path[1024],line[1000];

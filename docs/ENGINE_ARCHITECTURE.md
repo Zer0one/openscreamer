@@ -871,7 +871,10 @@ the option the build is the program's, unchanged.
   by its games, and none is hidden for the game that is loaded. Resolution, colours, the render mode and its back end are a start's, as in the program, and wait for a restart: the games
   read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,
   over a race. Resolution's default, Auto, is the program's own for a game without a settings file:
-  640x400 in Screamer Rally, 320x200 in the other two. The picture's turns are read by the next race. What a game's files cannot give is
+  640x400 in Screamer Rally, 320x200 in the other two. The colours, the render mode and its back end have the best picture as their
+  default: 65K, 3Dfx where the build has it, Vulkan where the build has it and OpenGL elsewhere; the launcher likewise but for the
+  back end, Metal, as the program has no Vulkan (on macOS that is MoltenVK, over Metal). A version without the files falls to the best
+  it has with a notice: the launcher by `os_select_game_fit`, while `-renderer` and `-colors`, asked for by name, still fail. The picture's turns are read by the next race. What a game's files cannot give is
   said in a notice at the start, and the game runs with what it has; nothing changes in silence.
 - **Reset** is the game closed and opened again with the same content and the options as they are
   now; closing and opening again leaves the process as it was (memory level after a few cycles).

@@ -93,6 +93,7 @@ typedef struct {
     int    packed;                      /* the data directory is a copy of the GAME, with its DATA and GFX folders */
     int    game;                        /* 1 = Screamer, 2 = Screamer 2 */
     int colors, renderer, backend, backend_cli, backend_selected;               /* persistent selection; no frontend types */
+    int    colors_may_fall;             /* (os_select_game_fit: colors_fit) */
     os_options options;                 /* the root of the options' table (engine/options.h) */
     int    both;                        /* there is a choice to make and none was asked for: more games than one were
                                            found, or more versions than one of a game (the launcher's) */
@@ -577,11 +578,26 @@ static const char *packed_version_name(int game, const os_source *s, int i)
     return name ? name : os_source_version_name(s, i);
 }
 
+/* 3Dfx and 65K colours are the launcher's first choice, and a version may have no files for them: then
+   the best it has is drawn, and the player is told.  (Asked for by name, -renderer or -colors, they
+   are needed: the check below fails.) */
+static void colors_fit(const os_content *content)
+{
+    content_state s = { .hi = 1 };
+    if (!K->colors || (K->game != OS_GAME_SCREAMER2 && K->game != OS_GAME_RALLY)) return;
+    content_scan(K, content, content->second_set != 0, 1, &s);
+    const int colors = !content->second_set || !s.nbad;     /* (Rally lists both sets as the game) */
+    if (K->renderer && (!colors || !s.hi)) { K->renderer = 0; host_notice(OS_NOTICE_NO_3DFX); }
+    else if (!colors) host_notice(OS_NOTICE_NO_65K);
+    K->colors = colors;
+}
+
 /* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
 static int game_check(void)
 {
     content_state s = { .hi = 1 };
     const os_content *content = g_content[K->game];
+    if (content && K->colors_may_fall) colors_fit(content);
     K->release = NULL; K->release_known = 0; K->release_id[0] = 0; K->release_dir[0] = 0; K->pressing = NULL;      /* (not the last game's) */
     if (!content) return 1;
     printf("OpenScreamer %s\n", OS_VERSION);
@@ -1105,6 +1121,14 @@ int   os_both_games(void) { return K && K->both; }
 /* BOTH GAMES FOUND (the chooser, main.c): from now on the other one -- its folders, its check,
    and none of the first one's containers kept */
 int os_game_available(int g){return K && g>=1 && g<=3 && K->found[g][0];}
+/* (the launcher's: with the colours and the renderer chosen, or the best this version has files for) */
+int os_select_game_fit(int g)
+{
+    if (K) K->colors_may_fall = 1;
+    const int there = os_select_game(g);
+    if (K) K->colors_may_fall = 0;
+    return there;
+}
 int os_select_game(int g)
 {
     if(!os_game_available(g))return 1;                    /* (nothing to go to: the game in hand stays) */

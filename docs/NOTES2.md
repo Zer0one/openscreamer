@@ -3386,3 +3386,14 @@ has one and the publisher where nothing else differs (`engine/releases.c`). The 
 | `s2-poland` | Poland (2001-11) | 15 January 1997 |
 | `sr-europe` | Europe (1997-10) | 24 October 1997 |
 | `sr-italy` | Italy (1997-10) | 24 October 1997 |
+
+## S2-23. 3Dfx, Vulkan and 65K as the first choice — 2027-01-01
+
+The maintainer's choice, for Screamer 2 and Rally. Core: *Colors* 65K, *Render Mode* 3Dfx (`OS_NATIVE_GLIDE`),
+*3Dfx Backend* Vulkan (`OS_GPU_VULKAN`, else OpenGL). Launcher: 3DFX and 65K, Metal; values already in `launcher.cfg`
+win. `os_select_game_fit` is the launcher's: `colors_fit` (`port.c`) scans the version's second set and takes 3Dfx,
+then 65K, away where files lack, each with a notice. Named on the command line they still fail.
+Checked: the fourteen versions with no stored option (the nine of the two sequels have all the files);
+fixtures without the 65K files and without the high ones; RetroArch 1.22.2 from the drivers gl, glcore, metal
+and vulkan, and with driver switching off (gl: the CPU draws, with the notice). `tools/state/cases.py` names
+render mode, back end and colours in every case, so a default never changes what is checked.

@@ -380,14 +380,14 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
     unsetenv("OS_INTRO_DONE");
     unsetenv("OS_LOGO_DONE");
     launcher_settings_save();
-    setenv("OS_RES",g_launch.res || (g_launch.renderer && profile->game!=OS_GAME_SCREAMER)?"high":"low",1);
     launcher_picture_options();
     if(g_launch.backend!=os_backend())host_window_close();
     os_select_backend(g_launch.backend);
     os_select_backend(os_backend()); /* launcher selection survives each game's defaults */
     os_select_renderer(profile->game==OS_GAME_SCREAMER?0:g_launch.renderer,
                        profile->game==OS_GAME_SCREAMER?0:g_launch.colors);
-    if (!os_select_game(profile->game)) os_fail(NULL);
+    if (!os_select_game_fit(profile->game)) os_fail(NULL);
+    setenv("OS_RES",g_launch.res || os_renderer()?"high":"low",1);
     res_started();
     os_go(1, NULL, NULL);
     return page;

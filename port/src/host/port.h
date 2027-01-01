@@ -128,6 +128,7 @@ const char *os_graphics_path(const char *path, char *out, size_t cap);
 int  os_both_games(void);               /* there is a choice for the launcher: more games than one were found, or more
                                            versions than one of a game, and -game was not given */
 int os_game_available(int game);
+int  os_select_game_fit(int g);         /* the same; 3Dfx or 65K colours this version has no files for give way, and the player is told */
 int  os_select_game(int g);             /* both found: from now on game g (its folders, its check); 0: its files cannot be used (the player was told) */
 /* THE VERSIONS OF A GAME, FOUND: the one way a game's versions are looked for, by the launcher
    and by a frontend alike.  A place is a folder of the game's files (one version) or an archive

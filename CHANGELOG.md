@@ -7,6 +7,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- Launcher: Screamer 2 and Screamer Rally start in 3DFX with 65K colors (macOS) until you choose otherwise; it was software with 256. A choice
+  made before is kept. Where a version has no files for them the game starts with the best it has, and a notice says so.
 - Screamer 2's race is worked out 30 times a second, as on a fast PC of its day; it was 17.7. *Screamer 2: Physics* has 20 and 40 too. The controls answer sooner, and the
   cars leave the grid as they do in the original on a Pentium 200. Best times stay, but were driven at the other pace. Ghosts and
   replays kept before still play, at their own speed; save states made before are refused.
@@ -265,10 +267,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   corrected, such as a game that waits forever when players leave, and each player's word is sent as early as
   it is known. On; off plays them as they were
   ([which](docs/MENU_ENTRIES.md#the-network-games-faults)). Everybody follows the one who starts the game.
-- **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode*, Software (as
-  before, the default) or 3Dfx, gives the picture of the games' 3Dfx versions, 640x480 in 65K
+- **3Dfx** for Screamer 2 and Screamer Rally: *Screamer 2/Rally: Render Mode*, 3Dfx (the
+  default) or Software, gives the picture of the games' 3Dfx versions, 640x480 in 65K
   colors, in menus and races, for one player and two; Resolution and Colors do not apply in it.
-  *Screamer 2/Rally: 3Dfx Backend* says what draws it: OpenGL (the default) or Vulkan, the
+  *Screamer 2/Rally: 3Dfx Backend* says what draws it: Vulkan (the default) or OpenGL, the
   program's own shaders in the frontend's graphics context, or CPU, which needs none. Where the frontend
   does not give what was chosen the next one draws, from Vulkan to OpenGL to CPU, and a notice says so. Save states, rewind and run-ahead work as in
   Software; a state goes from one back end to the other, and is refused with a notice between

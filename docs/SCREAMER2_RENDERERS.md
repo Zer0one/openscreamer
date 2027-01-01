@@ -32,7 +32,9 @@ Optional command-line overrides remain available: `-game 2 -colors 65k` and
 `-game 2 -renderer 3dfx`; `-colors 256` selects indexed graphics. 3DFX requires
 macOS with an `OS_3DFX=ON` build (the macOS default). Other platforms
 use the stub and omit the 3DFX launcher entry. Missing high-colour assets produce
-an explicit error rather than silently using indexed textures.
+an explicit error rather than silently using indexed textures. In the launcher, where
+3DFX and 65K are the first choice since 1 January 2027, a version without them starts with
+the best it has and a notice says so (`os_select_game_fit`).
 
 S2 and Rally select separate 3Dfx profiles. Both original patches use the same
 material-state sequences and fog-table generator. S2 computes a colour key from

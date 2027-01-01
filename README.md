@@ -197,12 +197,13 @@ is said so and the launcher stays. The last folder looked in is remembered; the 
 not search for images by itself. The line is there on macOS; on Windows and Linux an image is
 named with `-data`.
 
-This fork's launcher offers **SCREAMER**, **SCREAMER 2** (256 colours),
-**SCREAMER 2 (65K)**, **SCREAMER 2 (3DFX)**, **SCREAMER RALLY**,
-**SCREAMER RALLY (65K)** and **SCREAMER RALLY (3DFX)** on supported macOS builds.
-The last row, **BACKEND: METAL / OPENGL / CPU**, says what draws 3Dfx and shows the window (with
-CPU the processor draws and Metal shows), with Enter, Right or Space, and remembers the choice.
-The 65K and 3DFX choices require the game's format-2 graphics containers. See
+**COLORS** (256 or 65K) and **RENDER** (SOFTWARE or 3DFX, on macOS) are for Screamer 2 and Screamer Rally, which start
+in 3DFX with 65K colors until you choose otherwise; a choice made before is kept. Files of a version that has no
+3Dfx or 65K graphics play with the best they have, and a notice says so.
+**BACKEND: METAL / OPENGL / CPU** says what draws 3Dfx and shows the window (with
+CPU the processor draws and Metal shows), with Enter, Right or Space, and remembers the choice. Metal is the first
+choice: the program has no Vulkan, which on macOS draws by Metal anyway.
+Started without the launcher (`-game 2`), a game is in software with 256 colors unless `-renderer 3dfx` or `-colors 65k` says otherwise. See
 [renderer implementation and limits](docs/SCREAMER2_RENDERERS.md).
 The [DOSBox-X reference comparison](docs/assessment/SCREAMER2_DOSBOX_COMPARISON.md)
 records original 65K/3Dfx observations, the fog/background and shadow corrections,
@@ -305,10 +306,10 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     the game does not have there is Road. The view can still be changed in the race, and with a view chosen here
     the one used last stays as it was. *Mirrored Picture* and
     *Upside-Down Picture* for the three games, from the next race: the instruments stay as they are, and with the
-    mirrored one the steering is reversed. *Screamer 2/Rally: Colors (Restart)*, 256 or 65K. *Screamer 2/Rally: Render Mode*,
-    Software or 3Dfx, when the content is closed and loaded again: the picture of the games' 3Dfx versions, menus and races, 640x480 in
+    mirrored one the steering is reversed. *Screamer 2/Rally: Colors (Restart)*, 65K (the default) or 256. *Screamer 2/Rally: Render Mode*,
+    3Dfx (the default on macOS) or Software, when the content is closed and loaded again: the picture of the games' 3Dfx versions, menus and races, 640x480 in
     65K colors, the one size those programs have, whatever Resolution and Colors say. *Screamer 2/Rally:
-    3Dfx Backend*, OpenGL, Vulkan or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
+    3Dfx Backend*, Vulkan (the default, where the core is built with it), OpenGL or CPU, likewise: what draws it ([below](#core-3dfx)). *Screamer 2/Rally: 3Dfx Logo
     (Restart)*, Auto or Disabled ([below](#3dfx-logo)). A choice the game's files cannot
     give is said in a notice and the game starts with what it has.
   - *Audio*: *Screamer: Music*, Auto (the default), CD (the disc's audio tracks) or the sound card's songs, by
@@ -417,7 +418,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   that is not that library, the game starts without the logo and nothing is said but a line in the log. The logo
   lasts two and a half seconds at every frame rate, and as in the original no key skips it. *3Dfx Logo*: Disabled, or
   LOGO: OFF in the launcher, never shows it.
-- <a id="core-3dfx"></a>**3Dfx Backend.** With *OpenGL*, the default, and *Vulkan* the graphics card draws in a
+- <a id="core-3dfx"></a>**3Dfx Backend.** With *Vulkan*, the default, and *OpenGL* the graphics card draws in a
   context that RetroArch gives the core; the picture is the same. RetroArch switches to its `glcore` or
   `vulkan` video driver for that by itself and goes back to yours when the content is closed; shader presets
   are then the Slang ones. If you have turned that switching off (*Settings > Core > Allow Cores to

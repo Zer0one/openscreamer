@@ -14,6 +14,7 @@ const char *os_drive_tracks(int *first, int *last) { *first = *last = 0; return 
 void os_drive_own(int close) { (void)close; }
 void os_drive_rest(void) { }
 void host_error(const char *text, const char *window) { (void)window; fputs(text, stderr); }
+void host_notice(os_own_text which) { (void)which; }
 const char *host_switches(void) { return NULL; }                       /* (the environment's, as the program with a window) */
 const char *host_switch(const char *name) { return (getenv)(name); }
 static volatile int initialized = 17;

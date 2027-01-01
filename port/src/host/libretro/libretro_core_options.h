@@ -268,7 +268,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { "65k", "65K" },
          { NULL, NULL },
       },
-      "256"
+      "65k"
    },
    {
       "openscreamer_render_mode",
@@ -299,7 +299,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { "cpu",    "CPU" },
          { NULL, NULL },
       },
+#if OS_NATIVE_GLIDE
+      "3dfx"
+#else
       "opengl"
+#endif
    },
    {
       "openscreamer_3dfx_logo",
@@ -316,7 +320,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "auto"
    },
    {
+#if OS_GPU_VULKAN
+      "vulkan"
+#else
       "openscreamer_screamer_music",
+#endif
       "Audio > Screamer: Music",
       "Screamer: Music",
       "Select CD audio tracks or FM music. 'Auto' uses OPL3 when the CD tracks are missing. AWE32 requires awe32.raw and Gravis UltraSound ultrasnd.zip in the system folder. Takes effect from the next song.",

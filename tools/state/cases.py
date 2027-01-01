@@ -194,7 +194,7 @@ CASES = [
 # Render Mode 3Dfx: the same runs, through the program's own 3Dfx drawing (macOS), by OpenGL; two of them by the CPU too.  A software
 # state at the nearest size is another edition's.  Rally's first ENTER is shorter: the opening race's two
 # black pictures are the 256-colour program's alone, and a key held over them picks on the next page too.
-_3DFX = dict(opt='openscreamer_render_mode=3dfx', other_size='openscreamer_resolution=640x400,openscreamer_colors=65k')
+_3DFX = dict(opt='openscreamer_render_mode=3dfx,openscreamer_3dfx_backend=opengl', other_size='openscreamer_resolution=640x400,openscreamer_colors=65k')
 CASES += [
     dict(c, **_3DFX, name=c['name'] + '-3dfx', what='3Dfx: ' + c['what'], keys=c['keys'].replace('125:enter:4', '125:enter:2') if c['game'] == 3 and 'keys' in c else c.get('keys', ''),
          short=c['name'] in ('s2-race-keys', 'sr-menu'))
@@ -203,5 +203,13 @@ CASES += [
 ]
 CASES += [dict(name='sr-logo-3dfx', short=1, what='3Dfx: the 3dfx logo before the game, and the first screen after it', game=3, **_3DFX,
                system='build/assessment/series/rally-cd/HOTCGL/VOODOO.OVL', frames=220, at=[1, 40, 100, 123, 125, 150])]
-CASES += [dict(c, opt=c['opt'] + ',openscreamer_3dfx_backend=cpu', name=c['name'] + '-cpu', what=c['what'].replace('3Dfx:', '3Dfx by the CPU:'))
+CASES += [dict(c, opt=c['opt'].replace('=opengl', '=cpu'), name=c['name'] + '-cpu', what=c['what'].replace('3Dfx:', '3Dfx by the CPU:'))
           for c in CASES if c['name'] in ('s2-race-keys-3dfx', 'sr-menu-3dfx')]
+# ... and a case that does not say is the software's 256 colours, as the three games' own programs start
+for c in CASES:
+    said = c.get('opt', '')
+    if 'render_mode' not in said: said += ',openscreamer_render_mode=software'
+    if 'colors' not in said: said += ',openscreamer_colors=256'
+    c['opt'] = said.strip(',')
+    if c.get('other_size') and 'render_mode' not in c['other_size']: c['other_size'] += ',openscreamer_render_mode=software'
+    if c.get('other_size') and 'colors' not in c['other_size']: c['other_size'] += ',openscreamer_colors=256'
