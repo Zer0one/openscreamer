@@ -335,9 +335,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_cd_volume",
-      "Audio > CD Volume",
-      "CD Volume",
-      "Change the volume of the CD music.",
+      "Audio > DOS Mixer: CD Volume",
+      "DOS Mixer: CD Volume",
+      "Change the volume of the CD music, on top of the game's own setting.",
       NULL,
       "audio",
       {
@@ -362,9 +362,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_effects_volume",
-      "Audio > Effects Volume",
-      "Effects Volume",
-      "Change the volume of effects and voices.",
+      "Audio > DOS Mixer: Effects Volume",
+      "DOS Mixer: Effects Volume",
+      "Change the volume of effects and voices, on top of the game's own setting.",
       NULL,
       "audio",
       {
@@ -389,9 +389,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
    },
    {
       "openscreamer_screamer_fm_volume",
-      "Audio > FM Volume (Screamer Only)",
-      "FM Volume (Screamer Only)",
-      "Change the volume of the FM music.",
+      "Audio > DOS Mixer: FM Volume (Screamer Only)",
+      "DOS Mixer: FM Volume (Screamer Only)",
+      "Change the volume of the FM music, on top of the game's own setting.",
       NULL,
       "audio",
       {

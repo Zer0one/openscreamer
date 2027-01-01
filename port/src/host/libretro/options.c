@@ -33,8 +33,8 @@
  *   Screamer: Music                the options OS_MUSICFROM and OS_MUSICCARD, which a song asks for
  *                                  when it begins (host/settings.h): the launcher's MUSIC line, and
  *                                  for the FM songs the sound card
- *   CD Volume, Effects Volume,     the option OS_MIXER, at once (host/settings.h, mixer_apply): the
- *   FM Volume (Screamer Only)      launcher's CD VOL, FX VOL and FM VOL lines
+ *   DOS Mixer: CD Volume, Effects  the option OS_MIXER, at once (host/settings.h, mixer_apply): the
+ *   Volume, FM Volume (Screamer Only)  launcher's CD VOL, FX VOL and FM VOL lines
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
  *                                  -version.  One option a game, the loaded game's with the
  *                                  versions found, in archives and folders alike, and for a

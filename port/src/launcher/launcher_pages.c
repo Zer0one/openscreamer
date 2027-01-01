@@ -158,7 +158,7 @@ void launcher_words(int page, int row)
             return;
         }
         if (row >= 0 && row < n && launcher_mixer(items[row].line)) {
-            static const char *const says[3] = { "VOLUME OF THE CD AUDIO TRACKS", "VOLUME OF THE EFFECTS", "SCREAMER - VOLUME OF THE FM MUSIC" };
+            static const char *const says[3] = { "DOS MIXER - VOLUME OF THE CD MUSIC", "DOS MIXER - VOLUME OF THE EFFECTS", "DOS MIXER - SCREAMER FM MUSIC" };
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, says[items[row].line - LAUNCH_LINE_MIXER], 0, 2);
             return;
         }
