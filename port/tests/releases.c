@@ -41,21 +41,19 @@ int main(void)
                another with the same tracks -- and no two alike; the first has the release's own version (what a folder
                of its files, which has no tracks, goes by) */
             const os_pressing *first = os_pressing_next(r, NULL);
-            assert(first && !strcmp(first->version, r->id) && !os_pressing_of(r, 0, 0) && !os_pressing_of(r, 12345, 0) && !os_pressing_of(r, 0, 12345));
+            assert(first && !strcmp(first->version, r->id) && !strcmp(first->name, r->name) && !os_pressing_of(r, 0, 0) && !os_pressing_of(r, 12345, 0) && !os_pressing_of(r, 0, 12345));
             for (const os_pressing *p = first; p; p = os_pressing_next(r, p), discs++) {
-                char name[200];
                 assert(!strcmp(p->release, r->id) && p->toc && os_pressing_of(r, p->toc, p->file_sum) == p);
                 assert((p->file != NULL) == (p->file_sum != 0) && os_pressing_file(r, p->toc) == p->file);
                 assert(!p->file || (!os_pressing_of(r, p->toc, 0) && !os_pressing_of(r, p->toc, p->file_sum ^ 1) && os_pressing_of(r, 0, p->file_sum) == p));
                 assert(!strncmp(p->version, letters[game], 3) && p->name[0] && strstr(r->discs, p->discs) != NULL && !strchr(p->discs, ';'));
-                assert(os_pressing_version(r, p->version) && os_version_name(r, p->version, name, sizeof name) && strstr(name, p->name));
-                assert(strstr(r->name, p->name) != NULL);              /* (the row's name says all its discs': a folder is called by it) */
+                assert(os_pressing_version(r, p->version) && !strcmp(os_version_name(game, p->version), p->name));              /* (the discs of a version have one name) */
                 for (const os_pressing *o = os_pressing_next(r, p); o; o = os_pressing_next(r, o)) {
-                    assert(strcmp(o->discs, p->discs) && strcmp(o->name, p->name));
+                    assert(strcmp(o->discs, p->discs) && !strcmp(o->name, p->name) == !strcmp(o->version, p->version));
                     assert(o->toc != p->toc || (o->file && p->file && !strcmp(o->file, p->file) && o->file_sum != p->file_sum && strcmp(o->version, p->version)));
                 }
             }
-            assert(!os_pressing_version(r, "none") && !os_version_name(r, "none", (char[8]){ 0 }, 8));
+            assert(!os_pressing_version(r, "none") && !os_version_name(game, "none"));
             /* one container of another release: still this one's neighbour, and said so */
             uint64_t mixed[OS_RELEASE_TELLING];
             memcpy(mixed, r->telling, sizeof mixed);
@@ -77,16 +75,14 @@ int main(void)
                 int before = 0;
                 for (int k = 0; k < at; k++) before |= !strcmp(def->values[k].value, p->version);
                 if (before) continue;                           /* (two discs, one version) */
-                char name[200];
-                os_version_name(r, p->version, name, sizeof name);
-                if (!def->values[at].value || strcmp(def->values[at].value, p->version) || strcmp(def->values[at].label, name))
-                    printf("%s: choice %d should be { \"%s\", \"%s\" }\n", option[game], at, p->version, name);
-                assert(def->values[at].value && !strcmp(def->values[at].value, p->version) && !strcmp(def->values[at].label, name));
+                if (!def->values[at].value || strcmp(def->values[at].value, p->version) || strcmp(def->values[at].label, p->name))
+                    printf("%s: choice %d should be { \"%s\", \"%s\" }\n", option[game], at, p->version, p->name);
+                assert(def->values[at].value && !strcmp(def->values[at].value, p->version) && !strcmp(def->values[at].label, p->name));
                 at++; choices++;
             }
         assert(!def->values[at].value);
         /* the order: English first, Europe at its head, then the other languages; and where a version stands in it */
-        assert(!strcmp(os_release_next(game, NULL)->language, "en") && !strcmp(os_pressing_next(os_release_next(game, NULL), NULL)->name, "Europe"));
+        assert(!strcmp(os_release_next(game, NULL)->language, "en") && !strncmp(os_pressing_next(os_release_next(game, NULL), NULL)->name, "Europe", 6));
         for (const os_release *r = os_release_next(game, NULL), *o; r && (o = os_release_next(game, r)) != NULL; r = o)
             assert(!strcmp(r->language, "en") || strcmp(o->language, "en"));
         for (int k = 1; k < at; k++) assert(os_version_rank(game, def->values[k - 1].value) < os_version_rank(game, def->values[k].value));

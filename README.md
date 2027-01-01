@@ -106,17 +106,19 @@ The program knows a copy by its files and says which release it is at every star
 
 | Game | Release | Discs with these files (Redump's names) |
 |---|---|---|
-| Screamer | Europe | Screamer (Europe); Screamer (Europe) (Rerelease); Screamer (Europe) (Sold Out Extreme) |
-| | Europe (Rev 1) | Screamer (Europe) (Rev 1); Screamer (Europe) (Rev 1) (Alt); Screamer (Europe) (Sold Out Software) |
-| | USA | Screamer (USA); Screamer (USA) (Alt); Screamer (USA) (Alt 2) |
-| | Italy | Screamer (Italy) |
-| Screamer 2 | Europe | Screamer 2 (Europe) |
-| | Europe (Rerelease) | Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software) |
-| | USA | Screamer 2 (USA); Screamer 2 (Brazil) (Covermount) |
-| | Italy | Screamer 2 (Italy) |
-| | Poland | Screamer 2 (Poland) |
-| Screamer Rally | Europe | Screamer Rally (Europe); Screamer Rally (Europe) (Sold Out Software); Screamer Rally (Europe) (Sold Out Software) (Rev 1); Screamer Rally (Europe, Australia) (Sold Out Software) (Rev 1) |
-| | Italy | Screamer Rally (Italy) (Covermount) |
+| Screamer | Europe (1995-10) | Screamer (Europe); Screamer (Europe) (Rerelease); Screamer (Europe) (Sold Out Extreme) |
+| | Europe (1995-11, Rev. 1) | Screamer (Europe) (Rev 1); Screamer (Europe) (Rev 1) (Alt); Screamer (Europe) (Sold Out Software) |
+| | USA (1995-11) | Screamer (USA); Screamer (USA) (Alt); Screamer (USA) (Alt 2) |
+| | Italy (1995-11) | Screamer (Italy) |
+| Screamer 2 | Europe (1996-10) | Screamer 2 (Europe) |
+| | Europe (1997-01) | Screamer 2 (Europe) (Rerelease); Screamer 2 (Europe) (Sold Out Software) |
+| | USA (1997-01) | Screamer 2 (USA); Screamer 2 (Brazil) (Covermount) |
+| | Italy (1996-10) | Screamer 2 (Italy) |
+| | Poland (2001-11) | Screamer 2 (Poland) |
+| Screamer Rally | Europe (1997-10) | Screamer Rally (Europe); Screamer Rally (Europe) (Sold Out Software); Screamer Rally (Europe) (Sold Out Software) (Rev 1); Screamer Rally (Europe, Australia) (Sold Out Software) (Rev 1) |
+| | Italy (1997-10) | Screamer Rally (Italy) (Covermount) |
+
+The date is the year and month of the newest file of the game on the disc; no program or text of the games has a version number.
 
 The discs on one line have the same game data (`DATA`, `GFX`) to the byte. Files that are on no
 line still start: the program says that the release is not a known one, names the nearest and
@@ -128,19 +130,20 @@ fourteen versions, which is what an archive holds and what is chosen among:
 
 - *Screamer 2 (Europe) (Sold Out Software)* beside *(Europe) (Rerelease)*: the same data and
   the same recordings, but in places a few thousandths of a second of the music are missing or
-  there twice. Two versions, `s2-europe-rerelease` and `s2-europe-soldout`.
+  there twice. Two versions, *Europe (1997-01)* (`s2-europe-rerelease`) and *Europe (1997-01, Sold Out Software)*
+  (`s2-europe-soldout`).
 - *Screamer 2 (Brazil) (Covermount)* beside *(USA)*: the same data and tracks, and a program
-  that differs in four bytes. Two versions, `s2-usa` and `s2-brazil`, told apart by the
-  program's file; a folder that has the data without it is named for both.
+  that differs in four bytes. Two versions, *USA (1997-01)* (`s2-usa`) and *Brazil (1997-01)* (`s2-brazil`), told apart by the
+  program's file; a folder that has the data without it is called *USA (1997-01)*.
 - *Screamer (Europe) (Sold Out Software)* beside *(Rev 1)*: the same data and the same
-  recordings, but up to a thousandth of a track's samples differ. Two versions,
-  `s1-europe-rev1` and `s1-europe-soldout`.
+  recordings, but up to a thousandth of a track's samples differ. Two versions, *Europe (1995-11, Rev. 1)*
+  (`s1-europe-rev1`) and *Europe (1995-11, Rev. 1, Sold Out Software)* (`s1-europe-soldout`).
 - *Screamer (Europe) (Rerelease)* and *(Sold Out Extreme)* beside *(Europe)*: everything the
   game uses is the same, the music to the sample, only a moment later on the disc. One version,
-  `s1-europe`, named for the three.
+  *Europe (1995-10)* (`s1-europe`).
 - *Screamer Rally (Europe)* and its *(Sold Out Software)* discs: the same data, and the same
   music to the sample but for the last half second of some fades, too faint to hear, that the
-  later discs cut. One version, `sr-europe`.
+  later discs cut. One version, *Europe (1997-10)* (`sr-europe`).
 - The discs Redump calls *(Alt)* and *(Alt 2)* have the tracks of the disc they are named after,
   a few samples earlier or later: they are that disc's version.
 

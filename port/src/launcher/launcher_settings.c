@@ -58,34 +58,37 @@ void launcher_options_more(int *above,int *below)
  *above=g_options_top>0;
  *below=g_options_top<LAUNCH_OPTIONS_MOST-LAUNCH_OPTIONS_SHOWN;
 }
-/* A version's name as short as the value's columns: what tells it from the game's other versions
-   that were found.  The name up to its comma or stroke ("Italy, disc image", "Europe / Europe
-   (Rerelease)"); of a name with brackets what is in them if another version found has the same
-   name before them ("Europe (Sold Out Software)" beside "Europe"), else what is before them
-   ("Brazil (Covermount)"); cut to the columns.  The foot of the page has the name whole. */
-static void version_head(const char*name,char*head,size_t size,const char**in)
+/* A version's name as short as the value's eight columns: what tells it from the game's other versions
+   that were found.  The country ("USA" of "USA (1997-01)"); where another found has the same one, the date
+   ("1996-10"), and where that is the same too the last thing said in the brackets, if it is more than the
+   date ("SOLD OUT" of "Europe (1997-01, Sold Out Software)"); cut to the columns.  The foot of the page has
+   the name whole. */
+static void version_parts(const char*name,char*country,char*date,char*last,size_t size)
 {
- snprintf(head,size,"%s",name);
- head[strcspn(head,",/")]=0;
- char*open=strstr(head," (");
- *in=NULL;
- if(open){*open=0;*in=strstr(name," (")+2;}
- for(size_t n=strlen(head);n && head[n-1]==' ';)head[--n]=0;
+ const char*in=strstr(name," (");
+ const int n=in?(int)(in-name):(int)strcspn(name,",");
+ snprintf(country,size,"%.*s",n,name);
+ in=in?in+2:"";
+ snprintf(date,size,"%.*s",(int)strcspn(in,",)"),in);
+ snprintf(last,size,"%.*s",(int)strcspn(in,")"),in);
+ char*tail=NULL;
+ for(char*p=last;(p=strstr(p,", "))!=NULL;)tail=p+=2;
+ if(tail)memmove(last,tail,strlen(tail)+1);
 }
 static void version_brief(int game,char*out,size_t size)
 {
- char head[160],other[160];
- const char*in,*theirs;
+ char mine[3][160],other[3][160];
  const int now=os_game_version(game);
- version_head(os_game_version_name(game,now),head,sizeof head,&in);
- int shared=0;
- for(int i=0;in && i<os_game_versions(game);i++) {
+ version_parts(os_game_version_name(game,now),mine[0],mine[1],mine[2],sizeof mine[0]);
+ int part=0;
+ for(int i=0;i<os_game_versions(game);i++) {
   if(i==now)continue;
-  version_head(os_game_version_name(game,i),other,sizeof other,&theirs);
-  shared|=!strcmp(other,head);
+  version_parts(os_game_version_name(game,i),other[0],other[1],other[2],sizeof other[0]);
+  if(strcmp(other[0],mine[0]) || !mine[1][0])continue;
+  const int same=!strcmp(other[1],mine[1]);
+  if(part<1+same)part=1+same;
  }
- snprintf(out,size,"%s",shared?in:head);
- out[strcspn(out,")")]=0;
+ snprintf(out,size,"%s",mine[part]);
  if(strlen(out)>LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT)out[LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT]=0;
  for(size_t n=strlen(out);n && out[n-1]==' ';)out[--n]=0;
  for(char*p=out;*p;p++)if(*p>='a' && *p<='z')*p=(char)(*p-'a'+'A');

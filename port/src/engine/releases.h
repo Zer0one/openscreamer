@@ -30,9 +30,14 @@
  * port does not run but an image holds).  Each disc has a `version`: what the player chooses a
  * disc by, an archive keeps its music under, and the folder of what it keeps is named by.  Two
  * discs share a version only when their game files are the same and their music is the same
- * samples but for where the silence lies -- measured, never supposed -- and then the version is
- * named by both (os_version_name).  A folder of files has no tracks: it is known by its release
- * alone, and where the release has more versions than one its name says them all.
+ * samples but for where the silence lies -- measured, never supposed -- and then they have one
+ * name.  A folder of files has no tracks: it is known by its release alone, and where the release
+ * has more versions than one it is called as the first of them.
+ *
+ * A NAME is the country, and in brackets the year and month of the game's newest file on the disc
+ * (its directory's date), the revision where one is known, and the publisher where nothing else
+ * tells two versions apart.  No program, text or credit of the three games has a version number.
+ * The discs' own names (`discs`) are Redump's.
  *
  * A NEW DISC IS A ROW.  Started on files it does not know, the program prints the row to add,
  * sums and all; the name, the language and the program are the maintainer's to fill in.
@@ -52,7 +57,7 @@ enum { OS_PROGRAM_ONLY = 0, OS_S2_PROGRAM_A = 1, OS_S2_PROGRAM_B = 2 };
 typedef struct os_release {
     int         game;           /* OS_GAME_* (engine/content_profile.h) */
     const char *id;             /* names the folder of what it keeps: never changed once published */
-    const char *name;           /* as the player reads it: "Italy", "Europe (Rerelease)" */
+    const char *name;           /* as the player reads it: "Italy (1995-11)"; the first of its versions' */
     const char *discs;          /* the discs with these files, by the names Redump gives them */
     const char *language;       /* "en", "it", "pl" */
     int         program;        /* OS_PROGRAM_* */
@@ -77,7 +82,7 @@ typedef struct os_pressing {
     const char *release;        /* os_release.id: the row of its files */
     uint64_t    toc;            /* os_source_toc of the disc */
     const char *version;        /* what it is chosen by, and its music kept under: never changed once published */
-    const char *name;           /* as the player reads it: "Europe (Sold Out Software)" */
+    const char *name;           /* as the player reads it, its version's: "Europe (1997-01, Sold Out Software)" */
     const char *discs;          /* the disc, by the name Redump gives it */
     const char *file;           /* NULL, or the file of the disc that tells it from another with the same tracks */
     uint64_t    file_sum;       /* os_content_sum of that file, begun with its length */
@@ -99,9 +104,8 @@ const os_pressing *os_pressing_of(const os_release *release, uint64_t toc, uint6
 /* the first disc of this release with this version, or NULL */
 const os_pressing *os_pressing_version(const os_release *release, const char *version);
 
-/* A version's name as the player chooses it: its discs' names, " / " between them where it has
-   more than one ("Europe / Europe (Rerelease)").  Into `out`; 0: the release has no such version. */
-int os_version_name(const os_release *release, const char *version, char *out, size_t size);
+/* A version's name as the player chooses it ("Europe (1997-01)"), or NULL: the game has no such version. */
+const char *os_version_name(int game, const char *version);
 
 /* where a version stands in its game's order, from 0; one the table has not comes after all of them */
 int os_version_rank(int game, const char *version);

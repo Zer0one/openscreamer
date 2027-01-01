@@ -354,9 +354,7 @@ static int version_put(mz_zip_archive *zip, mz_zip_archive *old, const entry *e,
     os_source *s = os_source_open(e->path, why, sizeof why);
     if (!s) { fail("\"%s\" cannot be read again: %s", e->path, why); return 0; }
     int ok = 1;
-    char name[200];
-    os_version_name(e->release, e->disc->version, name, sizeof name);          /* (as it is chosen: by all its discs' names) */
-    text_add(list, "version %s\nname %s\nrelease %s\ntoc %016llx\n", e->disc->version, name, e->release->id, (unsigned long long)e->toc);
+    text_add(list, "version %s\nname %s\nrelease %s\ntoc %016llx\n", e->disc->version, e->disc->name, e->release->id, (unsigned long long)e->toc);
     names files = { 0 };
     names_of(s, e->game, &files);
     qsort(files.name, (size_t)files.n, sizeof *files.name, by_name);

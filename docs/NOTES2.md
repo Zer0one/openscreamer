@@ -3362,3 +3362,27 @@ and 84.5 s. In 28 races a pace driven at random no car stays held: the longest h
 another keep their places; consecutive pictures at Frame Rate 30, 50 and 60, software and 3Dfx; states, rewind and run-ahead; the sound at the three, alike while the cars' places
 are; linked machines set to different paces, at the starter's, the same cars on both. Linked at 40 a delay slows the race sooner: 40, 37 and 20 frames a
 second at 0, 10 and 30 ms.
+
+## S2-22. The versions' names: country and date — 2027-01-01
+
+No program, text or credit of the three games has a version number (read on all the discs of the table). The one number there is belongs to a patch:
+*Screamer 2 Patch Installation (v1.11)*, 21 November 1996, on the disc *Screamer (Europe) (Rerelease)*; its programs are neither of the two of S2-16.
+So a version is called by its country and the month of the newest game file in the disc's directory, with the revision where Redump
+has one and the publisher where nothing else differs (`engine/releases.c`). The ids, which name folders, saves and the kept choice, are as they were.
+
+| Id | Name | Program's date |
+|---|---|---|
+| `s1-europe` | Europe (1995-10) | 25 October 1995 |
+| `s1-europe-rev1` | Europe (1995-11, Rev. 1) | the same |
+| `s1-europe-soldout` | Europe (1995-11, Rev. 1, Sold Out Software) | the same |
+| `s1-usa` | USA (1995-11) | the same |
+| `s1-italy` | Italy (1995-11) | the same |
+| `s2-europe` | Europe (1996-10) | 26 October 1996 |
+| `s2-europe-rerelease` | Europe (1997-01) | 15 January 1997 |
+| `s2-europe-soldout` | Europe (1997-01, Sold Out Software) | 15 January 1997 |
+| `s2-usa` | USA (1997-01) | 15 January 1997 |
+| `s2-brazil` | Brazil (1997-01) | 15 January 1997 |
+| `s2-italy` | Italy (1996-10) | 25 October 1996 |
+| `s2-poland` | Poland (2001-11) | 15 January 1997 |
+| `sr-europe` | Europe (1997-10) | 24 October 1997 |
+| `sr-italy` | Italy (1997-10) | 24 October 1997 |

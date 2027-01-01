@@ -109,9 +109,12 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   and the versions share it. From an archive a version may so play another pressing's samples of
   its music; from the disc's image it plays its own. Screamer 2's seven versions are 0.46 GB,
   Screamer's five 0.42 GB, Screamer Rally's two 0.42 GB.
+- The versions are named by country and date: *Europe (1996-10)*, *Europe (1997-01)*, *USA (1997-01)* ..., with the revision or the
+  publisher where the date does not tell two apart ([README](README.md#the-releases-of-a-game) has the discs' names beside them). The version chosen, the saves and
+  the archives made before stay as they are.
 - The twenty-two discs are fourteen versions: *Screamer 2 (Brazil) (Covermount)* is its own, told
   from *(USA)* by its program; *Screamer (Europe)*, its *(Rerelease)* and *(Sold Out Extreme)* are
-  one, named for the three, and so are *Screamer Rally (Europe)* and its *(Sold Out Software)*
+  one, and so are *Screamer Rally (Europe)* and its *(Sold Out Software)*
   discs; *Screamer (Europe) (Sold Out Software)* has the files of *(Rev 1)* and is its own, some
   samples of its music being others.
   What a game keeps is kept a version.

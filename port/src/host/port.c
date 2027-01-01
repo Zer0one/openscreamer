@@ -570,6 +570,13 @@ const os_release *os_release_now(int *known) { if (known) *known = K ? K->releas
 const os_pressing *os_pressing_now(void) { return K ? K->pressing : NULL; }
 const char *os_release_dir(void) { return K ? (K->release_dir[0] ? K->release_dir : K->home) : "."; }
 
+/* version i of an archive, by the table's name for it: the archive's list has the name of the day it was made */
+static const char *packed_version_name(int game, const os_source *s, int i)
+{
+    const char *name = os_version_name(game, os_source_version_id(s, i));
+    return name ? name : os_source_version_name(s, i);
+}
+
 /* are the game's files all there and whole?  What it finds is printed; 0: not, and the player was told */
 static int game_check(void)
 {
@@ -584,7 +591,7 @@ static int game_check(void)
         char text[1400];
         int at = snprintf(text, sizeof text, "openscreamer: the archive \"%s\" has no version \"%s\". It has:", K->data, K->version);
         for (int i = 0; i < os_source_versions(K->src) && at < (int)sizeof text - 120; i++)
-            at += snprintf(text + at, sizeof text - (size_t)at, "%s %s (%s)", i ? "," : "", os_source_version_id(K->src, i), os_source_version_name(K->src, i));
+            at += snprintf(text + at, sizeof text - (size_t)at, "%s %s (%s)", i ? "," : "", os_source_version_id(K->src, i), packed_version_name(K->game, K->src, i));
         snprintf(text + at, sizeof text - (size_t)at, ".\n");
         printf("FAILED\n");
         fflush(stdout);
@@ -611,7 +618,7 @@ static int game_check(void)
     printf("%s)\n", s.hi ? "" : "; no high-resolution files: low resolution only");
     if (os_source_kind(K->src) == OS_SOURCE_ARCHIVE) {  /* read from an archive: which of its versions, and its music */
         const int v = os_source_version(K->src), of = os_source_versions(K->src), tracks = os_source_tracks(K->src, NULL, NULL);
-        printf("Read from the archive: version %s (%s), %s", os_source_version_id(K->src, v), os_source_version_name(K->src, v),
+        printf("Read from the archive: version %s (%s), %s", os_source_version_id(K->src, v), packed_version_name(K->game, K->src, v),
                K->version[0] ? "as asked" : of == 1 ? "the one it has" : "the first");
         if (of > 1) {
             printf("%s of the %d it has:", K->version[0] ? "," : "", of);
@@ -1198,7 +1205,7 @@ int os_versions_from(int g, const char *path, os_version_found *list, int *n, in
         for (int v = 0; v < os_source_versions(s); v++) {
             const char *id = os_source_version_id(s, v);
             if (version_has(list, *n, id, NULL)) printf("%s: version %s of \"%s\" was found before, and counts once.\n", os_content_name(g), id, path);
-            else version_add(list, n, room, path, id, os_source_version_name(s, v));
+            else version_add(list, n, room, path, id, packed_version_name(g, s, v));
         }
     } else {
         os_version_found *c = version_add(list, n, room, path, "", "");

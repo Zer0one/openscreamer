@@ -81,11 +81,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "system",
       {
-         { "s1-europe", "Europe / Europe (Rerelease) / Europe (Sold Out Extreme)" },
-         { "s1-europe-rev1", "Europe (Rev 1)" },
-         { "s1-europe-soldout", "Europe (Sold Out Software)" },
-         { "s1-usa", "USA" },
-         { "s1-italy", "Italy" },
+         { "s1-europe", "Europe (1995-10)" },
+         { "s1-europe-rev1", "Europe (1995-11, Rev. 1)" },
+         { "s1-europe-soldout", "Europe (1995-11, Rev. 1, Sold Out Software)" },
+         { "s1-usa", "USA (1995-11)" },
+         { "s1-italy", "Italy (1995-11)" },
          { NULL, NULL },
       },
       "s1-europe"
@@ -98,13 +98,13 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "system",
       {
-         { "s2-europe", "Europe" },
-         { "s2-europe-rerelease", "Europe (Rerelease)" },
-         { "s2-europe-soldout", "Europe (Sold Out Software)" },
-         { "s2-usa", "USA" },
-         { "s2-brazil", "Brazil (Covermount)" },
-         { "s2-italy", "Italy" },
-         { "s2-poland", "Poland" },
+         { "s2-europe", "Europe (1996-10)" },
+         { "s2-europe-rerelease", "Europe (1997-01)" },
+         { "s2-europe-soldout", "Europe (1997-01, Sold Out Software)" },
+         { "s2-usa", "USA (1997-01)" },
+         { "s2-brazil", "Brazil (1997-01)" },
+         { "s2-italy", "Italy (1996-10)" },
+         { "s2-poland", "Poland (2001-11)" },
          { NULL, NULL },
       },
       "s2-europe"
@@ -117,8 +117,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "system",
       {
-         { "sr-europe", "Europe / Europe (Sold Out Software) / Europe (Sold Out Software) (Rev 1)" },
-         { "sr-italy", "Italy" },
+         { "sr-europe", "Europe (1997-10)" },
+         { "sr-italy", "Italy (1997-10)" },
          { NULL, NULL },
       },
       "sr-europe"
