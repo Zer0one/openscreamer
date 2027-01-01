@@ -39,6 +39,7 @@
 #include "common/series/sound_position.h"
 #include "common/sound.h"
 #include "common/replay_mark.h"
+#include "common/detail.h"
 
 uint8_t  s2_mem[S2_SIZE];
 static struct { uint32_t page; uint8_t bytes[0x1000]; } s2_code[32];
@@ -806,6 +807,15 @@ int s2_menu_detail(void)
     return d < 0 ? 0 : d > 2 ? 2 : d;
 }
 
+/* ... and a race that is driven has the detail as it is chosen now, whatever it was when the menu made the
+   record (RACE AGAIN); a replay has its race's */
+void s2_menu_detail_set(int detail)
+{
+    s2_menu_kept_t *k = os_slot(9);
+    const int32_t d = detail;
+    if (k && s2_race_order_now()->from_menu) memcpy(k->mem + (0x130c54 - S2_BASE), &d, sizeof d);
+}
+
 /* and the best times: in the game one set of lists, in its settings file (0x1290bc..); a race
    from the game's menu starts with the menu's (the port's own file, openscreamer.s2records,
    follows them: it is what the port's plain menu reads) */
@@ -1444,6 +1454,7 @@ int s2_replay_offered(void)
     return I32(0x1330b4) && (I32(0x1330d0) || (U32(0x130d10) & 0x100)) && !(U32(0x130d10) & 0xfc & ~0x100u);
 }
 /* the choice: the next race is the replay (1) or a new one (0) */
+int s2_replay_asked(void) { const s2_replay_t *k = s2_replay_kept(); return k && k->play; }
 void s2_replay_take(int on) { s2_replay_t *k = s2_replay_kept(); if (k) k->play = on; }
 int s2_replaying(void) { return (U32(0x130d10) & 0x100) != 0; }
 

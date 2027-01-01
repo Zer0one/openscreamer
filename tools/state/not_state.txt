@@ -102,6 +102,10 @@ drawn   s1_draw_scene.entries   # the picture's objects in the order they are dr
 drawn   s1_ms_letters_draw.cube # Screamer's menu: the letters, the cars or the tracks of the picture being made
 drawn   s1_menu_turn.row
 drawn   sr_draw_world.entries
+cache   listed_near.near_by       # the squares listed about the camera (DETAIL ULTRA) ...
+cache   listed_near.of            # ... of which map
+cache   listed_near.from          # ... and for which square
+cache   listed_near.track         # ... and on which track
 drawn   g_obj_vehicle           # ... and which of them are cars
 drawn   s2_menu_draw.obj         # Screamer 2's menu: the objects of the picture being made, their turns, the game's list of them
 drawn   s2_menu_draw.mat

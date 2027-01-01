@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/detail.h"
 #include "engine/player_input.h"
 #include "engine/render_format.h"
 #include "host/clock.h"
@@ -86,6 +87,11 @@ void host_error(const char *text, const char *window)
     (void)window;
 #endif
 }
+
+/* DETAIL is the program's own, in launcher.cfg (common/detail.h) */
+int host_detail_menu(void) { return 1; }
+int host_detail_chosen(int level) { (void)level; return 0; }
+int host_detail_told(void) { return detail_level(); }
 
 /*
  * A NOTICE OVER THE PICTURE (host_notice): the text at the foot for six seconds from the first

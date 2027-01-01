@@ -25,6 +25,7 @@
  *   --opt "KEY=VALUE,..."       Core Options as the core finds them at the start (else its defaults)
  *   --opt-at "F:KEY=VALUE,..."  ... changed before picture F
  *   --reset "F,F,..."           retro_reset before picture F
+ *   --keeps-options  the frontend does not let the core change an option (RETRO_ENVIRONMENT_SET_VARIABLE)
  *   --old-messages   the frontend has only the old message call
  *   --language N     the frontend's language, a Libretro number (0 English, 5 Italian, 14 Polish)
  *   --save-at "F:FILE,..."      after picture F the state is written to FILE, and the save folder
@@ -93,13 +94,13 @@ static struct {
     pad_at pads[64]; int npads;
     int shots[64]; int nshots;
     const char *content;
-    struct { int frame; char key[64], value[64]; } opts[64]; int nopts;
+    struct { int frame; char key[64], value[64]; int cores; } opts[64]; int nopts;
     int resets[32]; int nresets;
     struct { int frame; const char *what; } discs[32]; int ndiscs, tray_due;
     struct retro_disk_control_ext_callback disk; int has_disk;
     int contexts[32]; int ncontexts, no_gl, no_vk; const char *gl_lacks;
     struct retro_hw_render_callback hw;
-    int old_messages, updated, language;
+    int old_messages, keeps_options, updated, language;
     struct { int frame; const char *file; } saves[64], loads[64], refuses[64]; int nsaves, nloads, nrefuses;
     struct { int frame, after; void *state; size_t size; int done; void *beside; } rewinds[32]; int nrewinds;
     int ahead, every, quiet, silent_until, first;
@@ -218,7 +219,10 @@ static bool rumble(unsigned port, enum retro_rumble_effect effect, uint16_t stre
 static const char *option_now(const char *key)
 {
     const char *value = NULL;
-    for (int i = 0; i < F.nopts; i++) if (F.opts[i].frame <= F.frame && !strcmp(F.opts[i].key, key)) value = F.opts[i].value;
+    for (int i = 0, last = 0; i < F.nopts; i++) {        /* (the latest; what the core set holds from then on, also in a run that went back) */
+        const int at = F.opts[i].cores && F.opts[i].frame > F.frame ? F.frame : F.opts[i].frame;
+        if (at <= F.frame && at >= last && !strcmp(F.opts[i].key, key)) { value = F.opts[i].value; last = at; }
+    }
     for (const struct retro_core_option_v2_definition *d = F.defs; d && d->key; d++) {
         if (strcmp(d->key, key)) continue;
         int has = 0;
@@ -331,6 +335,22 @@ static bool environment(unsigned cmd, void *data)
         struct retro_variable *v = data;
         v->value = option_now(v->key);
         return v->value != NULL;
+    }
+    case RETRO_ENVIRONMENT_SET_VARIABLE: {              /* as RetroArch: with nothing in it, the question whether it may */
+        const struct retro_variable *v = data;
+        if (F.keeps_options) return false;
+        if (!v) return true;
+        int i = 0;                      /* (one place for what the core set: a run that went back sets it at an earlier picture) */
+        while (i < F.nopts && !(F.opts[i].cores && !strcmp(F.opts[i].key, v->key))) i++;
+        if (i >= (int)(sizeof F.opts / sizeof F.opts[0])) return false;
+        if (i == F.nopts) F.nopts++;
+        snprintf(F.opts[i].key, sizeof F.opts[0].key, "%s", v->key);
+        snprintf(F.opts[i].value, sizeof F.opts[0].value, "%s", v->value);
+        F.opts[i].frame = F.frame;
+        F.opts[i].cores = 1;
+        F.updated = 1;
+        printf("picture %d: the core set %s to %s\n", F.frame, v->key, v->value);
+        return true;
     }
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: *(bool *)data = F.updated != 0; F.updated = 0; return true;
     case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION: *(unsigned *)data = F.old_messages ? 0 : 1; return true;
@@ -840,6 +860,7 @@ int main(int argc, char **argv)
         if (!strcmp(a, "--no-gl")) { F.no_gl = 1; continue; }
         if (!strcmp(a, "--no-vk")) { F.no_vk = 1; continue; }
         if (!strcmp(a, "--fresh")) { F.fresh = 1; continue; }
+        if (!strcmp(a, "--keeps-options")) { F.keeps_options = 1; continue; }
         if (!strcmp(a, "--old-messages")) { F.old_messages = 1; continue; }
         if (!strcmp(a, "--language")) { F.language = atoi(v); i++; continue; }
         if (!strcmp(a, "--every")) { F.every = 1; continue; }

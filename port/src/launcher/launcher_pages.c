@@ -22,6 +22,7 @@
 #include "common/view.h"
 #include "screamer/s1_menu.h"
 #include "screamer/s1_menu_scene.h"
+#include "common/detail.h"
 #include "launcher/launcher_controls.h"
 #include "launcher/launcher_pages.h"
 #include "launcher/launcher_profile.h"
@@ -125,6 +126,12 @@ void launcher_words(int page, int row)
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_NETWORK) {
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.network_fixes ? "NETWORK GAME - FAULTS CORRECTED" : "NETWORK GAME - AS THE ORIGINAL", 0, 2);
+            return;
+        }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_DETAIL) {
+            static const char *const said[DETAIL_LEVELS] = { "ALL GAMES - LESS SCENERY", "ALL GAMES - A SHORTER VIEW", "ALL GAMES - AS THE ORIGINAL",
+                                                             "ALL GAMES - A LONGER VIEW", "SOME BUILDINGS MAY LOOK WRONG" };
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, said[g_launch.detail], 0, 2);
             return;
         }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_CARFIX) {
@@ -324,6 +331,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==82)g_launch.updown=!g_launch.updown;
         if(it->line==LAUNCH_LINE_MUSIC){g_cfg.music_from=(g_cfg.music_from+1)%MUSIC_FROMS;cfg_save();}      /* (the settings file's, as the volumes are) */
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
+        if(it->line==LAUNCH_LINE_DETAIL)g_launch.detail=(g_launch.detail+1)%DETAIL_LEVELS;
         if(it->line==LAUNCH_LINE_CARFIX)g_launch.car_fix=!g_launch.car_fix;
         if(it->line==LAUNCH_LINE_PHYSICS)g_launch.physics=screamer_physics_of(g_launch.physics)==30?50:30;
         if(it->line==LAUNCH_LINE_PHYSICS_2){      /* 30, 40, 20 and round */

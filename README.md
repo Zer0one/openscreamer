@@ -186,10 +186,10 @@ Screamer's choice of music (below). **FRAMES** is the frame rate of the three ga
 ([below](#frame-rate));
 30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
 of the race, that of a faster or of a slower PC of the time: **PHYS 1** for Screamer, 30HZ or 50HZ, **PHYS 2** for Screamer 2,
-20HZ, 30HZ or 40HZ, and **PHYS R** for Screamer Rally, 30HZ, 40HZ or 50HZ ([below](#physics)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
+20HZ, 30HZ or 40HZ, and **PHYS R** for Screamer Rally, 30HZ, 40HZ or 50HZ ([below](#physics)). **DETAIL** is how much scenery the three games draw and how far ([below](#detail)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
 Screamer Rally, ON or OFF ([below](#damaged-car)). **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has twenty-one lines and shows seven at the size its
+([below](#3dfx-logo)). The page has twenty-two lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -299,7 +299,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     known version. *Screamer: Physics*, 30Hz or 50Hz, *Screamer 2: Physics*, 20Hz, 30Hz or 40Hz, and *Screamer Rally: Physics*, 30Hz,
     40Hz or 50Hz, at once ([below](#physics)). *Screamer 2 / Rally: Damaged Car Fix*, from the next race ([below](#damaged-car)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
-    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
+    Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Detail*, from the next race ([below](#detail)). *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
     every race starts in, from the next one: Last Used (Original Game), or Road, Cockpit, Near or Far, the games' F1 to F4.
     In Screamer Rally Cockpit is the bonnet view, and in Screamer 2 Near is; with two players on one screen a view
@@ -465,6 +465,13 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Pictures are drawn between two steps, and are then up to one step behind the race. Replays and ghosts keep the pace they
   were driven at; the best times are in one table. The opening races have a pace of their own, 50. In a network game the choice of whoever starts it holds for all; linked
   Screamer Rally at *Frame Rate* 30 has a step a picture.
+- <a id="detail"></a>**Detail** is one value for the three games: DETAIL in the launcher, *Detail* in the core, and the line of that name in each
+  game's own options. The last choice counts everywhere, from the next race. **Low**, **Mid** and **High** are the originals'. **Ultra
+  (Auto)**, the default, and **Ultra+ (Aggressive)** are this port's (ULTRA and ULTRA+ in the games) and draw half as far again. In Screamer 2
+  and Rally the authors also listed, for every place, the scenery to draw there. Ultra draws what they show from there or from
+  close by, but for six places that keep their choice, Ultra+ everything: the tracks have no land far from the road, so trees and houses may stand in the sky there, and some buildings
+  have no back. In Screamer the two are the same picture, and its menu has one ULTRA. The race, its times, replays, ghosts and network
+  games are the same at any value. In a frontend that does not let a core change an option, the games' menus have no such line.
 - <a id="damaged-car"></a>**Damaged car.** In the original Screamer 2 and Screamer Rally a car with a badly damaged wheel can be
   thrown off the track, the player's or another's, and often it does not come back. It is a fault of the original programs, seen in
   DOS too. *Screamer 2 / Rally: Damaged Car Fix* corrects it and is on; damage is felt as before. Off, the race is the original's.

@@ -39,8 +39,8 @@ typedef struct { float x, y, z, yaw, pitch, roll; } camera;   /* roll: + = right
  *     LOW differs from MID in one more thing: the moving scenery (buses,
  *     trams, the jet) is not loaded at all (0x15374: `0 < detail`).
  *
- * ULTRA is the port's own fourth level: no far plane, and pieces kept out to
- * a fixed 140000 units.
+ * ULTRA is the port's own fourth level: in Screamer no far plane, and pieces
+ * kept out to a fixed 140000 units; in the sequels see common/detail.h.
  */
 #define DRAWDIST_ORIGINAL 52000.0f
 #define DRAWDIST_FAR      140000.0f

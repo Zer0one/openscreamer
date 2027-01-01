@@ -75,7 +75,7 @@ and W/S adjusts eye height. The tour does not simulate a race.
 
 Developer `--shot` captures stay static unless `OS_RALLY_RUN=N` requests N
 physical steps. Add `OS_RALLY_RACE=1` for a race capture; without it that headless
-mode retains R2 free driving. `OS_CAR=0..4`, `OS_DETAIL=0..3`, `OS_COND=0..2`,
+mode retains R2 free driving. `OS_CAR=0..4`, `OS_DETAIL=0..4`, `OS_COND=0..2`,
 `OS_RALLY_LAPS` and `OS_RALLY_ENTRANTS` select test fixtures. Record/replay and
 state fingerprint switches are private diagnostics, not a public save format.
 

@@ -55,6 +55,7 @@
 
 #include "core.h"
 #include "os_version.h"
+#include "common/detail.h"
 #include "common/glide/gpu_backend.h"
 #include "common/picture.h"
 #include "host/clock.h"
@@ -272,6 +273,24 @@ static void network_way(const core_choice *as)
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);
 }
 
+/* DETAIL: asked as a race begins and by the games' menus (the launcher's DETAIL line; common/detail.h) */
+static void detail_way(core *c, const core_choice *as)
+{
+    const char word[2] = { (char)('0' + as->detail), 0 };
+    setenv("OS_DETAIL", word, 1);
+    c->detail_told = (c->detail_told / DETAIL_LEVELS + 1) * DETAIL_LEVELS + as->detail;       /* (another number each time, and for each value) */
+}
+int host_detail_menu(void) { return g_core && core_detail_told(g_core); }
+int host_detail_told(void) { return g_core ? g_core->detail_told : 0; }
+int host_detail_chosen(int level)
+{
+    if (!g_core) return 0;
+    core_detail_tell(g_core, level);
+    const char word[2] = { (char)('0' + level), 0 };
+    setenv("OS_DETAIL", word, 1);
+    return 1;
+}
+
 /* the damaged car's fix: asked as a race begins (the launcher's CAR FIX line; host/settings.h) */
 static void car_way(const core_choice *as)
 {
@@ -345,6 +364,7 @@ static int game_open(core *c)
     steer_way(&c->running);
     music_way(&c->running);
     network_way(&c->running);
+    detail_way(c, &c->running);
     car_way(&c->running);
     physics_way(&c->running);
     logo_way(&c->running);
@@ -408,6 +428,7 @@ static void options_live(core *c)
         session_music_tell();
     }
     if (now.network_fixes != c->running.network_fixes) network_way(&now);
+    if (now.detail != c->running.detail) detail_way(c, &now);
     if (now.car_fix != c->running.car_fix) car_way(&now);
     if (memcmp(now.physics, c->running.physics, sizeof now.physics)) physics_way(&now);
     if (now.mix_cd != c->running.mix_cd || now.mix_fx != c->running.mix_fx || now.mix_fm != c->running.mix_fm) mixer_way(&now);

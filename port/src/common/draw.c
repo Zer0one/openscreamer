@@ -11,6 +11,7 @@
 #include "engine/content_profile.h"
 #include "engine/render_format.h"
 #include "host/port.h"
+#include "common/detail.h"
 #include "common/draw.h"
 #include "common/draw_frame.h"
 #include "common/materials.h"
@@ -650,7 +651,7 @@ void draw_object(const scene_object *so, int id, const camera *cam)
         } else if (primary->detail && piece && ordered_faces) {
             weight = mesh_scenery_weight(block_distance, blk->painter_near);
             const int bank = mesh_scenery_bank(weight, g_mirror_pass);
-            weight = (int16_t)weight;
+            if (!g_ultra) weight = (int16_t)weight;         /* (it sees further than 16 bits) */
             if (bank) mm = primary->detail + bank - 1;
             blk = &mm->block[bi];
             if (!blk->fcount) continue;

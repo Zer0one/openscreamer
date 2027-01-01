@@ -20,14 +20,14 @@ extern s1_menu_item g_page_game[6];
    its folder and in its archive, one list, and a disc image opened -- os_game_versions; with one
    version the line says that one, and "-" for a game that was not found), Screamer's
    music (the CD's tracks or the sound card's songs; host/settings.h), the network game's fixes (NET FIX: network_fixes there), the damaged car's
-   (CAR FIX: damaged_car_fix there; launcher.cfg), the mixer's three (CD VOL,
+   (CAR FIX: damaged_car_fix there; launcher.cfg), how far the scenery is drawn (DETAIL: common/detail.h; launcher.cfg), the mixer's three (CD VOL,
    FX VOL, FM VOL: mixer_apply there), the 3dfx logo (LOGO: logo_3dfx there), BACKEND, BACK.
    Fifteen cubes a line, the most that fit at close to the size of the game's own pages. The value
    has its own columns at the right, so that the words at the left stay where they are.
-   Twenty-one lines, and seven are shown, the most the letters' size leaves room for: the list moves
+   Twenty-two lines, and seven are shown, the most the letters' size leaves room for: the list moves
    under the lit line when that is at its first or last place and there is more beyond, and a
    small arrowhead over the list or under it says so (launcher_options_more). */
-#define LAUNCH_OPTIONS_MOST 21
+#define LAUNCH_OPTIONS_MOST 22
 #define LAUNCH_OPTIONS_SHOWN 7
 #define LAUNCH_OPTIONS_WIDE 15
 #define LAUNCH_VALUE_AT 7
@@ -41,6 +41,7 @@ extern s1_menu_item g_page_game[6];
 #define LAUNCH_LINE_LOGO 94
 #define LAUNCH_LINE_PHYSICS 95          /* + 1: Screamer Rally's */
 #define LAUNCH_LINE_CARFIX 97
+#define LAUNCH_LINE_DETAIL 109          /* common/detail.h (99 to 108 are the CONTROLS page's) */
 #define LAUNCH_LINE_PHYSICS_2 98        /* Screamer 2's */
 int *launcher_mixer(int line);             /* the volume a line of the page has, NULL: none */
 extern s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
@@ -55,7 +56,7 @@ int launcher_line_version(int line);        /* the game whose version a line of 
 void launcher_version_text(int game, char *out, size_t size);
 
 extern struct launch {
-    int res, colors, renderer, backend, mirror, updown, frames, physics, physics_2, rally_physics, car_fix, loaded;
+    int res, colors, renderer, backend, mirror, updown, frames, physics, physics_2, rally_physics, car_fix, detail, loaded;
     char version[4][800];           /* the version of each game chosen last (os_game_version_key) */
     char image_folder[800];         /* where a disc image was last picked */
 } g_launch;

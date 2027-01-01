@@ -420,6 +420,22 @@ static void s2m_shown_again(void) { if (!s2_menu_again_second() && s2_in_menu) {
 #define S2M_CALL(n, call) do { at_##n: if (call) { my->at = (n); return 1; } } while (0)
 #define S2M_END           do { my->at = 0; return 0; } while (0)
 
+/* (the port's: the DETAIL line is the value of the three games, common/detail.h.  The game's own setting,
+   0x128a2c, follows it with its three values; the two above them have words of the port's) */
+static int s2_menu_detail_row(void)
+{
+    const int level = detail_menu(I32(0x128a2c));
+    I32(0x128a2c) = detail_own(level);
+    return level;
+}
+static void s2_menu_detail_turn(void) { I32(0x128a2c) = detail_own(detail_menu_turn(1, 0)); }
+static uint32_t s2_menu_ultra_word(int level)
+{
+    const uint32_t word = s2_push(8);
+    strcpy((char *)MP(word), level == DETAIL_ULTRA_PLUS ? ":ULTRA+" : ":ULTRA");
+    return word;
+}
+
 /* ---- the keys and the clock ---- */
 /* THE FIRST PLAYER'S CONTROLS (with 0x11f298 set, as the game's setup leaves it, +0x98 of SETUP.CFG): the
    menu's frame (0x38d48) has 0x31888 read the first player's six controls (0x127708: entries of

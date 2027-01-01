@@ -4,6 +4,7 @@
  * see-through table, the scene, the cars, and everything the race itself begins with.
  */
 
+#include "common/detail.h"
 #include "common/maths.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -44,8 +45,9 @@ static scene sc;
 int s1_race_setup(const char *data, int track, path **road, sky *sk)
 {
     char gfxdir[512];
-    /* the DETAIL option; OS_DETAIL=0..3 for one run */
-    g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
+    /* the DETAIL option (common/detail.h); Ultra and Ultra+ are one here */
+    const int level = detail_race();
+    g_detail = level > DETAIL_ULTRA ? DETAIL_ULTRA : level;
     /* the track's set is the DETAIL's, not the picture's size, in STARTL and STARTH alike (0x131ca):
        MAPnL only at LOW, MAPnH (more scenery) at MID and above */
     snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%dH/MAP%d.UNR", track, track);

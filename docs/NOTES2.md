@@ -3078,6 +3078,18 @@ clock routine) and, where it can be seen, beside DOS.
 - **How far the track is drawn** is TRACK_DATA's number, × 0.8 below the top detail (`0x2ef7e`), and
   nothing else. Screamer's 27808 and 43808 were set first and stayed where the file could not be read;
   the race could not start without it anyway. It now says what is missing. No picture changes.
+- **Beyond the top detail** (the port's ULTRA and ULTRA+, Screamer 2 and Rally, `common/detail.c`): the depth × 1.5, the
+  sides of the walk with it (the originals' fixed 57433 is to their depth as 1.0238). Of the scenery in reach the
+  originals draw only the squares listed for the camera's square (MMP, `+0x10`, 36 bytes a cell: `scene_rally_visible_cells`).
+  Without the lists much is wrong to see: the tracks have no land but the road's, so scenery far off stands in the
+  sky (England's trees, Switzerland's village street), and buildings have no back (California's towers). Drawing the
+  faces turned away mends little of it. Measured over 14 tracks, a lap each, ahead, aside and behind, as points of scenery with
+  the sky under it or seen from behind, in the same 32 places: no lists 849,000, and the squares to except one by one are about a
+  thousand; the lists of every square within 3 of the camera's 274,000, within 2 114,000. The originals' own
+  pictures have 293,000 already. ULTRA takes in the lists within 2; ULTRA+ passes over them. What was still wrong to
+  see with ULTRA on a lap of each track is a table of six places, each with its reason (`left` in `common/detail.c`):
+  two on Screamer 2's track 2, one on its track 5, one each on Rally's tracks 1, 2 and 6. There the squares keep the
+  authors' own list and distance. Nothing in the files tells them from the rest.
 - **P** is not a key of the race: `0x2d7c0` takes M, F11 and ESC, `0x132b4` the views, `0x3183c` the
   controls. The port stopped the race on P, without a word on the screen. In a race it does nothing now;
   ESC, START and the Pause key open the game's pause. In the look round a track without a race (a test)

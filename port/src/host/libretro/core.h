@@ -49,6 +49,7 @@ typedef struct {
     int music_card;            /* the chip of its FM music: MUSIC_CARD_ (host/settings.h) */
     int music_from;         /* Screamer's music: MUSIC_FROM_ (host/settings.h) */
     int physics[3];         /* the steps a second of Screamer's races, Screamer 2's and Screamer Rally's (host/settings.h, screamer_physics) */
+    int detail;             /* DETAIL_ of the three games (common/detail.h) */
     int car_fix;            /* Screamer 2 and Rally: a damaged car is not thrown off the track (host/settings.h) */
     int network_fixes;      /* the faults of the originals' network game are corrected (host/settings.h) */
     int logo;               /* the 3dfx logo as a game starts, where its file is there (host/settings.h, logo_3dfx) */
@@ -112,6 +113,7 @@ typedef struct {
     int  declared;        /* the Version option says what was found (else: when the program has started) */
     struct { int high, colors65, high65; } has;   /* what the game's files have: 640 x 400, 65K colours, both */
     core_choice        chosen;          /* as the frontend has them now */
+    int                detail_told;     /* how often the player changed Detail in the frontend (host_detail_told) */
     core_choice        running;         /* as the program was told: what the files lack and what waits for a restart is not in it */
     /* the picture */
     uint32_t          *rgb;             /* FB_MAXW x (FB_MAXH + 40), as host/sdl has it */
@@ -198,6 +200,8 @@ const char *core_options_version(core *c, int game);
 void core_options_versions(retro_environment_t env, int game, const char *const *ids, const char *const *names, int found, const char *kept);
 void core_content_started(core *c);         /* the program started: the version of a folder, zipped or not, or of a disc image, to the options */
 int   core_options_changed(core *c);                  /* the frontend says one was changed */
+int  core_detail_told(core *c);              /* the frontend takes an option's value from the core */
+void core_detail_tell(core *c, int level);
 /* `want` as the game in hand can have it: what its files lack is taken out, and said in a notice */
 void  core_options_fit(core *c, core_choice *want);
 

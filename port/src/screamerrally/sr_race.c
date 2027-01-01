@@ -1,5 +1,6 @@
 #include "engine/state.h"
 #include "common/maths.h"
+#include "common/detail.h"
 #include "common/own_texts.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -286,7 +287,7 @@ typedef struct {
     const char *demo_script,*battle_capture,*race_capture,*race_keys,*shot;
     int capture_headless,demo_headless;
     float capture_dt;
-    int track,car,condition,detail,window,drive_mode,original_projection;
+    int track,car,condition,level,detail,window,drive_mode,original_projection;
     os_rally_paths paths;
     sky backdrop;
     path *route;
@@ -374,7 +375,9 @@ static int sr_race_begin(sr_race *r)
     if(r->track<1||r->track>7||r->car<0||r->car>4){host_error("Rally viewer: track 1..7 and OS_CAR=0..4 required\n",NULL);return 1;}
     r->condition=order->choice.condition;
     if(r->condition<0 || r->condition>2){host_error("Rally: condition 0..2 required\n",NULL);return 1;}
-    r->detail=getenv("OS_DETAIL")?atoi(getenv("OS_DETAIL")):sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:2;
+    r->level=detail_race();
+    r->detail=sr_ui && sr_ui->order.from_menu?sr_ui->order.choice.detail:detail_own(r->level);
+    if(r->detail<DETAIL_HIGH)r->level=r->detail;                 /* (a replay of a race at less) */
     fb=malloc(sizeof *fb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     idb=malloc(sizeof *idb*FB_MAXW*(FB_MAXH+TALL_ROWS));
     if(!fb||!idb)return 1;
@@ -426,13 +429,15 @@ static int sr_race_ready(sr_race *r)
     }
     static scene world;
     if(scene_load_rally(&world,r->paths.graphics,r->paths.geometry)<=0){host_error("Rally viewer: scene did not load\n",NULL);return 1;}
-    g_scene=&world;g_detail=r->detail&3;
-    g_far_z=g_detail==3?0.f:43808.f;g_drawdist=g_detail==3?DRAWDIST_FAR:DRAWDIST_ORIGINAL;
+    g_scene=&world;g_detail=r->level>DETAIL_ULTRA?DETAIL_ULTRA:r->level;
+    g_drawdist=DRAWDIST_ORIGINAL;
     int td[11];
     snprintf(file,sizeof file,"build/dec/MAP%d/MAP%dDAT.DTR",r->track,r->track);
     if(!track_data_read(file,td)){host_error("Rally viewer: missing TRACK_DATA\n",NULL);return 1;}
     g_rally_track_far = r->detail==2 ? -td[0] : -(int)(td[0]*.8);
-    if(g_detail!=3)g_far_z=(float)g_rally_track_far;
+    if(g_detail==DETAIL_ULTRA){g_rally_track_far=(int)(g_rally_track_far*ULTRA_FAR);g_drawdist=g_rally_track_far*1.2f;}
+    g_far_z=(float)g_rally_track_far;
+    detail_scenery(r->level,r->track);
     g_ground_colour=os_highcolor()?(int)os_pixel565(os_pack565(0xff000000u|(unsigned)(td[1]&255)<<16|(unsigned)(td[2]&255)<<8|(unsigned)(td[3]&255))):td[4]&255;
     s2_blend_make(td+5,td+8);g_have_smg=1;s2_dark_make();
     g_s2_cond=r->condition;g_fade_on=0;

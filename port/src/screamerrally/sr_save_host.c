@@ -19,6 +19,7 @@
 #include "screamerrally/sr_race_host.h"
 #include "screamerrally/sr_replay_dos.h"
 #include "common/replay_mark.h"
+#include "common/detail.h"
 #include "screamerrally/sr_save_choice.h"
 #include "screamerrally/sr_save_host.h"
 #include "screamerrally/sr_sim.h"
@@ -104,9 +105,11 @@ int sr_ui_launch(sr_choice choice,int replay)
  if(!sr_choice_valid(&choice))return 0;
  sr_ui->roster_fifth=sr_ui->profile.fifth[choice.team];
  /* 0x2b07d clears every entrant's team. Only the model unlock is read
-  * from the active garage. Saved races already carry their own setup. */
+  * from the active garage. Saved races already carry their own setup, and their
+  * own detail; a race that is driven has the one chosen now (common/detail.h). */
  if(!replay && !sr_ui->battle_active && !sr_ui->attract){
   choice.team=0;
+  choice.detail=detail_own(detail_level());
   if(sr_ui->link.championship)
    choice.condition=sr_ui->link.league.now.condition=sr_link_league_weather(&sr_ui->link,&sr_ui->random_state);
   else if(choice.mode==SR_CHAMPIONSHIP && sr_ui->profile.championship.active)

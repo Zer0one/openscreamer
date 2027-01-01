@@ -876,6 +876,11 @@ the option the build is the program's, unchanged.
   back end, Metal, as the program has no Vulkan (on macOS that is MoltenVK, over Metal). A version without the files falls to the best
   it has with a notice: the launcher by `os_select_game_fit`, while `-renderer` and `-colors`, asked for by name, still fail. The picture's turns are read by the next race. What a game's files cannot give is
   said in a notice at the start, and the game runs with what it has; nothing changes in silence.
+- **Detail** is one option for the three games, in step with the line of the running game's own menu: `host_detail_told`
+  tells the game that the player changed the option, `host_detail_chosen` tells the frontend what was chosen in the menu,
+  by `RETRO_ENVIRONMENT_SET_VARIABLE` (after cannonball-libretro-modern's menu, by the same maintainer). Where a frontend
+  has no such call the option stands alone and the menus have no DETAIL line. The line is in a state: one loaded sets
+  the option back to it, unless the player changed the option since. A race keeps the level it began with.
 - **Reset** is the game closed and opened again with the same content and the options as they are
   now; closing and opening again leaves the process as it was (memory level after a few cycles).
 - **3Dfx** (stage C3, 27 December 2026). *Render Mode* and *3Dfx Backend* start Screamer 2 or Rally with

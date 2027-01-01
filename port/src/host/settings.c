@@ -18,8 +18,9 @@
 #include "common/view.h"
 #include "launcher/launcher_settings.h"
 #include "engine/state.h"
+#include "common/detail.h"
 
-struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_AUTO, 100, 100, 100, 1, 1, 2, 1 };
+struct cfg g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, OS_BACKEND_DEFAULT, 0, 0, MUSIC_FROM_AUTO, 100, 100, 100, 1, 1, 2, 1, 0 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -95,6 +96,7 @@ static void cfg_load(void)
         if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n >= 1 && n <= 7 ? n : 1;
         if (sscanf(line, "detail=%63s", val) == 1)
             for (int k = 0; k < 4; k++) if (!strcmp(val, g_detail_word[k])) g_cfg.detail = k;
+        if (sscanf(line, "detail_seen=%d", &n) == 1) g_cfg.detail_seen = n;       /* (common/detail.c: the games whose own value was looked at) */
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_fx=%d", &n) == 1) g_cfg.vol_fx = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
         if (sscanf(line, "volume_mu=%d", &n) == 1) g_cfg.vol_mu = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
@@ -126,6 +128,7 @@ void cfg_save(void)
     if (g_cfg.view != 2) fprintf(f, "view=%d\n", g_cfg.view + 1);       /* (Screamer's, F1 to F4) */
     if (g_cfg.radar != 1) fprintf(f, "radar=%d\n", g_cfg.radar);           /* (Screamer's too: 0 off, 1 to 3) */
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
+    if (g_cfg.detail_seen) fprintf(f, "detail_seen=%d\n", g_cfg.detail_seen);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
     if (g_cfg.game >= 2 && g_cfg.game <= 7) fprintf(f, "game=%d\n", g_cfg.game);
     if(os_gpu_backend_available(g_cfg.backend))fprintf(f,"backend=%s\n",g_cfg.backend==OS_BACKEND_OPENGL?"opengl":g_cfg.backend==OS_BACKEND_CPU?"cpu":"metal");
@@ -345,4 +348,5 @@ void settings_state_list(os_state *io)
     os_state_var(io, g_cfg.diff); os_state_var(io, g_cfg.laps); os_state_var(io, g_cfg.speech); os_state_var(io, g_cfg.music);
     os_state_var(io, g_cfg.vol_cd); os_state_var(io, g_cfg.vol_fx); os_state_var(io, g_cfg.vol_mu);
     os_state_var(io, g_cfg.detail); os_state_var(io, g_cfg.track); os_state_var(io, g_cfg.car); os_state_var(io, g_cfg.view); os_state_var(io, g_cfg.radar);
+    detail_state_list(io);
 }

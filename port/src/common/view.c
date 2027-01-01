@@ -21,7 +21,7 @@ float g_cy = 130.0f;   /* the projection's centre row */
 int   g_vh = 200;      /* rows of the screen the 3D view covers */
 float g_drawdist = DRAWDIST_FAR;
 float g_far_z;                 /* the far plane's depth; 0 = none */
-int   g_detail = 2;            /* 0 LOW, 1 MID, 2 HI (the game's default), 3 ULTRA */
+int   g_detail = 2;            /* 0 LOW, 1 MID, 2 HI (the game's default), 3 the port's two (common/detail.h) */
 
 float g_focal_x, g_focal_y;
 /* The engine of Screamer and Screamer 2 divides by the depth + 128 and cuts at depth 0: PERSP01.TAB,

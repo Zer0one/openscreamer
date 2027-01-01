@@ -48,7 +48,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | the music's card as MUSIC in the launcher and *Screamer: Music* in the core; the rest missing | RETIRE | The system's audio device is used |
 | S1-23 | SETUP | INFO SISTEMA | Processor, memory, video, sound, network found | missing | RETIRE | Information about the DOS PC only |
 | S1-24 **Added** | Options | LOW / HIGH RESOLUTION | Not in the original page | removed; the launcher's SCREEN sets it | DECIDED | Choice D |
-| S1-25 **Added** | Options | DETAIL ULTRA (fourth value) | The original stops at ALTO | works, from the original port project | KEEP | An extra, not the default; it takes nothing from the original values |
+| S1-25 **Added** | Options | DETAIL ULTRA (fourth value) | The original stops at ALTO | works, from the original port project | KEEP | The default since 1 January 2027; the original values are as they were. ULTRA, and ULTRA+ beside it, are in the options of Screamer 2 and Rally too, in every language; one value for the three games (`common/detail.c`). The line is left out in a frontend that a core cannot tell of a choice |
 
 ## Screamer 2
 

@@ -86,6 +86,7 @@ void sr_options_draw(const int values[8],int selected,unsigned ticks,int font_he
 {
  int y=48;
  for(int row=0;row<9;row++){
+  if(row<8 && values[row]==SR_OPTION_HIDDEN)continue;
   int highlight=row==selected && !(ticks&32);
   int label_highlight=row==8 && highlight;
   draw(context,10,y,112+row,label_highlight?3:2,label_highlight?3:1);

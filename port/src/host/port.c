@@ -741,7 +741,7 @@ static void os_help(const char *me)
 "  damaged_car_fix=0|1    Screamer 2 and Rally: a damaged car is not thrown off the track (CAR FIX, OS_CARFIX)\n"
 "\n"
 "SWITCHES FOR ONE RUN (environment variables)\n"
-"  OS_RES=low|high    OS_DETAIL=0..3    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"
+"  OS_RES=low|high    OS_DETAIL=0..4    OS_LAPS=n    OS_DIFF=0..3    OS_CAR=n\n"
 "  OS_MODE=cones|slalom|attack    OS_NOINTRO=1    OS_NOMUSIC=1    OS_NOSOUND=1\n"
 "  OS_S2PLAINMENU=1   Screamer 2 with a plain menu instead of the game's own\n",
         me, me, me, me);

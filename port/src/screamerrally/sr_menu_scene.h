@@ -27,6 +27,8 @@ void sr_car_selector_step(sr_car_selector *,int car,int transmission,int restart
 /* Text coordinates and spacing are logical pixels, including in high resolution.
  * A string index of -1 is the literal colon over the selected value. */
 typedef void (*sr_option_text_fn)(void *,int x,int y,int string,int font,int colour);
+/* values that are no line of the game's texts: the port's two details, and a row that is not shown */
+enum {SR_OPTION_ULTRA=-2,SR_OPTION_ULTRA_PLUS=-3,SR_OPTION_HIDDEN=-4};
 void sr_options_draw(const int values[8],int selected,unsigned ticks,int font_height,
                         sr_option_text_fn draw,void *context);
 float sr_menu_clock_step(float previous, unsigned ticks);

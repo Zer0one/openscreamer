@@ -1,4 +1,5 @@
 #include "common/maths.h"
+#include "common/detail.h"
 #include "common/own_texts.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -107,7 +108,7 @@ static void sr_menu_setup_draw(int kind,int id,int x,int y)
 static void sr_menu_option_text(void *context,int x,int y,int string,int font,int colour)
 {
  (void)context;
- s2_text(x,y,string<0?":":sr_strings[string],font,colour,2);
+ s2_text(x,y,string==SR_OPTION_ULTRA?":ULTRA":string==SR_OPTION_ULTRA_PLUS?":ULTRA+":string<0?":":sr_strings[string],font,colour,2);
 }
 static void sr_menu_clock(char*out,size_t n,uint32_t ms){if(!ms)snprintf(out,n,"--:--.--");else snprintf(out,n,"%02u:%02u.%02u",ms/60000,ms/1000%60,ms/10%100);}
 /* These three garage selections belong to the same original page. */
@@ -275,6 +276,13 @@ typedef struct {
  sr_choice *c;
  int n;
 } sr_menu_state;
+/* DETAIL is the value of the three games (common/detail.h); the profile has the game's own three of it */
+static int sr_menu_detail(sr_menu_state *m)
+{
+ const int level=detail_menu(m->k->profile.choice.detail);
+ m->k->profile.choice.detail=detail_own(level);
+ return level;
+}
 /* 3Dfx: the card's other page as the name's page goes white and then black: the two pages are
  * darkened in turn.  A state's while the name is being given (sr_menu_state_list) */
 static os_pixel name_front[FB_MAXW*(FB_MAXH+TALL_ROWS)];
@@ -660,7 +668,8 @@ static int sr_menu_draw(sr_menu_state *m)
  else if(m->page==13){snprintf(title,sizeof title,"%s",sr_label(16,"TRANSMISSION"));m->n=2;snprintf(lines[0],96,"%s",sr_label(17,"AUTOMATIC"));snprintf(lines[1],96,"%s",sr_label(18,"MANUAL"));}
  else if(m->page==20){
   int lap_index=sr_lap_slot(m->c->laps);
-  const int value[]={m->c->automatic?121:122,123+m->c->detail,126+lap_index,132-m->c->difficulty,133+k->profile.battle_opponents,
+  const int level=sr_menu_detail(m);
+  const int value[]={m->c->automatic?121:122,!detail_in_menu()?SR_OPTION_HIDDEN:level==DETAIL_ULTRA?SR_OPTION_ULTRA:level==DETAIL_ULTRA_PLUS?SR_OPTION_ULTRA_PLUS:123+level,126+lap_index,132-m->c->difficulty,133+k->profile.battle_opponents,
                      m->c->hide_ghost?136:135,m->c->disable_damage?137:138,m->c->music?139:140};
   m->n=9;memcpy(option_values,value,sizeof option_values);
  }else if(m->page==16){snprintf(title,sizeof title,"%s",sr_label(12,"CAR SELECTION"));m->n=9;
@@ -1169,6 +1178,7 @@ static int sr_menu_keys(sr_menu_state *m)
  }
  if((m->page==10 || m->page==12 || m->page==20) && (key==OS_KEY_UP || key==OS_KEY_DOWN)){
   int next=m->sel+(key==OS_KEY_DOWN?1:-1);
+  if(m->page==20 && next==1 && !detail_in_menu())next+=next-m->sel;      /* (a frontend that cannot be told of a choice: no DETAIL line, common/detail.h) */
   int last=m->page==10?sr_menu_open_league(k):m->n-1;
   if(next>=0 && next<=last){
    m->sel=next;
@@ -1224,7 +1234,7 @@ static int sr_menu_keys(sr_menu_state *m)
   const int d=1;
   switch(m->sel){
    case 0:m->c->automatic=!m->c->automatic;break;
-   case 1:m->c->detail=(m->c->detail+d+3)%3;break;
+   case 1:m->c->detail=detail_own(detail_menu_turn(d,0));break;
    case 2:{int i=0;while(i<3 && m->lap_values[i]!=m->c->laps)i++;m->c->laps=m->lap_values[(i+d+4)%4];break;}
    case 3:m->c->difficulty=(m->c->difficulty-d+3)%3;break;
    case 4:k->profile.battle_opponents=!k->profile.battle_opponents;break;
@@ -1395,6 +1405,7 @@ int sr_menu(void)
  m->resource_page=-1;
  m->previous_page=m->selector_player=m->trace_player=m->trace_quit=-1;
  m->league_preview=(sr_league_preview){0,1};
+ (void)sr_menu_detail(m);
  m->previous_choice=k->profile.choice;
  m->last_player=m->battle_player;
  m->sprite_page=m->sprite_selection=-1;

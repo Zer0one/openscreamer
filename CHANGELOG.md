@@ -7,6 +7,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
+- ***Detail***, one setting for the three games: Low, Mid, High (the originals' highest), **Ultra (Auto)**, the new default, and **Ultra+ (Aggressive)**.
+  The two Ultras draw half as far again as the originals; Ultra+ also shows scenery the authors left out, so some buildings may look wrong.
+  It is a Core Option, a line of the launcher and the DETAIL line of each game's menu, and the last choice made in any of them counts.
+  Only the picture changes. A detail lower than High chosen before in a game is kept.
 - Launcher: Screamer 2 and Screamer Rally start in 3DFX with 65K colors (macOS) until you choose otherwise; it was software with 256. A choice
   made before is kept. Where a version has no files for them the game starts with the best it has, and a notice says so.
 - Screamer 2's race is worked out 30 times a second, as on a fast PC of its day; it was 17.7. *Screamer 2: Physics* has 20 and 40 too. The controls answer sooner, and the

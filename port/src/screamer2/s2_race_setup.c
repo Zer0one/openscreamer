@@ -14,6 +14,7 @@
 #include "host/port.h"
 #include "host/settings.h"
 #include "common/backdrop.h"
+#include "common/detail.h"
 #include "common/draw.h"
 #include "common/draw_frame.h"
 #include "common/materials.h"
@@ -35,8 +36,6 @@ static scene sc;
 int s2_race_setup(const char *data, int track, path **road, sky *sk)
 {
     char gfxdir[512];
-    /* the DETAIL option; OS_DETAIL=0..3 for one run */
-    g_detail = getenv("OS_DETAIL") ? atoi(getenv("OS_DETAIL")) & 3 : g_cfg.detail & 3;
     /* SCREAMER 2: MAP<track><L|H><look><colours> (0x2e676).  The look is the track's
        condition & 1 (see g_s2_cond; tracks 5 and 7 have look 0 only); colours 1 = 256.
        The race's order says the condition (OS_COND=0..2 without a menu). */
@@ -46,10 +45,13 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
     /* the track's set is the DETAIL's, not the picture's size (0x2e676): L only at detail 0,
        H otherwise.  The two sets are different pieces: other objects on the road itself, so
        other ground under the car.  OS_S2SET=L|H for one of them; L too when there is no H
-       container.  A race from the game's menu has the menu's own LEVEL OF DETAIL (the
-       record's 0x130c54); ULTRA, the port's, goes on from its highest. */
-    const int menu_detail = s2_menu_detail();
-    if (!getenv("OS_DETAIL") && menu_detail >= 0 && !(menu_detail == 2 && g_detail == 3)) g_detail = menu_detail;
+       container.  A race from the game's menu has the value in its record too (0x130c54: dust,
+       animations); a replay goes by its race's. */
+    const int level = detail_race();
+    int own = detail_own(level);
+    if (s2_replay_asked() && s2_menu_detail() >= 0) own = s2_menu_detail();
+    else s2_menu_detail_set(own);
+    g_detail = own == DETAIL_HIGH && level > DETAIL_HIGH ? DETAIL_ULTRA : own;
     {
         char set = getenv("OS_S2SET") ? getenv("OS_S2SET")[0] : g_detail > 0 ? 'H' : 'L';
         snprintf(gfxdir, sizeof gfxdir, "build/dec/MAP%d%c%d1/MAP%d.MMP", track, set, g_s2_cond & 1, track);
@@ -58,8 +60,8 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
     }
 
     /* how far the DETAIL draws: TRACK_DATA's depth at the top detail, 0.8 of it below (0x2ef7e).
-       ULTRA, the port's own, has no far plane; nor has OS_DRAWDIST=<units>, the old test switch
-       (pieces out to that distance) */
+       The port's two Ultras go on from the top one (common/detail.c).  OS_DRAWDIST=<units>, the old test
+       switch: no far plane, pieces out to that distance */
     int td[11];
     char path_[600];
     snprintf(path_, sizeof path_, "%s/MAP%dDAT.DTR", data, track);
@@ -71,10 +73,11 @@ int s2_race_setup(const char *data, int track, path **road, sky *sk)
     }
     g_far_z = 0.0f; g_drawdist = DRAWDIST_FAR;
     if (getenv("OS_DRAWDIST")) g_drawdist = (float)atof(getenv("OS_DRAWDIST"));
-    else if (g_detail != 3) {
-        g_far_z = (float)(int)((float)-td[0] * (g_detail == 2 ? 1.0f : 0.8f));
+    else {
+        g_far_z = (float)(int)((float)-td[0] * (g_detail == DETAIL_ULTRA ? ULTRA_FAR : g_detail == DETAIL_HIGH ? 1.0f : 0.8f));
         g_drawdist = g_far_z * 1.2f > DRAWDIST_ORIGINAL ? g_far_z * 1.2f : DRAWDIST_ORIGINAL;   /* (the port's: pieces looked at) */
     }
+    detail_scenery(g_detail == DETAIL_ULTRA ? level : g_detail, track);
     printf("detail %d: drawn to a depth of %.0f, pieces within %.0f\n", g_detail, g_far_z, g_drawdist);
     if (getenv("OS_CULL"))     g_cull     = atoi(getenv("OS_CULL"));
     if (getenv("OS_SHOWEDGES")) g_show_edges = 1;

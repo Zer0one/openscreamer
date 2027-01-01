@@ -4,6 +4,7 @@
  */
 
 #include "common/maths.h"
+#include "common/detail.h"
 #include "common/own_texts.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -283,6 +284,9 @@ static const struct { const char *word; int what, value, flip; } menu_cheat[9] =
     fps_draw(); \
     show_picture(); } while (0)
 
+/* the DETAIL line's word: the port's two highest are one ULTRA here */
+static int detail_row(int level) { return level > DETAIL_ULTRA ? DETAIL_ULTRA : level; }
+
 /* the menu begins: its files, its window, what it remembers.  0: there is no menu to show (its
    files are missing, or there is no window) and the program is to end */
 int s1_menu_begin(s1_race_order *order)
@@ -353,7 +357,7 @@ int s1_menu_begin(s1_race_order *order)
     /* the options: as the menu left them; its first time as the settings file has them, with
        what the run's switches ask over that (OS_DIFF, OS_LAPS, OS_NOMUSIC: a first value, which
        the page then changes) */
-    g_opt_detail = g_cfg.detail;
+    g_opt_detail = detail_row(detail_menu(g_cfg.detail));
     if (m->kept->menu.there) {
         g_opt_diff = m->kept->menu.difficulty; g_opt_laps = m->kept->menu.laps;
         g_opt_speech = m->kept->menu.speech; g_opt_music = m->kept->menu.music;
@@ -396,12 +400,20 @@ int s1_menu_begin(s1_race_order *order)
     return 1;
 }
 
-/* a page's lines */
+/* a line's value to the next one or the one before */
+static void menu_value_turn(const s1_menu_item *it, int by)
+{
+    if (it->value == &g_opt_detail) g_opt_detail = detail_row(detail_menu_turn(by, 1));
+    else *it->value = (*it->value + by + it->max + 1) % (it->max + 1);
+}
+
+/* a page's lines; the options begin with DETAIL, if the menu may have it (common/detail.h) */
 static void menu_page_items(s1_menu_state *m)
 {
-    m->items = m->page == 0 ? g_page_main : m->page == 1 ? g_page_options
+    const int from = detail_in_menu() ? 0 : 1;
+    m->items = m->page == 0 ? g_page_main : m->page == 1 ? g_page_options + from
                            : m->page == 2 ? g_page_special : m->page == 7 ? g_page_records : g_page_attack;
-    m->n = m->page == 0 ? 5 : m->page == 1 ? OPT_LINES : m->page == 2 ? 3 : m->page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+    m->n = m->page == 0 ? 5 : m->page == 1 ? OPT_LINES - from : m->page == 2 ? 3 : m->page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
 }
 
 /* the picture behind a championship stage (its number), or behind a track's records (100 + the
@@ -512,6 +524,7 @@ static int s1_menu_turn(s1_menu_state *m)
     if (g_car_max > g_nmenu_car - 1) g_car_max = g_nmenu_car - 1;
     if (!m->shotfile[0] && m->pick[0] > g_track_max) m->pick[0] = g_track_max;
     if (!m->shotfile[0] && m->pick[1] > g_car_max) m->pick[1] = g_car_max;
+    g_opt_detail = detail_row(detail_menu(g_cfg.detail));       /* (it may have been chosen outside) */
     g_page_options[OPT_DIFF].max = (m->unlock || g_save.bullet || m->cheat_diff) ? 3 : 2;            /* AFTERBURNER */
     if (g_opt_diff > g_page_options[OPT_DIFF].max) g_opt_diff = g_page_options[OPT_DIFF].max;
     if (s1_menu_script(m->frozen)) m->result = 0;
@@ -840,7 +853,7 @@ static void s1_menu_keys_page(s1_menu_state *m)
         case OS_KEY_UP:   if (m->sel[m->page] > 0) { m->sel[m->page]--; snd_play(1); m->net_msg = 0; } break;         /* 0x2848e: no wrap */
         case OS_KEY_DOWN: if (m->sel[m->page] < m->n - 1) { m->sel[m->page]++; snd_play(1); m->net_msg = 0; } break;
         case OS_KEY_LEFT:
-            if (it->value && it->works) { *it->value = (*it->value + it->max) % (it->max + 1); snd_play(2); }
+            if (it->value && it->works) { menu_value_turn(it, -1); snd_play(2); }
             break;
         case OS_KEY_RIGHT: case OS_KEY_RETURN: case OS_KEY_KP_ENTER: case OS_KEY_SPACE:
             if (!it->works) break;
@@ -851,7 +864,7 @@ static void s1_menu_keys_page(s1_menu_state *m)
             }
             snd_play(it->value ? 2 : (m->page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || m->page == 1
                                      || (m->page == 2 && it->line == 28) ? 0 : 3);
-            if (it->value) *it->value = (*it->value + 1) % (it->max + 1);   /* 0x297d4 */
+            if (it->value) menu_value_turn(it, 1);   /* 0x297d4 */
             else if (m->page == 1 && it->line == 21) m->page = 7;                 /* VIEW RECORDS */
             else if (m->page == 7) { m->rec_track = it->line - 31; m->rec_sel = 0; m->page = 8; }   /* 0x2c844 */
             /* every game starts with ENTER YOUR NAME, which then goes on
@@ -935,7 +948,7 @@ static void s1_menu_end(s1_menu_state *m)
     /* the window stays: it is the program's, not the menu's */
     {
         if (!m->shotfile[0] && !getenv("OS_MENU_KEYS")) {
-            g_cfg.detail = g_opt_detail;
+            if (detail_in_menu()) g_cfg.detail = g_opt_detail;
             if (m->result == 1 && !m->rplfile[0]) { g_cfg.car = m->pick[1]; if (m->mode != 2) g_cfg.track = m->pick[0]; }
             g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps; g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music;
             cfg_save();
@@ -1031,7 +1044,7 @@ void s1_menu_state_list(os_state *io)
     static const s1_menu_item *const pages[5] = { g_page_main, g_page_options, g_page_special, g_page_records, g_page_attack };
     int32_t said = !m->rpl_msg ? 0 : m->rpl_msg == menu_rpl_said(1) ? 1 : 2;
     int32_t lines = -1;                         /* which page's lines are in hand: none before the first page */
-    for (int i = 0; i < 5; i++) if (m->items == pages[i]) lines = i;
+    for (int i = 0; i < 5; i++) if (m->items == pages[i] || (i == 1 && m->items == pages[i] + 1)) lines = i;
     const int pic_was = m->champ_pic;
     os_state_var(io, m->after);
     os_state_var(io, m->frozen);
@@ -1049,7 +1062,7 @@ void s1_menu_state_list(os_state *io)
     os_state_var(io, script_t); os_state_var(io, script_on); os_state_var(io, script_at); os_state_var(io, script_shots);
     if (os_state_reading(io)) {
         m->rpl_msg = menu_rpl_said(said);
-        m->items = lines >= 0 && lines < 5 ? pages[lines] : NULL;
+        m->items = lines >= 0 && lines < 5 ? pages[lines] + (lines == 1 && !detail_in_menu()) : NULL;
         if (m->champ_pic >= 0 && m->champ_pic != pic_was && m->order) menu_champ_picture(m, m->champ_pic);
     }
 }

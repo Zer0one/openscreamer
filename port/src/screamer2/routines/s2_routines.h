@@ -4630,6 +4630,7 @@ static int FUN_00038540(void)
         }
         for (uint32_t k = 0; k < 0x32; k++) U32(0x1323cc + 4 * k) = 0;
         FUN_00032d53();
+        (void)s2_menu_detail_row();
         if (I32(0x132494) == 0x3c9ac) S2M_CALL(1, FUN_00041fcf());
 after_attract:
         while (I32(0x132494) != 0) S2M_CALL(2, s2_dispatch(U32(0x132494)));
@@ -5304,20 +5305,24 @@ static int FUN_000420c0(void)
     FUN_0004eaed(0x130bc8u, 0x11154eu, S2_SET);
     S2M_CALL(1, FUN_00044587(0x113374));
     do {
+        const int hidden = detail_in_menu() ? -1 : 1, detail = s2_menu_detail_row();      /* (the port's: common/detail.h) */
         FUN_00038d48();
         FUN_00051b02(0, 0, U32(0x1323c8) + 8, U32(U32(0x1323c8)));
         I32(0x131f1c) = (int)FUN_00038996(0, 0);
         if (I32(0x131f1c) != 0 && (U32(0x132498) & 0x7fffffff) == 0) {
             const uint32_t key = U32(0x131f20);
-            if (key == 1 && my->row != 0) { my->row--; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
-            else if (key == 2 && my->row < 8) { my->row++; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
+            if (key == 1 && my->row != 0) { my->row -= my->row - 1 == hidden ? 2 : 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
+            else if (key == 2 && my->row < 8) { my->row += my->row + 1 == hidden ? 2 : 1; U32(0x4ce0a) = 0; FUN_000aea54(U32(0x124274), 10, 0, 0, 0, 0); }
             else if (key == 0x10) {
                 if (my->row == 8) { U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x4254f; FUN_000aea54(U32(0x124274), 0xd, 0, 0, 0, 0); }
                 else {
                     const uint32_t s = 0x128a28u + 4u * (uint32_t)my->row;
                     FUN_000aea54(U32(0x124274), 0xc, 0, 0, 0, 0);
-                    I32(s) += 1;
-                    if (I32(0x1131c4u + 4u * (uint32_t)my->row) <= I32(s)) I32(s) = 0;
+                    if (my->row == 1) s2_menu_detail_turn();
+                    else {
+                        I32(s) += 1;
+                        if (I32(0x1131c4u + 4u * (uint32_t)my->row) <= I32(s)) I32(s) = 0;
+                    }
                     if (my->row == 7) {
                         (void)FUN_0004d064(0, 0x1c); (void)FUN_0004d064(0, 0);
                         if (I32(0x128a44) == 0) FUN_0004d5b4(2, 1);
@@ -5331,12 +5336,15 @@ static int FUN_000420c0(void)
         for (int i = 0; i < 9; i++) {
             const int lit = (U32(0x4ce0a) & 0x20) == 0 && my->row == i;
             names += I32(0x1131c0u + 4u * (uint32_t)i);
+            if (i == hidden) continue;
             if (i == 8) FUN_00050f45(0x12420c, 10 * S2K, y * S2K, U32(0x1280b8), lit ? 3 : 2, lit ? 3 : 1, 2 * S2K);
             else {
-                const uint32_t value = U32(0x127ed8u + 4u * ((uint32_t)names + U32(0x128a28u + 4u * (uint32_t)i)));
+                const uint32_t sp0 = s2_sp;
+                const uint32_t value = i == 1 && detail > 2 ? s2_menu_ultra_word(detail) : U32(0x127ed8u + 4u * ((uint32_t)names + U32(0x128a28u + 4u * (uint32_t)i)));
                 FUN_00050f45(0x12420c, 10 * S2K, y * S2K, U32(0x128098u + 4u * (uint32_t)i), 2, 1, 2 * S2K);
                 if (lit) { FUN_00050f45(0x12420c, 200 * S2K, y * S2K, value, 3, 3, 2 * S2K); FUN_00050f45(0x12420c, 200 * S2K, y * S2K, 0x11155au, 2, 1, 2 * S2K); }
                 else FUN_00050f45(0x12420c, 200 * S2K, y * S2K, value, 2, 1, 2 * S2K);
+                s2_sp = sp0;
             }
             y = S2_HI ? (int32_t)trunc((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 * (double)0.5 + (double)y))     /* (STARTH: the H font is twice as tall) */
                        : (int32_t)trunc((double)((ld)I32(U32(0x124250) + 0x60) * (double)1.2 / 1.0 + (double)y));

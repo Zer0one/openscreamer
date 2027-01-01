@@ -58,10 +58,12 @@
 #include "core.h"
 #include "common/glide/gpu_backend.h"
 #include "common/glide/render_3dfx.h"
+#include "common/detail.h"
 #include "engine/content_profile.h"
 #include "host/clock.h"
 #include "host/settings.h"
 
+#define DETAIL_KEY "openscreamer_detail"
 static const char *const version_key[] = { "", "openscreamer_version_screamer", "openscreamer_version_screamer2", "openscreamer_version_rally" };
 
 /*
@@ -171,6 +173,8 @@ void core_options_read(core *c)
     c->chosen.music_from = is(c, "openscreamer_screamer_music", "cd") ? MUSIC_FROM_CD
                          : c->chosen.music_card != MUSIC_CARD_OPL3 || is(c, "openscreamer_screamer_music", "opl3") ? MUSIC_FROM_FM : MUSIC_FROM_AUTO;
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
+    c->chosen.detail   = is(c, DETAIL_KEY, "low") ? DETAIL_LOW : is(c, DETAIL_KEY, "mid") ? DETAIL_MID : is(c, DETAIL_KEY, "high") ? DETAIL_HIGH
+                       : is(c, DETAIL_KEY, "ultra_plus") ? DETAIL_ULTRA_PLUS : DETAIL_ULTRA;
     c->chosen.car_fix = !is(c, "openscreamer_damaged_car_fix", "disabled");
     c->chosen.physics[0] = is(c, "openscreamer_screamer_physics", "50") ? 50 : 30;
     c->chosen.physics[1] = is(c, "openscreamer_screamer2_physics", "20") ? 20 : is(c, "openscreamer_screamer2_physics", "40") ? 40 : 30;
@@ -186,6 +190,19 @@ const char *core_options_version(core *c, int game)
     if (game < OS_GAME_SCREAMER || game > OS_GAME_RALLY) return NULL;
     struct retro_variable var = { version_key[game], NULL };
     return c->env(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value ? var.value : NULL;
+}
+
+/* DETAIL CHOSEN IN A GAME'S MENU goes to the frontend (RETRO_ENVIRONMENT_SET_VARIABLE, as Cannonball's core does
+   with its menu's): asked first, with nothing in it, whether it takes such a word.  Another copy of the core,
+   which a frontend runs ahead, says nothing. */
+int core_detail_told(core *c) { return c->env(RETRO_ENVIRONMENT_SET_VARIABLE, NULL); }
+
+void core_detail_tell(core *c, int level)
+{
+    static const char *const word[DETAIL_LEVELS] = { "low", "mid", "high", "ultra", "ultra_plus" };
+    const struct retro_variable var = { DETAIL_KEY, word[level] };
+    c->chosen.detail = c->running.detail = level;
+    if (!c->second) c->env(RETRO_ENVIRONMENT_SET_VARIABLE, (void *)&var);
 }
 
 int core_options_changed(core *c)

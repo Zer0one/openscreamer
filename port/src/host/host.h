@@ -102,6 +102,14 @@ void host_error(const char *text, const char *window);
    frontend in English. */
 void host_notice(os_own_text which);
 
+/* DETAIL (common/detail.h), where the host keeps it as an option of its own.  host_detail_menu: a game's menu
+   may have the line, its choice reaches the option.  host_detail_chosen: one was made there; 1: the host keeps
+   it, 0: the program does (launcher.cfg).  host_detail_told: a number that is another after the player
+   changed the option itself. */
+int  host_detail_menu(void);
+int  host_detail_chosen(int level);
+int  host_detail_told(void);
+
 /* on with another part of the game (argc, its arguments a1, a2); does not come back (engine/flow.c) */
 void os_go(int argc, const char *a1, const char *a2);
 

@@ -150,6 +150,7 @@ int  s2_attack_plan(int track, int *team, int *model);   /* before the cars are 
 void s2_race_leave(void);                                /* as the race is left: the ghost kept, if it is to be */
 int  s2_replay_offered(void);                             /* the end's screen has REPLAY (an arcade or league race, written down) */
 void s2_replay_take(int on);                             /* REPLAY taken (1): the next start of this race is its replay */
+int s2_replay_asked(void);                                     /* the race that begins is a replay */
 int  s2_replaying(void);                                 /* this race is a replay (the mode's 0x100) */
 void s2_replay_stop(void);                               /* ESC in a replay: its end */
 void s2_replay_next_car(void);                           /* F11 in a replay: the cameras follow the next car */
@@ -175,6 +176,7 @@ typedef struct { char cont[16], name[16], lib[32]; int x, y, z, a[3], frame;
 } s2_menu_item;   /* an object of the engine's list (lib: its materials) */
 typedef struct { int x, y, z, a[3]; } s2_menu_cam;                                      /* its camera record */
 int  s2_menu_detail(void);                               /* LEVEL OF DETAIL of a race from the menu, 0..2; -1 when not from there */
+void s2_menu_detail_set(int detail);
 int  s2_menu_run(void);                                  /* the game's own menu made ready (1), for its loop 0x38540 by steps: */
 os_step_next s2_menu_own_step(void);                    /* ... on to its next picture, or to its end (engine/flow.h) */
 void s2_menu_base(const uint8_t *six);

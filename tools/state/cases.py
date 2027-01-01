@@ -141,6 +141,11 @@ CASES = [
               '2180:down:4,2225:right:4,2270:down:4,2340:esc:4,2410:esc:4',
          frames=2480, at=[60, 130, 200, 372, 420, 640, 900, 1250, 1337, 1400, 1700, 1977, 2040, 2200, 2342, 2380, 2450],
          other={'OS_CORE_START': 'build/dec/MAP1 1'}),
+    dict(name='sr-menu-detail', what="the settings: DETAIL turned through its five values, each told to the frontend, then an arcade race at the last", game=3,
+         keys='125:enter:4,370:enter:4,465:right:4,535:right:4,605:right:4,675:right:4,745:enter:4,860:down:4,930:enter:4,1000:enter:4,1070:enter:4,1140:esc:4,'
+              '1220:left:4,1290:left:4,1360:left:4,1430:left:4,1500:enter:4,1620:enter:4,1740:enter:4,1860:enter:4,1980:enter:4,2100:enter:4,2220:enter:4',
+         frames=2700, at=[840, 900, 960, 1030, 1100, 1250, 1700, 2300, 2600],
+         other={'OS_CORE_START': 'build/dec/MAP1 1'}),
     dict(name='sr-drive', what='ARCADE from the menu, driven by keys: the four views, the mirror, the pause and its CD player, the way back to the menu', game=3,
          keys=SR_DRIVE,
          frames=3795, at=[500, 740, 830, 862, 900, 980, 1215, 1500, 1730, 1900, 2080, 2170, 2300, 2360, 2450, 2520, 2660, 2720, 2780, 3200, 3450, 3530, 3560, 3700],

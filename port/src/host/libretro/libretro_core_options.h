@@ -212,6 +212,23 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "50"
    },
    {
+      "openscreamer_detail",
+      "Video > Detail",
+      "Detail",
+      "Select how much scenery is drawn, from the next race. 'Ultra+ (Aggressive)' shows more, but some buildings may look wrong.",
+      NULL,
+      "video",
+      {
+         { "low",        "Low" },
+         { "mid",        "Mid" },
+         { "high",       "High" },
+         { "ultra",      "Ultra (Auto)" },
+         { "ultra_plus", "Ultra+ (Aggressive)" },
+         { NULL, NULL },
+      },
+      "ultra"
+   },
+   {
       "openscreamer_default_view",
       "Video > Default View",
       "Default View",
@@ -282,7 +299,11 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { "3dfx",     "3Dfx" },
          { NULL, NULL },
       },
+#if OS_NATIVE_GLIDE
+      "3dfx"
+#else
       "software"
+#endif
    },
    {
       "openscreamer_3dfx_backend",
@@ -299,8 +320,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
          { "cpu",    "CPU" },
          { NULL, NULL },
       },
-#if OS_NATIVE_GLIDE
-      "3dfx"
+#if OS_GPU_VULKAN
+      "vulkan"
 #else
       "opengl"
 #endif
@@ -320,11 +341,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "auto"
    },
    {
-#if OS_GPU_VULKAN
-      "vulkan"
-#else
       "openscreamer_screamer_music",
-#endif
       "Audio > Screamer: Music",
       "Screamer: Music",
       "Select CD audio tracks or FM music. 'Auto' uses OPL3 when the CD tracks are missing. AWE32 requires awe32.raw and Gravis UltraSound ultrasnd.zip in the system folder. Takes effect from the next song.",
