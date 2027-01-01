@@ -43,13 +43,15 @@ int  network_fixes(void);
    (common/replay_mark.h), and in a network game all follow the player who starts it. */
 int  damaged_car_fix(void);
 /* THE STEPS A SECOND of a race, whatever the Frame Rate.  In the originals a step is as long as its picture's
-   time, so the cars were those of the PC: Screamer 30 or 50, Screamer Rally 30, 40 or 50, and 30 if nothing
-   is chosen, a fast PC of the day (s1_race.c, sr_race.c).  Screamer 2 has a pace of its own, 30 too (s2_race.c).
-   Kept in launcher.cfg (screamer_physics=50, rally_physics=40 or 50) and taken for one run from the switches
-   OS_S1PHYSICS and OS_RALLYPHYSICS.  In a network game all follow the player who starts it. */
+   time, so the cars were those of the PC: Screamer 30 or 50, Screamer 2 20, 30 or 40, Screamer Rally 30, 40 or
+   50, and 30 if nothing is chosen, a fast PC of the day (s1_race.c, s2_race.c, sr_race.c).
+   Kept in launcher.cfg (screamer_physics=50, screamer2_physics=20 or 40, rally_physics=40 or 50) and taken for
+   one run from the switches OS_S1PHYSICS, OS_S2PHYSICS and OS_RALLYPHYSICS.  In a network game all follow the player who starts it. */
 int  screamer_physics(void);
+int  screamer2_physics(void);
 int  rally_physics(void);
 int  screamer_physics_of(int steps);        /* a number as it is taken: one of the two ... */
+int  screamer2_physics_of(int steps);
 int  rally_physics_of(int steps);           /* ... or of the three, 30 for any other */
 /* THE 3DFX LOGO (common/glide/logo.c): 1, shown as a game starts in 3Dfx, where its file is there; 0,
    never.  Kept in openscreamer.cfg, for every game (logo_3dfx=0), and taken for one run from the switch OS_3DFXLOGO. */

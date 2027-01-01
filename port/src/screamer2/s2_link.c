@@ -33,6 +33,7 @@
 #include "host/message.h"
 #include "host/host.h"
 #include "host/port.h"
+#include "host/settings.h"
 #include "screamer2/s2_link.h"
 
 s2_link *s2_link_now(void)
@@ -46,15 +47,17 @@ s2_link *s2_link_now(void)
 uint32_t s2_link_word(void)
 {
     const s2_link *l = s2_link_now();
-    const uint32_t which = (l->fixes ? S2_LINK_NETWORK : 0) | (l->car_fix ? S2_LINK_CAR : 0);
+    const uint32_t which = (l->fixes ? S2_LINK_NETWORK : 0) | (l->car_fix ? S2_LINK_CAR : 0)
+                         | (l->physics == 20 ? S2_LINK_SLOW : l->physics == 40 ? S2_LINK_FAST : 0);
     return which ? S2_LINK_FIXED | which : 0;
 }
 void s2_link_word_take(uint32_t word)
 {
     s2_link *l = s2_link_now();
-    const uint32_t which = (word & ~3u) == S2_LINK_FIXED ? word & 3u : 0;
+    const uint32_t which = (word & ~15u) == S2_LINK_FIXED ? word & 15u : 0;
     l->fixes = (which & S2_LINK_NETWORK) != 0;
     l->car_fix = (which & S2_LINK_CAR) != 0;
+    l->physics = screamer2_physics_of(which & S2_LINK_SLOW ? 20 : which & S2_LINK_FAST ? 40 : 30);
 }
 
 static uint32_t ticks_now(void) { return (uint32_t)(host_ms() / 10); }

@@ -7,7 +7,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
-- Screamer 2's race is worked out 30 times a second, as on a fast PC of its day; it was 17.7. The controls answer sooner, and the
+- Screamer 2's race is worked out 30 times a second, as on a fast PC of its day; it was 17.7. *Screamer 2: Physics* has 20 and 40 too. The controls answer sooner, and the
   cars leave the grid as they do in the original on a Pentium 200. Best times stay, but were driven at the other pace. Ghosts and
   replays kept before still play, at their own speed; save states made before are refused.
 - Screamer 2: a time attack's new ghost is kept with RACE AGAIN too, as in the original; it was with EXIT alone.
@@ -80,9 +80,10 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 - Screamer's hit cones and signs fly as in the original at its full speed of 50 pictures a second: higher and longer. The
   hubs turn, the engines' pitch bends as cars pass and a knock at a wall sounds as they do there. The driving is
   unchanged. Save states made before do not load.
-- ***Screamer: Physics*** and ***Screamer Rally: Physics*** (System; PHYSICS in the launcher) choose the pace of the race, that of
-  a faster or a slower PC of the time: 30Hz or 50Hz in Screamer, 30Hz, 40Hz or 50Hz in Screamer Rally, whose cars have a
-  higher top speed at the lower ones ([README](README.md#physics)). 30Hz is the default, as Screamer 2's pace: the races ran at 50
+- ***Screamer: Physics***, ***Screamer 2: Physics*** and ***Screamer Rally: Physics*** (System; PHYS 1, PHYS 2 and PHYS R in the
+  launcher) choose the pace of the race, that of a faster or a slower PC of the time: 30Hz or 50Hz in Screamer, 20Hz, 30Hz or 40Hz in
+  Screamer 2, which at 40Hz starts slowly on some tracks, and 30Hz, 40Hz or 50Hz in Screamer Rally, whose cars have a
+  higher top speed at the lower ones ([README](README.md#physics)). 30Hz is the default: Screamer's and Screamer Rally's races ran at 50
   before, and Screamer Rally's cars now reach 114 km/h on the flat where they reached 100. For the races of before choose 50Hz.
   Replays and ghosts keep the pace they were driven at; best times stay, but were driven at the other pace.
 - Screamer 2 and Screamer Rally: a damaged car is no longer thrown off the track for good, a fault of the original games.

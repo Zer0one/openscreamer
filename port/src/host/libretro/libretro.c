@@ -283,7 +283,8 @@ static void physics_way(const core_choice *as)
 {
     char steps[8];
     snprintf(steps, sizeof steps, "%d", as->physics[0]); setenv("OS_S1PHYSICS", steps, 1);
-    snprintf(steps, sizeof steps, "%d", as->physics[1]); setenv("OS_RALLYPHYSICS", steps, 1);
+    snprintf(steps, sizeof steps, "%d", as->physics[1]); setenv("OS_S2PHYSICS", steps, 1);
+    snprintf(steps, sizeof steps, "%d", as->physics[2]); setenv("OS_RALLYPHYSICS", steps, 1);
 }
 
 /* the 3dfx logo: asked as a game starts (the launcher's LOGO line; host/settings.h) */

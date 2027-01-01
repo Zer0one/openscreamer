@@ -1194,7 +1194,7 @@ static void s2_line_load(const char *file)
  */
 int s2_mode = 1;                           /* the kind of game: 1 arcade, 2 championship, 4 time attack, 8 free run */
 int s2_ghost_on = 1;                       /* TIME ATTACK GHOST CAR */
-#define S2_GHOST_MAX 12000                 /* frames of a race: six minutes and a half (the game has up to 3 MB for them, 0x4a26c) */
+#define S2_GHOST_MAX 16000                 /* frames of a race: six minutes and a half at 40 a second (the game has up to 3 MB for them, 0x4a26c) */
 #define S2_REPLAY_MAX (2 * S2_GHOST_MAX)   /* a replay's: thirteen minutes */
 typedef struct { int play, count, me, car_fix; uint8_t rec[S2_REPLAY_MAX][0x20]; } s2_replay_t;
 static struct { int ok, count, track, car, car_fix; int32_t entry[11]; uint8_t keys[0xa8]; } s2_ghost;

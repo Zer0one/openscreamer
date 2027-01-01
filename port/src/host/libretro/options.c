@@ -10,7 +10,8 @@
  *                                  starts a game in when nothing is chosen
  *   Frame Rate                     the pictures the frontend is told to ask for in a second, a step of the
  *                                  game each (libretro.c, TIME; host/clock.h)
- *   Screamer: Physics,             the options OS_S1PHYSICS and OS_RALLYPHYSICS, which a race asks for at every picture
+ *   Screamer: Physics,             the options OS_S1PHYSICS, OS_S2PHYSICS and OS_RALLYPHYSICS, which a race asks for
+ *   Screamer 2: Physics,           at every picture
  *   Screamer Rally: Physics        and a network game when its player starts it (host/settings.h): the launcher's PHYS lines
  *   Default View                   the option OS_DEFAULTVIEW, which a race asks for as it begins
  *                                  (host/settings.h, default_view)
@@ -172,7 +173,8 @@ void core_options_read(core *c)
     c->chosen.network_fixes = !is(c, "openscreamer_network_fixes", "disabled");
     c->chosen.car_fix = !is(c, "openscreamer_damaged_car_fix", "disabled");
     c->chosen.physics[0] = is(c, "openscreamer_screamer_physics", "50") ? 50 : 30;
-    c->chosen.physics[1] = is(c, "openscreamer_rally_physics", "50") ? 50 : is(c, "openscreamer_rally_physics", "40") ? 40 : 30;
+    c->chosen.physics[1] = is(c, "openscreamer_screamer2_physics", "20") ? 20 : is(c, "openscreamer_screamer2_physics", "40") ? 40 : 30;
+    c->chosen.physics[2] = is(c, "openscreamer_rally_physics", "50") ? 50 : is(c, "openscreamer_rally_physics", "40") ? 40 : 30;
     c->chosen.logo     = !is(c, "openscreamer_3dfx_logo", "disabled");
     c->chosen.mix_cd   = percent(c, "openscreamer_cd_volume");
     c->chosen.mix_fx   = percent(c, "openscreamer_effects_volume");

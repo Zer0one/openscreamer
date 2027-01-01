@@ -25,7 +25,7 @@ s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
 /* the options' lines, all of them, and the first that is shown */
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
+static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
  LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
 static int g_options_top;
 int *launcher_mixer(int line)
@@ -128,6 +128,7 @@ void launcher_settings_load(void)
    if(!strcmp(word,"backend") && os_gpu_backend_available(value))g_launch.backend=value;
    if(!strcmp(word,"frame_rate"))g_launch.frames=value==HOST_RATE_FAST || value==HOST_RATE_SLOW?value:HOST_RATE;
    if(!strcmp(word,"screamer_physics"))g_launch.physics=screamer_physics_of(value);
+   if(!strcmp(word,"screamer2_physics"))g_launch.physics_2=screamer2_physics_of(value);
    if(!strcmp(word,"rally_physics"))g_launch.rally_physics=rally_physics_of(value);
    if(!strcmp(word,"damaged_car_fix"))g_launch.car_fix=value!=0;
    if(!strcmp(word,"mirrored"))g_launch.mirror=value!=0;
@@ -148,8 +149,8 @@ void launcher_settings_save(void)
  snprintf(temporary,sizeof temporary,"%s.tmp.%ld",path,(long)getpid());
  FILE*f=fopen(temporary,"w");
  if(!f){perror("launcher preferences");return;}
- fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\nscreamer_physics=%d\nrally_physics=%d\ndamaged_car_fix=%d\n",
-         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown,screamer_physics_of(g_launch.physics),rally_physics_of(g_launch.rally_physics),g_launch.car_fix!=0);
+ fprintf(f,"resolution=%d\ncolors=%d\nrenderer=%d\nbackend=%d\nframe_rate=%d\nmirrored=%d\nupside_down=%d\nscreamer_physics=%d\nscreamer2_physics=%d\nrally_physics=%d\ndamaged_car_fix=%d\n",
+         g_launch.res,g_launch.colors,g_launch.renderer,g_launch.backend,g_launch.frames,g_launch.mirror,g_launch.updown,screamer_physics_of(g_launch.physics),screamer2_physics_of(g_launch.physics_2),rally_physics_of(g_launch.rally_physics),g_launch.car_fix!=0);
  for(int game=1;game<=3;game++) {
   /* (a game found in one version has nothing chosen: what was kept for it stays; so does it for a disc
      image the player opened, which is not kept) */
@@ -169,8 +170,9 @@ static int launcher_file(void)
  snprintf(path,sizeof path,"%s/launcher.cfg",os_home_dir());
  return !stat(path,&st);
 }
-/* THE RACES' STEPS A SECOND (host/settings.h): the PHYS lines, the two switches for one run */
+/* THE RACES' STEPS A SECOND (host/settings.h): the PHYS lines, the three switches for one run */
 int screamer_physics_of(int steps){return steps==50?50:30;}
+int screamer2_physics_of(int steps){return steps==20 || steps==40?steps:30;}
 int rally_physics_of(int steps){return steps==40 || steps==50?steps:30;}
 int screamer_physics(void)
 {
@@ -178,6 +180,13 @@ int screamer_physics(void)
  if(run)return screamer_physics_of(atoi(run));
  launcher_settings_load();
  return screamer_physics_of(g_launch.physics);
+}
+int screamer2_physics(void)
+{
+ const char*run=getenv("OS_S2PHYSICS");
+ if(run)return screamer2_physics_of(atoi(run));
+ launcher_settings_load();
+ return screamer2_physics_of(g_launch.physics_2);
 }
 int rally_physics(void)
 {
@@ -220,10 +229,12 @@ void launcher_options_text(void)
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
  OPTION(LAUNCH_LINE_LOGO,"LOGO",g_cfg.logo?"AUTO":"OFF");
- char steps[2][8];
+ char steps[3][8];
  snprintf(steps[0],sizeof steps[0],"%dHZ",screamer_physics_of(g_launch.physics));
  snprintf(steps[1],sizeof steps[1],"%dHZ",rally_physics_of(g_launch.rally_physics));
  OPTION(LAUNCH_LINE_PHYSICS,"PHYS 1",steps[0]);
+ snprintf(steps[2],sizeof steps[2],"%dHZ",screamer2_physics_of(g_launch.physics_2));
+ OPTION(LAUNCH_LINE_PHYSICS_2,"PHYS 2",steps[2]);
  OPTION(LAUNCH_LINE_PHYSICS+1,"PHYS R",steps[1]);      /* (which game's: the foot of the page) */
  OPTION(LAUNCH_LINE_NETWORK,"NET FIX",g_cfg.network_fixes?"ON":"OFF");
  OPTION(LAUNCH_LINE_CARFIX,"CAR FIX",g_launch.car_fix?"ON":"OFF");

@@ -19,7 +19,7 @@
  *   30   the clock goes as at 50, and a picture is a thirtieth of a second on it, as on a PC that
  *        drew no more: the games go by the time that passed, as the originals do.  The three
  *        games' races have a pace of their own (host/settings.h, screamer_physics,
- *        rally_physics; s2_race.c), but for linked Screamer Rally, which has a step a picture.
+ *        screamer2_physics, rally_physics), but for linked Screamer Rally, which has a step a picture.
  *        The host waits for a picture's turn; the games know nothing of this one either.
  */
 #ifndef OPENSCREAMER_HOST_CLOCK_H

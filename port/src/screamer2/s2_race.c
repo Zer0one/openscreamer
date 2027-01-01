@@ -227,21 +227,18 @@ void s2_race_begin(int track, const char *gfxdir)
    (DOSBox-X at 120000 cycles), 320 x 200 in 256 colours, a race of four cars has 30 to 38 in the first
    three seconds, with the grid in sight, and 34 to 41 later.  The port's pace is a fast PC's of the day
    at the start: at 30 the cars leave the grid as they do there, while at a steady 40 Switzerland's start
-   is a third slower and the cars pull to one side more, for what is cut off.  The routines' step is the
-   time a frame stands for, times 1.1 (0x4ae9a): the cars go a tenth faster than the clock on the wall at
-   every pace.  (OS_S2HZ = frames a second, a test.) */
-#ifndef S2_RACE_RATE
-#define S2_RACE_RATE 30.0f
-#endif
+   is a third slower and the cars pull to one side more, for what is cut off.  The player can choose 20 or
+   40 (host/settings.h, screamer2_physics); a network game goes by its starter's choice, the opening race
+   always at 30.  The routines' step is the time a frame stands for, times 1.1 (0x4ae9a): the cars go a
+   tenth faster than the clock on the wall at every pace.  (OS_S2HZ = frames a second, a test.) */
 static float s2_hz(void)
 {
-    static float hz;
-    if (hz == 0.0f) {
-        hz = getenv("OS_S2HZ") ? (float)atof(getenv("OS_S2HZ")) : S2_RACE_RATE;
-        if (hz < 5.0f) hz = 5.0f;
-        if (hz > 50.0f) hz = 50.0f;
+    const char *test = getenv("OS_S2HZ");
+    if (test) {
+        const float hz = (float)atof(test);
+        return hz < 5.0f ? 5.0f : hz > 50.0f ? 50.0f : hz;
     }
-    return hz;
+    return (float)(s2_mode & 0x80 ? screamer2_physics_of(0) : s2_race_linked() ? screamer2_physics_of(s2_link_now()->physics) : screamer2_physics());
 }
 float s2_step(void) { return 1.1f / s2_hz(); }          /* the step of the game's routines */
 float s2_every(void) { return 1.0f / s2_hz(); }         /* seconds between two frames */

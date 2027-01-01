@@ -135,6 +135,12 @@ void launcher_words(int page, int row)
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, screamer_physics_of(g_launch.physics) == 30 ? "SCREAMER - AS ON A PENTIUM 133" : "SCREAMER - AS ON A PENTIUM II", 0, 2);
             return;
         }
+        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS_2) {
+            const int steps = screamer2_physics_of(g_launch.physics_2);
+            hud_text_centred(LAUNCH_VERSION_WORDS_Y, steps == 20 ? "SCREAMER 2 - AS ON A PENTIUM 100" : steps == 40 ? "PENTIUM 200 - SOME SLOW STARTS"
+                             : "SCREAMER 2 - AS ON A PENTIUM 166", 0, 2);
+            return;
+        }
         if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS + 1) {
             const int steps = rally_physics_of(g_launch.rally_physics);
             hud_text_centred(LAUNCH_VERSION_WORDS_Y, steps == 30 ? "RALLY - AS ON A PENTIUM 166" : steps == 40 ? "RALLY - AS ON A PENTIUM MMX 233"
@@ -326,6 +332,10 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         if(it->line==LAUNCH_LINE_NETWORK){g_cfg.network_fixes=!g_cfg.network_fixes;cfg_save();}
         if(it->line==LAUNCH_LINE_CARFIX)g_launch.car_fix=!g_launch.car_fix;
         if(it->line==LAUNCH_LINE_PHYSICS)g_launch.physics=screamer_physics_of(g_launch.physics)==30?50:30;
+        if(it->line==LAUNCH_LINE_PHYSICS_2){      /* 30, 40, 20 and round */
+            const int steps=screamer2_physics_of(g_launch.physics_2);
+            g_launch.physics_2=steps==40?20:steps+10;
+        }
         if(it->line==LAUNCH_LINE_PHYSICS+1){      /* 30, 40, 50 and round */
             const int steps=rally_physics_of(g_launch.rally_physics);
             g_launch.rally_physics=steps==50?30:steps+10;

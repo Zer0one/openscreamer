@@ -713,6 +713,7 @@ static void os_help(const char *me)
 "\n"
 "SETTINGS in launcher.cfg\n"
 "  screamer_physics=30    Screamer: the race's steps a second, 30 (default) or 50 (PHYS 1, OS_S1PHYSICS)\n"
+"  screamer2_physics=30   Screamer 2: 20, 30 (default) or 40 (PHYS 2, OS_S2PHYSICS)\n"
 "  rally_physics=30       Screamer Rally: 30 (default), 40 or 50 (PHYS R, OS_RALLYPHYSICS)\n"
 "  damaged_car_fix=0|1    Screamer 2 and Rally: a damaged car is not thrown off the track (CAR FIX, OS_CARFIX)\n"
 "\n"

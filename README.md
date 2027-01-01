@@ -182,11 +182,11 @@ Screamer's choice of music (below). **FRAMES** is the frame rate of the three ga
 50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
 ([below](#frame-rate));
 30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
-of the race, that of a faster or of a slower PC of the time: a row for Screamer, 30HZ or 50HZ, and one for Screamer Rally, 30HZ,
-40HZ or 50HZ ([below](#physics)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
+of the race, that of a faster or of a slower PC of the time: **PHYS 1** for Screamer, 30HZ or 50HZ, **PHYS 2** for Screamer 2,
+20HZ, 30HZ or 40HZ, and **PHYS R** for Screamer Rally, 30HZ, 40HZ or 50HZ ([below](#physics)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
 Screamer Rally, ON or OFF ([below](#damaged-car)). **NET FIX** is the core's
 *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has twenty lines and shows seven at the size its
+([below](#3dfx-logo)). The page has twenty-one lines and shows seven at the size its
 letters always had: the list moves with the lit line, and a small arrowhead at the right says
 where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -292,8 +292,8 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     Version (Restart)*, which version is played. The loaded game's lists the versions found
     in the content, the English ones first; the first is the default, also when the version chosen before is
     not among them. A disc image and a game's folder, zipped or not, have their own version alone. The options of the two games that are not loaded list every
-    known version. *Screamer: Physics*, 30Hz or 50Hz, and *Screamer Rally: Physics*, 30Hz, 40Hz or 50Hz, at once
-    ([below](#physics)). *Screamer 2 / Rally: Damaged Car Fix*, from the next race ([below](#damaged-car)).
+    known version. *Screamer: Physics*, 30Hz or 50Hz, *Screamer 2: Physics*, 20Hz, 30Hz or 40Hz, and *Screamer Rally: Physics*, 30Hz,
+    40Hz or 50Hz, at once ([below](#physics)). *Screamer 2 / Rally: Damaged Car Fix*, from the next race ([below](#damaged-car)).
   - *Video*: *Resolution (Restart)*, Auto (320x200 in Screamer and Screamer 2, 640x400 in Screamer
     Rally, as the program starts them), 320x200 or 640x400, all 4:3. *Frame Rate*, 30Hz, 50Hz (as it
     starts) or 60Hz (Interpolated) for the three games, at once ([below](#frame-rate)). *Default View*, the view
@@ -447,14 +447,16 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   cars drive a little differently on a slow and on a fast PC. These options choose the PC, whatever the *Frame Rate*. The
   default is 30, about the pace of a good PC of each game's own year:
 
-  | | 30Hz (default) | 40Hz | 50Hz |
-  | --- | --- | --- | --- |
-  | *Screamer: Physics* | Pentium 133 | - | Pentium II |
-  | *Screamer Rally: Physics* | Pentium 166 | Pentium MMX 233 | Pentium II |
+  | | 20Hz | 30Hz (default) | 40Hz | 50Hz |
+  | --- | --- | --- | --- | --- |
+  | *Screamer: Physics* | - | Pentium 133 | - | Pentium II |
+  | *Screamer 2: Physics* | Pentium 100 | Pentium 166 | Pentium 200 | - |
+  | *Screamer Rally: Physics* | - | Pentium 166 | Pentium MMX 233 | Pentium II |
 
   The PCs are approximate: the originals at 320x200, measured in DOSBox-X at the speeds its menu gives for each processor (beyond
   the Pentium MMX 200 by proportion). In Screamer Rally a lower pace gives a higher top speed: on the flat the original's car
-  reaches 114 km/h at 30, 108 at 40 and 100 at 50. Screamer 2 has one pace, 30.
+  reaches 114 km/h at 30, 108 at 40 and 100 at 50. Screamer 2 at 40Hz starts slowly on some tracks, Switzerland above all, and linked
+  it slows down with less of a delay between the machines.
 
   Pictures are drawn between two steps, and are then up to one step behind the race. Replays and ghosts keep the pace they
   were driven at; the best times are in one table. The opening races have a pace of their own, 50. In a network game the choice of whoever starts it holds for all; linked

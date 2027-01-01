@@ -25,8 +25,8 @@ enum { S2_LINK_ADDRESS = 16, S2_LINK_RECORD = 0xd8 }; /* an address, and what a 
 enum { S2_LINK_ENTER = 0x2468, S2_LINK_PAGE = 0xdef0, S2_LINK_HELLO = 0x1234, S2_LINK_BYE = 0x5678, S2_LINK_START = 0x9abc,
        S2_LINK_RACE_BEGIN = 0x4321, S2_LINK_RACE_FRAME = 0x7531, S2_LINK_RACE_END = 0x8765 };
 enum { S2_LINK_WAIT, S2_LINK_DONE };
-enum { S2_LINK_FIXED = 0x46495830, S2_LINK_NETWORK = 1, S2_LINK_CAR = 2 };     /* the START's word (+0x48, nought in the original):
-                                                         and which faults are corrected, the network game's, the damaged car's */
+enum { S2_LINK_FIXED = 0x46495830, S2_LINK_NETWORK = 1, S2_LINK_CAR = 2, S2_LINK_SLOW = 4, S2_LINK_FAST = 8 };     /* the START's word (+0x48, nought in the original):
+                                                         and which faults are corrected, the network game's, the damaged car's; the race's pace, 20 or 40 */
 
 /* what a player says at a frame of the race (0x30 bytes, a car's +0xc90) */
 typedef struct {
@@ -40,6 +40,7 @@ typedef struct {
     int open;
     int fixes;                                        /* the original's faults are corrected: as whoever started has it */
     int car_fix;                                      /* ... and the damaged car's (host/settings.h) */
+    int physics;                                      /* the race's frames a second (host/settings.h, screamer2_physics): so too */
     uint8_t own[S2_LINK_ADDRESS];
     int nodes, me;                                    /* by their addresses: the first leads */
     uint8_t node[S2_LINK_NODES][S2_LINK_ADDRESS];
@@ -59,7 +60,7 @@ typedef struct {
 
 s2_link *s2_link_now(void);                           /* never NULL */
 uint32_t s2_link_word(void);                          /* the START's word of the game in hand */
-void s2_link_word_take(uint32_t word);                /* ... and the two choices out of the one that came */
+void s2_link_word_take(uint32_t word);                /* ... and the choices out of the one that came */
 
 /* the driver's routines, by the original's numbers */
 int  s2_link_open(void);                              /* 0xb66e0: 0 done, 1 there is no network */

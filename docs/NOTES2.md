@@ -3272,8 +3272,8 @@ on China's map are STRT3FX's, in the same places.
 ## S2-20. The race's pace: 30 frames a second — 2026-12-31
 
 A frame of the race is a picture of the original's, so the PC sets how many there are, and the game's sums depend on it a little: places are cut to
-whole numbers (S2-5l), and the drive is worked out once a frame. The port had 17.7, a DOSBox at 60000 cycles (S2-5w). It is now 30, one constant
-(`S2_RACE_RATE`, `s2_race.c`), after a fast PC of the day; a frame still stands for 1.1 times its time (`0x4ae9a`).
+whole numbers (S2-5l), and the drive is worked out once a frame. The port had 17.7, a DOSBox at 60000 cycles (S2-5w). It is now 30
+(`s2_hz`, `s2_race.c`), and since 1 January 2027 20 or 40 by choice (S2-21), after a fast PC of the day; a frame still stands for 1.1 times its time (`0x4ae9a`).
 
 **The original (M)**, 320 x 200 in 256 colours, DOSBox-X at 120000 cycles, about a Pentium 200, a race of four cars: 30 to 38 pictures a second in the
 first three seconds, with the grid in sight, 34 to 41 later. Given the steps and controls of six of these races (all circuits but Colombia), the port's
@@ -3297,7 +3297,7 @@ game's own driver are within 5 s of each other.
 **What goes by frames.** Read: the game's tables of rates (the cameras' easing, `0x4b016`) have a row for every pace from 1 to 50 frames a second;
 sparks, cones, rumble, reflections, the opening race and the animations go by the step's time. A tyre's puffs come every 0.05 s of the race's clock but at
 most one a frame: 8.8 a second at 17.7, 10 at 30, 13 at 40; at 30 at most 36 of the 48 are out together. Only what is written down is counted in
-frames: a ghost has room for 12000 (it was 7000) and a replay for 24000, 6.5 and 13 minutes as before; the game's own block takes 93750 (`0x4a26c`).
+frames: a ghost has room for 12000 (it was 7000; 16000 since S2-21) and a replay for 24000, 6.5 and 13 minutes as before; the game's own block takes 93750 (`0x4a26c`).
 
 **Old files.** Each frame is written with its time, so a ghost made at 17.7 drives its race again to the unit beside a race at 30, never more than one of
 its own frames ahead of the clock. A replay's frames are now shown for the time written with them (`s2_due`), so one kept at 17.7 goes at its own speed.
@@ -3332,3 +3332,33 @@ the replay's and the ghost's file (`common/replay_mark.h`), one without it none;
 and the last row forced on four circuits: cars lost with the option off, none with it on. A replay and a ghost with the option turned after their race: the car
 as in its race while it is on the road. Three linked pairs with different choices, one without the network game's fixes: the same cars on both, by the
 starter's choice.
+
+## S2-21. *Screamer 2: Physics*: 20, 30 or 40 frames a second — 2027-01-01
+
+S2-20's pace is a choice now, as in the other two games: 20, 30 (the default) or 40 frames of the race a second, named after the PC that ran the
+original so (320 x 200 in 256 colours: Pentium 100, 166, 200; (M) in DOSBox-X). The three are the maintainer's choice; there is no 50.
+`s2_hz()` (`s2_race.c`) has the value: a linked game's, which is the starter's and goes with START (`S2_LINK_SLOW`, `S2_LINK_FAST`), else the option's. It
+may change in a race. Ghosts have room for 16000 frames, 6.6 minutes at 40. The states' version is 29.
+
+**Beside the original (M).** Races recorded in DOSBox-X at about 19, 37, 39 and 43 pictures a second (England twice at 19 and once at 39, California, Egypt;
+304 to 1097 frames), their steps and controls given to the port: the four cars are at the original's places in every frame.
+
+**What a player gets (M).** km/h three seconds after the lights, full throttle:
+
+| Circuit | 20 | 30 | 40 |
+|---|---|---|---|
+| England | 122 | 124 | 141 |
+| Colombia | 123 | 120 | 114 |
+| Egypt | 101 | 89 | 98 |
+| California | 140 | 138 | 144 |
+| Finland | 98 | 104 | 115 |
+| Switzerland | 86 | 87 | 57 |
+| The Tunnel | 126 | 114 | 106 |
+
+Races of three laps by the game's own driver on the seven circuits: every car leaves the grid and finishes at each pace. England's first lap takes 79.5, 82.6
+and 84.5 s. In 28 races a pace driven at random no car stays held: the longest hold is 4 s, at every pace.
+
+**Checked** in the core: 30 is the race of before, 20 cases of 20 the same pictures and sound; replays and ghosts made at one pace and played with the option at
+another keep their places; consecutive pictures at Frame Rate 30, 50 and 60, software and 3Dfx; states, rewind and run-ahead; the sound at the three, alike while the cars' places
+are; linked machines set to different paces, at the starter's, the same cars on both. Linked at 40 a delay slows the race sooner: 40, 37 and 20 frames a
+second at 0, 10 and 30 ms.

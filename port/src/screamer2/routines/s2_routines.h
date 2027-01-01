@@ -4182,6 +4182,7 @@ static uint64_t FUN_000371fd(uint32_t r0, uint32_t r1)
             U32(0x1324c8) = 1; I32(0x131f1c) = 0;
             s2_link_now()->fixes = network_fixes();
             s2_link_now()->car_fix = damaged_car_fix();
+            s2_link_now()->physics = screamer2_physics();
             if (s2_link_now()->fixes) I32(0x131f30) = 0;
             FUN_000368e2(0, 0x9abcu, s2_link_word());
         }

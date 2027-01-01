@@ -138,6 +138,21 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "30"
    },
    {
+      "openscreamer_screamer2_physics",
+      "System > Screamer 2: Physics",
+      "Screamer 2: Physics",
+      "Select the pace of the race, as on a PC of the time. '40Hz' may cause slow starts on some tracks.",
+      NULL,
+      "system",
+      {
+         { "20", "20Hz (Pentium 100)" },
+         { "30", "30Hz (Pentium 166)" },
+         { "40", "40Hz (Pentium 200)" },
+         { NULL, NULL },
+      },
+      "30"
+   },
+   {
       "openscreamer_rally_physics",
       "System > Screamer Rally: Physics",
       "Screamer Rally: Physics",
