@@ -866,7 +866,7 @@ the option the build is the program's, unchanged.
   screen.
 - **Files.** `<Save>/openscreamer/<game>` is the program's home for the game in hand; nothing is
   written in the game's folder, and the screenshot key is not passed on.
-- **Core Options** (`options.c`). The launcher's SCREEN, COLORS, RENDER, BACKEND, MIRROR and UPDOWN lines,
+- **Core Options** (`options.c`). The launcher's RESOLUTION, COLORS, RENDER, BACKEND, MIRROR and UPDOWN lines,
   each game's version, Screamer's music and the motors. An option that is not of every game is named
   by its games, and none is hidden for the game that is loaded. Resolution, colours, the render mode and its back end are a start's, as in the program, and wait for a restart: the games
   read the size at every part, but Screamer 2's own menu keeps its whole memory, made for one size,

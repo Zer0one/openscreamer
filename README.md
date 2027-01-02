@@ -168,31 +168,35 @@ left where they are. Settings are for every version.
 
 ### Choosing a version, opening an image
 
-The launcher's first page has the games that were found, then **OPEN DISC IMAGE**, **OPTIONS**
-and **CONTROLS**. A game's versions are looked for in one fixed order: its folder (`screamer2`),
+The launcher's first page has the games that were found, then **OPEN DISC IMAGE** and
+**OPTIONS**. A game's versions are looked for in one fixed order: its folder (`screamer2`),
 then, where that folder is looked for, a folder by the game's name (`Screamer 2`), then the
 archive by it (`Screamer 2.gamepak`), then a zip by it (`Screamer 2.zip`). Each may hold the game's files or an archive, and
 their versions make one list; a version that is in two places counts once, the first's, and the
 start says so. The list stands in one order wherever the versions were found: the English ones
 first, *Europe* at their head, then *Italy* and *Poland*; files of no known release come last.
 **The first of the list is the one played until another is chosen**, so English where it is
-there. The [Libretro core](#libretro-core) has the same list and the same default. **OPTIONS** has a line for each of the three games (`SCR 1`, `SCR 2`, `RALLY`) that says
-which version is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
-of no known release); Enter or Right takes the next, Left the one before, and the whole name
-is written under the title while the line is lit. With one version the line says that one; a
-game that was not found has `-`. The choice is kept with the other options. **MUSIC** is
-Screamer's choice of music (below). **FRAMES** is the frame rate of the three games, 3DFX too:
-50HZ, the speed of the original; 60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between
-([below](#frame-rate));
-30HZ, the speed of 50 with fewer pictures. Music and sound never change. **PHYSICS** is the pace
-of the race, that of a faster or of a slower PC of the time: **PHYS 1** for Screamer, 30HZ or 50HZ, **PHYS 2** for Screamer 2,
-20HZ, 30HZ or 40HZ, and **PHYS R** for Screamer Rally, 30HZ, 40HZ or 50HZ ([below](#physics)). **DETAIL** is how much scenery the three games draw and how far ([below](#detail)). **CAR FIX** keeps a damaged car on the track in Screamer 2 and
-Screamer Rally, ON or OFF ([below](#damaged-car)). **VIEW** is the view every race starts in, LAST, ROAD, COCKPIT, NEAR or FAR, the core's
-*Default View* ([below](#default-view)). **RUMBLE**, ON or OFF, is the controllers' vibration. **NET FIX** is the core's
-*Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **LOGO** is the 3dfx logo before the game in 3DFX, AUTO or OFF
-([below](#3dfx-logo)). The page has twenty-four lines and shows seven at the size its
-letters always had: the list moves with the lit line, and a small arrowhead at the right says
-where there is more. **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
+there. The [Libretro core](#libretro-core) has the same list and the same default.
+
+**OPTIONS** has the core's four categories, a page each. Enter or Right takes a line's next value; Left takes a
+version or a volume back; BACK or Esc returns to the page before. The foot of the page says what the lit line's value means. Where a page has more than
+eight lines the list moves with the lit one, and a small arrowhead at the right says where there is more.
+
+- **SYSTEM OPTIONS.** **NET FIXES** is the core's *Network Game Fixes* ([below](#linked-machines)), for when the network game works in this program too. **SCREAMER**, **SCREAMER 2** and
+  **RALLY** say which version of each game is started, by a short form of its name ("ITALY", "SOLD OUT"; "UNKNOWN" for files
+  of no known release); the whole name is at the foot, and which it is where more were found. A game that was not found has `-`.
+  **PHYSICS 1**, **PHYSICS 2** and **PHYSICS R** are the pace of the race in Screamer (30HZ or 50HZ), Screamer 2 (20HZ, 30HZ or 40HZ) and Screamer
+  Rally (30HZ, 40HZ or 50HZ), that of a faster or of a slower PC of the time ([below](#physics)). **CAR FIX** keeps a damaged car on the
+  track in Screamer 2 and Screamer Rally ([below](#damaged-car)).
+- **VIDEO OPTIONS.** **RESOLUTION** is the picture's size. **FRAME RATE**, 3DFX too: 50HZ, the speed of the original;
+  60HZ, or 60Hz (Interpolated), the same speed with pictures drawn in between ([below](#frame-rate)); 30HZ, the speed of 50 with fewer
+  pictures. Music and sound never change. **DETAIL** is how much scenery the three games draw and how far ([below](#detail)). **VIEW** is the view every
+  race starts in, LAST, ROAD, COCKPIT, NEAR or FAR, the core's *Default View* ([below](#default-view)). **MIRROR** and **UPDOWN** turn the race's picture.
+  **COLORS**, **RENDER** and **BACKEND** are said below. **3DFX LOGO** is the logo before the game in 3DFX, AUTO or OFF ([below](#3dfx-logo)).
+- **AUDIO OPTIONS.** **MUSIC** is Screamer's choice of music, **CD VOLUME**, **FX VOLUME** and **FM VOLUME** are the DOS mixer (both below).
+- **INPUT OPTIONS.** **CONTROLS** opens the page of the keys and the game controllers (below). **RUMBLE**, ON or OFF, is the controllers' vibration.
+
+**OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
 is said so and the launcher stays. The last folder looked in is remembered; the launcher does
 not search for images by itself. The line is there on macOS; on Windows and Linux an image is
@@ -228,7 +232,7 @@ card's songs (FM), or -- music card "CD ROM" -- the disc's own audio tracks, 2 t
 the intro, 3 for the menu, 6, 4, 5, 7, 8 and 2 for the six tracks. The disc's tracks are there
 when the game is played from a disc image or from an archive, or as files `track_02` to
 `track_08` (`.ogg`, `.mp3` or `.wav`) in a folder `music` inside `screamer`. The choice is
-**MUSIC** on the launcher's OPTIONS page (`music_from=auto`, `cd` or `fm` in
+**MUSIC** in the launcher's AUDIO OPTIONS (`music_from=auto`, `cd` or `fm` in
 `openscreamer.cfg`; `OS_MUSICFROM` for one run): **CD** plays the disc's tracks alone and **FM** the
 songs alone, as in the original; **AUTO**, as it starts, plays the tracks, or the songs where the
 tracks are not found. With the disc's tracks the race's CD player (P)
@@ -246,8 +250,8 @@ A game that asks for more tracks than the disc has begins again from the first. 
 its own disc again. The program's eject button opens the tray and asks for the image; with the tray open it closes it on the game's own disc.
 RetroArch's list has that as disc 1, and there the game's eject button only opens and closes the tray, on the disc the list stands at. As on a PC, the drive takes some seconds to open, to close and to read the disc; the game goes on meanwhile.
 
-**The DOS mixer.** On top of the games' own volumes, as a sound card's mixer was in DOS: **CD VOL**, **FX VOL**
-and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`
+**The DOS mixer.** On top of the games' own volumes, as a sound card's mixer was in DOS: **CD VOLUME**, **FX VOLUME**
+and, for Screamer's FM songs, **FM VOLUME** in the launcher's AUDIO OPTIONS (`mixer_cd=`, `mixer_fx=`
 and `mixer_fm=` in `openscreamer.cfg`, for the three games; `OS_MIXER=cd,fx,fm` for one run), *DOS Mixer: CD Volume*,
 *DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume (Screamer Only)* in the core. 0 to 200 percent, by tens; 100, as they start, changes
 nothing. A change is heard at once. With one of them over 100 the loudest moments are limited
@@ -418,7 +422,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
   Capital and small letters in the name do not matter. The file is only read, never run. Without it, or with a file
   that is not that library, the game starts without the logo and nothing is said but a line in the log. The logo
   lasts two and a half seconds at every frame rate, and as in the original no key skips it. *3Dfx Logo*: Disabled, or
-  LOGO: OFF in the launcher, never shows it.
+  3DFX LOGO: OFF in the launcher, never shows it.
 - <a id="core-3dfx"></a>**3Dfx Backend.** With *Vulkan*, the default, and *OpenGL* the graphics card draws in a
   context that RetroArch gives the core; the picture is the same. RetroArch switches to its `glcore` or
   `vulkan` video driver for that by itself and goes back to yours when the content is closed; shader presets
@@ -543,13 +547,13 @@ Libretro boundaries. No Libretro core is included in a release.
 `openscreamer --help` lists the options, the keys and the game controller's buttons.
 Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).
 
-The picture's size is SCREEN in the launcher's OPTIONS: 320 x 200 or 640 x 400 in software, both
+The picture's size is RESOLUTION in the launcher's VIDEO OPTIONS: 320 x 200 or 640 x 400 in software, both
 shown 4:3, the two sizes of the original programs. It also applies to a game or a race started from
 the command line; `-res low|high` sets it for one run. 3Dfx has one size, 640 x 480, as the
 original 3Dfx programs have: with RENDER on 3DFX the row shows it and is not a choice, and a
 setting or a `-res low` that asks for 320 x 200 starts at 640 x 480 and says so.
 
-CONTROLS, on the launcher's first page, changes the keys and the game controller's buttons of the
+CONTROLS, in the launcher's INPUT OPTIONS, changes the keys and the game controller's buttons of the
 six driving controls, for one or two players and for the three games together: ENTER, then the new
 key or button; ESC keeps the old one. A key that is in use changes places. CONTROLLER says which
 controller a player has: automatic, a given one, or none. ORIGINAL CONTROLS puts everything back.

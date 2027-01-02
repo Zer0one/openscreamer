@@ -43,7 +43,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S1-17 | Race, Esc | GIOCHI ANCORA? SÌ / NO | Race again or leave | works | KEEP | |
 | S1-18 | CD player (P) | Play, previous, next, volumes CD / FX / MU | Plays the disc's tracks | works, with the game's seven songs in place of disc tracks | KEEP | CD and MU act on the same music |
 | S1-19 | CD player (P) | Eject; NESSUN DISCO, ESTRAI, INSERISCI IL DISCO | Lets the drive's door go, to change the disc by hand | works: the program asks for a disc image, the core opens and closes the tray | KEEP | NESSUN DISCO without tracks, ESTRAI IL DISCO while the drive opens (here by itself, there by hand), INSERISCI IL DISCO until a disc can be read |
-| S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now SCREEN in the launcher |
+| S1-20 | SETUP | MODALITÀ SCHERMO VGA / SVGA | Chooses STARTL or STARTH | missing | RETIRE | Now RESOLUTION in the launcher |
 | S1-21 | SETUP | CONTROLLI | Assigns the six driving controls; keyboard, joypad, joystick calibration | in the launcher (L-10); CONTROLS.CFG is read as before | DECIDED | Choice C |
 | S1-22 | SETUP | SCHEDA SONORA | Card, port, IRQ, DMA, tests | the music's card as MUSIC in the launcher and *Screamer: Music* in the core; the rest missing | RETIRE | The system's audio device is used |
 | S1-23 | SETUP | INFO SISTEMA | Processor, memory, video, sound, network found | missing | RETIRE | Information about the DOS PC only |
@@ -78,7 +78,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | S2-22 | Pause | LETTORE CD | CD player with its volumes | works; without audio tracks it has none to show | KEEP | The original hides it without a drive |
 | S2-23 | CD player | Eject | Opens the drive, and closes it on the first track | works, as S1-19 | KEEP | After a change PLAY starts the first track, as in the original |
 | S2-24 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
-| S2-25 | SETUP † | Video mode, 3D card | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
+| S2-25 | SETUP † | Video mode, 3D card | Chooses among the game's programs | missing | RETIRE | Now RESOLUTION, COLORS and RENDER in the launcher |
 | S2-26 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE | Assigns both players' controls | in the launcher, as S1-21 | DECIDED | Choice C |
 | S2-27 | SETUP † | Sound card | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | S2-28 | SETUP † | Serial port, modem, network socket | COM port, speed, modem type and command, IPX socket | missing | RETIRE | No such hardware. If network play is built, an address field replaces them |
@@ -113,7 +113,7 @@ Analysis of 24 December 2026. On the same day Andrea accepted the recommended op
 | SR-23 | Pause | LETTORE CD | CD player with its volumes | works; without audio tracks it has none to show | KEEP | |
 | SR-24 | CD player | Eject | Opens the drive, and closes it on the first track | works, as S1-19 | KEEP | As S2-23 |
 | SR-25 | Race end | REPLAY / GIOCA ANCORA / ESCI / CONTINUA | Watch, race again, leave, continue | works | KEEP | |
-| SR-26 | SETUP † | MODALITÀ VIDEO, SCHEDE 3D | Chooses among the game's programs | missing | RETIRE | Now SCREEN, COLORS and RENDER in the launcher |
+| SR-26 | SETUP † | MODALITÀ VIDEO, SCHEDE 3D | Chooses among the game's programs | missing | RETIRE | Now RESOLUTION, COLORS and RENDER in the launcher |
 | SR-27 | SETUP † | CONTROLLI 1, CONTROLLI 2, CALIBRARE, SENSIBILITÀ STERZO | Assigns both players' controls | in the launcher (L-10); a DOS CONTROLS.CFG with calibration is read when present. SENSIBILITÀ STERZO is a core option for each player (*Steering Sensitivity*); in the program only such a file has it | DECIDED | Choice C |
 | SR-28 | SETUP † | SCHEDA SONORA | Card, port, IRQ, DMA, tests | missing | RETIRE | As S1-22 |
 | SR-29 | SETUP † | SERIALE, MODEM, RETE (SOCKET) | COM port, speed, modem type and command, IPX socket | missing | RETIRE | As S2-28 |
@@ -126,18 +126,18 @@ The originals had no common launcher: every row is the port's own.
 | # | Page | Wording | What it does | State | Proposal | Reason |
 |---|---|---|---|---|---|---|
 | L-1 **Added** | Games | SCREAMER, SCREAMER 2, SCREAMER RALLY | Starts a game; a row appears only when its data is found | works | KEEP | |
-| L-2 **Added** | Games | OPTIONS | Opens the options below | works | KEEP | |
-| L-3 **Added** | Options | SCREEN 320X200 / 640X400 | Resolution for the three games | works | KEEP | See choice D |
-| L-4 **Added** | Options | COLORS 256 / 65K | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had only 256 colours |
-| L-5 **Added** | Options | RENDER SOFTWARE / 3DFX | Screamer 2 and Rally editions | works; no effect on Screamer, and nothing says so | KEEP | Screamer had no 3Dfx edition |
-| L-6 **Added** | Options | MIRROR OFF / ON | The race's picture swapped left to right and the wheel reversed: Screamer's own MIRRO, which is typed in its menu; in Screamer 2 and Rally the port's own on that model, with "1ST" over the leader and the bends' arrows turned too | works in the three games (Rally since 30 December 2026) | KEEP, off unless chosen | Andrea, 24 December 2026: the two turned pictures stay as options, off by default |
-| L-7 **Added** | Options | UPDOWN OFF / ON | The race's picture swapped top to bottom: Screamer's own UPDOW (no cockpit view there); in Screamer 2 and Rally the port's own | works in the three games (Rally since 30 December 2026) | KEEP, off unless chosen | the same |
-| L-8 **Added** | Options | BACKEND METAL / OPENGL / CPU | What draws 3Dfx and shows the window (CPU: shown by Metal) | works | KEEP | |
-| L-14 **Added** | Options | LOGO AUTO / OFF | The 3dfx logo before Screamer 2 and Rally in 3Dfx, where the player's `VOODOO.OVL` is in the home directory; the core's *3Dfx Logo* | works; no effect without the file, nor in software | KEEP | On a PC the card's library shows it |
-| L-15 **Added** | Options | VIEW LAST / ROAD / COCKPIT / NEAR / FAR | The view every race starts in; the core's *Default View* | works in the three games | KEEP, LAST unless chosen | The originals start in the view used last |
-| L-16 **Added** | Options | RUMBLE ON / OFF | The controllers' vibration; the core's *Gamepad Rumble* | works in the three games, for two players too | KEEP | |
+| L-2 **Added** | Games | OPTIONS | Opens the four pages below: SYSTEM, VIDEO, AUDIO and INPUT OPTIONS, the core's categories | works | KEEP | |
+| L-3 **Added** | Video options | RESOLUTION 320X200 / 640X400 | Resolution for the three games | works | KEEP | See choice D |
+| L-4 **Added** | Video options | COLORS 256 / 65K | Screamer 2 and Rally editions | works; no effect on Screamer, as the foot of the page says | KEEP | Screamer had only 256 colours |
+| L-5 **Added** | Video options | RENDER SOFTWARE / 3DFX | Screamer 2 and Rally editions | works; no effect on Screamer, as the foot of the page says | KEEP | Screamer had no 3Dfx edition |
+| L-6 **Added** | Video options | MIRROR OFF / ON | The race's picture swapped left to right and the wheel reversed: Screamer's own MIRRO, which is typed in its menu; in Screamer 2 and Rally the port's own on that model, with "1ST" over the leader and the bends' arrows turned too | works in the three games (Rally since 30 December 2026) | KEEP, off unless chosen | Andrea, 24 December 2026: the two turned pictures stay as options, off by default |
+| L-7 **Added** | Video options | UPDOWN OFF / ON | The race's picture swapped top to bottom: Screamer's own UPDOW (no cockpit view there); in Screamer 2 and Rally the port's own | works in the three games (Rally since 30 December 2026) | KEEP, off unless chosen | the same |
+| L-8 **Added** | Video options | BACKEND METAL / OPENGL / CPU | What draws 3Dfx and shows the window (CPU: shown by Metal) | works | KEEP | |
+| L-14 **Added** | Video options | 3DFX LOGO AUTO / OFF | The 3dfx logo before Screamer 2 and Rally in 3Dfx, where the player's `VOODOO.OVL` is in the home directory; the core's *3Dfx Logo* | works; no effect without the file, nor in software | KEEP | On a PC the card's library shows it |
+| L-15 **Added** | Video options | VIEW LAST / ROAD / COCKPIT / NEAR / FAR | The view every race starts in; the core's *Default View* | works in the three games | KEEP, LAST unless chosen | The originals start in the view used last |
+| L-16 **Added** | Input options | RUMBLE ON / OFF | The controllers' vibration; the core's *Gamepad Rumble* | works in the three games, for two players too | KEEP | |
 | L-9 **Added** | Options | BACK | Returns | works | KEEP | |
-| L-10 **Added** | Games | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
+| L-10 **Added** | Input options | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
 | L-11 **Added** | Controls | PLAYER 1 / 2; ACCELERATE, BRAKE, LEFT, RIGHT, GEAR UP, GEAR DOWN, each with KEY and PAD | A new key or controller input for the three games; one in use changes places | works | KEEP | A control not touched shows and keeps the original's. The second player is Screamer 2's and Rally's: Screamer has one |
 | L-12 **Added** | Controls | CONTROLLER: AUTOMATIC, a controller's name, NONE | Which game controller the player has | works | KEEP | |
 | L-13 **Added** | Controls | ORIGINAL CONTROLS, BACK | Everything as in the original games; returns | works | KEEP | |
@@ -175,7 +175,7 @@ One shared connection layer for the three DOS games, which carries a packet to o
 
 ### The network game's faults
 
-The originals' network games have faults of their own, read in the programs. **Network Game Fixes** (core) or **NET FIX** (launcher) corrects them; it is on by default. Off, the original's rule is played. The choice of whoever starts the game goes with its start and all the players follow it. It is read when a network game starts and touches nothing else. *Screamer 2: Physics* and *Screamer Rally: Physics* go to all the players in the same way.
+The originals' network games have faults of their own, read in the programs. **Network Game Fixes** (core) or **NET FIXES** (launcher) corrects them; it is on by default. Off, the original's rule is played. The choice of whoever starts the game goes with its start and all the players follow it. It is read when a network game starts and touches nothing else. *Screamer 2: Physics* and *Screamer Rally: Physics* go to all the players in the same way.
 
 | Fault of the original | Screamer | Screamer 2 | Rally | Corrected |
 | --- | --- | --- | --- | --- |

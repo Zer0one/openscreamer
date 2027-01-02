@@ -267,7 +267,7 @@ static void music_way(const core_choice *as)
                          : as->music_card == MUSIC_CARD_OPL3 ? "opl3" : "opl2", 1);
 }
 
-/* the network game's fixes: asked when a player starts one (the launcher's NET FIX line; host/settings.h) */
+/* the network game's fixes: asked when a player starts one (the launcher's NET FIXES line; host/settings.h) */
 static void network_way(const core_choice *as)
 {
     setenv("OS_NETFIXES", as->network_fixes ? "1" : "0", 1);

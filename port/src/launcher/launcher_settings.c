@@ -20,45 +20,52 @@
 #include "launcher/launcher_settings.h"
 #include "common/detail.h"
 
-/* the size of the picture that is kept: the launcher's SCREEN (launcher.cfg), so that a race begun
+/* the size of the picture that is kept: the launcher's RESOLUTION (launcher.cfg), so that a race begun
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
-s1_menu_item g_page_game[6];
-s1_menu_item g_page_launch_options[LAUNCH_OPTIONS_MOST];
-/* the options' lines, all of them, and the first that is shown */
+s1_menu_item g_page_game[5];
+s1_menu_item g_page_launch_options[LAUNCH_SECTIONS+1]={{LAUNCH_LINE_SECTION,1,NULL,0},{LAUNCH_LINE_SECTION+1,1,NULL,0},{LAUNCH_LINE_SECTION+2,1,NULL,0},{LAUNCH_LINE_SECTION+3,1,NULL,0},{78,1,NULL,0}};
+s1_menu_item g_page_launch_section[LAUNCH_OPTIONS_MOST];
 const char *launcher_backend_word(int backend)
 { return backend==OS_BACKEND_CPU?"CPU":backend==OS_BACKEND_OPENGL?"OPENGL":"METAL"; }
-static const int g_options_line[LAUNCH_OPTIONS_MOST]={74,75,76,LAUNCH_LINE_DETAIL,LAUNCH_LINE_FRAMES,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,LAUNCH_LINE_VIEW,81,82,LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_MUSIC,
- LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,LAUNCH_LINE_RUMBLE,LAUNCH_LINE_LOGO,LAUNCH_LINE_BACKEND,78};
-static int g_options_top;
+/* each section's lines, in the core's order (0: no more), and the first that is shown */
+static const int g_section[LAUNCH_SECTIONS][LAUNCH_OPTIONS_MOST+1]={
+ {LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,78},
+ {74,LAUNCH_LINE_FRAMES,LAUNCH_LINE_DETAIL,LAUNCH_LINE_VIEW,81,82,75,76,LAUNCH_LINE_BACKEND,LAUNCH_LINE_LOGO,78},
+ {LAUNCH_LINE_MUSIC,LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,78},
+ {83,LAUNCH_LINE_RUMBLE,78}
+};
+static int g_section_top[LAUNCH_SECTIONS];
+static int section_lines(int section){int n=0;while(g_section[section][n])n++;return n;}
+static int section_last_top(int section){const int n=section_lines(section)-LAUNCH_OPTIONS_SHOWN;return n>0?n:0;}
 int *launcher_mixer(int line)
 { return line==LAUNCH_LINE_MIXER?&g_cfg.mix_cd:line==LAUNCH_LINE_MIXER+1?&g_cfg.mix_fx:line==LAUNCH_LINE_MIXER+2?&g_cfg.mix_fm:NULL; }
-int launcher_options(void)
+int launcher_options(int section)
 {
- for(int i=0;i<LAUNCH_OPTIONS_SHOWN;i++)g_page_launch_options[i]=(s1_menu_item){g_options_line[g_options_top+i],1,NULL,0};
- return LAUNCH_OPTIONS_SHOWN;
+ int n=0;
+ for(const int*line=g_section[section]+g_section_top[section];*line && n<LAUNCH_OPTIONS_SHOWN;line++)g_page_launch_section[n++]=(s1_menu_item){*line,1,NULL,0};
+ return n;
 }
-int launcher_options_move(int by)
+int launcher_options_move(int section,int by)
 {
- const int top=g_options_top+by;
- if(top<0 || top>LAUNCH_OPTIONS_MOST-LAUNCH_OPTIONS_SHOWN)return 0;
- g_options_top=top;
- launcher_options();
+ const int top=g_section_top[section]+by;
+ if(top<0 || top>section_last_top(section))return 0;
+ g_section_top[section]=top;
  return 1;
 }
-int launcher_options_row(int line)
+int launcher_options_row(int section,int line)
 {
- for(int i=0;i<LAUNCH_OPTIONS_MOST;i++)if(g_options_line[i]==line) {
-  if(i<g_options_top)g_options_top=i;
-  if(i>=g_options_top+LAUNCH_OPTIONS_SHOWN)g_options_top=i-LAUNCH_OPTIONS_SHOWN+1;
-  launcher_options();
-  return i-g_options_top;
+ int *const top=&g_section_top[section];
+ for(int i=0;g_section[section][i];i++)if(g_section[section][i]==line) {
+  if(i<*top)*top=i;
+  if(i>=*top+LAUNCH_OPTIONS_SHOWN)*top=i-LAUNCH_OPTIONS_SHOWN+1;
+  return i-*top;
  }
  return 0;
 }
-void launcher_options_more(int *above,int *below)
+void launcher_options_more(int section,int *above,int *below)
 {
- *above=g_options_top>0;
- *below=g_options_top<LAUNCH_OPTIONS_MOST-LAUNCH_OPTIONS_SHOWN;
+ *above=g_section_top[section]>0;
+ *below=g_section_top[section]<section_last_top(section);
 }
 /* A version's name as short as the value's eight columns: what tells it from the game's other versions
    that were found.  The country ("USA" of "USA (1997-01)"); where another found has the same one, the date
@@ -242,14 +249,14 @@ void launcher_options_text(void)
  /* 3Dfx has one size, 640 x 480, and no setting for it (S2_3DFX, STRT3FX): the row says so and
     is not a choice while RENDER is 3DFX.  The software size stays kept under it -- it is the
     launcher's own and Screamer's, which has no 3Dfx program. */
- static const char*const game_word[4]={"","SCR 1","SCR 2","RALLY"};      /* (the words' columns are seven: the foot of the page has the game's name) */
+ static const char*const game_word[4]={"","SCREAMER","SCREAMER 2","RALLY"};      /* (the words have ten columns) */
 #define OPTION(line,word,value) snprintf(g_menu_text[line],40,"%-*s%*s",LAUNCH_VALUE_AT,word,LAUNCH_OPTIONS_WIDE-LAUNCH_VALUE_AT,value)
- OPTION(74,"SCREEN",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
+ OPTION(74,"RESOLUTION",g_launch.renderer?"640X480":g_launch.res?"640X400":"320X200");
  OPTION(75,"COLORS",g_launch.colors?"65K":"256");
  OPTION(76,"RENDER",g_launch.renderer?"3DFX":"SOFTWARE");
  OPTION(LAUNCH_LINE_BACKEND,"BACKEND",launcher_backend_word(g_launch.backend));
  strcpy(g_menu_text[78],"BACK");
- OPTION(LAUNCH_LINE_FRAMES,"FRAMES",g_launch.frames==HOST_RATE_FAST?"60HZ":g_launch.frames==HOST_RATE_SLOW?"30HZ":"50HZ");
+ OPTION(LAUNCH_LINE_FRAMES,"FRAME RATE",g_launch.frames==HOST_RATE_FAST?"60HZ":g_launch.frames==HOST_RATE_SLOW?"30HZ":"50HZ");
  static const char*const detail_word[DETAIL_LEVELS]={"LOW","MID","HIGH","ULTRA","ULTRA+"};
  OPTION(LAUNCH_LINE_DETAIL,"DETAIL",detail_word[g_launch.detail]);
  static const char*const view_word[5]={"LAST","ROAD","COCKPIT","NEAR","FAR"};
@@ -257,15 +264,15 @@ void launcher_options_text(void)
  OPTION(LAUNCH_LINE_RUMBLE,"RUMBLE",g_launch.rumble?"ON":"OFF");
  OPTION(81,"MIRROR",g_launch.mirror?"ON":"OFF");
  OPTION(82,"UPDOWN",g_launch.updown?"ON":"OFF");
- OPTION(LAUNCH_LINE_LOGO,"LOGO",g_cfg.logo?"AUTO":"OFF");
+ OPTION(LAUNCH_LINE_LOGO,"3DFX LOGO",g_cfg.logo?"AUTO":"OFF");
  char steps[3][8];
  snprintf(steps[0],sizeof steps[0],"%dHZ",screamer_physics_of(g_launch.physics));
  snprintf(steps[1],sizeof steps[1],"%dHZ",rally_physics_of(g_launch.rally_physics));
- OPTION(LAUNCH_LINE_PHYSICS,"PHYS 1",steps[0]);
+ OPTION(LAUNCH_LINE_PHYSICS,"PHYSICS 1",steps[0]);
  snprintf(steps[2],sizeof steps[2],"%dHZ",screamer2_physics_of(g_launch.physics_2));
- OPTION(LAUNCH_LINE_PHYSICS_2,"PHYS 2",steps[2]);
- OPTION(LAUNCH_LINE_PHYSICS+1,"PHYS R",steps[1]);      /* (which game's: the foot of the page) */
- OPTION(LAUNCH_LINE_NETWORK,"NET FIX",g_cfg.network_fixes?"ON":"OFF");
+ OPTION(LAUNCH_LINE_PHYSICS_2,"PHYSICS 2",steps[2]);
+ OPTION(LAUNCH_LINE_PHYSICS+1,"PHYSICS R",steps[1]);      /* (which game's: the foot of the page) */
+ OPTION(LAUNCH_LINE_NETWORK,"NET FIXES",g_cfg.network_fixes?"ON":"OFF");
  OPTION(LAUNCH_LINE_CARFIX,"CAR FIX",g_launch.car_fix?"ON":"OFF");
  /* a game's version: its name made short for the value's columns (the foot of the page has it whole) */
  for(int game=1;game<=3;game++) {
@@ -273,8 +280,8 @@ void launcher_options_text(void)
   version_brief(game,name,sizeof name);
   OPTION(LAUNCH_LINE_VERSION+game,game_word[game],os_game_available(game)?name:"-");     /* (a game that was not found: nothing to choose) */
  }
- OPTION(LAUNCH_LINE_MUSIC,"MUSIC",g_cfg.music_from==MUSIC_FROM_FM?"FM":g_cfg.music_from==MUSIC_FROM_CD?"CD":"AUTO");     /* (Screamer's alone: the foot says so, as with FM VOL) */
- static const char*const mixer_word[3]={"CD VOL","FX VOL","FM VOL"};
+ OPTION(LAUNCH_LINE_MUSIC,"MUSIC",g_cfg.music_from==MUSIC_FROM_FM?"FM":g_cfg.music_from==MUSIC_FROM_CD?"CD":"AUTO");     /* (Screamer's alone: the foot says so, as with FM VOLUME) */
+ static const char*const mixer_word[3]={"CD VOLUME","FX VOLUME","FM VOLUME"};
  for(int i=0;i<3;i++) {
   char percent[8];
   snprintf(percent,sizeof percent,"%d",*launcher_mixer(LAUNCH_LINE_MIXER+i));
@@ -295,7 +302,6 @@ int launcher_entries(void)
  }
  if(host_file_window())g_page_game[n++]=(s1_menu_item){LAUNCH_LINE_IMAGE,1,NULL,0};
  g_page_game[n++]=(s1_menu_item){79,1,NULL,0};
- g_page_game[n++]=(s1_menu_item){83,1,NULL,0};
  return n;
 }
 int launcher_selection(int saved)

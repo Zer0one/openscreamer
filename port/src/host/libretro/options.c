@@ -3,7 +3,7 @@
  * program is told.  The definitions (keys, labels, help) are in libretro_core_options.h.
  *
  *   Network Game Fixes             the option OS_NETFIXES, which a game asks for when its player starts a
- *                                  network game (host/settings.h): the launcher's NET FIX line
+ *                                  network game (host/settings.h): the launcher's NET FIXES line
  *   Screamer 2 / Rally: Damaged Car Fix
  *                                  the option OS_CARFIX, which a race asks for as it begins: the launcher's CAR FIX line
  *   Resolution (Restart)           the program's -res at the start; Auto is the size the program
@@ -34,7 +34,7 @@
  *                                  when it begins (host/settings.h): the launcher's MUSIC line, and
  *                                  for the FM songs the sound card
  *   DOS Mixer: CD Volume, Effects  the option OS_MIXER, at once (host/settings.h, mixer_apply): the
- *   Volume, FM Volume (Screamer Only)  launcher's CD VOL, FX VOL and FM VOL lines
+ *   Volume, FM Volume (Screamer Only)  launcher's CD VOLUME, FX VOLUME and FM VOLUME lines
  *   <game>: Version (Restart)      which version of the game is played: the program's -data and
  *                                  -version.  One option a game, the loaded game's with the
  *                                  versions found, in archives and folders alike, and for a

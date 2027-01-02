@@ -2144,7 +2144,7 @@ more scenery** (track 1: 798 K / 131 K against 662 K / 106 K). `CARS.DTR`'s `COC
 sections: needle length and pivots are the SAME numbers as `COCKnnL` (320×200 units),
 only the gear-lamp positions are doubled (pixels). STARTL.EXE itself only ever asks for
 the L files (`push 0x4c`); the H layout numbers would be in STARTH.EXE, not read.
-**Port:** the size is the launcher's SCREEN, kept in `launcher.cfg` (`launcher_res`): it counts for
+**Port:** the size is the launcher's RESOLUTION, kept in `launcher.cfg` (`launcher_res`): it counts for
 a race started from the command line too, and a missing file means the older `resolution=` of
 `openscreamer.cfg`. The line of its own that OPTIONS had (LOW / HIGH RESOLUTION) was taken out on
 2026-12-24, so the page has the game's six lines at the game's places. `FB_W` / `FB_H` are variables (320×200 or 640×400,
@@ -2913,7 +2913,7 @@ before.  The launcher's own page plays the card's song.
 Over the game's volumes stands the port's mixer (`g_mixer`, `common/sound.c`; `mixer_apply`): CD,
 effects and FM in percent, 100 = the samples as they were, no part of a state.  With one over 100
 the sum is bent above three quarters of the range (24576) and never reaches the limit.
-The launcher writes them in `openscreamer.cfg`, with NET FIX and LOGO. Rally's settings are in a file of its own (`openscreamer.rally.cfg`,
+The launcher writes them in `openscreamer.cfg`, with NET FIXES and 3DFX LOGO. Rally's settings are in a file of its own (`openscreamer.rally.cfg`,
 `os_path`), so it reads these lines from the first as well (`cfg_common_load`); until 31 December 2026 it did not, and played at 100.
 
 **The menu, the CD player and the race's end beside the original (27 December 2026).**  *Screamer

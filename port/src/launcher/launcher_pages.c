@@ -28,6 +28,10 @@
 #include "launcher/launcher_profile.h"
 #include "launcher/launcher_settings.h"
 
+/* the section whose page this is, -1 for any other page */
+static int section_of(int page) { return page >= PAGE_LAUNCH_SECTION && page < LAUNCH_PAGES ? page - PAGE_LAUNCH_SECTION : -1; }
+static const char *const g_section_title[LAUNCH_SECTIONS] = { "SYSTEM OPTIONS", "VIDEO OPTIONS", "AUDIO OPTIONS", "INPUT OPTIONS" };
+
 /* the pages' lines, among the menu's texts */
 void launcher_texts(void)
 {
@@ -36,20 +40,24 @@ void launcher_texts(void)
     strcpy(g_menu_text[79],"OPTIONS");
     strcpy(g_menu_text[83],"CONTROLS");
     strcpy(g_menu_text[LAUNCH_LINE_IMAGE],"OPEN DISC IMAGE");
+    for(int i=0;i<LAUNCH_SECTIONS;i++)strcpy(g_menu_text[LAUNCH_LINE_SECTION+i],g_section_title[i]);
     launcher_settings_load();launcher_options_text();
 }
 
 /* the page the launcher opens on, in *page, and the lines lit in sel[] */
 void launcher_open(int *page, int sel[])
 {
-    *page=getenv("OS_BACKEND_FOCUS")?PAGE_LAUNCH_OPTIONS:PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);
-    sel[PAGE_LAUNCH_OPTIONS]=getenv("OS_BACKEND_FOCUS")?launcher_options_row(LAUNCH_LINE_BACKEND):launcher_options_row(74);
+    *page=PAGE_GAME;sel[PAGE_GAME]=launcher_selection(g_cfg.game);
+    if(getenv("OS_BACKEND_FOCUS")) {
+        *page=PAGE_LAUNCH_SECTION+SECTION_VIDEO;
+        sel[PAGE_LAUNCH_OPTIONS]=SECTION_VIDEO;sel[*page]=launcher_options_row(SECTION_VIDEO,LAUNCH_LINE_BACKEND);
+    }
     unsetenv("OS_BACKEND_FOCUS");
 }
 
 int launcher_is_page(int page)
 {
-    return page == PAGE_GAME || page == PAGE_LAUNCH_OPTIONS || page == PAGE_LAUNCH_CONTROLS;
+    return page >= PAGE_GAME && page < LAUNCH_PAGES;
 }
 
 /* a page's lines, and how many */
@@ -57,14 +65,15 @@ const s1_menu_item *launcher_items(int page, int *n)
 {
     if (page == PAGE_GAME) { *n = launcher_entries(); return g_page_game; }
     if (page == PAGE_LAUNCH_CONTROLS) { *n = LAUNCH_CONTROLS_LINES; return g_page_launch_controls; }
-    *n = launcher_options();
-    return g_page_launch_options;
+    if (page == PAGE_LAUNCH_OPTIONS) { *n = LAUNCH_SECTIONS + 1; return g_page_launch_options; }
+    *n = launcher_options(section_of(page));
+    return g_page_launch_section;
 }
 
 /* the options' values change where they stand: only their letters turn, the page is not built again */
 int launcher_values_turn(int page)
 {
-    return page == PAGE_LAUNCH_OPTIONS || page == PAGE_LAUNCH_CONTROLS;
+    return section_of(page) >= 0 || page == PAGE_LAUNCH_CONTROLS;
 }
 
 /* the parts of a line whose letters turn by themselves when what they say changes: 0 the words at
@@ -73,7 +82,7 @@ int launcher_line_part(int page, int row, int at)
 {
     (void)row;
     if (page == PAGE_LAUNCH_CONTROLS) return at < LAUNCH_KEY_AT ? 0 : at < LAUNCH_PAD_AT ? 1 : 2;
-    return page == PAGE_LAUNCH_OPTIONS && at >= LAUNCH_VALUE_AT;
+    return section_of(page) >= 0 && at >= LAUNCH_VALUE_AT;
 }
 
 /* once a picture, before the page is drawn: which part of the line is lit */
@@ -83,7 +92,7 @@ void launcher_step(int page, int row)
     g_ms_part = page == PAGE_LAUNCH_CONTROLS ? launcher_controls_column(row) : 0;
 }
 
-/* what a disc image that could not be begun is answered with, at the foot of the games' page, for a few seconds */
+/* what a disc image that could not be begun is answered with, in the games' page's words, for a few seconds */
 static char g_image_note[80];
 static uint32_t g_image_note_until;
 
@@ -95,7 +104,6 @@ static void image_note(const char *text)
 
 /* the sign that the options' list has lines that are not shown, before its first line or after its last: a small
    arrowhead at the right of that line, where the picture is free, in the colour of the launcher's small words */
-#define LAUNCH_VERSION_WORDS_Y 52
 static void more_sign(int y, int down)
 {
     for (int r = 0; r < 5; r++) {
@@ -105,104 +113,96 @@ static void more_sign(int y, int down)
     }
 }
 
-/* and over it, the words at the foot of the picture */
+/* THE WORDS OF THE PAGES, in the letters of Screamer's menu, and where they stand on every one of them: the page's
+   name between the logo and its first line, what the lit line means at the foot, under the last.  What the foot
+   says is in the menu's smaller letters, without the room the game leaves between two (the byte 3, common/text.h), and
+   in the light blue of its palette, so that the lit line stays the brightest;
+   it always has this form: whom it is for, a dash, what the value does. */
+enum { TITLE_Y = 47, WORDS_Y = 190 };
+static void page_title(const char *text) { hud_text_centred(TITLE_Y, text, 0, 2); }
+static void page_words(const char *text)
+{
+    char line[200];
+    snprintf(line, sizeof line, "\003%s", text);
+    for (size_t n = strlen(line); n && hud_text(0, 0, line, 1, 10, 0) > 316; ) line[--n] = 0;      /* (files of no known release: their folder's name) */
+    hud_text_centred(WORDS_Y, line, 1, 10);
+}
+
+/* a game's version, whole (the line itself has a short form of the name), and which it is of those found, where
+   there are more.  One form for every version of the three games: the longest of them fits the picture without the
+   publisher's last word ("SOLD OUT" for "SOLD OUT SOFTWARE") */
+static void version_words(int game, char *out, size_t size)
+{
+    char name[160], *const word = name;
+    if (!os_game_available(game)) { snprintf(out, size, "%s - NOT FOUND", game == 1 ? "SCREAMER" : game == 2 ? "SCREAMER 2" : "SCREAMER RALLY"); return; }
+    launcher_version_text(game, name, sizeof name);
+    char *const last = strstr(word, " SOFTWARE)");
+    if (last) strcpy(last, ")");
+    const int of = os_game_versions(game);
+    if (of > 1) snprintf(out, size, "%s - %d OF %d", name, os_game_version(game) + 1, of);
+    else snprintf(out, size, "%s", name);
+}
+
+/* what the lit line of a section's page means as it stands (the letters have no apostrophe and no comma) */
+#define TWO_GAMES "SCREAMER 2 / RALLY - "
+static const char *option_words(int line)
+{
+    static char text[200];
+    const int game = launcher_line_version(line), steps_2 = screamer2_physics_of(g_launch.physics_2), steps_r = rally_physics_of(g_launch.rally_physics);
+    if (game) { version_words(game, text, sizeof text); return text; }
+    switch (line) {
+    case LAUNCH_LINE_NETWORK:   return g_cfg.network_fixes ? "ALL GAMES - NETWORK FAULTS CORRECTED" : "ALL GAMES - AS THE ORIGINAL";
+    case LAUNCH_LINE_PHYSICS:   return screamer_physics_of(g_launch.physics) == 30 ? "SCREAMER - AS ON A PENTIUM 133" : "SCREAMER - AS ON A PENTIUM II";
+    case LAUNCH_LINE_PHYSICS_2: return steps_2 == 20 ? "SCREAMER 2 - AS ON A PENTIUM 100" : steps_2 == 40 ? "SCREAMER 2 - SOME STARTS MAY BE SLOW" : "SCREAMER 2 - AS ON A PENTIUM 166";
+    case LAUNCH_LINE_PHYSICS + 1:
+        return steps_r == 30 ? "SCREAMER RALLY - AS ON A PENTIUM 166" : steps_r == 40 ? "SCREAMER RALLY - AS ON A PENTIUM MMX 233" : "SCREAMER RALLY - AS ON A PENTIUM II";
+    case LAUNCH_LINE_CARFIX:    return g_launch.car_fix ? TWO_GAMES "FAULT CORRECTED" : TWO_GAMES "AS THE ORIGINAL";
+    case 74:                    return g_launch.renderer ? "3DFX - ALWAYS 640X480" : "ALL GAMES - SIZE OF THE PICTURE";
+    case LAUNCH_LINE_FRAMES:    return g_launch.frames == HOST_RATE_FAST ? "ALL GAMES - SMOOTHER AT THE SAME SPEED"
+                                     : g_launch.frames == HOST_RATE_SLOW ? "ALL GAMES - LESS SMOOTH AT THE SAME SPEED" : "ALL GAMES - AS THE ORIGINAL";
+    case LAUNCH_LINE_DETAIL: {
+        static const char *const said[DETAIL_LEVELS] = { "ALL GAMES - THE LEAST SCENERY", "ALL GAMES - LESS SCENERY", "ALL GAMES - AS THE ORIGINAL",
+                                                         "ALL GAMES - MORE SCENERY", "ALL GAMES - SOME BUILDINGS MAY LOOK WRONG" };
+        return said[g_launch.detail]; }
+    case LAUNCH_LINE_VIEW: {
+        static const char *const said[5] = { "ALL GAMES - THE VIEW USED LAST", "ALL GAMES - THE ROAD VIEW", "SCREAMER RALLY - THE BONNET VIEW",
+                                             "SCREAMER 2 - THE BONNET VIEW", "ALL GAMES - THE FAR VIEW" };
+        return said[g_launch.view]; }
+    case 81:                    return g_launch.mirror ? "ALL GAMES - LEFT AND RIGHT SWAPPED" : "ALL GAMES - AS THE ORIGINAL";
+    case 82:                    return g_launch.updown ? "ALL GAMES - UPSIDE DOWN" : "ALL GAMES - AS THE ORIGINAL";
+    case 75:                    return g_launch.renderer ? "3DFX - ALWAYS 65K COLORS" : g_launch.colors ? TWO_GAMES "MORE COLORS" : TWO_GAMES "FEWER COLORS";
+    case 76:                    return g_launch.renderer ? TWO_GAMES "3DFX GRAPHICS" : TWO_GAMES "SOFTWARE GRAPHICS";
+    case LAUNCH_LINE_BACKEND:   return g_launch.backend == OS_BACKEND_CPU ? "3DFX - DRAWN BY THE PROCESSOR" : "3DFX - DRAWN BY THE GRAPHICS CARD";
+    case LAUNCH_LINE_LOGO:      return g_cfg.logo ? TWO_GAMES "WITH VOODOO.OVL" : TWO_GAMES "NOT SHOWN";
+    case LAUNCH_LINE_MUSIC:     return g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - FM MUSIC" : g_cfg.music_from == MUSIC_FROM_CD ? "SCREAMER - CD MUSIC" : "SCREAMER - CD MUSIC OR ELSE FM";
+    case LAUNCH_LINE_MIXER:     return "ALL GAMES - CD MUSIC ON THE DOS MIXER";
+    case LAUNCH_LINE_MIXER + 1: return "ALL GAMES - EFFECTS ON THE DOS MIXER";
+    case LAUNCH_LINE_MIXER + 2: return "SCREAMER - FM MUSIC ON THE DOS MIXER";
+    case 83:                    return "ALL GAMES - KEYS AND CONTROLLERS";
+    case LAUNCH_LINE_RUMBLE:    return g_launch.rumble ? "ALL GAMES - CONTROLLERS VIBRATE" : "ALL GAMES - NO VIBRATION";
+    default:                    return "";
+    }
+}
+
+/* and over the page, its words */
 void launcher_words(int page, int row)
 {
-    if (page == PAGE_LAUNCH_CONTROLS) hud_text_centred(0xbe, launcher_controls_hint(row), 0, 2);
-    if (page == PAGE_LAUNCH_OPTIONS) {
-        /* a game's version, whole: the line itself has a short form of the name.  Said between the title and the
-           list -- the page's seven lines reach the foot of the picture */
-        int n;
-        const s1_menu_item *items = launcher_items(page, &n);
-        const int game = row >= 0 && row < n ? launcher_line_version(items[row].line) : 0;
-        int above, below;
-        launcher_options_more(&above, &below);
-        if (above) more_sign(72, 0);
-        if (below) more_sign(184, 1);
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_FRAMES) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.frames == HOST_RATE_FAST ? "60HZ (INTERPOLATED)"
-                             : g_launch.frames == HOST_RATE_SLOW ? "30HZ - THE SAME SPEED" : "50HZ - THE SPEED OF THE ORIGINAL", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_NETWORK) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.network_fixes ? "NETWORK GAME - FAULTS CORRECTED" : "NETWORK GAME - AS THE ORIGINAL", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_DETAIL) {
-            static const char *const said[DETAIL_LEVELS] = { "ALL GAMES - LESS SCENERY", "ALL GAMES - A SHORTER VIEW", "ALL GAMES - AS THE ORIGINAL",
-                                                             "ALL GAMES - A LONGER VIEW", "SOME BUILDINGS MAY LOOK WRONG" };
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, said[g_launch.detail], 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_VIEW) {
-            static const char *const said[5] = { "RACES START IN THE VIEW USED LAST", "RACES START IN THE ROAD VIEW", "IN SCREAMER RALLY THE BONNET VIEW",
-                                                 "IN SCREAMER 2 THE BONNET VIEW", "RACES START IN THE FAR VIEW" };
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, said[g_launch.view], 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_RUMBLE) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.rumble ? "CONTROLLERS VIBRATE IN RACES" : "CONTROLLERS DO NOT VIBRATE", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_CARFIX) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_launch.car_fix ? "SCR 2 RALLY - FAULT CORRECTED" : "SCR 2 RALLY - AS THE ORIGINAL", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, screamer_physics_of(g_launch.physics) == 30 ? "SCREAMER - AS ON A PENTIUM 133" : "SCREAMER - AS ON A PENTIUM II", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS_2) {
-            const int steps = screamer2_physics_of(g_launch.physics_2);
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, steps == 20 ? "SCREAMER 2 - AS ON A PENTIUM 100" : steps == 40 ? "PENTIUM 200 - SOME SLOW STARTS"
-                             : "SCREAMER 2 - AS ON A PENTIUM 166", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_PHYSICS + 1) {
-            const int steps = rally_physics_of(g_launch.rally_physics);
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, steps == 30 ? "RALLY - AS ON A PENTIUM 166" : steps == 40 ? "RALLY - AS ON A PENTIUM MMX 233"
-                             : "RALLY - AS ON A PENTIUM II", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_LOGO) {
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.logo ? "3DFX LOGO - WITH VOODOO.OVL" : "3DFX LOGO - NOT SHOWN", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && items[row].line == LAUNCH_LINE_MUSIC) {
-            /* what the three values are (the font has no apostrophe) */
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, g_cfg.music_from == MUSIC_FROM_FM ? "SCREAMER - THE SOUND CARD MUSIC"
-                             : g_cfg.music_from == MUSIC_FROM_CD ? "SCREAMER - THE CD AUDIO TRACKS" : "SCREAMER - THE CD OR ELSE FM", 0, 2);
-            return;
-        }
-        if (row >= 0 && row < n && launcher_mixer(items[row].line)) {
-            static const char *const says[3] = { "DOS MIXER - VOLUME OF THE CD MUSIC", "DOS MIXER - VOLUME OF THE EFFECTS", "DOS MIXER - SCREAMER FM MUSIC" };
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, says[items[row].line - LAUNCH_LINE_MIXER], 0, 2);
-            return;
-        }
-        if (!game) return;
-        static const char *const called[4] = { "", "SCREAMER", "SCREAMER 2", "SCREAMER RALLY" };
-        char name[160], text[260];
-        if (!os_game_available(game)) {
-            snprintf(text, sizeof text, "%s WAS NOT FOUND", called[game]);
-            hud_text_centred(LAUNCH_VERSION_WORDS_Y, text, 0, 2);
-            return;
-        }
-        launcher_version_text(game, name, sizeof name);
-        /* (a name too long by itself is without its last word: "... SOLD OUT)" of "... SOLD OUT SOFTWARE)") */
-        char *const last = hud_text(0, 0, name, 0, 2, 0) > 316 ? strrchr(name, ' ') : NULL;
-        if (last) strcpy(last, ")");
-        /* (one line, as long as the picture is wide: with fewer words where the name is long) */
-        const int at = os_game_version(game) + 1, of = os_game_versions(game);
-        snprintf(text, sizeof text, "%s - VERSION %d OF %d: %s", called[game], at, of, name);
-        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s %d/%d: %s", called[game], at, of, name);
-        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s: %s", called[game], name);
-        if (hud_text(0, 0, text, 0, 2, 0) > 316) snprintf(text, sizeof text, "%s", name);
-        hud_text_centred(LAUNCH_VERSION_WORDS_Y, text, 0, 2);
-        return;
+    const int section = section_of(page);
+    if (page == PAGE_GAME) {
+        if (g_image_note[0] && (int32_t)(g_image_note_until - (uint32_t)host_ms()) > 0) page_words(g_image_note);
+        else g_image_note[0] = 0;
     }
-    if (page != PAGE_GAME) return;
-    if (g_image_note[0] && (int32_t)(g_image_note_until - (uint32_t)host_ms()) > 0) hud_text_centred(0xbd, g_image_note, 0, 2);
-    else g_image_note[0] = 0;
+    if (page == PAGE_LAUNCH_OPTIONS) page_title("OPTIONS");
+    if (page == PAGE_LAUNCH_CONTROLS) { page_title("CONTROLS"); page_words(launcher_controls_hint(row)); }
+    if (section >= 0) {
+        int n, above, below;
+        const s1_menu_item *items = launcher_items(page, &n);
+        page_title(g_section_title[section]);
+        if (row >= 0 && row < n) page_words(option_words(items[row].line));
+        launcher_options_more(section, &above, &below);
+        if (above) more_sign(65, 0);
+        if (below) more_sign(175, 1);
+    }
 }
 
 /* the next version of a game, or the one before, chosen and kept */
@@ -225,11 +225,12 @@ static void mixer_turn(int line, int by)
 /* a page that takes its keys itself; 1: this one was its own */
 int launcher_event(int *page, int *row, const os_event *ev)
 {
-    if (*page == PAGE_LAUNCH_OPTIONS && (ev->key == OS_KEY_UP || ev->key == OS_KEY_DOWN)) {
+    const int section = section_of(*page);
+    if (section >= 0 && (ev->key == OS_KEY_UP || ev->key == OS_KEY_DOWN)) {
         /* the lit line at the first or last place shown, and more lines beyond: the list moves under it, and
            is simply there, as a page turned to is */
         const int down = ev->key == OS_KEY_DOWN;
-        if (*row != (down ? LAUNCH_OPTIONS_SHOWN - 1 : 0) || !launcher_options_move(down ? 1 : -1)) return 0;
+        if (*row != (down ? LAUNCH_OPTIONS_SHOWN - 1 : 0) || !launcher_options_move(section, down ? 1 : -1)) return 0;
         int n;
         const s1_menu_item *items = launcher_items(*page, &n);
         launcher_options_text();
@@ -237,7 +238,7 @@ int launcher_event(int *page, int *row, const os_event *ev)
         snd_play(1);
         return 1;
     }
-    if (*page == PAGE_LAUNCH_OPTIONS && ev->key == OS_KEY_LEFT) {
+    if (section >= 0 && ev->key == OS_KEY_LEFT) {
         /* a game's version, a volume: the one before (ENTER and RIGHT, the menu's own, take the next) */
         int n;
         const s1_menu_item *items = launcher_items(*page, &n);
@@ -250,36 +251,31 @@ int launcher_event(int *page, int *row, const os_event *ev)
     }
     if (*page != PAGE_LAUNCH_CONTROLS) return 0;
     const int what = launcher_controls_event(ev, row);
-    if (what == 2) *page = PAGE_GAME;
+    if (what == 2) launcher_back(page);
     return what != 0;
 }
 
-/* the room's row the first line of the games' page is on; -1 for any other page */
-int launcher_first_row(const s1_menu_item *items, int n)
+/* how high line i of a page is, y where the menu would have it: the launcher's pages have places of their own, the
+   first line clear of the page's name and the last of the words at the foot, the lines one cube's width apart (the
+   CONTROLS page's, whose cubes are the smallest, a little more) */
+int launcher_line_y(const s1_menu_item *items, int i, int y)
 {
-    return items == g_page_game ? (n==6?3:4) : -1;
+    if (items==g_page_game || items==g_page_launch_options) return 928 - i*0x280;
+    if (items==g_page_launch_section) return 1440 - i*0x280;
+    return items==g_page_launch_controls ? 1840 - i*0x2a8 : y;
 }
 
-/* how high line i of a page is, y where the menu would have it: the launcher's pages have their
-   own places when there are more lines than the game's pages have (six at most, rows 2..12).
-   The options' seven: the first where a page of five has its first (row 3, clear of the title),
-   the last where the menu would put a seventh (row 13), the lines one cube's width apart --
-   the letters keep their size.  The games' page with six lines (three games, OPEN DISC IMAGE,
-   OPTIONS, CONTROLS) has them at the first six of those places, so that the foot of the picture
-   stays free for what an image that cannot be begun is answered with */
-int launcher_line_y(const s1_menu_item *items, int n, int i, int y)
+/* how far the camera is from a page's letters, 0: where the room has it */
+static float page_depth(int page)
 {
-    if (items==g_page_launch_controls) return 1330 - i*0x2a8;
-    if ((items==g_page_launch_options && n>6) || (items==g_page_game && n==6)) return 3*-0x180+0x820 - i*0x280;
-    return items==g_page_game && n>6 ? 600-i*520 : y;
+    return section_of(page)>=0 ? LAUNCH_OPTIONS_DEPTH : page==PAGE_LAUNCH_CONTROLS ? LAUNCH_CONTROLS_DEPTH : 0.0f;
 }
 
 void launcher_camera(int page, camera *c)
 {
     /* Centre the launcher below the original logos without shrinking its rows. */
-    if(page==PAGE_GAME)c->z=0.0f;
-    if(page==PAGE_LAUNCH_OPTIONS){c->y=LAUNCH_OPTIONS_DEPTH;c->z=0.0f;}
-    if(page==PAGE_LAUNCH_CONTROLS){c->y=LAUNCH_CONTROLS_DEPTH;c->z=0.0f;}
+    c->z=0.0f;
+    if(page_depth(page)>0.0f)c->y=page_depth(page);
 }
 
 /* OS_MENU_TRACE: said once, when the games' page has been shown */
@@ -295,11 +291,12 @@ void launcher_shown(int page, int row, int n)
 /* a click at mx, my: the line under it, -1 for none, and which of its letters is the nearest */
 int launcher_mouse_row(int page, float mx, float my, int *at)
 {
+    const float from=page_depth(page)>0.0f?page_depth(page):4100.0f;
     float best=32.0f,across=1e9f;int row=-1;
     *at=0;
     for(int k=0;k<S1_MS_LETTERS;k++)if(g_ml[k].used) {
         const s1_ms_letter *letter=&g_ml[k];
-        float depth=(page==PAGE_LAUNCH_OPTIONS?LAUNCH_OPTIONS_DEPTH:page==PAGE_LAUNCH_CONTROLS?LAUNCH_CONTROLS_DEPTH:4100.0f)-letter->pos[2];
+        float depth=from-letter->pos[2];
         if(depth<=0)continue;
         float y=(0.5f-letter->pos[1]*GAME_FOCAL/(200.0f*depth))*(float)HOST_SCREEN_H;
         float distance=fabsf(my-y);
@@ -307,7 +304,7 @@ int launcher_mouse_row(int page, float mx, float my, int *at)
     }
     for(int k=0,n=0,line=-1;k<S1_MS_LETTERS && row>=0;k++)if(g_ml[k].used) {
         n=g_ml[k].line==line?n+1:0;line=g_ml[k].line;
-        float depth=(page==PAGE_LAUNCH_CONTROLS?LAUNCH_CONTROLS_DEPTH:LAUNCH_OPTIONS_DEPTH)-g_ml[k].pos[2];
+        float depth=from-g_ml[k].pos[2];
         float distance=fabsf(mx-(0.5f-g_ml[k].pos[0]*GAME_FOCAL/(320.0f*depth))*(float)HOST_SCREEN_W);
         if(line==row && distance<across){across=distance;*at=n;}
     }
@@ -318,7 +315,7 @@ int launcher_mouse_row(int page, float mx, float my, int *at)
 int launcher_click(int *page, int row, int at)
 {
     if (*page != PAGE_LAUNCH_CONTROLS) return 0;
-    if (launcher_controls_click(row, at) == 2) *page = PAGE_GAME;
+    if (launcher_controls_click(row, at) == 2) launcher_back(page);
     return 1;
 }
 
@@ -326,9 +323,12 @@ int launcher_click(int *page, int row, int at)
 int launcher_enter(int page, int row, const s1_menu_item *it)
 {
     if(page==PAGE_LAUNCH_CONTROLS)return page;          /* (launcher_event and the click take them all) */
-    if(page==PAGE_LAUNCH_OPTIONS) {
-        (void)row;
-        if(it->line==78)return PAGE_GAME;
+    if(it->line==78 || it->line==83) {                  /* BACK; CONTROLS */
+        if(it->line==78)launcher_back(&page);else{launcher_controls_open();page=PAGE_LAUNCH_CONTROLS;}
+        return page;
+    }
+    if(page==PAGE_LAUNCH_OPTIONS)return PAGE_LAUNCH_SECTION+row;
+    if(section_of(page)>=0) {
         if(it->line==74 && g_launch.renderer)return page;   /* (3Dfx: one size, launcher_options_text) */
         if(it->line==74)g_launch.res=!g_launch.res;
         if(it->line==75)g_launch.colors=!g_launch.colors;
@@ -366,11 +366,10 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         return page;
     }
     if(it->line==79)return PAGE_LAUNCH_OPTIONS;
-    if(it->line==83){launcher_controls_open();return PAGE_LAUNCH_CONTROLS;}
     int line=it->line;
     if(line==LAUNCH_LINE_IMAGE) {
         /* OPEN DISC IMAGE, picked in the system's window: the game on it is begun as from its own line; one that cannot be
-           read or holds none of the three is said at the foot of the page, and the page stays */
+           read or holds none of the three is said in the page's words, and the page stays */
         static const char *const endings[] = { "cue", "chd", NULL };
         char path[1024], why[400] = "";
         if (host_file_pick("A disc image of Screamer, Screamer 2 or Screamer Rally: a .cue file with its .bin files, or a .chd",
@@ -385,7 +384,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
         const int game = os_game_image(path, why, sizeof why);
         if (!game) {
             fprintf(stderr, "launcher: \"%s\" is not begun: %s\n", path, why);
-            image_note(strstr(why, "none of the three") ? "THIS DISC HOLDS NONE OF THE THREE GAMES" : "THIS DISC IMAGE CANNOT BE READ");
+            image_note(strstr(why, "none of the three") ? "DISC IMAGE - NONE OF THE THREE GAMES" : "DISC IMAGE - NOT READABLE");
             return page;
         }
         line = game == OS_GAME_SCREAMER ? 66 : game == OS_GAME_SCREAMER2 ? 67 : 71;
@@ -416,6 +415,7 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
 /* ESC: 1 with the page before in *page; 0 when it leaves the launcher, and the program */
 int launcher_back(int *page)
 {
-    if (*page == PAGE_LAUNCH_OPTIONS || *page == PAGE_LAUNCH_CONTROLS) { *page = PAGE_GAME; return 1; }
-    return 0;
+    if (*page == PAGE_GAME) return 0;
+    *page = section_of(*page) >= 0 ? PAGE_LAUNCH_OPTIONS : *page == PAGE_LAUNCH_CONTROLS ? PAGE_LAUNCH_SECTION + SECTION_INPUT : PAGE_GAME;
+    return 1;
 }

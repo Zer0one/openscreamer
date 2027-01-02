@@ -146,13 +146,13 @@ void s1_ms_page_build(const s1_menu_item *items, int n, int sel, int fly)      /
     memset(g_ml, 0, sizeof g_ml);
     const int *st = g_ms_fly[g_ms_style];
     float sx = (float)st[0], sy = (float)st[1];
-    int row = launcher_first_row(items, n) >= 0 ? launcher_first_row(items, n) : 8 - n, at = 0;
+    int row = 8 - n, at = 0;
     for (int i = 0; i < n; i++, row += 2) {
         const char *text = g_menu_text[items[i].line + (items[i].value ? *items[i].value : 0)];
         int len = (int)strlen(text);
         int x = 0x1200 - (((len - 1) * -0x280 + 0x2400) >> 1), y = row * -0x180 + 0x820;
         /* the game's pages have six lines at most (rows 2..12) */
-        y = launcher_line_y(items, n, i, y);
+        y = launcher_line_y(items, i, y);
         for (int k = 0; k < len && at < S1_MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
             if (ch < 0x20 || ch > 0x7f) break;

@@ -27,7 +27,7 @@ s1_menu_item g_page_launch_controls[LAUNCH_CONTROLS_LINES] = {
 };
 
 static const char *const g_control[OS_CONTROLS] = { "ACCELERATE", "BRAKE", "LEFT", "RIGHT", "GEAR UP", "GEAR DOWN" };
-static const char *const g_game[GAMES] = { "SCREAMER", "SCREAMER 2", "RALLY" };
+static const char *const g_game[GAMES] = { "SCREAMER", "SCREAMER 2", "SCREAMER RALLY" };
 
 static control_choice g_choice;
 static int g_own[GAMES][OS_PLAYERS][OS_CONTROLS][2];    /* each game's own keys, by their places */
@@ -140,7 +140,7 @@ static void keep(void)
 {
     char path[1100];
     snprintf(path, sizeof path, "%s/launcher.controls", os_home_dir());
-    if (!choice_save(&g_choice, path)) { perror(path); strcpy(g_note, "THE CHOICE COULD NOT BE KEPT"); }
+    if (!choice_save(&g_choice, path)) { perror(path); strcpy(g_note, "THE CHOICE COULD NOT BE SAVED"); }
 }
 
 void launcher_controls_open(void)
@@ -182,7 +182,7 @@ static void chosen(int code)
     wait_for(0);
     if (other >= 0) {
         const int p = other / OS_CONTROLS;
-        snprintf(g_note, sizeof g_note, "%s%s CHANGED PLACES", p == g_player ? "" : p ? "PLAYER 2 " : "PLAYER 1 ", g_control[other % OS_CONTROLS]);
+        snprintf(g_note, sizeof g_note, "%s%s - SWAPPED", p == g_player ? "" : p ? "PLAYER 2 " : "PLAYER 1 ", g_control[other % OS_CONTROLS]);
     }
     snd_play(2);
     keep();
@@ -217,7 +217,7 @@ static void next_controller(int step)
                 && !strcmp(g_choice.device[q].kind, d[now - 1].kind) && !strcmp(g_choice.device[q].serial, d[now - 1].serial)) {
                 g_choice.which[q] = CHOICE_PAD_AUTOMATIC;
                 memset(&g_choice.device[q], 0, sizeof g_choice.device[q]);
-                snprintf(g_note, sizeof g_note, "PLAYER %d IS AUTOMATIC NOW", q + 1);
+                snprintf(g_note, sizeof g_note, "PLAYER %d - NOW AUTOMATIC", q + 1);
             }
     }
     keep();
@@ -231,7 +231,7 @@ static int enter(int row)
     if (row == ROW_PLAYER) g_player = !g_player;
     else if (row <= ROW_LAST) wait_for(row);
     else if (row == ROW_CONTROLLER) next_controller(1);
-    else { choice_reset(&g_choice); keep(); if (!g_note[0]) strcpy(g_note, "ALL AS IN THE ORIGINAL GAMES"); }
+    else { choice_reset(&g_choice); keep(); if (!g_note[0]) strcpy(g_note, "BOTH PLAYERS - AS THE ORIGINAL"); }
     return 1;
 }
 
@@ -296,25 +296,27 @@ const char *launcher_controls_hint(int row)
 {
     static char text[128];
     if (g_note[0]) return g_note;
-    if (g_waiting) return g_column == COLUMN_KEY ? "PRESS THE NEW KEY - ESC KEEPS THE OLD" : "PRESS A BUTTON OR STICK - ESC KEEPS IT";
-    if (row == ROW_PLAYER) return g_player ? "FOR SCREAMER 2 AND RALLY" : "LEFT AND RIGHT CHANGE THE PLAYER";
+    if (g_waiting) return g_column == COLUMN_KEY ? "PRESS THE NEW KEY - ESC TO CANCEL" : "PRESS A BUTTON OR STICK - ESC TO CANCEL";
+    if (row == ROW_PLAYER) return g_player ? "PLAYER 2 - SCREAMER 2 / RALLY" : "PLAYER 1 - ALL GAMES";
     if (row == ROW_CONTROLLER) {
         const control_device *d = &g_choice.device[g_player];
-        if (g_choice.which[g_player] == CHOICE_PAD_NONE) return "NO GAME CONTROLLER FOR THIS PLAYER";
-        if (g_choice.which[g_player] == CHOICE_PAD_AUTOMATIC) return g_player ? "THE SECOND CONTROLLER CONNECTED" : "THE FIRST CONTROLLER CONNECTED";
-        device_label(text, 40, d->name);
+        if (g_choice.which[g_player] == CHOICE_PAD_NONE) return g_player ? "PLAYER 2 - NO CONTROLLER" : "PLAYER 1 - NO CONTROLLER";
+        if (g_choice.which[g_player] == CHOICE_PAD_AUTOMATIC) return g_player ? "PLAYER 2 - THE SECOND CONTROLLER" : "PLAYER 1 - THE FIRST CONTROLLER";
+        const int at = snprintf(text, sizeof text, "PLAYER %d - ", g_player + 1);
+        device_label(text + at, 28, d->name);
         return text;
     }
-    if (row == ROW_ORIGINAL) return "FOR BOTH PLAYERS";
+    if (row == ROW_ORIGINAL) return "BOTH PLAYERS - AS THE ORIGINAL";
     if (row >= ROW_FIRST && row <= ROW_LAST) {
         const int v = g_choice.key[g_player][row - ROW_FIRST];
         char label[GAMES][8];
         int game[GAMES], games[GAMES];
-        if (g_column == COLUMN_PAD) return "ENTER TO CHANGE THE BUTTON";
+        static const char *const change[OS_PLAYERS] = { "PLAYER 1 - ENTER TO CHANGE", "PLAYER 2 - ENTER TO CHANGE" };
+        if (g_column == COLUMN_PAD) return change[g_player];
         const int n = v < 0 ? own_labels(CHOICE_PLAYER_OF(v), CHOICE_CONTROL_OF(v), label, game, games) : 0;
-        if (n < 2) return "ENTER TO CHANGE THE KEY";
-        if (n > 2) return "EACH GAME HAS ITS OWN KEY";
-        snprintf(text, sizeof text, "%s: %s   %s: %s", games[0] > 1 ? "OTHERS" : g_game[game[0]], label[0],
+        if (n < 2) return change[g_player];
+        if (n > 2) return g_player ? "PLAYER 2 - EACH GAME HAS ITS OWN KEY" : "PLAYER 1 - EACH GAME HAS ITS OWN KEY";
+        snprintf(text, sizeof text, "%s: %s - %s: %s", games[0] > 1 ? "OTHERS" : g_game[game[0]], label[0],
                  games[1] > 1 ? "OTHERS" : g_game[game[1]], label[1]);
         return text;
     }

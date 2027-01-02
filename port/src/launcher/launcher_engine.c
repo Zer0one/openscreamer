@@ -70,7 +70,7 @@ int launcher_due(void)
 
 /* the pages as they stand from one picture to the next */
 typedef struct {
-    int      page, sel[12];             /* the page shown (PAGE_GAME ...) and each page's line */
+    int      page, sel[LAUNCH_PAGES];             /* the page shown (PAGE_GAME ...) and each page's line */
     int      result;                    /* -1 while the pages are shown; 0: left, the program is to end */
     int      music, music_on;           /* the song is wanted; it plays */
     int      entered;                   /* the room has its camera */
@@ -139,12 +139,13 @@ static int begin(launcher *l)
 /* the keys and clicks that came while the page was shown */
 static void keys(launcher *l)
 {
-    const s1_menu_item *items = l->items;
-    const int n = l->n;
+    const s1_menu_item *items;
+    int n = l->n;
     os_event ev;
     launcher_shown(l->page, l->sel[l->page], n);
     while (host_poll(&ev)) {
         int *page = &l->page;
+        items = launcher_items(*page, &n);       /* (the event before may have turned to another page) */
         if (ev.type == OS_EVENT_QUIT) l->result = 0;
         if (ev.type == OS_EVENT_MOUSE_DOWN && ev.button == 1) {
             int at, row = launcher_mouse_row(*page, (float)ev.x, (float)ev.y, &at);
