@@ -249,7 +249,7 @@ RetroArch's list has that as disc 1, and there the game's eject button only open
 **The DOS mixer.** On top of the games' own volumes, as a sound card's mixer was in DOS: **CD VOL**, **FX VOL**
 and, for Screamer's FM songs, **FM VOL** on the launcher's OPTIONS page (`mixer_cd=`, `mixer_fx=`
 and `mixer_fm=` in `openscreamer.cfg`, for the three games; `OS_MIXER=cd,fx,fm` for one run), *DOS Mixer: CD Volume*,
-*DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume (Screamer Only)* in the core. 0 to 200 percent; 100, as they start, changes
+*DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume (Screamer Only)* in the core. 0 to 200 percent, by tens; 100, as they start, changes
 nothing. A change is heard at once. With one of them over 100 the loudest moments are limited
 softly instead of cut.
 
@@ -319,7 +319,7 @@ are installed (`vulkan/vulkan_core.h`, Homebrew's `vulkan-headers`); no library 
     (**Screamer's music**, under [Choosing a version, opening an
     image](#choosing-a-version-opening-an-image)). Where a game's audio tracks are not found, a
     notice says so once at the start: Screamer in Auto plays its FM songs on the OPL3, in CD no music, as the other two.
-    *DOS Mixer: CD Volume*, *DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume (Screamer Only)*, 0% to 200%, at once: on top of
+    *DOS Mixer: CD Volume*, *DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume (Screamer Only)*, 0% to 200% by tens, at once: on top of
     the game's own volumes (**The DOS mixer**, in the same section).
   - *Input*: *Gamepad Rumble*, for knocks, grass and skids, each player's on his own controller. *Screamer Rally: Steering Sensitivity* and *Steering Sensitivity (Player 2)*, Low, Medium
     (the default) or High, from the next race: how far the analog stick turns the wheels, as in the original's SETUP.

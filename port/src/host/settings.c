@@ -302,11 +302,9 @@ void mixer_apply(void)
 
 int mixer_step(int percent, int by)
 {
-    static const int value[] = { 0, 25, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 175, 200 };
-    const int n = sizeof value / sizeof value[0];
-    int at = 0;
-    while (at < n - 1 && value[at] < percent) at++;
-    return value[(at + n + by) % n];
+    /* (a value typed in the file goes to the ten beside it) */
+    const int tens = MIXER_MOST / 10 + 1, ten = by > 0 ? percent / 10 + 1 : (percent + 9) / 10 - 1;
+    return (ten + tens) % tens * 10;
 }
 
 int g_music_disc;

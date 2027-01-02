@@ -8,6 +8,8 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 ### The games
 
 - Launcher: **VIEW**, the view every race starts in, and **RUMBLE**, the controllers' vibration, as the core's *Default View* and *Gamepad Rumble*.
+- The three *DOS Mixer* volumes go by steps of 10% all the way from 0% to 200%, in the core and in the launcher. The core has no 25% and 175%
+  any more: RetroArch puts a volume kept at one of them back to 100%.
 - ***Detail***, one setting for the three games: Low, Mid, High (the originals' highest), **Ultra (Auto)**, the new default, and **Ultra+ (Aggressive)**.
   The two Ultras draw half as far again as the originals; Ultra+ also shows scenery the authors left out, so some buildings may look wrong.
   It is a Core Option, a line of the launcher and the DETAIL line of each game's menu, and the last choice made in any of them counts.
@@ -151,7 +153,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
   head), then *Italy* and *Poland*, and the first that was found is the one played until another
   is chosen: in the program, the launcher and the core, whatever the frontend's language is.
 - A mixer on top of the games' own volumes: *DOS Mixer: CD Volume*, *DOS Mixer: Effects Volume* and *DOS Mixer: FM Volume
-  (Screamer Only)* in the core's options, CD VOL, FX VOL and FM VOL on the launcher's OPTIONS page, 0 to 200 percent.
+  (Screamer Only)* in the core's options, CD VOL, FX VOL and FM VOL on the launcher's OPTIONS page, 0 to 200 percent by tens.
   100, the default, leaves the sound as it was; a change is heard at once, and over 100 the
   loudest moments are limited softly.
 - **Frame Rate**: 30, 50 or 60 pictures a second for the three games, *Frame Rate* in the core's

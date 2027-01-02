@@ -58,6 +58,15 @@ struct retro_core_option_v2_category option_cats_us[] = {
    { NULL, NULL, NULL },
 };
 
+/* the three volumes of the DOS mixer: 0% to 200% by tens, as mixer_step has it for the launcher */
+#define CORE_VOLUME_VALUES { \
+   { "0", "0%" }, { "10", "10%" }, { "20", "20%" }, { "30", "30%" }, { "40", "40%" }, \
+   { "50", "50%" }, { "60", "60%" }, { "70", "70%" }, { "80", "80%" }, { "90", "90%" }, \
+   { "100", "100%" }, { "110", "110%" }, { "120", "120%" }, { "130", "130%" }, { "140", "140%" }, \
+   { "150", "150%" }, { "160", "160%" }, { "170", "170%" }, { "180", "180%" }, { "190", "190%" }, \
+   { "200", "200%" }, \
+   { NULL, NULL } }
+
 struct retro_core_option_v2_definition option_defs_us[] = {
    {
       "openscreamer_network_fixes",
@@ -365,24 +374,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "Change the volume of the CD music, on top of the game's own setting.",
       NULL,
       "audio",
-      {
-         { "0",    "0%" },
-         { "25",   "25%" },
-         { "50",   "50%" },
-         { "60",   "60%" },
-         { "70",   "70%" },
-         { "80",   "80%" },
-         { "90",   "90%" },
-         { "100",  "100%" },
-         { "110",  "110%" },
-         { "120",  "120%" },
-         { "130",  "130%" },
-         { "140",  "140%" },
-         { "150",  "150%" },
-         { "175",  "175%" },
-         { "200",  "200%" },
-         { NULL, NULL },
-      },
+      CORE_VOLUME_VALUES,
       "100"
    },
    {
@@ -392,24 +384,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "Change the volume of effects and voices, on top of the game's own setting.",
       NULL,
       "audio",
-      {
-         { "0",    "0%" },
-         { "25",   "25%" },
-         { "50",   "50%" },
-         { "60",   "60%" },
-         { "70",   "70%" },
-         { "80",   "80%" },
-         { "90",   "90%" },
-         { "100",  "100%" },
-         { "110",  "110%" },
-         { "120",  "120%" },
-         { "130",  "130%" },
-         { "140",  "140%" },
-         { "150",  "150%" },
-         { "175",  "175%" },
-         { "200",  "200%" },
-         { NULL, NULL },
-      },
+      CORE_VOLUME_VALUES,
       "100"
    },
    {
@@ -419,24 +394,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       "Change the volume of the FM music, on top of the game's own setting.",
       NULL,
       "audio",
-      {
-         { "0",    "0%" },
-         { "25",   "25%" },
-         { "50",   "50%" },
-         { "60",   "60%" },
-         { "70",   "70%" },
-         { "80",   "80%" },
-         { "90",   "90%" },
-         { "100",  "100%" },
-         { "110",  "110%" },
-         { "120",  "120%" },
-         { "130",  "130%" },
-         { "140",  "140%" },
-         { "150",  "150%" },
-         { "175",  "175%" },
-         { "200",  "200%" },
-         { NULL, NULL },
-      },
+      CORE_VOLUME_VALUES,
       "100"
    },
    {
