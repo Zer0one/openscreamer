@@ -18,7 +18,7 @@ enum { SECTION_SYSTEM, SECTION_VIDEO, SECTION_AUDIO, SECTION_INPUT, LAUNCH_SECTI
 /* The games' page: a line a game found, OPEN DISC IMAGE where the host has a window to pick a file in
    (host_file_window), OPTIONS. */
 #define LAUNCH_LINE_IMAGE 84
-extern s1_menu_item g_page_game[5];
+extern s1_menu_item g_page_game[6];
 /* A section's page: its lines are in launcher_settings.c (g_section).  A line is nineteen cubes, a name and a
    value: the value has its own columns at the right, so that the words at the left stay where they are.
    Eight lines are shown, the most there is room for between the page's title and the words at its foot; where a

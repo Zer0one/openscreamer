@@ -7,7 +7,7 @@ open are in [ROADMAP.md](ROADMAP.md); every commit is in the repository's histor
 
 ### The games
 
-- Launcher: **OPTIONS** is in four pages, SYSTEM, VIDEO, AUDIO and INPUT OPTIONS, the core's categories; CONTROLS is in the last. Names are whole where
+- Launcher: **OPTIONS** is in four pages, SYSTEM, VIDEO, AUDIO and INPUT OPTIONS, the core's categories; CONTROLS stays on the first page. Names are whole where
   there is room (RESOLUTION, FRAME RATE, CD VOLUME ...). What a line means is always at the foot of the page, in smaller letters and one form, for every line.
 - Launcher: **VIEW**, the view every race starts in, and **RUMBLE**, the controllers' vibration, as the core's *Default View* and *Gamepad Rumble*.
 - The three *DOS Mixer* volumes go by steps of 10% all the way from 0% to 200%, in the core and in the launcher. The core has no 25% and 175%

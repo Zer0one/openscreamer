@@ -40,7 +40,7 @@ def kind(n):
 
 
 PADS = '1/A11/Pad One,2//Second Pad With A Long Name'
-OPEN = ',.D.D.D.D.E,.D.D.D.E,.E,.'          # OPTIONS, the last line of the first page; INPUT OPTIONS; CONTROLS
+OPEN = ',.D.D.D.D.D.E,.'                     # the last line of the first page
 # the lines' heights and the two columns, for the clicks
 line = lambda n: 244 + n * 43
 KEY, PAD = 470, 730

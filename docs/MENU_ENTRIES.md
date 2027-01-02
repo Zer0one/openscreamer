@@ -137,7 +137,7 @@ The originals had no common launcher: every row is the port's own.
 | L-15 **Added** | Video options | VIEW LAST / ROAD / COCKPIT / NEAR / FAR | The view every race starts in; the core's *Default View* | works in the three games | KEEP, LAST unless chosen | The originals start in the view used last |
 | L-16 **Added** | Input options | RUMBLE ON / OFF | The controllers' vibration; the core's *Gamepad Rumble* | works in the three games, for two players too | KEEP | |
 | L-9 **Added** | Options | BACK | Returns | works | KEEP | |
-| L-10 **Added** | Input options | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
+| L-10 **Added** | Games | CONTROLS | Opens the page of the driving controls | works | KEEP | Choice C |
 | L-11 **Added** | Controls | PLAYER 1 / 2; ACCELERATE, BRAKE, LEFT, RIGHT, GEAR UP, GEAR DOWN, each with KEY and PAD | A new key or controller input for the three games; one in use changes places | works | KEEP | A control not touched shows and keeps the original's. The second player is Screamer 2's and Rally's: Screamer has one |
 | L-12 **Added** | Controls | CONTROLLER: AUTOMATIC, a controller's name, NONE | Which game controller the player has | works | KEEP | |
 | L-13 **Added** | Controls | ORIGINAL CONTROLS, BACK | Everything as in the original games; returns | works | KEEP | |

@@ -22,7 +22,7 @@
 
 /* the size of the picture that is kept: the launcher's RESOLUTION (launcher.cfg), so that a race begun
    from the command line has it too; without that file the older resolution= of openscreamer.cfg */
-s1_menu_item g_page_game[5];
+s1_menu_item g_page_game[6];
 s1_menu_item g_page_launch_options[LAUNCH_SECTIONS+1]={{LAUNCH_LINE_SECTION,1,NULL,0},{LAUNCH_LINE_SECTION+1,1,NULL,0},{LAUNCH_LINE_SECTION+2,1,NULL,0},{LAUNCH_LINE_SECTION+3,1,NULL,0},{78,1,NULL,0}};
 s1_menu_item g_page_launch_section[LAUNCH_OPTIONS_MOST];
 const char *launcher_backend_word(int backend)
@@ -32,7 +32,7 @@ static const int g_section[LAUNCH_SECTIONS][LAUNCH_OPTIONS_MOST+1]={
  {LAUNCH_LINE_NETWORK,LAUNCH_LINE_VERSION+1,LAUNCH_LINE_VERSION+2,LAUNCH_LINE_VERSION+3,LAUNCH_LINE_PHYSICS,LAUNCH_LINE_PHYSICS_2,LAUNCH_LINE_PHYSICS+1,LAUNCH_LINE_CARFIX,78},
  {74,LAUNCH_LINE_FRAMES,LAUNCH_LINE_DETAIL,LAUNCH_LINE_VIEW,81,82,75,76,LAUNCH_LINE_BACKEND,LAUNCH_LINE_LOGO,78},
  {LAUNCH_LINE_MUSIC,LAUNCH_LINE_MIXER,LAUNCH_LINE_MIXER+1,LAUNCH_LINE_MIXER+2,78},
- {83,LAUNCH_LINE_RUMBLE,78}
+ {LAUNCH_LINE_RUMBLE,78}
 };
 static int g_section_top[LAUNCH_SECTIONS];
 static int section_lines(int section){int n=0;while(g_section[section][n])n++;return n;}
@@ -302,6 +302,7 @@ int launcher_entries(void)
  }
  if(host_file_window())g_page_game[n++]=(s1_menu_item){LAUNCH_LINE_IMAGE,1,NULL,0};
  g_page_game[n++]=(s1_menu_item){79,1,NULL,0};
+ g_page_game[n++]=(s1_menu_item){83,1,NULL,0};
  return n;
 }
 int launcher_selection(int saved)

@@ -40,7 +40,7 @@ CASES = [   # section, line, file, key, value after one click, letters that turn
     (AUDIO, 1, 'openscreamer.cfg', 'mixer_cd', '110', 3),
     (AUDIO, 2, 'openscreamer.cfg', 'mixer_fx', '110', 3),
     (AUDIO, 3, 'openscreamer.cfg', 'mixer_fm', '110', 3),
-    (INPUT, 1, 'launcher.cfg', 'rumble', '0', 3),
+    (INPUT, 0, 'launcher.cfg', 'rumble', '0', 3),
 ]
 
 

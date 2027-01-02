@@ -178,7 +178,6 @@ static const char *option_words(int line)
     case LAUNCH_LINE_MIXER:     return "ALL GAMES - CD MUSIC ON THE DOS MIXER";
     case LAUNCH_LINE_MIXER + 1: return "ALL GAMES - EFFECTS ON THE DOS MIXER";
     case LAUNCH_LINE_MIXER + 2: return "SCREAMER - FM MUSIC ON THE DOS MIXER";
-    case 83:                    return "ALL GAMES - KEYS AND CONTROLLERS";
     case LAUNCH_LINE_RUMBLE:    return g_launch.rumble ? "ALL GAMES - CONTROLLERS VIBRATE" : "ALL GAMES - NO VIBRATION";
     default:                    return "";
     }
@@ -416,6 +415,6 @@ int launcher_enter(int page, int row, const s1_menu_item *it)
 int launcher_back(int *page)
 {
     if (*page == PAGE_GAME) return 0;
-    *page = section_of(*page) >= 0 ? PAGE_LAUNCH_OPTIONS : *page == PAGE_LAUNCH_CONTROLS ? PAGE_LAUNCH_SECTION + SECTION_INPUT : PAGE_GAME;
+    *page = section_of(*page) >= 0 ? PAGE_LAUNCH_OPTIONS : PAGE_GAME;
     return 1;
 }

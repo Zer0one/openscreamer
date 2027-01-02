@@ -168,8 +168,8 @@ left where they are. Settings are for every version.
 
 ### Choosing a version, opening an image
 
-The launcher's first page has the games that were found, then **OPEN DISC IMAGE** and
-**OPTIONS**. A game's versions are looked for in one fixed order: its folder (`screamer2`),
+The launcher's first page has the games that were found, then **OPEN DISC IMAGE**, **OPTIONS**
+and **CONTROLS**, the page of the keys and the game controllers (below). A game's versions are looked for in one fixed order: its folder (`screamer2`),
 then, where that folder is looked for, a folder by the game's name (`Screamer 2`), then the
 archive by it (`Screamer 2.gamepak`), then a zip by it (`Screamer 2.zip`). Each may hold the game's files or an archive, and
 their versions make one list; a version that is in two places counts once, the first's, and the
@@ -194,7 +194,7 @@ eight lines the list moves with the lit one, and a small arrowhead at the right 
   race starts in, LAST, ROAD, COCKPIT, NEAR or FAR, the core's *Default View* ([below](#default-view)). **MIRROR** and **UPDOWN** turn the race's picture.
   **COLORS**, **RENDER** and **BACKEND** are said below. **3DFX LOGO** is the logo before the game in 3DFX, AUTO or OFF ([below](#3dfx-logo)).
 - **AUDIO OPTIONS.** **MUSIC** is Screamer's choice of music, **CD VOLUME**, **FX VOLUME** and **FM VOLUME** are the DOS mixer (both below).
-- **INPUT OPTIONS.** **CONTROLS** opens the page of the keys and the game controllers (below). **RUMBLE**, ON or OFF, is the controllers' vibration.
+- **INPUT OPTIONS.** **RUMBLE**, ON or OFF, is the controllers' vibration.
 
 **OPEN DISC IMAGE** asks for a `.cue` or `.chd` file in
 the system's own window and starts that disc's game; a file that is no disc of the three games
@@ -553,7 +553,7 @@ the command line; `-res low|high` sets it for one run. 3Dfx has one size, 640 x 
 original 3Dfx programs have: with RENDER on 3DFX the row shows it and is not a choice, and a
 setting or a `-res low` that asks for 320 x 200 starts at 640 x 480 and says so.
 
-CONTROLS, in the launcher's INPUT OPTIONS, changes the keys and the game controller's buttons of the
+CONTROLS, on the launcher's first page, changes the keys and the game controller's buttons of the
 six driving controls, for one or two players and for the three games together: ENTER, then the new
 key or button; ESC keeps the old one. A key that is in use changes places. CONTROLLER says which
 controller a player has: automatic, a given one, or none. ORIGINAL CONTROLS puts everything back.
